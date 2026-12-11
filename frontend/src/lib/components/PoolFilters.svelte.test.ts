@@ -56,7 +56,7 @@ describe('PoolFilters', () => {
 		expect(onFilter).not.toHaveBeenCalled();
 	});
 
-	it('searches by name and toggles regex mode', async () => {
+	it('searches by name, with /slashes/ for regex mode', async () => {
 		const onSearch = vi.fn();
 		const screen = await render(PoolFilters, {
 			query: mine,
@@ -67,24 +67,25 @@ describe('PoolFilters', () => {
 
 		const input = screen.getByRole('searchbox', { name: 'Search pools by name' });
 		await input.fill('cup');
-		expect(onSearch).toHaveBeenLastCalledWith({ name: 'cup' });
+		expect(onSearch).toHaveBeenLastCalledWith({ name: 'cup', regex: false });
 
-		await screen.getByRole('checkbox', { name: 'Regex' }).click();
-		expect(onSearch).toHaveBeenLastCalledWith({ name: 'cup', regex: true });
+		await input.fill('/^world/');
+		expect(onSearch).toHaveBeenLastCalledWith({ name: '^world', regex: true });
 	});
 
-	it('shows the name it was given and the search error under the box', async () => {
+	it('shows the slashes around a regex and the search error under the box', async () => {
 		const screen = await render(PoolFilters, {
-			query: { ...mine, name: 'cup' },
+			query: { ...mine, name: '(', regex: true },
 			loggedIn: true,
 			showControls: true,
-			name: 'cup',
+			name: '(',
+			regex: true,
 			searchError: 'Invalid search pattern'
 		});
 
 		expect(
 			(screen.getByRole('searchbox', { name: 'Search pools by name' }).element() as HTMLInputElement).value
-		).toBe('cup');
+		).toBe('/(/');
 		await expect.element(screen.getByRole('alert')).toHaveTextContent('Invalid search pattern');
 	});
 

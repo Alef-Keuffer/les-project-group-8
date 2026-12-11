@@ -50,15 +50,11 @@
 		navigateTo(homeHref(activeQuery, change), { shallow: true });
 	}
 
-	/** Typing waits for a pause; flipping regex mode applies at once, with what is typed so far (US40). */
+	/** Typing waits for a pause before reloading the list with the new search (US40). */
 	function handleSearch(change: Partial<PoolQuery>) {
 		cancelSearch();
 		const href = homeHref(activeQuery, change);
 		if (href === `${currentUrl.pathname}${currentUrl.search}`) return;
-		if (change.regex !== undefined) {
-			navigateTo(href, searchOptions);
-			return;
-		}
 		searchTimer = setTimeout(() => navigateTo(href, searchOptions), 300);
 	}
 

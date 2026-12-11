@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Home's tabs and filters (US39), as links: each choice is a URL, so it survives a reload.
-	import { homeHref } from '../poolQuery.ts';
+	import { homeHref, parseSearchInput, searchInputValue } from '../poolQuery.ts';
 	import type { PoolQuery, PoolRoleFilter, PoolScope, PoolStatusFilter } from '../types';
 	import {
 		segmentedChipActiveClass,
@@ -31,7 +31,7 @@
 		showControls?: boolean;
 		counts?: PoolCounts | null;
 		onFilter?: (change: Partial<PoolQuery>) => void;
-		/** Called as the User types, and when the regex toggle changes (US40). */
+		/** Called as the User types; `/pattern/` means regex (US40). */
 		onSearch?: (change: Partial<PoolQuery>) => void;
 		name?: string;
 		regex?: boolean;
@@ -39,30 +39,18 @@
 		sort?: PoolSort;
 	} = $props();
 
-	// The effects below keep these in step with the URL; the props only seed the first render.
+	// The effect below keeps the box in step with the URL; the props only seed the first render.
 	// svelte-ignore state_referenced_locally
-	let draft = $state(name);
-	// svelte-ignore state_referenced_locally
-	let regexMode = $state(regex);
+	let draft = $state(searchInputValue({ name, regex }));
 
 	$effect(() => {
-		draft = name;
-	});
-
-	$effect(() => {
-		regexMode = regex;
+		draft = searchInputValue({ name, regex });
 	});
 
 	function handleSearchInput(event: Event) {
 		const value = (event.currentTarget as HTMLInputElement).value;
 		draft = value;
-		onSearch?.({ name: value });
-	}
-
-	function handleRegexChange(event: Event) {
-		const checked = (event.currentTarget as HTMLInputElement).checked;
-		regexMode = checked;
-		onSearch?.({ name: draft, regex: checked });
+		onSearch?.(parseSearchInput(value));
 	}
 
 	function handleFilterClick(event: MouseEvent, change: Partial<PoolQuery>) {
@@ -186,7 +174,8 @@
 							type="search"
 							value={draft}
 							oninput={handleSearchInput}
-							placeholder="Search pools by name..."
+							placeholder="Search pools by name or /regex/..."
+							title="Wrap the whole search in / to use a case-insensitive regular expression"
 							aria-label="Search pools by name"
 							aria-invalid={searchError ? 'true' : undefined}
 							aria-describedby={searchError ? 'pools-search-error' : undefined}
@@ -197,18 +186,6 @@
 						<p id="pools-search-error" role="alert" class="text-xs text-[var(--danger)]">{searchError}</p>
 					{/if}
 				</div>
-
-				<label
-					class="inline-flex cursor-pointer items-center gap-2 self-start rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--text-muted)] transition hover:border-[var(--border-strong)] hover:text-[var(--text)]"
-				>
-					<input
-						type="checkbox"
-						checked={regexMode}
-						onchange={handleRegexChange}
-						class="h-3.5 w-3.5 cursor-pointer accent-[var(--accent)]"
-					/>
-					Regex
-				</label>
 
 				<div class="relative">
 					<select

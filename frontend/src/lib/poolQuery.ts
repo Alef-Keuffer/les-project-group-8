@@ -34,6 +34,22 @@ export function homeHref(query: PoolQuery, change: Partial<PoolQuery>): string {
 	return params.size ? `/?${params}` : '/';
 }
 
+/**
+ * The mode a typed search asks for (US40): `/pattern/` is a case-insensitive POSIX regex,
+ * anything else is a literal, case-insensitive "contains".
+ */
+export function parseSearchInput(raw: string): Pick<PoolQuery, 'name' | 'regex'> {
+	if (raw.length > 2 && raw.startsWith('/') && raw.endsWith('/')) {
+		return { name: raw.slice(1, -1), regex: true };
+	}
+	return { name: raw, regex: false };
+}
+
+/** What the search box shows for a stored query: slashes around a regex, plain text otherwise. */
+export function searchInputValue(query: Pick<PoolQuery, 'name' | 'regex'>): string {
+	return query.regex ? `/${query.name}/` : query.name;
+}
+
 /** Filter a scope's Pools by whether the viewer created or joined them. */
 export function filterPoolsByRole(
 	pools: PoolSummary[],

@@ -6,7 +6,9 @@ import {
 	filterPoolsByStatus,
 	homeHref,
 	homeQuery,
-	pickFeaturedPool
+	parseSearchInput,
+	pickFeaturedPool,
+	searchInputValue
 } from './poolQuery.ts';
 
 const params = (search: string) => new URLSearchParams(search);
@@ -91,6 +93,25 @@ describe('homeHref', () => {
 	it('drops the role when the tab changes', () => {
 		expect(homeHref(mine, { scope: 'explore' })).toBe('/?tab=explore&status=open');
 		expect(homeHref({ scope: 'explore', status: 'all', role: 'all', ...defaults }, { scope: 'mine' })).toBe('/');
+	});
+});
+
+describe('slash regex syntax', () => {
+	it('treats slash-wrapped input as a case-insensitive regex', () => {
+		expect(parseSearchInput('/^world/')).toEqual({ name: '^world', regex: true });
+		expect(parseSearchInput('/a.b/')).toEqual({ name: 'a.b', regex: true });
+	});
+
+	it('keeps everything else literal, including slashes that are not both ends', () => {
+		expect(parseSearchInput('a.b')).toEqual({ name: 'a.b', regex: false });
+		expect(parseSearchInput('/world')).toEqual({ name: '/world', regex: false });
+		expect(parseSearchInput('world/')).toEqual({ name: 'world/', regex: false });
+		expect(parseSearchInput('//')).toEqual({ name: '//', regex: false });
+	});
+
+	it('puts the slashes back for the search box', () => {
+		expect(searchInputValue({ name: '^world', regex: true })).toBe('/^world/');
+		expect(searchInputValue({ name: 'cup', regex: false })).toBe('cup');
 	});
 });
 
