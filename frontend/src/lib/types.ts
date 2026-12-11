@@ -132,6 +132,10 @@ export interface PoolQuery {
 	scope: PoolScope;
 	status: PoolStatusFilter;
 	role: PoolRoleFilter;
+	/** Case-insensitive "contains" over Pool names, at most 100 characters (US40). */
+	name: string;
+	/** Treat `name` as a case-insensitive POSIX regex; off means every special character is literal. */
+	regex: boolean;
 }
 
 /** `GET /pools/{id}`: the Pool, or its preview; `view` tells them apart. */

@@ -23,7 +23,7 @@ info:
     Records: wins and losses over its resolved Bets. A User's combined Record
     sums that User's wins and losses over the Pools a caller selects. Rounds are
     outside this contract.
-  version: 0.7.0
+  version: 0.8.0
 
 servers:
   - url: http://127.0.0.1:5001/api
@@ -117,7 +117,8 @@ paths:
         is treated as logged out. Mine holds the Pools the logged-in User
         created or is a Member of, listed or not, and needs a logged-in User
         (401 without a token, 403 when the Account has no User). Items carry no
-        Bets, only how many there are.
+        Bets, only how many there are. A name search narrows either tab and
+        combines with status and role (US40).
       operationId: listPools
       security:
         - {}
@@ -156,6 +157,25 @@ paths:
               - created
               - joined
             default: all
+        - name: name
+          in: query
+          required: false
+          description: >
+            A case-insensitive "contains" over Pool names (US40), at most 100
+            characters. With regex on, it is a case-insensitive POSIX regular
+            expression instead.
+          schema:
+            type: string
+            maxLength: 100
+        - name: regex
+          in: query
+          required: false
+          description: >
+            Treat name as a case-insensitive POSIX regular expression. Off by
+            default: every special character is literal.
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: The matching Pools.
@@ -166,7 +186,10 @@ paths:
                 items:
                   $ref: '#/components/schemas/PoolSummary'
         '400':
-          description: A query parameter has a value it doesn't take, or role comes without scope mine.
+          description: >
+            A query parameter has a value it doesn't take, role comes without
+            scope mine, a regex pattern is invalid, or the name search is longer
+            than 100 characters.
           content:
             application/json:
               schema:
@@ -184,6 +207,15 @@ paths:
                 roleWithoutMine:
                   value:
                     error: "Query parameter 'role' needs scope 'mine'."
+                invalidSearchPattern:
+                  value:
+                    error: "Invalid search pattern"
+                searchTooLong:
+                  value:
+                    error: "Search must be at most 100 characters."
+                badRegex:
+                  value:
+                    error: "Query parameter 'regex' must be 'true' or 'false'."
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
         '403':
