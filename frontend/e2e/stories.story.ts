@@ -550,14 +550,13 @@ test('US40 Search Pools by name', async ({ record }) => {
 	await expect(heading('World Cup')).toBeVisible();
 	await expect(heading('Euro')).toHaveCount(0);
 
-	await page.getByRole('checkbox', { name: 'Regex' }).check();
-	await search.fill('^world');
+	await search.fill('/^world/');
 	await expect(heading('World Cup')).toBeVisible();
 
-	await search.fill('(');
+	await search.fill('/(/');
 	await expect(page.getByRole('alert')).toHaveText('Invalid search pattern');
 
-	await search.fill('^world');
+	await search.fill('/^world/');
 	await expect(heading('World Cup')).toBeVisible();
 	await expect(page.getByRole('alert')).toHaveCount(0);
 });

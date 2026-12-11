@@ -22,13 +22,16 @@ function searchBox(page: Page) {
 	return page.getByRole('searchbox', { name: 'Search pools by name' });
 }
 
-function regexToggle(page: Page) {
-	return page.getByRole('checkbox', { name: 'Regex' });
-}
-
 async function search(page: Page, text: string): Promise<void> {
 	await searchBox(page).fill(text);
 	await page.waitForURL((url) => url.searchParams.get('name') === text);
+}
+
+async function searchRegex(page: Page, pattern: string): Promise<void> {
+	await searchBox(page).fill(`/${pattern}/`);
+	await page.waitForURL(
+		(url) => url.searchParams.get('name') === pattern && url.searchParams.get('regex') === 'true'
+	);
 }
 
 async function pick(page: Page, group: string, choice: string): Promise<void> {
@@ -83,16 +86,13 @@ test('40.3 regex mode on matches a case-insensitive POSIX regex and survives a r
 	await createPool(page, worldCup, '', { listed: true });
 
 	await open(page);
-	await regexToggle(page).check();
-	await expect(page).toHaveURL((url) => url.searchParams.get('regex') === 'true');
-	await search(page, '^world');
+	await searchRegex(page, '^world');
 
 	await expect(heading(page, worldCup)).toBeVisible();
 
 	await page.reload();
 	await waitForHydration(page);
-	await expect(regexToggle(page)).toBeChecked();
-	await expect(searchBox(page)).toHaveValue('^world');
+	await expect(searchBox(page)).toHaveValue('/^world/');
 	await expect(heading(page, worldCup)).toBeVisible();
 });
 
@@ -100,8 +100,7 @@ test('40.4 an invalid regex shows "Invalid search pattern" under the box', async
 	const page = await person(browser);
 
 	await open(page);
-	await search(page, '(');
-	await regexToggle(page).check();
+	await searchRegex(page, '(');
 
 	await expect(page.getByRole('alert')).toHaveText('Invalid search pattern');
 });
