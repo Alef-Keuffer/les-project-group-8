@@ -15,7 +15,9 @@ export function homeQuery(params: Pick<URLSearchParams, 'get'>, loggedIn: boolea
 	return {
 		scope,
 		status: pick(params.get('status'), STATUSES, 'all'),
-		role: scope === 'mine' ? pick(params.get('role'), ROLES, 'all') : 'all'
+		role: scope === 'mine' ? pick(params.get('role'), ROLES, 'all') : 'all',
+		name: params.get('name') ?? '',
+		regex: params.get('regex') === 'true'
 	};
 }
 
@@ -27,6 +29,8 @@ export function homeHref(query: PoolQuery, change: Partial<PoolQuery>): string {
 	if (next.scope === 'explore') params.set('tab', 'explore');
 	if (next.status !== 'all') params.set('status', next.status);
 	if (next.scope === 'mine' && next.role !== 'all') params.set('role', next.role);
+	if (next.name) params.set('name', next.name);
+	if (next.regex) params.set('regex', 'true');
 	return params.size ? `/?${params}` : '/';
 }
 

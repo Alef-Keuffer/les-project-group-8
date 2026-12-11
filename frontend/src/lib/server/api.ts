@@ -90,12 +90,14 @@ async function request<T>(
 	return data as T;
 }
 
-/** Home's list (US39); `mine` needs the User's token. Explore, the listed Pools, is the default. */
+/** Home's list (US39, searched by name in US40); `mine` needs the User's token. Explore is the default. */
 export function listPools(query: Partial<PoolQuery> = {}, accessToken?: string): Promise<PoolSummary[]> {
 	const params = new URLSearchParams();
 	if (query.scope) params.set('scope', query.scope);
 	if (query.status) params.set('status', query.status);
 	if (query.scope === 'mine' && query.role) params.set('role', query.role);
+	if (query.name) params.set('name', query.name);
+	if (query.regex) params.set('regex', 'true');
 	const search = params.size ? `?${params}` : '';
 	return request<PoolSummary[]>(`/pools${search}`, { accessToken });
 }
