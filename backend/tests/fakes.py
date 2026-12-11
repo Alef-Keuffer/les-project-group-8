@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 
 from picks.models import Pick
 from pools.answers import Answer, TextAnswer, answer_strategy_for
-from pools.listing import PoolListItem
+from pools.listing import PoolListItem, PoolSearch
 from pools.models import (
     Bet,
     ChoiceResolution,
@@ -78,10 +78,16 @@ class FakePoolRepository:
         self.pools: list[Pool] = []
         self.picks: dict[tuple[str, str], Pick] = {}
 
-    def list_pools(self, member_id: str | None = None, viewer_id: str | None = None) -> list[PoolListItem]:
+    def list_pools(
+        self,
+        member_id: str | None = None,
+        viewer_id: str | None = None,
+        search: PoolSearch | None = None,
+    ) -> list[PoolListItem]:
         chosen = [
             pool for pool in reversed(self.pools)
             if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
+            and (search is None or search.matches(pool.name))
         ]
         return [
             PoolListItem(

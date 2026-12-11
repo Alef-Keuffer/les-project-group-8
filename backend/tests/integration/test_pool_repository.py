@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from pools.answers import AnswerType
+from pools.listing import PoolSearch
 from pools.models import (
     BetPresentation,
     Membership,
@@ -16,6 +17,7 @@ from pools.models import (
     UserSummary,
 )
 from pools.repository import PostgresPoolRepository
+from shared.errors import ValidationError
 from tests.integration.conftest import make_bet, make_pool
 
 LATER = datetime.now(timezone.utc) + timedelta(days=30)
@@ -35,6 +37,12 @@ def new_pool(creator_id: str, *, decider_id: str | None = None, listed: bool = F
         decider=UserSummary(decider_id or creator_id, ""),
         listed=listed,
     )
+
+
+def make_named_pool(observer, creator_id: str, name: str, *, listed: bool = True) -> str:
+    pool_id = make_pool(observer, creator_id, listed=listed)
+    observer.execute("UPDATE pools SET name = %s WHERE id = %s", (name, pool_id))
+    return pool_id
 
 
 def test_create_pool_saves_it_with_its_creator_as_member_and_its_decider(repo, conn, observer, make_account, ana):
@@ -253,6 +261,46 @@ def test_list_pools_mine_reads_the_pools_where_the_viewer_is_a_member(repo, obse
     assert [item.pool.id for item in items] == [unlisted]
     assert items[0].pool.membership_of(bruno) == MembershipStatus.MEMBER
     assert repo.list_pools(member_id=make_account("Carla"), viewer_id=None) == []
+
+
+def test_list_pools_literal_name_search_escapes_regex_metacharacters(repo, observer, ana):
+    literal = make_named_pool(observer, ana, "Literal a.b")
+    other = make_named_pool(observer, ana, "Literal axb")
+    percent = make_named_pool(observer, ana, "50%_off")
+    ids = {literal, other, percent}
+
+    found = {item.pool.id for item in repo.list_pools(search=PoolSearch("a.b")) if item.pool.id in ids}
+    percent_found = {
+        item.pool.id for item in repo.list_pools(search=PoolSearch("50%_off")) if item.pool.id in ids
+    }
+
+    assert found == {literal}
+    assert percent_found == {percent}
+
+
+def test_list_pools_regex_name_search_matches_case_insensitively(repo, observer, ana):
+    world_cup = make_named_pool(observer, ana, "World Cup")
+    euro = make_named_pool(observer, ana, "Euro")
+    ids = {world_cup, euro}
+
+    found = {item.pool.id for item in repo.list_pools(search=PoolSearch("^world", regex=True)) if item.pool.id in ids}
+
+    assert found == {world_cup}
+
+
+def test_list_pools_search_excludes_unlisted_pools_for_a_logged_out_viewer(repo, observer, ana):
+    listed = make_named_pool(observer, ana, "Searchable Cup", listed=True)
+    unlisted = make_named_pool(observer, ana, "Searchable Secret", listed=False)
+    ids = {listed, unlisted}
+
+    found = {item.pool.id for item in repo.list_pools(search=PoolSearch("searchable")) if item.pool.id in ids}
+
+    assert found == {listed}
+
+
+def test_list_pools_a_pattern_postgres_rejects_raises_validation_error(repo):
+    with pytest.raises(ValidationError, match="^Invalid search pattern$"):
+        repo.list_pools(search=PoolSearch("(", regex=True))
 
 
 def test_update_pool_without_a_deadline_saves_even_after_the_deadline(repo, conn, observer, ana):

@@ -34,6 +34,7 @@ class PoolService:
         items = self._repository.list_pools(
             member_id=viewer_id if query.scope is Scope.MINE else None,
             viewer_id=viewer_id,
+            search=query.search,
         )
         now = self._clock()
         return [item for item in items if query.matches(item.pool, viewer_id, now)]
