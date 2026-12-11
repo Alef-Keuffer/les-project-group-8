@@ -30,7 +30,8 @@
 	const counts = $derived(data.loadError || data.searchError ? null : countPoolStatuses(rolePools));
 	const statusAndRolePools = $derived(filterPoolsByStatus(rolePools, activeQuery.status));
 
-	const searchOptions = { keepFocus: true, replaceState: true, noScroll: true } as const;
+	// Keep focus and scroll where they are, and replace rather than stack a history entry per search.
+	const searchOptions = { reset: false, replace: true } as const;
 
 	onDestroy(cancelSearch);
 
