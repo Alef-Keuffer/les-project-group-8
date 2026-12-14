@@ -26,7 +26,7 @@ package "Backend (Flask)" {
   component "picks\n(Picks)" as Picks
   component "resolutions\n(Resolutions)" as Resolutions
   component "scores\n(Records, Leaderboards)" as Scores
-  component "shared, used by every module\n(token verifier, login guard,\nSupabase client, clock, errors)" as Shared
+  component "shared, used by every module\n(token verifier, login and viewer guards,\nSupabase client, input checks,\nclock, errors)" as Shared
 }
 
 package "Supabase" {
@@ -40,7 +40,7 @@ package "Supabase" {
 Person --> UI : uses
 UI ..> PageServer : page data,\nform posts
 PageServer ..> Hook : session
-PageServer ..> AuthAPI : sign up, log in,\nlog out
+PageServer ..> AuthAPI : sign up, confirm email,\nlog in, log out,\nreset password
 PageServer ..> ApiClient
 Hook ..> AuthAPI : renew session
 Hook ..> JWKS : check token

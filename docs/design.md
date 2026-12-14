@@ -193,7 +193,9 @@ external systems from Supabase: Supabase Auth for Accounts and sessions, and
 PostgreSQL for the application's tables. The browser talks only to the
 SvelteKit server. The SvelteKit server calls Flask for application data and
 Supabase Auth for the session; only Flask reads and writes the application's
-tables.
+tables. Checked against the code at
+[`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3)
+(`staging`, 11 December 2026).
 
 **Frontend (SvelteKit).**
 
@@ -201,15 +203,16 @@ tables.
   from the page server and posts its forms there; no browser script calls Flask
   or Supabase.
 - **Page server**: each route's load functions and form actions. They read the
-  session the hook set up, call Supabase Auth to sign up, log in and log out,
-  and call Flask through the API client for everything else.
+  session the hook set up, call Supabase Auth to sign up, confirm an email
+  address, log in, log out and reset a password, and call Flask through the API
+  client for everything else.
 - **Session hook**
-  ([`hooks.server.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/hooks.server.ts#L7-L15)):
+  ([`hooks.server.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/hooks.server.ts#L8-L55)):
   runs before every request. It keeps the session in httpOnly cookies, renews
   it with Supabase Auth, and checks the access token's signature against
   Supabase's public signing keys.
 - **API client**
-  ([`lib/server/api.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/lib/server/api.ts#L49)):
+  ([`lib/server/api.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/api.ts#L49)):
   the one caller of Flask's REST API. It sends the access token as a bearer
   token.
 
@@ -225,10 +228,11 @@ tables.
   through pools and picks.
 - **scores**: Records and Leaderboards, calculated through pools, picks and
   users. It owns no table.
-- **shared**: what every module uses: the token verifier and login guard, the
-  Supabase client, the clock and the error handlers.
+- **shared**: what every module uses: the token verifier, the login and viewer
+  guards, the Supabase client, the input checks, the clock and the error
+  handlers.
 
-[`create_app()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/app.py#L42-L58)
+[`create_app()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/app.py#L47-L63)
 builds each module's service, hands it the services it depends on, and
 registers each module's routes
 ([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)).
@@ -236,9 +240,14 @@ registers each module's routes
 **External systems.** Supabase Auth holds Accounts and issues access tokens.
 When it creates an Account, a database trigger creates the Account's User.
 PostgreSQL holds the application's tables, and Flask reaches them through
-Supabase's Data API. Supabase Auth is to send its emails through a team Gmail
-account ([ADR 0010](adr/0010-confirm-email-through-a-team-gmail-account.md)),
-which is not implemented yet, so the diagram leaves it out.
+Supabase's Data API. Supabase Auth emails the links to confirm an email address
+and to reset a password. It is to send them through a team Gmail account
+([ADR 0010](adr/0010-confirm-email-through-a-team-gmail-account.md)), which is
+not implemented yet, so the diagram leaves it out. These are the only emails:
+Members get no notifications. The
+[Iteration 0 diagram](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/docs/diagrams/components.puml#L38)
+had a planned Notification component for reminders, but no vision or MVP asks
+for notifications, so it is gone.
 
 **Why these boundaries.**
 
