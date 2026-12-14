@@ -173,7 +173,10 @@ contains Bets, as in the model. The MVP's code has only what the MVP needs: no
 Rounds, so
 [the deadline is the Pool's](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L160);
 only multiple-choice and open-ended Bets; and no Templates, points or
-Statistics. Bets have no subclasses: each Bet holds the strategy for its
+Statistics. The Pick lock and the Reveal of
+[ADR 0009](adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md), which
+separate when Picks freeze and when they go public from the deadline, are not
+built yet, so the model leaves them out too. Bets have no subclasses: each Bet holds the strategy for its
 [answer type](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/answers.py#L30-L34)
 ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)).
 The Accuracy, which the model puts in Statistics, is calculated from a User's
@@ -221,9 +224,9 @@ tables. Checked against the code at
 
 - **users**: Users and their names.
 - **pools**: Pools, their Bets and Outcomes, and Memberships, including Join
-  requests.
+  requests ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)).
 - **picks**: Picks, including Former Members' Picks, which the Creator may
-  delete. It reads the Pool through pools before saving or showing a Pick.
+  delete ([ADR 0008](adr/0008-picks-outlive-membership.md)). It reads the Pool through pools before saving or showing a Pick.
 - **resolutions**: the Decider's Resolution of a Bet. It owns no table and works
   through pools and picks.
 - **scores**: Records and Leaderboards, calculated through pools, picks and
@@ -240,7 +243,10 @@ registers each module's routes
 **External systems.** Supabase Auth holds Accounts and issues access tokens.
 When it creates an Account, a database trigger creates the Account's User.
 PostgreSQL holds the application's tables, and Flask reaches them through
-Supabase's Data API. Supabase Auth emails the links to confirm an email address
+Supabase's Data API.
+[ADR 0012](adr/0012-flask-reaches-postgres-directly.md) moves Flask to a direct
+connection with plain SQL, which is not implemented yet, so the diagram shows
+the Data API. Supabase Auth emails the links to confirm an email address
 and to reset a password. It is to send them through a team Gmail account
 ([ADR 0010](adr/0010-confirm-email-through-a-team-gmail-account.md)), which is
 not implemented yet, so the diagram leaves it out. These are the only emails:
@@ -401,7 +407,11 @@ PoolService operation: [`Pool.answer()`](https://github.com/MESW-LES-2627/les-pr
 checks that the User is a Member, that the Bet is in the Pool and still takes
 Picks, and reads the answer, and
 [`PickService.save_pick()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/service.py#L100-L113) saves what
-it returns.
+it returns. The deadline rule has kept moving, as the volatility above expected:
+[ADR 0009](adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md) gives a
+Pool and each of its Bets a Pick lock, a deadline and a Reveal instead of one
+deadline. It is not built yet, but it changes the same rule, now inside
+`Pool.answer()` rather than in PickService.
 
 ### 4.2. Scenario 2 — Supporting open-ended Bets alongside multiple-choice Bets (Iteration 2)
 
@@ -419,7 +429,8 @@ already includes `OpenEndedBet`. This scenario uses the current shared Pool
 deadline and can be implemented independently of the Rounds proposal.
 
 At `58f3a2cb`, each Bet has two to ten predefined Outcomes. Radio buttons and dropdowns
-are two presentations of the same choice format. `PoolService` validates the
+are two presentations of the same choice format
+([ADR 0004](adr/0004-pools-contain-bets.md)). `PoolService` validates the
 option list when creating a Bet. `PickService` loads the Pool, finds the Bet,
 checks whether it accepts Picks, and verifies that the submitted `outcome_id`
 belongs to it. The repository stores the Outcome ID, and `ScoreService`
