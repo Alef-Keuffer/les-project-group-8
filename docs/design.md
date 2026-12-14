@@ -277,41 +277,65 @@ for notifications, so it is gone.
 
 ### 4.1. Scenario 1 — Multiple Rounds and the interaction between Pools and Picks (Iteration 1)
 
-**First documented:** 2026-11-08. (commit 207e0cb)
+**First documented:** 2026-11-08
+([`207e0cb`](https://github.com/MESW-LES-2627/les-project-group-8/commit/207e0cb9f61b89c276054db67bc2453d8cb97bd2)). The
+analysis describes the code at [`aec780d7`](https://github.com/MESW-LES-2627/les-project-group-8/tree/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d) (`main`, 8 November
+2026), and its code links point to that revision.
 
 #### Change scenario and design context
 
 The application has two related domain areas: **managing competitions** and **recording participants' Picks**. Pool management defines a Pool, its Bets, their possible Outcomes and the deadline for accepting answers. Participation records each User's Pick for a Bet and allows them to change it while answering is open. These responsibilities are implemented in the `pools` and `picks` modules, coordinated by PoolService and PickService within the same Flask application.
 
-In this iteration, every Bet in a Pool shares one deadline. When someone submits a Pick,
-PickService asks PoolService for the whole Pool. It then finds the Bet, checks
-whether the Pool is open and the Bet is unresolved, and verifies that the chosen
-Outcome belongs to that Bet. Although the services are separate, PickService
+At `aec780d7`, every Bet in a Pool shares the Pool's
+[`deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/pools/models.py#L74), and
+[`Pool.status()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/pools/models.py#L80-L82) is open until it passes.
+When someone submits a Pick,
+[`PickService.save_pick()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/picks/service.py#L32-L50) asks
+PoolService for the whole Pool. It then finds the Bet, checks whether the Pool
+is open and the Bet is unresolved, and verifies that the chosen Outcome belongs
+to that Bet. Although the services are separate, PickService
 therefore knows the Pool's internal structure and applies rules belonging to
 pool management.
 
 We chose [US29](iterations/1/i01.d003-user-stories.md#us29-organize-multiple-rounds-in-a-pool--later) from the detailed requirements linked by the [MVP](iterations/1/i01.d002-mvp.md). Rounds divide a Pool into named stages, each containing its own Bets and deadline. This lets the organizer keep recurring events within one competition instead of creating a separate Pool each time. For example, a Pool covering a TV show's season could have a Round for each episode, grouping the Bets about that episode. Earlier Picks and results remain part of the same Pool as new Rounds are added. One Round could close while another still accepts Picks. Adding this feature would make the existing dependency more complex: PickService would otherwise need to understand the new Round structure and replace its Pool-wide closing check. Our proposal addresses both the feature and this coupling between responsibilities.
 
-The relevant implementation boundaries are [PoolService](../backend/pools/service.py) and [PickService](../backend/picks/service.py).
+The relevant implementation boundaries are [PoolService](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/pools/service.py) and [PickService](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/picks/service.py).
 
 #### Coupling and cohesion analysis
 
 **Integration strength.** The current interaction combines model coupling, because PickService understands Pool, Bet and Outcome structures, and functional coupling, because it applies pool-related business rules. The validation operation moves this interaction towards contract coupling: PickService needs to understand the request and its success or rejection, while PoolService owns the rules behind that response. This reduces shared knowledge.
 
-**Distance.** The modules already belong to the same application and deployment, so their structural distance remains low. Keeping Round and Bet authoring together also keeps their necessary joint changes local. An independently deployed Round service would increase distance while retaining dependencies on Pool ownership and Bet availability.
+**Distance.** We measure distance in the source code. `picks` and `pools` are separate modules of the backend, so PickService and the Pool are far apart, and the change keeps them so. Pool, PoolService and a future Round are in the same module, `pools`, so they are close. Keeping Round and Bet authoring together keeps their necessary joint changes local. A separate Round service would put a strong relationship, a Round's need for its Pool's authority and its Bets, between parts that are far apart.
 
-**Volatility.** Competition structure and participation rules belong to our core prediction domain, where further evolution is expected. US29 provides a concrete example of changing deadline rules. The refactoring does not make these business rules less volatile. A later change to deadline ownership could stay within pool management while the validation contract remains stable. Changes to that contract would still affect PickService.
+**Volatility.** Competition structure and participation rules belong to our core prediction domain, where further evolution is expected. US29 provides a concrete example of changing deadline rules. The structure PickService reads also changed twice in the week before `aec780d7`: Outcomes became two to ten, in order ([`938bfea`](https://github.com/MESW-LES-2627/les-project-group-8/commit/938bfeaae0f1e8dd4543e8ca08af5a804f676830)), and Pools came to contain Bets, each with its own Picks ([`dc58c9a`](https://github.com/MESW-LES-2627/les-project-group-8/commit/dc58c9aae7f4acf07ab6083169967e83c9639dff), [ADR 0004](adr/0004-pools-contain-bets.md)). The refactoring does not make these business rules less volatile. A later change to deadline ownership could stay within pool management while the validation contract remains stable. Changes to that contract would still affect PickService.
+
+Each link, before → after the proposed change. The last column names each
+combination of strength and distance as Khononov's
+[balanced coupling model](https://github.com/vladikk/modularity/blob/main/skills/balanced-coupling/SKILL.md)
+does, where balance = (strength XOR distance) OR NOT volatility: high cohesion
+(strong and close) and loose coupling (weak and far) are balanced, and tight
+coupling (strong and far) is balanced only if the shared knowledge rarely
+changes.
+
+| Link | Strength | Distance | Volatility | Balance |
+| :- | :- | :- | :- | :- |
+| PickService → Pool, Bet and Outcome | Model and functional: it finds the Bet and checks the deadline, the result and the Outcome → contract: it only asks whether the Pick is allowed | Far: `picks` → `pools` | Often: two changes in the week before `aec780d7`, and US29 changes the deadline rule → rarely for the contract, an estimate: its answer stays "allowed" or "rejected, and why" while the rules behind it change | Tight coupling on volatile knowledge, unbalanced → loose coupling, balanced |
+| PoolService → Pool → Round | – → functional: PoolService applies each Round's deadline | Close: all in `pools` | Often, like the rules | – → high cohesion, balanced |
+| Frontend → a Pool's JSON (`deadline`, `status`) | Model: the pages know the Pool's one deadline and status | Far: another application, through the REST API | Often: US29 changes it | Tight coupling on volatile knowledge, unbalanced → unchanged |
+
+The last link stays unbalanced: the Pool pages know the shape of a Pool, which US29 changes. The proposal does not fix it, so the pages change with the API (see the impact below).
 
 Cohesion improves because PoolService owns competition availability rules and PickService owns participant answers. This follows Khononov's balance because strong relationships remain local within pool management, while less knowledge crosses into the Picks module.
 
 #### Alternatives, decision, and consequences
 
-The options are to keep validation in PickService and teach it the Round structure,
-move availability validation behind PoolService, or introduce a separate Round
-service. The first option is smaller initially but increases PickService's
-knowledge of competition structure. A separate service adds coordination and,
-if independently deployed, network and deployment costs without an independent
-business boundary.
+We compared three options:
+
+| Option | Benefits | Drawbacks | Complexity |
+| :- | :- | :- | :- |
+| **PickService learns Rounds.** It finds the Bet's Round and checks the Round's deadline itself. | The smallest change: no new contract between the services. | PickService knows even more of the Pool's structure (Pool, Round, Bet, Outcome), so model and functional coupling grow, and each new deadline rule changes `picks` as well as `pools`. | Low at first, growing with each rule. |
+| **PoolService checks the Pick** (chosen). PickService asks it whether a Pick is allowed. | The Pool's rules stay in `pools`; PickService only needs the answer, which is contract coupling. | PoolService's interface grows, and the contract must define its rejections without exposing Rounds. | Medium: one operation, its errors and its tests. |
+| **A separate Round service.** Rounds get their own service, in a module of their own or deployed on its own. | Round rules change in one place, apart from the rest of the Pool. | A Round needs its Pool's authority and its Bets, so the Round service and `pools` would call each other. Deployed on its own, it adds network calls and a deployment without a business boundary of its own. | High. |
 
 The proposed decision is to keep Round authoring within pool management and
 introduce an explicit validation operation on PoolService when implementing
@@ -327,10 +351,57 @@ and whether the Outcome is valid. PickService will retain responsibility for
 recording or replacing the participant's answer. Reading saved Picks should
 also use an interface that hides how Bets are grouped into Rounds.
 
-This keeps changes to competition structure and deadlines together while letting
-PickService focus on saving answers. The cost is a new service contract, migration
-of existing Pools to a single Round, and updates to authoring, reads and tests.
-The contract must define rejection behavior and avoid exposing Round internals.
+**Impact beyond the two services.** `Pool.deadline` and `Pool.status()` would
+move to Round, and a Bet would belong to a Round instead of
+[directly to its Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/pools/models.py#L61). Everything that reads
+the Pool's one deadline or status changes with them:
+
+- **Repository**: `SupabasePoolRepository` selects, saves and reads the deadline
+  ([L13](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/pools/repository.py#L13),
+  [L42](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/pools/repository.py#L42),
+  [L96](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/pools/repository.py#L96)); it would read and save Rounds
+  with their Bets.
+- **Migrations**: the deadline is a column of `pools`
+  ([`001_init.sql`](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/migrations/001_init.sql#L11)). A new migration
+  would add a table of Rounds, give each existing Pool one Round with the Pool's
+  deadline, move its Bets into that Round, and drop the column.
+- **PoolService and routes**: adding a Bet
+  [checks that the Pool is open](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/pools/service.py#L50-L51), creating
+  a Pool [validates one deadline](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/pools/service.py#L112-L123), and a
+  Pool's JSON has [one `deadline` and one `status`](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/pools/routes.py#L45-L46).
+  Each would become per Round, which changes the API the frontend calls.
+- **Pool pages**: the [types](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/frontend/src/lib/types.ts#L19-L20), the
+  [Pool card](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/frontend/src/lib/components/PoolCard.svelte#L22), the
+  [Pool form](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/frontend/src/lib/components/PoolForm.svelte#L82-L91) and
+  [its action](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/frontend/src/routes/pools/new/+page.server.ts#L27-L35), the
+  [status badge](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/frontend/src/lib/components/StatusBadge.svelte#L4-L8), the
+  [Bet card](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/frontend/src/lib/components/BetCard.svelte#L54) and the
+  [Pool page](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/frontend/src/routes/pools/%5Bid%5D/+page.svelte#L23-L28)
+  show or ask for one deadline and status per Pool.
+- **Tests**: the [fake repository](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/tests/fakes.py) and acceptance
+  tests such as
+  [`test_us2_create_pool.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/tests/acceptance/test_us2_create_pool.py)
+  and [`test_us10_pick.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/tests/acceptance/test_us10_pick.py)
+  build Pools with one deadline.
+
+**Costs.** This keeps changes to competition structure and deadlines together
+while letting PickService focus on saving answers. In exchange, PoolService's
+interface grows by the validation operation and by a way to read a Pool's Bets
+that hides their Rounds, and the contract must define its rejections without
+exposing Round internals. Existing Pools need the data migration above, which
+must keep their Picks and results. The repository, routes, pages and tests above
+change in the same release, because the API changes.
+
+#### Since then (`b1216dd`)
+
+At [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026), Rounds are not
+built yet: the deadline is still [the Pool's](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L160).
+The Pick rules did leave PickService, but for the Pool itself rather than a
+PoolService operation: [`Pool.answer()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L341-L350)
+checks that the User is a Member, that the Bet is in the Pool and still takes
+Picks, and reads the answer, and
+[`PickService.save_pick()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/service.py#L100-L113) saves what
+it returns.
 
 ### 4.2. Scenario 2 — Supporting open-ended Bets alongside multiple-choice Bets (Iteration 2)
 
