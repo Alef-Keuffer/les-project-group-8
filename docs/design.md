@@ -112,8 +112,8 @@ points and Statistics.
 **Main concepts.**
 
 - A **User** signs in with an **Account** and can create **Pools**. A Pool
-  starts empty and directly contains its **Bets**. The Pool's deadline applies
-  to every Bet.
+  holds **Rounds**, and each Round holds **Bets** and its own deadline. A new
+  Pool can copy a **Template**'s Rounds.
 - A **Membership** joins a User to a Pool, one per pair. While `REQUESTED` it is
   a pending Join request; once the Creator approves it, the User is a Member
   ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)).
@@ -131,13 +131,14 @@ points and Statistics.
 
 **Modeling choices.**
 
-- **Creator and decider are separate associations.** Only a Pool's decider
-  resolves its Bets. Today the decider is always the creator, as in the code,
-  which
-  [sets the decider to the creator](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L305).
+- **The decider is a role of its own, separate from the creator.** Only a
+  Pool's decider
+  [resolves its Bets](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L361-L362).
+  Today the decider is always the creator, as in the code, which
+  [sets the decider to the creator](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L378).
   A third-party decider is outside the MVP
   ([Iteration 0 MVP](iterations/0/i00.d002-mvp.md)), but the role stays in the
-  model.
+  model as its own association.
 - **A Pick belongs to a User and a Bet, not to the Membership.** A Pick stays,
   and still counts, after its User leaves or is removed
   ([ADR 0008](adr/0008-picks-outlive-membership.md)).
@@ -147,16 +148,38 @@ points and Statistics.
   Pool's phase the same way.
 - **A Resolution is separate from its Bet**, at most one per Bet, so an
   unresolved Bet simply has none.
+- **Bet has four subclasses, one per answer type.** The
+  [Iteration 1 vision](iterations/1/i01.d001-vision.md#accounts-participation-and-bets)
+  names four answer types: multiple choice, open-ended, numerical and list
+  selection. Each type checks its answers in its own way and has its own data,
+  such as Outcomes for multiple-choice and list-selection Bets and a unit for
+  numerical ones.
+- **Leaderboard and Statistics are separate classes.** They answer different
+  questions in the
+  [Iteration 1 vision](iterations/1/i01.d001-vision.md#results-scores-and-statistics).
+  A Leaderboard ranks the Users of one Pool by their Records, for the whole
+  Pool or for one Round, with their positions and position changes. Statistics
+  show how the Pool went: each User's accuracy and performance across Rounds,
+  and how often each answer was chosen. The Leaderboard is in the MVP and
+  Statistics are not, so the code can have one without the other.
 
-**Model and code.** In
+**Model and code.** Checked against the code at
+[`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3)
+(`staging`, 11 December 2026). In
 [Iteration 0's code](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/backend/pools/models.py#L41-L50),
 a Pool was a single question with its own deadline, two Outcomes, a decider and
 a winning Outcome. Since [ADR 0004](adr/0004-pools-contain-bets.md), a Pool
 contains Bets, as in the model. The MVP's code has only what the MVP needs: no
 Rounds, so
-[the deadline is the Pool's](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L141);
+[the deadline is the Pool's](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L160);
 only multiple-choice and open-ended Bets; and no Templates, points or
-Statistics.
+Statistics. Bets have no subclasses: each Bet holds the strategy for its
+[answer type](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/answers.py#L30-L34)
+([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)).
+The Accuracy, which the model puts in Statistics, is calculated from a User's
+[Record](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L96-L106)
+on the
+[Record page](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/components/RecordFigures.svelte#L7-L11).
 
 ## 3. High-level architecture
 
