@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
 import { seedPool, seedUser } from './seed.ts';
+import { distinguishingPrefix } from '../src/lib/userSearch.ts';
 
 // US41: Filter Pools by Creator. Every test shares one database, so each uses a unique suffix.
 
@@ -30,17 +31,6 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { name, 
 async function open(page: Page, path = '/'): Promise<void> {
 	await page.goto(path);
 	await waitForHydration(page);
-}
-
-/** The shortest id prefix of at least 4 characters that tells same-name Users apart. */
-function shortestTag(id: string, otherIds: string[]): string {
-	const target = id.toLowerCase();
-	const others = otherIds.map((other) => other.toLowerCase());
-	for (let length = 4; length <= target.length; length += 1) {
-		const prefix = target.slice(0, length);
-		if (!others.some((other) => other.slice(0, length) === prefix)) return prefix;
-	}
-	return target;
 }
 
 test('41.1 2+ characters in Created by offer at most 10 matching Users, case-insensitively, logged in or not', async ({
@@ -98,8 +88,8 @@ test('41.3 Users sharing a name get their shortest distinguishing tag of at leas
 	await filter.fill(tag);
 
 	await expect(suggestions(page)).toHaveCount(3);
-	const firstTag = shortestTag(first.id, [second.id]);
-	const secondTag = shortestTag(second.id, [first.id]);
+	const firstTag = distinguishingPrefix(first.id, [second.id]);
+	const secondTag = distinguishingPrefix(second.id, [first.id]);
 	await expect(page.getByRole('checkbox', { name: `${sharedName} #${firstTag}`, exact: true })).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: `${sharedName} #${secondTag}`, exact: true })).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: uniqueName, exact: true })).toBeVisible();

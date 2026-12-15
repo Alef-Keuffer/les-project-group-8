@@ -5,6 +5,7 @@ from datetime import datetime
 from postgrest.exceptions import APIError
 
 from shared.errors import ValidationError
+from shared.pattern import literal_pattern
 
 from .answers import AnswerType, answer_strategy_for
 from .listing import PoolListItem, PoolSearch
@@ -89,7 +90,7 @@ class SupabasePoolRepository:
             query = query.eq("memberships.user_id", viewer_id)
         if search is not None:
             # Both modes are POSIX regexes; literal mode escapes every metacharacter first (US40).
-            pattern = search.text if search.regex else _literal_pattern(search.text)
+            pattern = search.text if search.regex else literal_pattern(search.text)
             query = query.filter("name", "imatch", pattern)
         if creator_id is not None:
             query = query.eq("creator_id", creator_id)
@@ -259,12 +260,6 @@ class SupabasePoolRepository:
             .data
         )
         return _to_bet(row)
-
-
-def _literal_pattern(text: str) -> str:
-    """A POSIX regex matching `text` exactly, for case-insensitive "contains" without regex mode (US40)."""
-    metacharacters = set("\\.^$|?*+()[]{}")
-    return "".join(f"\\{char}" if char in metacharacters else char for char in text)
 
 
 def _to_pool(row: dict) -> Pool:

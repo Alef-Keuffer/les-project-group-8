@@ -81,6 +81,16 @@ def test_a_single_character_or_missing_name_runs_no_search(client, user_repo):
         )
 
 
+def test_user_search_treats_wildcard_characters_literally(client, user_repo):
+    sign_in(user_repo, name="Star ** User")
+    sign_in(user_repo, name="Someone else")
+
+    response = client.get("/api/users", query_string={"name": "**"})
+
+    assert response.status_code == 200
+    assert [user["name"] for user in response.get_json()] == ["Star ** User"]
+
+
 def test_user_search_needs_no_login(client, user_repo):
     sign_in(user_repo, name="Ana")
 

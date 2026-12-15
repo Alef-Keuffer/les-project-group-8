@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from users.repository import SupabaseUserRepository, _contains_pattern
+from users.repository import SupabaseUserRepository
 from users.service import UserService
 
 
@@ -43,7 +43,7 @@ class _FakeSupabaseClient:
         return _FakeQuery(name, self.calls, self._rows)
 
 
-def test_search_by_name_queries_an_escaped_case_insensitive_contains_with_a_limit():
+def test_search_by_name_queries_a_literal_case_insensitive_regex_with_a_limit():
     db = _FakeSupabaseClient([{"id": "user-1", "name": "Alef"}])
     repo = SupabaseUserRepository(db)
 
@@ -53,7 +53,7 @@ def test_search_by_name_queries_an_escaped_case_insensitive_contains_with_a_limi
     assert db.calls == [
         ("table", "users"),
         ("select", "users", "id, name"),
-        ("filter", "users", "name", "ilike", "%al%"),
+        ("filter", "users", "name", "imatch", "al"),
         ("order", "users", "name", False),
         ("order", "users", "id", False),
         ("limit", "users", 10),
@@ -61,8 +61,13 @@ def test_search_by_name_queries_an_escaped_case_insensitive_contains_with_a_limi
     ]
 
 
-def test_contains_pattern_keeps_like_wildcards_literal():
-    assert _contains_pattern(r"50%_a\b") == r"%50\%\_a\\b%"
+def test_search_by_name_escapes_regex_metacharacters_so_stars_are_literal():
+    db = _FakeSupabaseClient([])
+    repo = SupabaseUserRepository(db)
+
+    repo.search_by_name("50%_a*b?[c]")
+
+    assert ("filter", "users", "name", "imatch", r"50%_a\*b\?\[c\]") in db.calls
 
 
 def test_user_service_refuses_a_short_search_before_calling_the_repository():

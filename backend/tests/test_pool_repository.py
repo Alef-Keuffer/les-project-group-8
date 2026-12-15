@@ -8,8 +8,9 @@ from postgrest.exceptions import APIError
 
 from pools.listing import PoolSearch
 from pools.models import MembershipStatus, PoolChanges, UserSummary
-from pools.repository import SupabasePoolRepository, _literal_pattern, _to_list_item, _to_membership
+from pools.repository import SupabasePoolRepository, _to_list_item, _to_membership
 from shared.errors import ValidationError
+from shared.pattern import literal_pattern
 
 
 class _FakeQuery:
@@ -170,7 +171,7 @@ def test_a_pattern_the_database_rejects_becomes_invalid_search_pattern():
 
 
 def test_literal_pattern_escapes_every_posix_metacharacter():
-    assert _literal_pattern(r"a.b*c+d?e|f(g)h[i]j{k}l^m$n\o") == (
+    assert literal_pattern(r"a.b*c+d?e|f(g)h[i]j{k}l^m$n\o") == (
         r"a\.b\*c\+d\?e\|f\(g\)h\[i\]j\{k\}l\^m\$n\\o"
     )
 
