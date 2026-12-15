@@ -138,6 +138,7 @@
 						loggedIn={data.loggedIn}
 						user={data.user}
 						member={pool.membership === 'member'}
+						isCreator={data.user?.id === pool.creator.id}
 						{loginHref}
 						form={form?.action === 'pick' && form.betId === bet.id ? form : null}
 					/>
@@ -151,6 +152,7 @@
 					listed={pool.listed}
 					deadline={pool.deadline}
 					status={pool.status}
+					awaitingResolutionCount={pool.awaiting_resolution_count ?? 0}
 					form={form?.action === 'updatePool' || form?.action === 'closePicking' ? form : null}
 				/>
 				<section

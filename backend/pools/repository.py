@@ -31,7 +31,7 @@ _MEMBERSHIP_COLUMNS = "status, created_at, user:users!memberships_user_id_fkey(i
 _POOL_LIST_BASE_COLUMNS = (
     "id, name, description, deadline, created_at, listed,"
     " creator:users!creator_id(id, name),"
-    " bets(count)"
+    " bets(resolved)"
 )
 
 _POOL_LIST_VIEWER_COLUMNS = f"{_POOL_LIST_BASE_COLUMNS}, memberships(status, created_at, user_id)"
@@ -291,8 +291,9 @@ def _to_pool(row: dict) -> Pool:
 
 
 def _to_list_item(row: dict) -> PoolListItem:
-    # `bets(count)` comes back as [{"count": n}].
-    counts = row.get("bets") or [{"count": 0}]
+    bets = row.get("bets") or []
+    bet_count = len(bets)
+    unresolved_bet_count = sum(1 for bet in bets if not bet["resolved"])
     creator = _to_user(row["creator"])
     pool = Pool(
         id=str(row["id"]),
@@ -306,7 +307,7 @@ def _to_list_item(row: dict) -> PoolListItem:
         listed=row["listed"],
         memberships=tuple(_to_membership(item) for item in row.get("memberships") or []),
     )
-    return PoolListItem(pool=pool, bet_count=counts[0]["count"])
+    return PoolListItem(pool=pool, bet_count=bet_count, unresolved_bet_count=unresolved_bet_count)
 
 
 def _to_membership(row: dict) -> Membership:

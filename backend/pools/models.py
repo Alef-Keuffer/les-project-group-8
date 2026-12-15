@@ -23,6 +23,7 @@ from .states import (
     CLOSED_POOL,
     OPEN_POOL,
     RESOLVED_BET,
+    RESOLVED_POOL,
     UNRESOLVED_BET,
     BetState,
     PoolState,
@@ -173,10 +174,18 @@ class Pool:
         return self.is_past_deadline(now) and bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
 
     def state(self, now: datetime) -> PoolState:
-        return CLOSED_POOL if self.is_past_deadline(now) else OPEN_POOL
+        if not self.is_past_deadline(now):
+            return OPEN_POOL
+        return RESOLVED_POOL if self.is_resolved(now) else CLOSED_POOL
 
     def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
+
+    def awaiting_resolution_count(self, now: datetime) -> int:
+        """How many Bets are closed and unresolved (US54); 0 while open."""
+        if not self.is_past_deadline(now):
+            return 0
+        return sum(1 for bet in self.bets if bet.resolution is None)
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)

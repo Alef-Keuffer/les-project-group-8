@@ -32,6 +32,9 @@
 	--warn: #f59e0b;
 	--warn-soft: rgba(245, 158, 11, 0.12);
 	--warn-border: rgba(245, 158, 11, 0.32);
+	--resolved: #34d399;
+	--resolved-soft: rgba(52, 211, 153, 0.12);
+	--resolved-border: rgba(52, 211, 153, 0.32);
 	--danger: #f87171;
 	--danger-soft: rgba(248, 113, 113, 0.12);
 	--danger-border: rgba(248, 113, 113, 0.32);
@@ -56,6 +59,9 @@ html.light {
 	--warn: #b45309;
 	--warn-soft: rgba(245, 158, 11, 0.14);
 	--warn-border: rgba(217, 119, 6, 0.35);
+	--resolved: #047857;
+	--resolved-soft: rgba(16, 185, 129, 0.12);
+	--resolved-border: rgba(5, 150, 105, 0.32);
 	--danger: #dc2626;
 	--danger-soft: rgba(220, 38, 38, 0.08);
 	--danger-border: rgba(220, 38, 38, 0.3);

@@ -83,7 +83,14 @@ class FakePoolRepository:
             pool for pool in reversed(self.pools)
             if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
         ]
-        return [PoolListItem(self._list_pool(pool, viewer_id), len(pool.bets)) for pool in chosen]
+        return [
+            PoolListItem(
+                self._list_pool(pool, viewer_id),
+                len(pool.bets),
+                sum(1 for bet in pool.bets if bet.resolution is None),
+            )
+            for pool in chosen
+        ]
 
     def _list_pool(self, pool: Pool, viewer_id: str | None) -> Pool:
         listed = self._with_current_names(pool)

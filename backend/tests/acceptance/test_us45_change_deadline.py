@@ -6,7 +6,7 @@ import pytest
 
 from pools.models import PoolChanges
 from tests.acceptance.steps import (
-    POOL_KEYS,
+    CREATOR_POOL_KEYS,
     create_bet,
     create_pool,
     iso,
@@ -59,7 +59,7 @@ def test_the_creator_moves_an_open_pools_deadline(client, pool_of_ana, now, days
     # Then the Pool has the new deadline and stays open
     body = response.get_json()
     assert response.status_code == 200
-    assert set(body) == POOL_KEYS
+    assert set(body) == CREATOR_POOL_KEYS
     assert (body["deadline"], body["status"]) == (iso(now + timedelta(days=days)), "OPEN")
     assert stored_pool(client, pool, ana)["deadline"] == body["deadline"]
 
@@ -113,7 +113,7 @@ def test_closing_picking_now_closes_the_pool_and_reveals_its_picks(client, pool_
     # Then the deadline becomes now, the Pool is Closed, and its Picks are public
     body = response.get_json()
     assert response.status_code == 200
-    assert set(body) == POOL_KEYS
+    assert set(body) == CREATOR_POOL_KEYS
     assert (body["deadline"], body["status"]) == (iso(now), "CLOSED")
     picks = client.get(f"/api/pools/{pool['id']}/picks", headers=ana).get_json()["picks"]
     assert [pick["user_id"] for pick in picks] == [bruno.id]

@@ -729,6 +729,39 @@ test('US53 Confirm before Resolution', async ({ record }) => {
 	await expect(page.getByRole('status')).toHaveText('Saved.');
 });
 
+test('US54 Bets awaiting Resolution and Resolved Pools', async ({ record }) => {
+	const { ana } = people();
+	const page = await record();
+	await signUp(page, ana);
+	const path = await poolWith(page, 'Weekend derby', [WINNER, GOALS]);
+	await closePool(path);
+
+	await open(page, '/');
+	const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Weekend derby', level: 2 }) });
+	await expect(card.getByText('Needs resolution', { exact: true })).toBeVisible();
+
+	await card.getByRole('link', { name: 'Weekend derby' }).click();
+	await page.waitForURL(path);
+	await waitForHydration(page);
+	await expect(betCard(page, WINNER.statement).getByText('Awaiting resolution', { exact: true })).toBeVisible();
+	await expect(
+		page.getByRole('region', { name: 'Manage pool' }).getByText('2 bets await resolution', { exact: true })
+	).toBeVisible();
+
+	await resolve(page, WINNER.statement, 'Home');
+	await expect(
+		page.getByRole('region', { name: 'Manage pool' }).getByText('1 bet awaits resolution', { exact: true })
+	).toBeVisible();
+	await resolve(page, GOALS.statement, '2–3');
+	await expect(page.getByText('Resolved', { exact: true })).toBeVisible();
+
+	await open(page, '/');
+	const statusNav = page.getByRole('navigation', { name: 'Status' });
+	await statusNav.getByRole('link', { name: 'Closed', exact: true }).click();
+	await expect(card.getByText('Resolved', { exact: true })).toBeVisible();
+	await expect(card.getByText('Needs resolution')).toHaveCount(0);
+});
+
 test('US55 Warn about a Pool with no Bets', async ({ record }) => {
 	const page = await record();
 	await signUp(page, people().ana);
