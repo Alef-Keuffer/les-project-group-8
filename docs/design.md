@@ -619,7 +619,7 @@ among the pattern's disadvantages.
 
 ## 5. Design patterns
 
-[5.1. Strategy](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) · [5.2. State](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) · [5.3. Dependency Injection](#53-dependency-injection--choosing-each-services-collaborators-in-one-place) · [5.4. Layered Architecture](#54-layered-architecture--separating-business-rules-from-http-and-storage)
+[5.1. Strategy](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) · [5.2. State](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) · [5.3. Dependency Injection](#53-dependency-injection--choosing-each-services-collaborators-in-one-place) · [5.4. Layered Architecture](#54-layered-architecture--separating-business-rules-from-http-and-storage) · [5.5. Aggregates](#55-aggregates--deciding-which-objects-must-change-together)
 
 Each section describes the pattern at the commit cited there, then compares
 it with [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026) as the Iteration 4 snapshot.
@@ -1519,6 +1519,278 @@ setup are omitted.* [PlantUML source](diagrams/3/layered-architecture.puml)
   come from [a module that imports Flask](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/shared/errors.py#L1-L4)
   to register the HTTP handlers. Renaming a request field changes the
   model, and importing the model still imports Flask.
+
+### 5.5. Aggregates — deciding which objects must change together
+
+We first drew aggregates in the Iteration 0 EventStorming, and the code
+reached its current boundaries in Iteration 4. We follow how they formed,
+then map the aggregates at [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`,
+11 December 2026), the Iteration 4 snapshot. Each step of the timeline links
+to its own commit.
+
+#### Problem in context
+
+Iteration 0 left us two models of the domain, and they drew the boundaries
+in opposite ways. The
+[EventStorming board](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/docs/diagrams/Prediction-Pools-EventStorming-aligned.drawio.png)
+gave each group of commands an aggregate of its own. It has seven, which
+[§2.1](#21-eventstorming-results) redraws as User, Pool, Template,
+Membership, Bet, Pick and Resolution. The
+[domain model we delivered in the same iteration](https://github.com/MESW-LES-2627/les-project-group-8/blob/e6a8d6299c568fca5d5a421a1ad8dc6571208a71/docs/diagrams/visao-dominio.puml#L110-L131)
+drew one tree of compositions under the Pool instead. In current terms, a
+Pool owned its Memberships and Rounds, each Membership its Picks, each Round
+its Bets, and each Bet its Outcomes and its Resolution.
+
+Most of our rules involve several of those objects at once:
+
+| Rule or open question | On the board | In the domain model |
+| --- | --- | --- |
+| A Pick names one of its Bet's Outcomes. | Two aggregates: *Submit prediction* is on Pick, and *Define question outcomes* keeps the Outcomes on Bet. | Two branches of the tree: Picks under a Membership, Outcomes under a Bet. |
+| No Pick is made or changed after the deadline. | *Lock round predictions* is on Pool, but the Picks it locks belong to Pick. | The deadline is the Round's, and the Picks are under the Memberships. |
+| Only Members make Picks, and the Creator decides who joins. | *Accept invitation* is on Pool, a policy then issues *Create participation* on Membership, and Picks are on Pick. | Memberships and their Picks are both inside the Pool. |
+| A Resolution names one of its Bet's Outcomes and is set by the Decider. | Resolution and Bet are separate aggregates. | The Resolution is part of its Bet. |
+| What happens to a Member's Picks when they leave? | Membership and Pick are separate, so nothing ties them. | Picks are parts of their Membership, so they would go with it. |
+
+Neither model said which rules must hold every time one of these objects
+changes, and which can be checked separately. Each answer had a price. With
+the board's boundaries, every rule above crosses aggregates, so a service
+would read two or three of them before each change. With the domain model's
+tree, every Pick would change the Pool, so two Members picking at the same
+time would write the same aggregate. Choosing the boundaries was the design
+decision, and no single feature settled it: they moved several times as
+features brought new rules.
+
+Our code started from neither model. At
+[`b704aaf`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b704aaf7df7d4d77984f69097ca06bcfc2af2008) (21 October),
+[a Pool was a single question](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/models.py#L40-L56)
+that held its Outcomes and the winning Outcome. The first schema already had
+a [`picks` table that pointed at the Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/migrations/001_init.sql#L24-L31),
+which no code used yet.
+
+#### The pattern: selection and implementation
+
+**Pattern and rationale.** We applied **Aggregates** (Eric Evans,
+*Domain-Driven Design Reference*, 2015, Part II, “Aggregates”, p. 16).
+Evans starts from our problem. When objects are linked by many
+associations, their changes are hard to keep consistent: an object can be
+caught out by a change to one of its parts, and cautious locking makes users
+get in each other's way. He asks us to cluster entities and value objects
+into aggregates, make one entity the root of each, and let outside objects
+hold references to the root only. The root enforces the invariants of the
+whole aggregate, and the same boundaries govern transactions. Within a
+boundary, consistency rules apply synchronously; across boundaries, updates
+are handled asynchronously. When the boundaries stop guiding these
+decisions, Evans asks us to reconsider the model. The timeline below shows
+us doing that more than once.
+
+The Pool fits as the root because most of the rules above are about it: its
+deadline, its Creator and Decider, its Members and the Outcomes of its Bets.
+A Pool loaded with its Bets and Memberships can check all of them. Picks
+stayed outside. Each Member writes their own, so saving a Pick never writes
+the Pool, and Members do not compete for it.
+[ADR 0004](adr/0004-pools-contain-bets.md) recorded the decision on
+4 November (Iteration 1): “Pool is the aggregate root for authoring”, and a
+Pick belongs to one User and one Bet, so that “One Pick per
+`(bet_id, user_id)` allows independent answers within the same Pool”.
+
+**How the aggregates formed.**
+
+| Iteration | What changed | Where the boundaries moved |
+| --- | --- | --- |
+| 0 | [`b704aaf`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b704aaf7df7d4d77984f69097ca06bcfc2af2008) (21 Oct): a Pool is one question, with its Outcomes and winning Outcome. [`#14`](https://github.com/MESW-LES-2627/les-project-group-8/pull/14) (22 Oct) adds the `users` module. | One Pool holds what the board calls Pool, Bet and Resolution. User is apart from the start. |
+| 1 | [`af2fe78`](https://github.com/MESW-LES-2627/les-project-group-8/commit/af2fe7802b9bfc72d0c93a89d102b88e6ff1d460) (4 Nov): a `picks` module with its own [`Pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/af2fe7802b9bfc72d0c93a89d102b88e6ff1d460/backend/picks/models.py#L7-L15) and repository. [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/af2fe7802b9bfc72d0c93a89d102b88e6ff1d460/backend/picks/service.py#L21-L44) checks that the Pool is open and that the Outcome is one of its options. | Pick becomes an aggregate of its own and refers to its Pool by id. The rules on Picks live in a service. |
+| 1 | [ADR 0004](adr/0004-pools-contain-bets.md), [`05ef7b1`](https://github.com/MESW-LES-2627/les-project-group-8/commit/05ef7b103c627285323ca381d4c1f2454442ae6b) and [`dc58c9a`](https://github.com/MESW-LES-2627/les-project-group-8/commit/dc58c9aae7f4acf07ab6083169967e83c9639dff) (4–5 Nov): [a Pool contains Bets](https://github.com/MESW-LES-2627/les-project-group-8/blob/dc58c9aae7f4acf07ab6083169967e83c9639dff/backend/pools/models.py#L58-L85), each with its Outcomes and winning Outcome. The [migration](https://github.com/MESW-LES-2627/les-project-group-8/blob/05ef7b103c627285323ca381d4c1f2454442ae6b/backend/migrations/20261104210948_pool_contains_bets.sql#L31-L52) moves Outcomes and Picks from the Pool to the Bet, and keeps a Pick's Outcome and a Bet's winning Outcome within that Bet. | Bet and Outcome enter the Pool aggregate, and a Pick now refers to a Bet. Rounds are left for later. |
+| 2 | [`f386d46`](https://github.com/MESW-LES-2627/les-project-group-8/commit/f386d4626562b1a7f294673c69d1b1982c5c337b) and [`e7c79ca`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e7c79caf0f5d724983ac86fa3b6dcc4d405f38d1) (11–17 Nov): [`PoolService.resolve_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e7c79caf0f5d724983ac86fa3b6dcc4d405f38d1/backend/pools/service.py#L58-L82) lets only the Decider resolve a Bet, after the deadline and only once. [`036c79e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/036c79ef4df2686ec13f1ac2909ca8c0016a2082) (13 Nov): Scores read Pools and Picks through their services. | The Resolution stays in its Bet and is written through `PoolService`. Scores are calculated, not stored, so no aggregate holds them. |
+| 3 | [`e46f5d1`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e46f5d1db63a647b91a1fca1dde6208d412ebb8d) (25 Nov) and [`152cda1`](https://github.com/MESW-LES-2627/les-project-group-8/commit/152cda1c8ad7fe2fff67e66ed76a1c8722a44ed5) (1 Dec): open-ended Bets, and [`ChoiceResolution` and `TextResolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/152cda1c8ad7fe2fff67e66ed76a1c8722a44ed5/backend/pools/models.py#L71-L83) in place of the winning Outcome. | The boundaries stay and the Bet holds more. The rules are still spread over four services ([§6.2](#62-data-class--pool-bet-and-leaderboardentry)). |
+| 4 | [`c19396f`](https://github.com/MESW-LES-2627/les-project-group-8/commit/c19396f7c2e0615b50e1194b9576b63c568adafd) (3 Dec): “Pool enforces its own rules”, the refactoring of [§6.2](#62-data-class--pool-bet-and-leaderboardentry). | The root enforces the aggregate's rules. Services load the Pool, call one method and save what it returns. |
+| 4 | [ADR 0011](adr/0011-every-join-needs-the-creators-approval.md), [`9ed1e4e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/9ed1e4e137775fedf3f382026c1ee348e8cc6567) and [`e84297e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e84297e710221708e20f71795a305be90e2506c3) (5 Dec): Members and Join requests become [`memberships` of the Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/9ed1e4e137775fedf3f382026c1ee348e8cc6567/backend/migrations/20261205140000_memberships.sql#L9-L17). [ADR 0008](adr/0008-picks-outlive-membership.md) and [`8ad4506`](https://github.com/MESW-LES-2627/les-project-group-8/commit/8ad450679ee8b0f8bc7a67b7eac3fa2010603c87): a removed Member's Picks stay unless the Creator deletes them. | Membership enters the Pool aggregate. Pick stays outside, so it outlives the membership. |
+
+![The seven aggregates of the Iteration 0 board and where each ended up at b1216dd: Pool, Bet, Resolution and Membership in the Pool aggregate, Pick and User in aggregates of their own, and Template not built.](diagrams/3/aggregates-over-time.svg)
+
+*Figure: Where each aggregate of the Iteration 0 board ended up at `b1216dd`.
+The board's names are the glossary's current terms, as in
+[§2.1](#21-eventstorming-results). Each arrow names the commit or ADR that
+placed it.* [PlantUML source](diagrams/3/aggregates-over-time.puml)
+
+**Mapping to the implementation at `b1216dd`.**
+
+| Element of the pattern | Concrete implementation | What it does here |
+| --- | --- | --- |
+| Aggregate root | [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L155-L366) | Services load it whole before changing any of its Bets, Outcomes, Resolutions or Memberships, and save what its methods return. The repository [reads it whole](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L39-L45) in [one query](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L79-L81) and [builds it](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L274-L290). |
+| Entity inside the boundary | [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L121-L152) | Has its own id and changes in place when resolved. It is found through [`Pool.find_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L181-L182). Only `Pool.answer` and `Pool.resolve` call [`parse_answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L136-L138) and [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L144-L152). |
+| Value objects inside the boundary | [`Outcome`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L81-L84), [`Membership`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L67-L73), [`UserSummary`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L47-L56), [`ChoiceResolution` and `TextResolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/answers.py#L54-L68) | Frozen, so a change replaces them: approving a Join request [returns a new `Membership`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L317-L322). |
+| Invariants enforced by the root | The root's methods, such as [`add_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L191-L196), [`answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L341-L350) and [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L352-L366) | Each checks who acts and what the Pool allows now, then returns what the repository saves. The next table lists them. |
+| Outside objects refer to the root only | [`PoolService.delete_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L72-L85) | Even when a request names only a Bet, the service [loads the Bet's Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L95-L104) and asks it. |
+| References between aggregates by identity | [`Pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/models.py#L10-L21) holds `bet_id` and `user_id`, and the Pool holds Users as [`UserSummary`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L47-L56) values | A Pick holds no Pool or Bet object, so loading Picks never loads a Pool. |
+| One repository per root | [`SupabasePoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L48-L50), [`SupabasePickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L16-L18) and [`SupabaseUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/users/repository.py#L10-L23) | Bets, Outcomes and Memberships have no repository of their own. The Pool's repository writes them, as Evans asks (“Repositories”, p. 17). |
+| Rules across aggregates | [`Pool.reveal`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L184-L189), the `pick_ids` of [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L352-L366), and [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/service.py#L100-L113) | The Pool decides. The Picks come through a function the service passes, or the Pick repository writes them after the Pool has checked. |
+
+**The invariants and how each write keeps them.** The root checks each
+rule. The last column shows what the write or the database enforces again,
+in case another request changes the data after the Pool was read.
+
+| Invariant | Checked by | Kept when saving |
+| --- | --- | --- |
+| Only the Creator adds or deletes Bets. Bets are added only while the Pool is open, and only unresolved Bets are deleted. | [`add_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L191-L196), [`require_bet_deletion`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L198-L204) | The delete [removes the Bet only while it is unresolved](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L209-L220), and the database cascades to its Outcomes and Picks. Adding a Bet is not checked again. |
+| Only Members make Picks, on a Bet of this Pool, while the Pool is open and the Bet unresolved, with an answer that suits the Bet. | [`answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L341-L350) | The database allows [one Pick per User and Bet, naming an Outcome of that Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/05ef7b103c627285323ca381d4c1f2454442ae6b/backend/migrations/20261104210948_pool_contains_bets.sql#L39-L47). |
+| Only the Decider resolves a Bet, once, after the deadline, with an Outcome of that Bet. | [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L352-L366) | The Resolution is written [only while the Bet is unresolved](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L228-L239), and the [winning Outcome must belong to the Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/05ef7b103c627285323ca381d4c1f2454442ae6b/backend/migrations/20261104210948_pool_contains_bets.sql#L50-L52). |
+| Only the Creator edits the Pool. The deadline moves only while the Pool is open and only into the future, so a Closed Pool never reopens. | [`changes_from`, `close_picking`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L206-L237) | A new deadline is saved [only while the stored one is still in the future](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L133-L152). |
+| Users join only while the Pool is open, and only the Creator approves, rejects or removes. Each User has at most one Membership per Pool. | [`request_join` to `leave`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L295-L339), [`remove`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L274-L280) | [One row per Pool and User](https://github.com/MESW-LES-2627/les-project-group-8/blob/9ed1e4e137775fedf3f382026c1ee348e8cc6567/backend/migrations/20261205140000_memberships.sql#L9-L17). Approving and deleting act [only while the row still has the expected status](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L169-L207). The deadline is not checked again. |
+| The Creator is always a Member, so they can't leave or be removed. | [`membership_of`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L243-L248), [`leave`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L334-L339), [`remove`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L274-L280) | [Triggers add the Creator and refuse to delete or demote them](https://github.com/MESW-LES-2627/les-project-group-8/blob/9ed1e4e137775fedf3f382026c1ee348e8cc6567/backend/migrations/20261205140000_memberships.sql#L30-L63). |
+
+![Class diagram of the three aggregates at b1216dd. The Pool aggregate has Pool as root, with Bets, Outcomes, Resolutions and Memberships. Pick and User are aggregates of their own. Picks refer to Bets and Users by id, and each repository loads and saves one root.](diagrams/3/aggregates.svg)
+
+*Figure: The aggregates at `b1216dd`. Roots are dark green. Filled
+diamonds join the parts of the Pool aggregate. Dashed arrows are references
+by identity to another aggregate. Each repository loads and saves one root.*
+[PlantUML source](diagrams/3/aggregates.puml)
+
+#### Consequences and alternatives
+
+**What became easier?**
+
+- *Each rule is in one place.* At the start of Iteration 4, learning what a
+  Pool allows meant reading four services
+  ([§6.2](#62-data-class--pool-bet-and-leaderboardentry)). At `b1216dd` it
+  means reading `Pool`. A service operation loads the Pool, calls one method
+  and saves the result, as
+  [`PoolService.create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L68-L70)
+  and
+  [`ResolutionService.resolve_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/resolutions/service.py#L16-L22)
+  show.
+- *Members do not write the same aggregate.* A Pick is an aggregate of its
+  own, so [saving one](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L56-L67)
+  upserts one row keyed by Bet and User and never writes the Pool. Members
+  can pick at the same moment without changing the same rows, so one
+  Member's Pick never waits for another's. The Pool changes only when its
+  Creator or Decider acts.
+- *Concurrent changes are detected instead of lost.* Every write to the Pool
+  aggregate goes through its repository, so it can carry the condition the
+  root checked. [`_save`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L97-L102)
+  refuses a new deadline when another request closed the Pool after it was
+  read. [`publish_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L162-L170)
+  answers with a conflict when another request resolved the Bet first.
+  [`request_join`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L104-L119) reads
+  the Pool again when two requests to join race, and returns the one saved
+  first. No row is locked.
+- *The database keeps the boundaries too.* The keys in the table above stop
+  a Pick or a Resolution from naming another Bet's Outcome, whatever the code
+  does. A Pick cannot outlive its Bet: deleting a Bet cascades to its Picks.
+- *Scores need no update across aggregates.* On the board, resolving a Bet
+  triggered recalculating the Records. `ScoreService`
+  [counts them when they are read](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/service.py#L68-L91),
+  from Pools and revealed Picks. A Resolution changes only its Bet, and
+  nothing has to be brought in line afterwards.
+
+**What the pattern costs here.**
+
+- *The whole aggregate is loaded to change one part.* Saving one Pick loads
+  the Pool with every Bet, Outcome and Membership (sequence diagram below),
+  because the root needs them to decide. The cost grows with the Pool.
+  [`get_pool_for_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L95-L104)
+  loads only the Bet being deleted, which is all that rule needs.
+- *A rule between two aggregates holds only when it is checked.* The Pool
+  decides whether a Pick may be saved, but the Pick aggregate is written
+  separately, and its upsert does not repeat the Pool's checks. If the
+  Creator closes picking between the two, the Pick is still saved. Evans
+  accepts this for updates across boundaries, and here the window is one
+  request long. Removing a Member and deleting their Picks likewise writes
+  [two aggregates, one after the other](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/service.py#L34-L41).
+- *Moving a boundary needs a data migration.* The database mirrors the
+  boundaries, so moving Bets into the Pool
+  [rewrote the foreign keys of Outcomes and Picks](https://github.com/MESW-LES-2627/les-project-group-8/blob/05ef7b103c627285323ca381d4c1f2454442ae6b/backend/migrations/20261104210948_pool_contains_bets.sql#L31-L59),
+  and bringing Memberships in took
+  [a new table, two triggers and a backfill](https://github.com/MESW-LES-2627/les-project-group-8/blob/9ed1e4e137775fedf3f382026c1ee348e8cc6567/backend/migrations/20261205140000_memberships.sql#L9-L71).
+  Both changes had an ADR.
+- *Every rule goes through one class.* The root takes every rule about
+  Bets, Members, the deadline and Resolutions, so
+  [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L155-L366) has 29 methods,
+  25 of them public, and each Iteration 4 story below changed it. State
+  ([§5.2](#52-state--what-a-pool-and-a-bet-allow-in-each-phase)) and Strategy
+  ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type))
+  keep it smaller: the Pool asks its state whether an action is allowed, and
+  the Bet asks its strategy how to read an answer.
+
+![Saving a Pick at b1216dd. PickService loads the Pool through PoolService in one query, Pool.answer checks the Membership, the Bet and both states and returns the Answer, and SupabasePickRepository upserts the Pick.](diagrams/3/pick-across-aggregates.svg)
+
+*Figure: Saving a Pick at `b1216dd`. The Pool aggregate is read whole to
+decide, and only the Pick aggregate is written.*
+[PlantUML source](diagrams/3/pick-across-aggregates.puml)
+
+**Alternatives.**
+
+- *Keep the board's boundaries.* Bet, Membership and Resolution would each
+  be an aggregate with its own repository. Every rule in the first table
+  would cross aggregates, so services would read two or three of them and
+  check the rule between them. Until Iteration 3 our rules lived in services
+  in this way, even though the data was already in one Pool, and
+  [§6.2](#62-data-class--pool-bet-and-leaderboardentry) describes the cost:
+  nothing stopped a new use case from skipping a check. We would also need
+  three more repositories, each with a fake for the tests.
+- *Put everything in one aggregate, as the first domain model did.* With
+  Picks inside the Pool, under each Membership, every rule could be checked
+  at once. But every Pick would change the Pool, so Members picking at the
+  same moment would write the same aggregate, and one of them would have to
+  fail or wait. Removing a Member would also delete their Picks with the
+  Membership, which [ADR 0008](adr/0008-picks-outlive-membership.md) rejects
+  so that leaving cannot erase a User's losses.
+
+#### Iteration 4 — how the aggregates hold up
+
+Iteration 4 gave the Pool many new rules: Join requests, Members, listed
+Pools, deadline changes, editing a Pool and deleting Bets. None needed a new
+aggregate or repository. Each story added methods to the root. The last
+column shows what each write checks again when it saves.
+
+| Story | New rule in the root | How the write keeps it |
+| --- | --- | --- |
+| US35, Join requests ([`e84297e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e84297e710221708e20f71795a305be90e2506c3)) | [`request_join`, `cancel_request`, `approve`, `reject`, `leave`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L295-L339) | A [request is saved only if the User has no row yet](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L154-L167). Approving and deleting act [only on a row that still has the expected status](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L169-L207). |
+| US37, listed Pools ([`97ba625`](https://github.com/MESW-LES-2627/les-project-group-8/commit/97ba6259a28bd5f10c6a0444dc860df1f616029b)) | [`readable_by`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L250-L255) | Nothing is written: the rule decides who reads the Pool. |
+| US38, removing Members ([`8ad4506`](https://github.com/MESW-LES-2627/les-project-group-8/commit/8ad450679ee8b0f8bc7a67b7eac3fa2010603c87)) | [`require_member_manager`, `remove`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L269-L280) | The Membership is deleted only while it is still a Member's. `PickService` keeps or deletes the Picks ([ADR 0008](adr/0008-picks-outlive-membership.md)). |
+| US45, moving the deadline ([`feb47a5`](https://github.com/MESW-LES-2627/les-project-group-8/commit/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0)) | [`changes_from`, `close_picking`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L206-L237) | A new deadline is saved [only while the stored one is still in the future](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L133-L152). |
+| US49, editing a Pool and approving all ([`aef8e3e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/aef8e3ee7f49f319e86abaa7e66d2a947dddec13)) | [`changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L206-L228), [`approve_all`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L324-L327) | All [rows still pending](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L183-L194) become Memberships. |
+| US51, deleting a Bet ([`5ee8ec2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/5ee8ec25f2cc52ac5d0408e5a88e7187f3e7d77b)) | [`require_bet_deletion`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L198-L204) | The Bet is deleted [only while it is unresolved](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L209-L220). |
+
+**What does not hold yet.** We know of five places where the code falls
+short of the boundaries. The first two come from the `supabase` library,
+which reaches Postgres through Supabase's REST API. There, each request is a
+transaction of its own, so a write that takes several requests cannot be
+all-or-nothing. This is a limit of that API, not of the aggregates. Issue
+[#31](https://github.com/MESW-LES-2627/les-project-group-8/issues/31) has
+tracked moving to Psycopg and transactions since 30 October, and
+[ADR 0012](adr/0012-flask-reaches-postgres-directly.md), accepted on
+9 December, decides it: one transaction per request, with plain SQL.
+
+- *A Bet and its Outcomes are two inserts.*
+  [`create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L241-L271)
+  deletes the Bet again if inserting its Outcomes fails, “until #31
+  introduces transactions”.
+- *Removing a Member and deleting their Picks are two writes.* ADR 0012
+  names this case too. Since Evans uses the aggregate boundaries to govern
+  transactions, one transaction for both goes beyond his rule. Both writes
+  come from one Creator's request and touch only that User's rows.
+- *Some writes trust the Pool as it was read.* Adding a Bet, asking to join
+  and approving a request do not check the deadline again when they are
+  saved. One that arrives just as the Pool closes is still saved.
+- *The home list builds partial Pools.*
+  [`_to_list_item`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L293-L309)
+  builds a Pool without its Bets, with the Creator standing in for the
+  Decider, because the list shows neither. Nothing changes a Pool through
+  it, but it is not the whole aggregate.
+- *A Pick refers to a Bet, not to its root.* Evans lets outside objects
+  refer only to the root, yet a Pick keeps a `bet_id`, and the database ties
+  it to the Bet. In the code, every use of that id goes through the Pool:
+  [`get_pool_for_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L95-L104)
+  and [`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L341-L350) find
+  the Bet inside its Pool.
+
+**What comes next.** The planned changes stay inside the same boundaries.
+[ADR 0009](adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md) gives
+a Pool and each of its Bets a Pick lock, a deadline and a Reveal; those
+rules belong in `Pool.answer` and `Pool.reveal`, inside the root.
+[Scenario 1](#41-scenario-1--multiple-rounds-and-the-interaction-between-pools-and-picks-iteration-1)
+keeps Rounds in pool management with the Pool as root, so a Round would sit
+between the Pool and its Bets, inside the same aggregate.
 
 ## 6. Code smells and refactorings
 
