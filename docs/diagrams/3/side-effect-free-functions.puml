@@ -48,13 +48,16 @@ package "Functions: they return a result and change nothing" #F4FBF7 {
     {method} +request_join(by, now) Membership | None
     {method} +approve(user_id, by, now) Membership
     {method} +answer(bet_id, payload, by, now) Answer
+    {method} +resolve(bet_id, payload, by, pick_ids, now) Bet
     .. checks: they raise or return None ..
     {method} +require_bet_deletion(bet_id, by)
     {method} +remove(user_id, by)
     {method} +approve_all(by, now)
     {method} +cancel_request(by), reject(user_id, by), leave(by)
-    .. the exception: changes a Bet and returns it ..
-    {method} +resolve(bet_id, payload, by, pick_ids, now) Bet
+  }
+
+  class Bet <<entity>> #F4F6F8 {
+    {method} +resolve(payload, pick_ids) Bet
   }
 
   class "scores.models" as Scores <<module>> #DAF2E9 {
@@ -82,10 +85,6 @@ package "Commands: the only writes" #FDF6EC {
   }
 }
 
-class Bet <<entity>> #F4F6F8 {
-  {method} +resolve(payload, pick_ids) None
-}
-
 Services --> Pool : 1. decides
 Services --> SupabasePoolRepository : 2. saves the result
 Services --> SupabasePickRepository : 2. saves the Answer
@@ -94,8 +93,7 @@ Scores ..> Pool : reads is_resolved(now)
 Pool *-- "0..*" Bet
 
 note bottom of Bet
-  Bet.resolve sets the Bet's Resolution,
-  and Pool.resolve returns that changed Bet
-  for publish_resolution to save.
+  Returns a copy with the Resolution;
+  the Bet that was read is unchanged.
 end note
 @enduml

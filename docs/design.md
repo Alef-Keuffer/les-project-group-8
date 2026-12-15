@@ -2612,11 +2612,11 @@ receives it as `now`, so the same arguments give the same answer.
 | Move complex logic into value objects | `Score.counting`, `PoolQuery.matches` | [§5.7](#57-value-objects--describing-answers-results-and-references-without-identity) maps these, with the rule that every operation of a value object is a function. |
 | The one exception at `b1216dd`, removed afterwards | [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L352-L366) | [`Bet.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L144-L152) assigned the Bet's Resolution, and `Pool.resolve` returned the changed Bet for [`publish_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L162-L170) to save. [`409466d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/409466d8a3169cd5a6f7b57be460ef7094e9d975) makes [`Bet.resolve` return a resolved copy](https://github.com/MESW-LES-2627/les-project-group-8/blob/409466d8a3169cd5a6f7b57be460ef7094e9d975/backend/pools/models.py#L144-L152), as it did before [`232377a`](https://github.com/MESW-LES-2627/les-project-group-8/commit/232377afd8229e2fc095c6ec842c3baa9a766341), so [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/409466d8a3169cd5a6f7b57be460ef7094e9d975/backend/pools/models.py#L352-L365) is a decision like `answer`. No service changed, and the backend's tests pass without changes. |
 
-![Class diagram of side-effect-free functions at b1216dd. PoolService, PickService and ResolutionService call a Pool function first and a repository command second. The Pool's queries, decisions and checks change nothing. The scores module's functions count and rank for ScoreService, which has no command. The repositories' writes are the commands. Pool.resolve is the exception: Bet.resolve sets the Bet's Resolution.](diagrams/3/side-effect-free-functions.svg)
+![Class diagram of side-effect-free functions at b1216dd, with resolve as 409466d left it. PoolService, PickService and ResolutionService call a Pool function first and a repository command second. The Pool's queries, decisions and checks change nothing. The scores module's functions count and rank for ScoreService, which has no command. The repositories' writes are the commands. Pool.resolve is a decision too: Bet.resolve returns a resolved copy.](diagrams/3/side-effect-free-functions.svg)
 
-*Figure: Functions and commands at `b1216dd`, before `409466d` removed the
-exception. Services are in blue, the functions in green, the commands in
-orange, and the Bet, whose `resolve` was the exception, in grey.*
+*Figure: Functions and commands at `b1216dd`, with `resolve` as `409466d`
+left it. Services are in blue, the functions in green, the commands in
+orange, and the Bet in grey.*
 [PlantUML source](diagrams/3/side-effect-free-functions.puml)
 
 #### Consequences and alternatives
