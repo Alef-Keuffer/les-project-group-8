@@ -1167,8 +1167,9 @@ the Pick test accepts either form
 ([`test_us10_pick.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/tests/acceptance/test_us10_pick.py#L58)).
 If one copy changed, Pools and Picks would disagree and no test would fail.
 
-Without `_is_uuid`, PostgREST rejects a malformed id and the generic handler
-answers 500 instead of 404. Every new lookup by id has to remember to copy it.
+Without `_is_uuid`, Postgres rejects a malformed id with Psycopg's
+`InvalidTextRepresentation`, which aborts the request's transaction, and the
+generic handler answers 500 instead of 404. Every new lookup by id has to remember to copy it.
 
 Both functions are short and have not changed so far, so this is the least
 costly smell here. It is listed because the format is a contract the frontend
