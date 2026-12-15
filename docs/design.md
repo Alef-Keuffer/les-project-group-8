@@ -1275,6 +1275,15 @@ response. If Supabase credentials were missing, the application silently
 [fell back to an in-memory list](https://github.com/MESW-LES-2627/les-project-group-8/blob/aaf9b548bcc545cc275b786e205b6d1438ae9f6c/backend/app.py#L119-L148). A client
 could receive a successful response and lose the Pool on restart.
 
+The layout itself was a problem. The
+[refactoring issue](https://github.com/MESW-LES-2627/les-project-group-8/issues/11)
+describes the code as hard to explain and hard to iterate on. Users were
+built on top of the refactoring
+([#14](https://github.com/MESW-LES-2627/les-project-group-8/pull/14)), and
+[Picks came next](https://github.com/MESW-LES-2627/les-project-group-8/blob/7f487adc5fcf94a05b5511294e1d9b578d05eb3f/docs/architecture.md#L133-L135).
+Each new area would have repeated the same mix of request handling, rules
+and storage, and each would have had to be understood on its own.
+
 We wanted to check rules such as “the deadline must be in the future” and
 “the two Outcomes must be distinct” directly, without sending a request
 or configuring a database. We also needed to exercise the real HTTP
@@ -1295,6 +1304,14 @@ calls the user interface), Application, Domain and Infrastructure. The [Iteratio
 records why we split the single Flask file and kept one deployment.
 [§3](#3-high-level-architecture) describes the business areas that became
 modules. The layers separate responsibilities *within* those modules.
+
+We also wanted a structure the team could repeat. The
+[architecture document written the same day](https://github.com/MESW-LES-2627/les-project-group-8/blob/7f487adc5fcf94a05b5511294e1d9b578d05eb3f/docs/architecture.md#L3)
+gives every module the same four files, “so once you understand one module
+you understand all of them”, and
+[explains how to add the next one](https://github.com/MESW-LES-2627/les-project-group-8/blob/7f487adc5fcf94a05b5511294e1d9b578d05eb3f/docs/architecture.md#L126-L131).
+This matches the problem Evans describes: domain code spread through other
+code is hard to see and reason about.
 
 The refactoring took two steps. [`bf42754`](https://github.com/MESW-LES-2627/les-project-group-8/commit/bf4275487ecf3d480a52089c92b089599f65f374) introduced
 `pools` and `shared`. [`b704aaf`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b704aaf7df7d4d77984f69097ca06bcfc2af2008) switched the app to the
