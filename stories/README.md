@@ -1,6 +1,6 @@
 # Story gallery
 
-One GIF per user story, recorded from `frontend/e2e/stories.story.ts` at a0d505ac7855761d66aa0818226aab5150c120e5.
+One GIF per user story, recorded from `frontend/e2e/stories.story.ts` at 13e80cc335b829d38900ee5dae770ecf1492b438.
 Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each manual run.
 
 ## US1: Create an account
@@ -154,6 +154,10 @@ Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each 
 ## US53: Confirm before Resolution
 
 ![US53](US53.gif)
+
+## US54: Bets awaiting Resolution and Resolved Pools
+
+![US54](US54.gif)
 
 ## US55: Warn about a Pool with no Bets
 
