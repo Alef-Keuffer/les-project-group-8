@@ -25,6 +25,14 @@ class _FakeQuery:
         self._calls.append(("gt", self._table, column, value))
         return self
 
+    def gte(self, column: str, value):
+        self._calls.append(("gte", self._table, column, value))
+        return self
+
+    def or_(self, filters: str):
+        self._calls.append(("or_", self._table, filters))
+        return self
+
     def update(self, values: dict):
         self._calls.append(("update", self._table, dict(values)))
         return self
@@ -52,7 +60,12 @@ class _FakeSupabaseClient:
         return _FakeQuery(name, self.calls, self._responses.get(name, []))
 
 
-def _pool_row(*, memberships: list[dict] | None = None, bet_count: int = 2) -> dict:
+def _pool_row(
+    *,
+    memberships: list[dict] | None = None,
+    bet_count: int = 2,
+    resolved_count: int = 0,
+) -> dict:
     row = {
         "id": "pool-1",
         "name": "World Cup",
@@ -61,7 +74,7 @@ def _pool_row(*, memberships: list[dict] | None = None, bet_count: int = 2) -> d
         "created_at": "2026-12-05T10:00:00+00:00",
         "listed": True,
         "creator": {"id": "user-1", "name": "Ana"},
-        "bets": [{"count": bet_count}],
+        "bets": [{"resolved": True}] * resolved_count + [{"resolved": False}] * (bet_count - resolved_count),
     }
     if memberships is not None:
         row["memberships"] = memberships
@@ -169,11 +182,13 @@ def test_to_list_item_maps_creator_as_decider_and_handles_both_membership_shapes
     row = _pool_row(
         memberships=[{"status": "requested", "created_at": "2026-12-05T11:00:00+00:00", "user_id": "viewer-1"}],
         bet_count=3,
+        resolved_count=1,
     )
 
     item = _to_list_item(row)
 
     assert item.bet_count == 3
+    assert item.unresolved_bet_count == 2
     assert item.pool.creator == UserSummary(id="user-1", name="Ana")
     assert item.pool.decider == item.pool.creator
     assert item.pool.memberships[0].user == UserSummary(id="viewer-1", name="")
@@ -216,6 +231,7 @@ def test_update_pool_with_deadline_guards_against_closed_pool():
 
     assert saved is None
     assert ("gt", "pools", "deadline", now.isoformat()) in db.calls
+    assert ("or_", "pools", f"lock_at.is.null,lock_at.lte.{new_deadline.isoformat()}") in db.calls
     update_call = next(call for call in db.calls if call[0] == "update")
     assert update_call == ("update", "pools", {"name": "New Name", "deadline": new_deadline.isoformat()})
 
@@ -235,8 +251,22 @@ def test_update_pool_with_lock_at_guards_against_closed_pool():
     assert saved is not None
     assert saved.lock_at == lock_at
     assert ("gt", "pools", "deadline", now.isoformat()) in db.calls
+    assert ("gte", "pools", "deadline", lock_at.isoformat()) in db.calls
     update_call = next(call for call in db.calls if call[0] == "update")
     assert update_call == ("update", "pools", {"lock_at": lock_at.isoformat()})
+
+
+def test_update_pool_lock_now_guards_against_already_locked_pool():
+    db = _FakeSupabaseClient({"pools": []})
+    repo = SupabasePoolRepository(db)
+    now = datetime(2030, 5, 1, tzinfo=timezone.utc)
+
+    saved = repo.update_pool("pool-1", PoolChanges(lock_at=now, require_unlocked=True), now)
+
+    assert saved is None
+    assert ("gt", "pools", "deadline", now.isoformat()) in db.calls
+    assert ("or_", "pools", f"lock_at.is.null,lock_at.gt.{now.isoformat()}") in db.calls
+    assert ("gte", "pools", "deadline", now.isoformat()) in db.calls
 
 
 def test_update_pool_clearing_lock_at_writes_null_and_guards_against_closed_pool():

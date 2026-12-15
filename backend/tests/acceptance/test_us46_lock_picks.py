@@ -6,7 +6,7 @@ import pytest
 
 from pools.models import PoolChanges
 from tests.acceptance.steps import (
-    POOL_KEYS,
+    CREATOR_POOL_KEYS,
     bet_payload,
     create_bet,
     create_pool,
@@ -53,7 +53,7 @@ def test_creator_sets_lock_time_and_pool_locks_when_that_time_arrives(client, po
     # Then the Pool returns it and is OPEN before it, LOCKED from that time, and CLOSED at the deadline
     body = response.get_json()
     assert response.status_code == 200
-    assert set(body) == POOL_KEYS
+    assert set(body) == CREATOR_POOL_KEYS
     assert (body["lock_at"], body["status"]) == (iso(lock_time), "OPEN")
 
     clock.now = lock_time
@@ -124,7 +124,7 @@ def test_lock_picks_now_locks_pool_while_picks_stay_hidden_until_deadline(client
     # Then the Pool is LOCKED, lock_at is now, and Picks stay hidden until the deadline
     body = response.get_json()
     assert response.status_code == 200
-    assert set(body) == POOL_KEYS
+    assert set(body) == CREATOR_POOL_KEYS
     assert (body["lock_at"], body["status"]) == (iso(now), "LOCKED")
     assert client.get(f"/api/pools/{pool['id']}/picks", headers=ana).get_json()["picks"] == []
     assert client.get(f"/api/pools/{pool['id']}/leaderboard").get_json() == []
@@ -338,3 +338,78 @@ def test_pool_closed_while_locking_stays_closed(client, pool_of_ana, pool_repo, 
     response = lock_picks_now(client, pool, ana)
     assert response.status_code == 409
     assert stored_pool(client, pool, ana)["status"] == "CLOSED"
+
+
+def test_pool_already_locked_while_locking_returns_409_and_keeps_original_lock(
+    client, pool_of_ana, pool_repo, now, monkeypatch
+):
+    # Given my open Pool that another request locks between read and write
+    pool, ana, _ = pool_of_ana
+    earlier_lock = now - timedelta(seconds=10)
+    update_pool = pool_repo.update_pool
+
+    def locked_first(pool_id, changes, at):
+        update_pool(pool_id, PoolChanges(lock_at=earlier_lock), at)
+        return update_pool(pool_id, changes, at)
+
+    monkeypatch.setattr(pool_repo, "update_pool", locked_first)
+
+    # When I click "Lock picks now"
+    response = lock_picks_now(client, pool, ana)
+
+    # Then the API refuses it with 409 and preserves the original lock time
+    assert response.status_code == 409
+    assert response.get_json()["error"] == "Picks are already locked for this pool."
+    assert stored_pool(client, pool, ana)["lock_at"] == iso(earlier_lock)
+
+
+def test_moving_deadline_earlier_than_concurrently_set_lock_is_refused(
+    client, pool_of_ana, pool_repo, now, monkeypatch
+):
+    # Given my open Pool where another request sets lock_at to day 4 before my deadline edit writes
+    pool, ana, _ = pool_of_ana
+    concurrent_lock = now + timedelta(days=4)
+    earlier_deadline = now + timedelta(days=2)
+    update_pool = pool_repo.update_pool
+
+    def lock_first(pool_id, changes, at):
+        update_pool(pool_id, PoolChanges(lock_at=concurrent_lock), at)
+        return update_pool(pool_id, changes, at)
+
+    monkeypatch.setattr(pool_repo, "update_pool", lock_first)
+
+    # When I move the deadline to day 2
+    response = client.patch(
+        f"/api/pools/{pool['id']}",
+        json={"deadline": iso(earlier_deadline)},
+        headers=ana,
+    )
+
+    # Then the API refuses it with 400 instead of violating lock_at <= deadline
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "Field 'lock_at' must be no later than the deadline."
+    assert stored_pool(client, pool, ana)["deadline"] == pool["deadline"]
+
+
+def test_setting_lock_later_than_concurrently_moved_deadline_is_refused(
+    client, pool_of_ana, pool_repo, now, monkeypatch
+):
+    # Given my open Pool where another request moves deadline to day 2 before my lock_at edit writes
+    pool, ana, _ = pool_of_ana
+    earlier_deadline = now + timedelta(days=2)
+    later_lock = now + timedelta(days=4)
+    update_pool = pool_repo.update_pool
+
+    def move_deadline_first(pool_id, changes, at):
+        update_pool(pool_id, PoolChanges(deadline=earlier_deadline), at)
+        return update_pool(pool_id, changes, at)
+
+    monkeypatch.setattr(pool_repo, "update_pool", move_deadline_first)
+
+    # When I set lock_at to day 4
+    response = set_lock(client, pool, ana, iso(later_lock))
+
+    # Then the API refuses it with 400 and does not save lock_at past the deadline
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "Field 'lock_at' must be no later than the deadline."
+    assert stored_pool(client, pool, ana)["lock_at"] is None

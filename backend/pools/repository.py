@@ -32,7 +32,7 @@ _MEMBERSHIP_COLUMNS = "status, created_at, user:users!memberships_user_id_fkey(i
 _POOL_LIST_BASE_COLUMNS = (
     "id, name, description, deadline, lock_at, created_at, listed,"
     " creator:users!creator_id(id, name),"
-    " bets(count)"
+    " bets(resolved)"
 )
 
 _POOL_LIST_VIEWER_COLUMNS = f"{_POOL_LIST_BASE_COLUMNS}, memberships(status, created_at, user_id)"
@@ -151,6 +151,12 @@ class SupabasePoolRepository:
         query = self._db.table("pools").update(values).eq("id", pool_id)
         if "deadline" in values or "lock_at" in values:
             query = query.gt("deadline", now.isoformat())
+        if changes.require_unlocked:
+            query = query.or_(f"lock_at.is.null,lock_at.gt.{now.isoformat()}")
+        if changes.deadline is not None and changes.lock_at is UNSET:
+            query = query.or_(f"lock_at.is.null,lock_at.lte.{changes.deadline.isoformat()}")
+        if isinstance(changes.lock_at, datetime) and changes.deadline is None:
+            query = query.gte("deadline", changes.lock_at.isoformat())
         rows = query.select(_POOL_COLUMNS).execute().data
         return _to_pool(rows[0]) if rows else None
 
@@ -295,8 +301,9 @@ def _to_pool(row: dict) -> Pool:
 
 
 def _to_list_item(row: dict) -> PoolListItem:
-    # `bets(count)` comes back as [{"count": n}].
-    counts = row.get("bets") or [{"count": 0}]
+    bets = row.get("bets") or []
+    bet_count = len(bets)
+    unresolved_bet_count = sum(1 for bet in bets if not bet["resolved"])
     creator = _to_user(row["creator"])
     pool = Pool(
         id=str(row["id"]),
@@ -311,7 +318,7 @@ def _to_list_item(row: dict) -> PoolListItem:
         memberships=tuple(_to_membership(item) for item in row.get("memberships") or []),
         lock_at=datetime.fromisoformat(row["lock_at"]) if row.get("lock_at") else None,
     )
-    return PoolListItem(pool=pool, bet_count=counts[0]["count"])
+    return PoolListItem(pool=pool, bet_count=bet_count, unresolved_bet_count=unresolved_bet_count)
 
 
 def _to_membership(row: dict) -> Membership:

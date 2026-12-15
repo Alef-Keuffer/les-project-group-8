@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Bet } from '#lib/types.ts';
 import ResolveControl from './ResolveControl.svelte';
-import { finishSubmit, invalidateAll } from './form-actions.mock.ts';
+import { finishSubmit, invalidateAll, submittedAction } from './form-actions.mock.ts';
 
 // The component reads the route's data and action result from `page`; each test sets them here.
 const page = vi.hoisted(() => ({
@@ -27,7 +27,7 @@ const bet: Bet = {
 	created_at: ''
 };
 
-const decider = { id: 'u1', name: 'Ana' };
+const decider = { id: 'u1', name: 'Ana', confirm_before_resolution: true };
 const textBet: Bet = { ...bet, answer_type: 'text', options: [] };
 
 describe('ResolveControl', () => {
@@ -35,6 +35,7 @@ describe('ResolveControl', () => {
 		page.data = { user: decider, pool: { status: 'CLOSED', decider } };
 		page.form = null;
 		invalidateAll.mockClear();
+		submittedAction.mockClear();
 	});
 
 	it('shows the winning Outcome once the Bet is resolved', async () => {
@@ -102,10 +103,82 @@ describe('ResolveControl', () => {
 		const screen = await render(ResolveControl, { bet });
 		await screen.getByRole('combobox', { name: 'Winning outcome' }).selectOptions('Porto');
 		await screen.getByRole('button', { name: 'Resolve bet' }).click();
+		await expect.element(screen.getByText('Porto wins. Resolve?')).toBeInTheDocument();
+		expect(submittedAction).not.toHaveBeenCalled();
+		await screen.getByRole('button', { name: 'Yes' }).click();
+		expect(submittedAction).toHaveBeenCalledExactlyOnceWith('?/resolve');
 		await expect.element(screen.getByRole('button', { name: 'Resolving…' })).toBeDisabled();
 		await finishSubmit(type);
 		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).toBeEnabled();
 		expect(invalidateAll).toHaveBeenCalledTimes(reloads);
+	});
+
+	it('asks for confirmation with correct and incorrect counts for a free-text Bet', async () => {
+		page.data.picks = [
+			{ id: 'p1', bet_id: 'b1', user: { id: 'u1', name: 'Ana' }, answer_text: 'A1' },
+			{ id: 'p2', bet_id: 'b1', user: { id: 'u2', name: 'Bruno' }, answer_text: 'A2' },
+			{ id: 'p3', bet_id: 'b1', user: { id: 'u3', name: 'Carla' }, answer_text: 'A3' },
+			{ id: 'p4', bet_id: 'b1', user: { id: 'u4', name: 'Diogo' }, answer_text: 'A4' },
+			{ id: 'p5', bet_id: 'b1', user: { id: 'u5', name: 'Eva' }, answer_text: 'A5' }
+		];
+		const screen = await render(ResolveControl, { bet: textBet });
+		await screen.getByRole('combobox', { name: /Ana/ }).selectOptions('correct');
+		await screen.getByRole('combobox', { name: /Bruno/ }).selectOptions('correct');
+		await screen.getByRole('combobox', { name: /Carla/ }).selectOptions('correct');
+		await screen.getByRole('combobox', { name: /Diogo/ }).selectOptions('incorrect');
+		await screen.getByRole('combobox', { name: /Eva/ }).selectOptions('incorrect');
+
+		await screen.getByRole('button', { name: 'Confirm resolution' }).click();
+		await expect.element(screen.getByText('3 correct, 2 incorrect. Resolve?')).toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: 'Yes' })).toBeEnabled();
+		await expect.element(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+		await expect.element(screen.getByRole('button', { name: "Don't ask again" })).toBeEnabled();
+		expect(submittedAction).not.toHaveBeenCalled();
+	});
+
+	it('returns to the unchanged control when Cancel is clicked in the confirm step', async () => {
+		const screen = await render(ResolveControl, { bet });
+		const select = screen.getByRole('combobox', { name: 'Winning outcome' });
+		await select.selectOptions('Benfica');
+		await screen.getByRole('button', { name: 'Resolve bet' }).click();
+		await expect.element(screen.getByText('Benfica wins. Resolve?')).toBeInTheDocument();
+
+		await screen.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(screen.getByText('Benfica wins. Resolve?')).not.toBeInTheDocument();
+		await expect.element(select).toHaveValue('o2');
+		expect(submittedAction).not.toHaveBeenCalled();
+	});
+
+	it('turns off confirmation on "Don\'t ask again" and saves at once on the next Resolve', async () => {
+		const screen = await render(ResolveControl, { bet });
+		const select = screen.getByRole('combobox', { name: 'Winning outcome' });
+		await select.selectOptions('Porto');
+		await screen.getByRole('button', { name: 'Resolve bet' }).click();
+		await expect.element(screen.getByText('Porto wins. Resolve?')).toBeInTheDocument();
+
+		await screen.getByRole('button', { name: "Don't ask again" }).click();
+		expect(submittedAction).toHaveBeenCalledExactlyOnceWith('?/disableResolveConfirm');
+		await finishSubmit('success');
+
+		await expect.element(screen.getByText('Porto wins. Resolve?')).not.toBeInTheDocument();
+		await expect.element(select).toHaveValue('o1');
+
+		submittedAction.mockClear();
+		await screen.getByRole('button', { name: 'Resolve bet' }).click();
+		expect(submittedAction).toHaveBeenCalledExactlyOnceWith('?/resolve');
+		await expect.element(screen.getByText('Porto wins. Resolve?')).not.toBeInTheDocument();
+		await finishSubmit('success');
+	});
+
+	it('resolves at once without confirmation when confirm_before_resolution is false', async () => {
+		page.data.user = { ...decider, confirm_before_resolution: false };
+		const screen = await render(ResolveControl, { bet });
+		await screen.getByRole('combobox', { name: 'Winning outcome' }).selectOptions('Porto');
+		await screen.getByRole('button', { name: 'Resolve bet' }).click();
+		expect(submittedAction).toHaveBeenCalledExactlyOnceWith('?/resolve');
+		await expect.element(screen.getByText('Porto wins. Resolve?')).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: 'Resolving…' })).toBeDisabled();
+		await finishSubmit('success');
 	});
 
 	it('keeps the chosen Outcome and shows the error after a failed resolve', async () => {

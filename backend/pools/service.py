@@ -87,22 +87,41 @@ class PoolService:
     def update_pool(self, pool_id, payload, editor: User) -> Pool:
         """Edit Pool (US45, US46, US49): name, description and listed at any time; deadline and lock_at before deadline."""
         pool, now = self.get_pool(pool_id), self._clock()
-        return self._save(pool, pool.changes_from(payload, by=editor, now=now), now)
+        return self._save(
+            pool,
+            pool.changes_from(payload, by=editor, now=now),
+            now,
+            recheck=lambda current: current.changes_from(payload, by=editor, now=self._clock()),
+        )
 
     def close_picking(self, pool_id, creator: User) -> Pool:
         """Close picking now (US45): the deadline becomes `now`, so the Pool is Closed."""
         pool, now = self.get_pool(pool_id), self._clock()
-        return self._save(pool, pool.close_picking(by=creator, now=now), now)
+        return self._save(
+            pool,
+            pool.close_picking(by=creator, now=now),
+            now,
+            recheck=lambda current: current.close_picking(by=creator, now=self._clock()),
+        )
 
     def lock_picks(self, pool_id, creator: User) -> Pool:
         """Lock picks now (US46): `lock_at` becomes `now`, so the Pool is Locked."""
         pool, now = self.get_pool(pool_id), self._clock()
-        return self._save(pool, pool.lock_picks(by=creator, now=now), now)
+        return self._save(
+            pool,
+            pool.lock_picks(by=creator, now=now),
+            now,
+            recheck=lambda current: current.lock_picks(by=creator, now=self._clock()),
+        )
 
-    def _save(self, pool: Pool, changes: PoolChanges, now: datetime) -> Pool:
-        # The deadline may pass, or another request close the Pool, after it was read.
+    def _save(self, pool: Pool, changes: PoolChanges, now: datetime, *, recheck) -> Pool:
+        # The deadline may pass, or another request change the Pool, after it was read.
         saved = self._repository.update_pool(pool.id, changes, now)
         if saved is None:
+            current = self._repository.get_pool(pool.id)
+            if current is None:
+                raise NotFoundError("Pool not found.")
+            recheck(current)
             raise PoolClosed()
         return saved
 

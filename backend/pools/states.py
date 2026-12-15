@@ -11,6 +11,7 @@ class PoolStatus(str, Enum):
     OPEN = "OPEN"
     LOCKED = "LOCKED"
     CLOSED = "CLOSED"
+    RESOLVED = "RESOLVED"
 
 
 class PicksNotRevealed(ConflictError):
@@ -145,6 +146,12 @@ class ClosedPoolState(PoolState):
         raise PoolClosed()
 
 
+class ResolvedPoolState(ClosedPoolState):
+    """A Closed Pool with at least one Bet, where every Bet has a Resolution (US54)."""
+
+    status = PoolStatus.RESOLVED
+
+
 class BetState(ABC):
     @abstractmethod
     def require_pick(self) -> None: ...
@@ -181,5 +188,6 @@ class ResolvedBetState(BetState):
 OPEN_POOL = OpenPoolState()
 LOCKED_POOL = LockedPoolState()
 CLOSED_POOL = ClosedPoolState()
+RESOLVED_POOL = ResolvedPoolState()
 UNRESOLVED_BET = UnresolvedBetState()
 RESOLVED_BET = ResolvedBetState()

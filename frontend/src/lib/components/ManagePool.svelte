@@ -26,6 +26,7 @@
 		deadline,
 		lockAt = null,
 		status,
+		awaitingResolutionCount = 0,
 		form = null
 	}: {
 		name: string;
@@ -34,12 +35,15 @@
 		deadline: string;
 		lockAt?: string | null;
 		status: PoolStatus;
+		/** Closed, unresolved Bets waiting for the Creator's Resolution (US54). */
+		awaitingResolutionCount?: number;
 		form?: ManageForm | null;
 	} = $props();
 
 	let editing = $state(false);
 	let confirming = $state<'close' | 'lock' | null>(null);
 	let submitting = $state(false);
+	const isBeforeDeadline = $derived(status === 'OPEN' || status === 'LOCKED');
 	const outcome = $derived(
 		form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'lockPicks' ? form : null
 	);
@@ -50,7 +54,16 @@
 </script>
 
 <section class="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6" aria-labelledby="manage-heading">
-	<h2 id="manage-heading" class="mb-5 text-xl font-bold tracking-tight text-[var(--text)]">Manage pool</h2>
+	<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+		<h2 id="manage-heading" class="text-xl font-bold tracking-tight text-[var(--text)]">Manage pool</h2>
+		{#if awaitingResolutionCount > 0}
+			<p
+				class="inline-flex items-center rounded-full border border-[var(--warn-border)] bg-[var(--warn-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--warn)]"
+			>
+				{awaitingResolutionCount} {awaitingResolutionCount === 1 ? 'bet awaits' : 'bets await'} resolution
+			</p>
+		{/if}
+	</div>
 	{#if outcome?.error}
 		<p
 			role="alert"
@@ -74,7 +87,7 @@
 		{#if status === 'OPEN' && confirming !== 'lock'}
 			<button type="button" class={secondaryButtonClass} onclick={() => (confirming = 'lock')}>Lock picks now</button>
 		{/if}
-		{#if status !== 'CLOSED' && confirming !== 'close'}
+		{#if isBeforeDeadline && confirming !== 'close'}
 			<button type="button" class={secondaryButtonClass} onclick={() => (confirming = 'close')}>Close picking now</button>
 		{/if}
 	</div>
@@ -97,7 +110,7 @@
 		</form>
 	{/if}
 
-	{#if status !== 'CLOSED' && confirming === 'close'}
+	{#if isBeforeDeadline && confirming === 'close'}
 		<form
 			method="POST"
 			action="?/closePicking"
@@ -129,7 +142,7 @@
 
 				<!-- One field per block: US46 and US48 add theirs here. A Closed Pool keeps its deadline read-only (ADR 0009). -->
 				<div>
-					{#if status !== 'CLOSED'}
+					{#if isBeforeDeadline}
 						<DeadlineInput value={edit?.values?.deadline ?? deadline} error={edit?.fields?.deadline} />
 					{:else}
 						<p class={labelClass}>Deadline</p>
@@ -139,7 +152,7 @@
 				</div>
 
 				<div>
-					{#if status !== 'CLOSED'}
+					{#if isBeforeDeadline}
 						<LockAtInput
 							value={edit?.values?.lock_at !== undefined ? edit.values.lock_at : (lockAt ?? '')}
 							error={edit?.fields?.lock_at}

@@ -71,7 +71,7 @@ def test_a_resolved_bet_stays_resolved(client, resolved_bet):
     # Then the Bet is still resolved with the same winning Outcome
     assert response.status_code == 200
     body = response.get_json()
-    assert body["status"] == "CLOSED"
+    assert body["status"] == "RESOLVED"
     assert body["bets"][0]["resolution"] == {"type": "choice", "winning_outcome_id": winner}
 
 

@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdatePoolInput, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, CurrentUser, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdateMeInput, UpdatePoolInput, UserRecord } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -190,16 +190,16 @@ export function listPlayedPools(userId: string, accessToken?: string): Promise<P
 	return request<PlayedPools>(`/users/${encodeURIComponent(userId)}/record/pools`, { accessToken });
 }
 
-/** The User the access token belongs to. */
-export function getCurrentUser(accessToken: string): Promise<UserSummary> {
-	return request<UserSummary>('/me', { accessToken });
+/** The User the access token belongs to, including personal settings (US53). */
+export function getCurrentUser(accessToken: string): Promise<CurrentUser> {
+	return request<CurrentUser>('/me', { accessToken });
 }
 
-/** Renames only the token's User; Picks, Records and the Account stay as they are. */
-export function renameCurrentUser(name: string, accessToken: string): Promise<UserSummary> {
-	return request<UserSummary>('/me', {
+/** Updates the token's User (display name and/or personal settings); omitted fields stay as they are. */
+export function updateCurrentUser(input: UpdateMeInput, accessToken: string): Promise<CurrentUser> {
+	return request<CurrentUser>('/me', {
 		method: 'PATCH',
-		body: { name },
+		body: input,
 		accessToken
 	});
 }

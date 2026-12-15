@@ -1,6 +1,7 @@
 <script lang="ts">
 	import BetCard from '#lib/components/BetCard.svelte';
 	import BetForm from '#lib/components/BetForm.svelte';
+	import EmptyPoolWarning from '#lib/components/EmptyPoolWarning.svelte';
 	import MembersLink from '#lib/components/MembersLink.svelte';
 	import MembershipPanel from '#lib/components/MembershipPanel.svelte';
 	import Leaderboard from '#lib/components/Leaderboard.svelte';
@@ -86,6 +87,11 @@
 					Pool created. Add your first bet below.
 				</p>
 			{/if}
+			<EmptyPoolWarning
+				isCreator={data.user?.id === pool.creator.id}
+				status={pool.status}
+				betCount={pool.bets.length}
+			/>
 			{#if data.pickLoadError}
 				<p
 					role="alert"
@@ -104,7 +110,7 @@
 			{/if}
 
 			<!-- A Pool has no Leaderboard until its deadline has passed. -->
-			{#if pool.status === 'CLOSED'}
+			{#if pool.status === 'CLOSED' || pool.status === 'RESOLVED'}
 				{#if data.leaderboardLoadError}
 					<p
 						role="alert"
@@ -135,6 +141,7 @@
 						loggedIn={data.loggedIn}
 						user={data.user}
 						member={pool.membership === 'member'}
+						isCreator={data.user?.id === pool.creator.id}
 						{loginHref}
 						form={form?.action === 'pick' && form.betId === bet.id ? form : null}
 					/>
@@ -149,6 +156,7 @@
 					deadline={pool.deadline}
 					lockAt={pool.lock_at}
 					status={pool.status}
+					awaitingResolutionCount={pool.awaiting_resolution_count ?? 0}
 					form={form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'lockPicks' ? form : null}
 				/>
 				<section

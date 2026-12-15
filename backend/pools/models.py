@@ -24,6 +24,7 @@ from .states import (
     LOCKED_POOL,
     OPEN_POOL,
     RESOLVED_BET,
+    RESOLVED_POOL,
     UNRESOLVED_BET,
     BetState,
     PoolState,
@@ -117,6 +118,7 @@ class PoolChanges:
     listed: bool | None = None
     deadline: datetime | None = None
     lock_at: datetime | None | _UnsetType = UNSET
+    require_unlocked: bool = False
 
 
 @dataclass(frozen=True)
@@ -184,13 +186,19 @@ class Pool:
 
     def state(self, now: datetime) -> PoolState:
         if self.is_past_deadline(now):
-            return CLOSED_POOL
+            return RESOLVED_POOL if self.is_resolved(now) else CLOSED_POOL
         if self.lock_at is not None and now >= self.lock_at:
             return LOCKED_POOL
         return OPEN_POOL
 
     def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
+
+    def awaiting_resolution_count(self, now: datetime) -> int:
+        """How many Bets are closed and unresolved (US54); 0 while open."""
+        if not self.is_past_deadline(now):
+            return 0
+        return sum(1 for bet in self.bets if bet.resolution is None)
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)
@@ -270,7 +278,7 @@ class Pool:
         """
         self._require_editor(by)
         self.state(now).require_lock_now()
-        return PoolChanges(lock_at=now)
+        return PoolChanges(lock_at=now, require_unlocked=True)
 
     def _require_editor(self, by: User) -> None:
         if by.id != self.creator.id:

@@ -53,11 +53,22 @@ class FakeUserRepository:
     def get(self, user_id: str) -> User | None:
         return self.users.get(user_id)
 
-    def update_name(self, user_id: str, name: str) -> User | None:
+    def update(
+        self,
+        user_id: str,
+        *,
+        name: str | None = None,
+        confirm_before_resolution: bool | None = None,
+    ) -> User | None:
         user = self.users.get(user_id)
         if user is None:
             return None
-        updated = replace(user, name=name)
+        changes: dict[str, object] = {}
+        if name is not None:
+            changes["name"] = name
+        if confirm_before_resolution is not None:
+            changes["confirm_before_resolution"] = confirm_before_resolution
+        updated = replace(user, **changes)
         self.users[user_id] = updated
         return updated
 
@@ -73,7 +84,14 @@ class FakePoolRepository:
             pool for pool in reversed(self.pools)
             if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
         ]
-        return [PoolListItem(self._list_pool(pool, viewer_id), len(pool.bets)) for pool in chosen]
+        return [
+            PoolListItem(
+                self._list_pool(pool, viewer_id),
+                len(pool.bets),
+                sum(1 for bet in pool.bets if bet.resolution is None),
+            )
+            for pool in chosen
+        ]
 
     def _list_pool(self, pool: Pool, viewer_id: str | None) -> Pool:
         listed = self._with_current_names(pool)
@@ -147,6 +165,12 @@ class FakePoolRepository:
         # Like the real update, deadline and lock changes are saved only while the stored deadline is after `now`.
         changes_timing = changes.deadline is not None or changes.lock_at is not UNSET
         if pool is None or (changes_timing and pool.deadline <= now):
+            return None
+        if changes.require_unlocked and pool.lock_at is not None and pool.lock_at <= now:
+            return None
+        if changes.deadline is not None and changes.lock_at is UNSET and pool.lock_at is not None and pool.lock_at > changes.deadline:
+            return None
+        if isinstance(changes.lock_at, datetime) and changes.deadline is None and pool.deadline < changes.lock_at:
             return None
         if changes.name is not None:
             pool.name = changes.name
