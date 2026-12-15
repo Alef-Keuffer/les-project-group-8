@@ -7,3 +7,4 @@ from dataclasses import dataclass
 class User:
     id: str
     name: str
+    confirm_before_resolution: bool = True

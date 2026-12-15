@@ -18,6 +18,7 @@
 	});
 
 	const isOpen = $derived(pool.status === 'OPEN');
+	const needsResolution = $derived((pool.awaiting_resolution_count ?? 0) > 0);
 	const closingSoon = $derived(hydrated && isOpen && isClosingSoon(pool.deadline));
 	const timeLeft = $derived(hydrated && isOpen ? formatTimeLeft(pool.deadline) : null);
 	const deadlineTitle = $derived(hydrated ? `Deadline ${formatDeadline(pool.deadline)}` : undefined);
@@ -79,7 +80,16 @@
 			<span class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-subtle)]">
 				Featured pool
 			</span>
-			<StatusBadge status={pool.status} {closingSoon} />
+			<div class="flex flex-wrap items-center gap-1.5">
+				<StatusBadge status={pool.status} {closingSoon} />
+				{#if needsResolution}
+					<span
+						class="inline-flex shrink-0 items-center rounded-full border border-[var(--warn-border)] bg-[var(--warn-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--warn)]"
+					>
+						Needs resolution
+					</span>
+				{/if}
+			</div>
 		</div>
 
 		<p dir="auto" class="mt-3 text-lg font-bold tracking-tight text-[var(--text)]">
@@ -105,7 +115,16 @@
 	>
 		<div>
 			<div class="flex flex-row-reverse items-start justify-between gap-3 sm:flex-col sm:items-start sm:gap-2.5">
-				<StatusBadge status={pool.status} {closingSoon} />
+				<div class="flex flex-wrap items-center gap-1.5">
+					<StatusBadge status={pool.status} {closingSoon} />
+					{#if needsResolution}
+						<span
+							class="inline-flex shrink-0 items-center rounded-full border border-[var(--warn-border)] bg-[var(--warn-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--warn)]"
+						>
+							Needs resolution
+						</span>
+					{/if}
+				</div>
 				<h2
 					dir="auto"
 					class="text-base font-bold leading-snug tracking-tight text-[var(--text)] sm:text-lg"

@@ -89,6 +89,17 @@ describe('ManagePool', () => {
 		await expect.element(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
 	});
 
+	it('shows how many Bets await resolution when above zero (54.1)', async () => {
+		const screen = await render(ManagePool, { ...openPool, status: 'CLOSED', awaitingResolutionCount: 1 });
+		await expect.element(screen.getByText('1 bet awaits resolution', { exact: true })).toBeVisible();
+
+		await screen.rerender({ ...openPool, status: 'CLOSED', awaitingResolutionCount: 3 });
+		await expect.element(screen.getByText('3 bets await resolution', { exact: true })).toBeVisible();
+
+		await screen.rerender({ ...openPool, status: 'RESOLVED', awaitingResolutionCount: 0 });
+		await expect.element(screen.getByText(/await.*resolution/i)).not.toBeInTheDocument();
+	});
+
 	it('shows the create form errors and keeps edited values when name or description is refused', async () => {
 		const screen = await render(ManagePool, openPool);
 		await screen.getByRole('button', { name: 'Edit pool' }).click();

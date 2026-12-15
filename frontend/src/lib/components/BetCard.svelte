@@ -17,6 +17,7 @@
 		loggedIn,
 		user,
 		member = true,
+		isCreator = false,
 		loginHref,
 		form = null
 	}: {
@@ -27,6 +28,8 @@
 		user: UserSummary | null;
 		/** Only Members make Picks (US35); the Pool page offers Request to join. */
 		member?: boolean;
+		/** Only the Creator sees the "Awaiting resolution" cue (US54). */
+		isCreator?: boolean;
 		loginHref: string;
 		form?: {
 			error?: string;
@@ -37,6 +40,7 @@
 	} = $props();
 	let submitting = $state(false);
 	const status = $derived<BetStatus>(bet.resolution ? 'RESOLVED' : poolStatus);
+	const awaitingResolution = $derived(isCreator && poolStatus !== 'OPEN' && !bet.resolution);
 	const winningOutcomeId = $derived(getWinningOutcomeId(bet));
 	const selected = $derived(form?.outcomeId ?? pick?.outcome_id ?? '');
 	const isText = $derived(bet.answer_type === 'text');
@@ -52,7 +56,16 @@
 </script>
 
 <article class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-	<h3 dir="auto" class="text-lg font-bold tracking-tight text-[var(--text)]">{bet.statement}</h3>
+	<div class="flex flex-wrap items-start justify-between gap-3">
+		<h3 dir="auto" class="text-lg font-bold tracking-tight text-[var(--text)]">{bet.statement}</h3>
+		{#if awaitingResolution}
+			<span
+				class="inline-flex shrink-0 items-center rounded-full border border-[var(--warn-border)] bg-[var(--warn-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--warn)]"
+			>
+				Awaiting resolution
+			</span>
+		{/if}
+	</div>
 	<EditBetControl {bet} {poolStatus} />
 	{#if form?.error}
 		<p

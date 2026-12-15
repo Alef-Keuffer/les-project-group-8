@@ -68,10 +68,15 @@ def test_rename_updates_every_display_and_keeps_my_participation(
 
     # Then the same token and User remain, under the new name
     assert response.status_code == 200
-    assert response.get_json() == {"id": ana.id, "name": "Ana Maria"}
+    assert response.get_json() == {
+        "id": ana.id,
+        "name": "Ana Maria",
+        "confirm_before_resolution": True,
+    }
     assert client.get("/api/me", headers=headers).get_json() == {
         "id": ana.id,
         "name": "Ana Maria",
+        "confirm_before_resolution": True,
     }
 
     # And the Pool list and page show the new name

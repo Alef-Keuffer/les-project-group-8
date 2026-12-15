@@ -1,6 +1,9 @@
-/** `CLOSED` is past the deadline, including a Pool its Creator closed early (ADR 0009). */
-export type PoolStatus = 'OPEN' | 'CLOSED';
-export type BetStatus = PoolStatus | 'RESOLVED';
+/**
+ * `CLOSED` is past the deadline, including a Pool its Creator closed early (ADR 0009);
+ * `RESOLVED` is a Closed Pool with at least one Bet, all resolved (US54).
+ */
+export type PoolStatus = 'OPEN' | 'CLOSED' | 'RESOLVED';
+export type BetStatus = PoolStatus;
 export type BetPresentation = 'radio' | 'dropdown';
 /** What kind of answer a Bet accepts; presentation only applies to choice Bets. */
 export type AnswerType = 'choice' | 'text';
@@ -8,6 +11,18 @@ export type AnswerType = 'choice' | 'text';
 export interface UserSummary {
 	id: string;
 	name: string;
+}
+
+/** The logged-in User returned by `GET /me` and `PATCH /me`, including personal settings (US53). */
+export interface CurrentUser extends UserSummary {
+	/** Ask for confirmation before saving a Bet Resolution; on by default until turned off. */
+	confirm_before_resolution: boolean;
+}
+
+/** `PATCH /me`: the logged-in User's changes; a field left out keeps its value (US30, US53). */
+export interface UpdateMeInput {
+	name?: string;
+	confirm_before_resolution?: boolean;
 }
 
 export interface LeaderboardEntry {
@@ -74,6 +89,8 @@ export interface Pool {
 	membership: MembershipStatus;
 	/** The Members, the Creator first, then by name (US38). */
 	members: UserSummary[];
+	/** Closed, unresolved Bets; returned to the Creator only (US54). */
+	awaiting_resolution_count?: number;
 }
 
 /** What a non-Member sees of an unlisted Pool: enough to ask to join it (US37). */
@@ -100,11 +117,13 @@ export interface PoolSummary {
 	listed: boolean;
 	membership: MembershipStatus;
 	bet_count: number;
+	/** Closed, unresolved Bets; returned to the Creator only (US54). */
+	awaiting_resolution_count?: number;
 }
 
 /** Home's list (US39): `mine` is what the User created or joined, `explore` the listed Pools. */
 export type PoolScope = 'mine' | 'explore';
-/** `closed` means past the deadline. */
+/** `closed` means past the deadline, including Resolved Pools (US54). */
 export type PoolStatusFilter = 'all' | 'open' | 'closed';
 /** Only with `mine`: `joined` is a Member's Pools they did not create. */
 export type PoolRoleFilter = 'all' | 'created' | 'joined';
