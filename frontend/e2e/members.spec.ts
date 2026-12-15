@@ -26,7 +26,8 @@ async function remove(page: Page, name: string, picks: 'Keep their picks' | 'Del
 	const confirm = page.getByRole('form', { name: `Remove ${name}?` });
 	await confirm.getByLabel(picks).check();
 	await confirm.getByRole('button', { name: 'Confirm remove' }).click();
-	await expect(page.getByRole('button', { name: `Remove ${name}` })).toHaveCount(0);
+	await expect(confirm).toHaveCount(0);
+	await expect(page.getByRole('region', { name: 'Current members' }).getByText(name)).toHaveCount(0);
 }
 
 const leaderboard = (page: Page) => page.getByRole('region', { name: 'Leaderboard' });

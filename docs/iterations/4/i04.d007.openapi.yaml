@@ -58,7 +58,7 @@ paths:
   /me:
     get:
       summary: Who am I
-      description: The logged-in User the access token belongs to.
+      description: The logged-in User the access token belongs to, including personal settings.
       operationId: getMe
       security:
         - bearerAuth: []
@@ -68,18 +68,20 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserSummary'
+                $ref: '#/components/schemas/CurrentUser'
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
         '403':
           $ref: '#/components/responses/NoUserForAccount'
 
     patch:
-      summary: Rename myself
+      summary: Update myself
       description: >
-        Renames only the logged-in User. An id or user_id in the body is refused;
-        the token decides whose name changes.
-      operationId: renameMe
+        Updates only the logged-in User's name and/or settings (US30, US53).
+        Fields left out keep their value; at least one field is required.
+        Unknown fields (such as id or user_id) are refused with 400; the token
+        decides which User changes.
+      operationId: updateMe
       security:
         - bearerAuth: []
       requestBody:
@@ -87,16 +89,16 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RenameMeRequest'
+              $ref: '#/components/schemas/UpdateMeRequest'
       responses:
         '200':
-          description: The renamed User.
+          description: The updated User.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserSummary'
+                $ref: '#/components/schemas/CurrentUser'
         '400':
-          description: Empty or too long name after trimming, or an identity field in the body.
+          description: Empty body, unknown or identity field, invalid name after trimming, or non-boolean confirm_before_resolution.
           content:
             application/json:
               schema:
@@ -1222,11 +1224,14 @@ components:
             error: "Join request not found."
 
   schemas:
-    RenameMeRequest:
+    UpdateMeRequest:
       type: object
-      description: Must not contain id or user_id (400); only the logged-in User can be renamed.
-      required:
-        - name
+      description: >
+        At least one field; fields left out keep their value. Must not contain
+        any other field, including id or user_id (400); only the logged-in User
+        can be updated.
+      minProperties: 1
+      additionalProperties: false
       properties:
         name:
           type: string
@@ -1234,6 +1239,10 @@ components:
           maxLength: 80
           description: Display name, trimmed before saving.
           example: "Ana"
+        confirm_before_resolution:
+          type: boolean
+          description: Whether to ask for confirmation before saving a Bet Resolution (US53).
+          example: false
 
     CreatePoolRequest:
       type: object
@@ -1884,6 +1893,30 @@ components:
         name:
           type: string
           example: "Ana"
+
+    CurrentUser:
+      type: object
+      description: The logged-in User, including personal settings (US53).
+      required:
+        - id
+        - name
+        - confirm_before_resolution
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The User's id, which is also its Account's id.
+          example: "3f2b8c1e-4d5a-4e6f-9a7b-8c9d0e1f2a3b"
+        name:
+          type: string
+          example: "Ana"
+        confirm_before_resolution:
+          type: boolean
+          default: true
+          description: >
+            Whether to ask for confirmation before saving a Bet Resolution (US53).
+            On by default for every User until turned off.
+          example: true
 
     ErrorResponse:
       type: object
