@@ -2839,7 +2839,11 @@ same question another way: for them every 403 means no User.
 
 This is [Feature Envy](https://refactoring.guru/smells/feature-envy): each
 fragment reads only the `ApiError`'s data, its status and its message, and
-none of the data of the code around it.
+none of the data of the code around it. The fragments sit in module
+functions rather than methods, as `_is_correct()` does in
+[§6.5](#65-feature-envy--scoring-knows-how-a-resolution-determines-correctness), but the data
+they read belongs to an object, the `ApiError`, and that is where the
+catalog's treatment moves them.
 
 #### Design consequences
 
