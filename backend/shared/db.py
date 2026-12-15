@@ -1,5 +1,4 @@
-"""Database access: the Psycopg pool and per-request transaction (ADR 0012), and the Supabase
-client that the repositories not yet moved to Psycopg still use (#31)."""
+"""Database access: the Psycopg pool and per-request transaction (ADR 0012)."""
 
 import os
 from collections.abc import Callable
@@ -9,16 +8,6 @@ from flask import Flask, g
 from psycopg import Connection
 from psycopg.pq import TransactionStatus
 from psycopg_pool import ConnectionPool
-from supabase import Client, create_client
-
-
-def get_supabase_client() -> Client:
-    load_dotenv()
-    url = os.environ.get("SUPABASE_URL")
-    key = os.environ.get("SUPABASE_KEY")
-    if not url or not key:
-        raise RuntimeError("SUPABASE_URL and SUPABASE_KEY must be set (see backend/.env.example).")
-    return create_client(url, key)
 
 
 def create_connection_pool() -> ConnectionPool:
