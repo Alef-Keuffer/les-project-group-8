@@ -1,14 +1,13 @@
 """Business rules for picks."""
 
 from dataclasses import replace
-import uuid
 
 from pools.models import Pool, TextResolution
 from pools.service import PoolService
 from pools.states import PicksNotRevealed
 from shared.clock import Clock
 from shared.errors import NotFoundError, ValidationError
-from shared.validation import accept_only, is_uuid, require_json_object
+from shared.validation import accept_only, normalize_uuid, require_json_object
 from users.models import User
 
 from .models import FormerMember, Pick
@@ -57,12 +56,10 @@ class PickService:
         """The Creator deletes a former Member's Picks, at any time, even after Resolutions (US38)."""
         pool = self._pools.get_pool(pool_id)
         pool.require_member_manager(creator)
-        raw_user_id = str(user_id)
+        normalized_user_id = normalize_uuid(user_id)
         deleted = 0
-        if pool.bets and is_uuid(raw_user_id):
-            normalized_user_id = str(uuid.UUID(raw_user_id))
-            if pool.is_former_member(normalized_user_id):
-                deleted = self._repository.delete_user_picks(_bet_ids(pool), normalized_user_id)
+        if pool.bets and normalized_user_id is not None and pool.is_former_member(normalized_user_id):
+            deleted = self._repository.delete_user_picks(_bet_ids(pool), normalized_user_id)
         if not deleted:
             raise NotFoundError("Former member not found.")
 
