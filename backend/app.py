@@ -9,7 +9,7 @@ Run locally with `flask run`; Gunicorn uses `app:create_app()`.
 
 from flask import Flask, jsonify
 
-from picks.repository import SupabasePickRepository
+from picks.repository import PostgresPickRepository
 from picks.routes import create_picks_blueprint
 from picks.service import PickService
 from pools.repository import SupabasePoolRepository
@@ -37,17 +37,16 @@ def create_app(
     db_pool=None,
 ) -> Flask:
     """Tests pass in fake repositories, a verifier trusting their own key and a clock they set;
-    otherwise the real repositories and the system clock are used. Tests of the real users
-    repository may pass the connection pool too; otherwise one is built from DATABASE_URL."""
+    otherwise the real repositories and the system clock are used. Tests of the real Psycopg
+    repositories may pass the connection pool too; otherwise one is built from DATABASE_URL."""
     app = Flask(__name__)
 
-    if user_repo is None:
+    if user_repo is None or pick_repo is None:
         connection = use_request_transaction(app, db_pool or create_connection_pool())
-        user_repo = PostgresUserRepository(connection)
-    if pool_repo is None or pick_repo is None:
-        db = get_supabase_client()
-        pool_repo = pool_repo or SupabasePoolRepository(db)
-        pick_repo = pick_repo or SupabasePickRepository(db)
+        user_repo = user_repo or PostgresUserRepository(connection)
+        pick_repo = pick_repo or PostgresPickRepository(connection)
+    if pool_repo is None:
+        pool_repo = SupabasePoolRepository(get_supabase_client())
     token_verifier = token_verifier or TokenVerifier.from_env()
     if clock is None:
         clock = system_clock

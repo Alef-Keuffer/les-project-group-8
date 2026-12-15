@@ -13,7 +13,15 @@ from app import create_app
 from shared.auth import TokenVerifier
 from shared.db import create_connection_pool, use_request_transaction
 from shared.errors import ValidationError, register_error_handlers
-from tests.acceptance.steps import SIGNING_KEY, bearer, forged_token, token_for
+from tests.acceptance.steps import (
+    SIGNING_KEY,
+    bearer,
+    create_bet,
+    create_pool,
+    forged_token,
+    pick_payload,
+    token_for,
+)
 from tests.fakes import FakePickRepository, FakePoolRepository, FakeUserRepository
 from tests.integration.conftest import saved_user
 
@@ -173,6 +181,37 @@ def test_renaming_myself_is_committed(real_client, observer, make_account):
 
     assert response.status_code == 200
     assert saved_user(observer, user_id) == ("Bia", True)
+
+
+def test_picking_is_committed(pool, observer, make_account):
+    """The real users and picks repositories share the request's transaction; the Pool is a fake
+    whose ids are copied into the database for the Pick's foreign keys."""
+    user_id = make_account("Ana")
+    pools = FakePoolRepository(FakeUserRepository())
+    client = create_app(
+        pool_repo=pools,
+        token_verifier=TokenVerifier.for_public_key(SIGNING_KEY.public_key()),
+        db_pool=pool,
+    ).test_client()
+    headers = bearer(token_for(user_id))
+    created = create_pool(client, headers)
+    bet = create_bet(client, created["id"], headers)
+    observer.execute(
+        "INSERT INTO pools (id, name, deadline, creator_id, decider_id) VALUES (%s, 'Cup', now() + interval '1 day', %s, %s)",
+        (created["id"], user_id, user_id),
+    )
+    observer.execute("INSERT INTO bets (id, pool_id, statement) VALUES (%s, %s, 'Who wins?')", (bet["id"], created["id"]))
+    outcome_id = bet["options"][0]["id"]
+    observer.execute("INSERT INTO outcomes (id, bet_id, label) VALUES (%s, %s, 'Yes')", (outcome_id, bet["id"]))
+
+    response = client.post(
+        f"/api/pools/{created['id']}/bets/{bet['id']}/picks", json=pick_payload(outcome_id), headers=headers
+    )
+
+    assert response.status_code == 201
+    assert observer.execute(
+        "SELECT user_id::text, outcome_id::text FROM picks WHERE bet_id = %s", (bet["id"],)
+    ).fetchall() == [(user_id, outcome_id)]
 
 
 def test_health_and_rejected_tokens_check_out_no_connection(real_client, pool, make_account):
