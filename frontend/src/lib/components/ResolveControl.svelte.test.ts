@@ -197,7 +197,8 @@ describe('ResolveControl', () => {
 	it.each([
 		['the User is not the Decider', () => (page.data.user = { id: 'u2', name: 'Bruno' })],
 		['nobody is logged in', () => (page.data.user = null)],
-		['the Pool is still open', () => (page.data.pool = { status: 'OPEN', decider })]
+		['the Pool is still open', () => (page.data.pool = { status: 'OPEN', decider })],
+		['the Pool is locked', () => (page.data.pool = { status: 'LOCKED', decider })]
 	])('shows no form when %s', async (_, setUp) => {
 		setUp();
 		const screen = await render(ResolveControl, { bet });

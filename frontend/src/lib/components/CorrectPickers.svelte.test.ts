@@ -52,6 +52,7 @@ describe('CorrectPickers', () => {
 	it.each([
 		['the Bet has no winner', () => ({ bet: { ...bet, resolution: null } })],
 		['the Pool is open', () => ((page.data.pool = { status: 'OPEN' }), { bet })],
+		['the Pool is locked', () => ((page.data.pool = { status: 'LOCKED' }), { bet })],
 		['nobody is logged in', () => ((page.data.user = null), { bet })],
 		['the Picks failed to load', () => ((page.data.pickLoadError = 'down'), { bet })]
 	])('shows nothing when %s', async (_, setUp) => {
