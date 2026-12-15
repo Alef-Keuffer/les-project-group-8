@@ -1,6 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { readField } from '#lib/form.ts';
-import { validatePool } from '#lib/pool.ts';
+import { poolFormError, readPoolForm, validatePool } from '#lib/pool.ts';
 import { loginPath } from '#lib/redirect.ts';
 import { ApiError, createPool } from '#lib/server/api.ts';
 import { endSession } from '#lib/server/session.ts';
@@ -26,20 +25,10 @@ export const actions = {
 			redirect(303, loginPath(url));
 		}
 
-		const form = await request.formData();
-		const values = {
-			name: readField(form, 'name').trim(),
-			description: readField(form, 'description').trim(),
-			deadline: readField(form, 'deadline').trim(),
-			listed: form.get('listed') === 'on'
-		};
+		const values = readPoolForm(await request.formData(), { requireDeadline: true });
 		const { errors, input } = validatePool(values);
 		if (!input) {
-			return fail(400, {
-				error: 'Please fix the errors below.',
-				fields: errors,
-				values
-			});
+			return fail(400, poolFormError(errors, values));
 		}
 
 		let pool: Pool;

@@ -126,6 +126,17 @@ The Pool is the aggregate root for authoring ([ADR 0004](adr/0004-pools-contain-
 deadline. Bets and Outcomes stay in `pools/`; each Bet owns its statement,
 2–10 ordered options and radio/dropdown presentation. Pool reads include its Bets.
 
+**The Creator moves the deadline, or closes picking now** (US45). `PATCH /api/pools/{pool_id}`
+and `POST /api/pools/{pool_id}/close` take the same path through `PoolService`: it reads the
+Pool and the clock once, asks the Pool what changes (`Pool.changes_from()` or
+`Pool.close_picking()`, which return a `PoolChanges`), and saves it with
+`update_pool()`. Closing early only sets the deadline to now, so the Pool's state turns
+Closed with no other write ([ADR 0009](adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md)).
+Both ask the Pool's state first, and a Closed Pool refuses with 409. The repository saves a new
+deadline only while the stored one is still ahead (`deadline > now`), so a Pool that closed
+after it was read is never reopened. Later stories add their fields to `PoolChanges` and the
+same `PATCH`.
+
 ## Who is calling: token verifier and login guard
 
 A logged-in Account's Supabase access token reaches Flask as `Authorization: Bearer <token>`. `shared/auth.py` has three parts:
@@ -266,7 +277,13 @@ orders by wins descending and losses ascending, sharing competition ranks for
 equal Records (1, 2, 2, 4). `GET /api/users/{user_id}/record?pool=…` applies the
 same counting to one User over the Pools the caller selects: unknown Pools and
 Pools still OPEN are rejected (404/409), a repeated Pool counts once, and the
-response names each selected Pool (US32).
+response names each selected Pool (US32). It also counts the User's Pool wins:
+among the selected Pools that `Pool.is_resolved()` accepts, those whose
+Leaderboard has the User first, alone or tied. `GET /api/users/{user_id}/record/pools`
+lists the Pools the page offers to select (US34): `PickService` finds the Pools
+the User has Picks in, `PoolService.read_pools()` loads them in one read and drops
+those the viewer cannot read, and `ScoreService` keeps the closed ones, marking
+those the viewer has Picks in too.
 
 `resolutions/` follows the same shape (US17, US33). It owns
 `POST /api/pools/{pool_id}/bets/{bet_id}/resolve` because resolving a free-text

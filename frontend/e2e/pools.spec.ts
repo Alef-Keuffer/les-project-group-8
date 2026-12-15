@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
 import { addTextBet, answerText, closePool, join, resolveText } from './pool.ts';
 
-// Every spec here runs in Asia/Kolkata, so the deadline check can expect an exact UTC time.
+// Every spec here runs in Asia/Kolkata (non-UTC), so deadline checks verify local time display.
 test.use({ timezoneId: 'Asia/Kolkata' });
 
 type NewBet = { statement: string; options: string[]; presentation: 'Radio buttons' | 'Dropdown' };
@@ -56,9 +56,9 @@ test('a new Pool is created empty and its page shows its name, description and d
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 	await expect(page.getByText('Weekend football')).toBeVisible();
-	// The browser is in Asia/Kolkata (UTC+05:30, no DST); 12:30 there is 07:00 UTC.
-	await expect(page.getByText('Deadline 15 Jun 2030, 07:00 UTC', { exact: true })).toBeVisible();
-	await expect(page.getByText('No bets yet.')).toBeVisible();
+	// The browser is in Asia/Kolkata (UTC+05:30, no DST); the deadline displays in the viewer's local time.
+	await expect(page.getByText('Deadline 15 Jun 2030, 12:30', { exact: true })).toBeVisible();
+	await expect(page.getByText('No bets yet.', { exact: true })).toBeVisible();
 });
 
 test('the creator saves Picks on a radio and a dropdown Bet, then changes one after a reload', async ({

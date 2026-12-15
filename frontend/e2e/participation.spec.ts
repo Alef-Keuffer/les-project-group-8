@@ -26,7 +26,6 @@ async function manage(page: Page, path: string, pending: number): Promise<void> 
 	const name = pending ? `Members, ${pending} pending join request${pending === 1 ? '' : 's'}` : 'Members';
 	await page.getByRole('link', { name, exact: true }).click();
 	await page.waitForURL(`${path}/members`);
-	await waitForHydration(page);
 	await expect(page.getByRole('heading', { name: 'Members', level: 1 })).toBeVisible();
 }
 
@@ -143,7 +142,6 @@ test('35.8 a logged-out visitor logs in and comes back to ask to join', async ({
 	await membership(page).getByRole('link', { name: 'Request to join' }).click();
 	await logIn(page, ben.email);
 	await page.waitForURL(path);
-	await waitForHydration(page);
 	await membership(page).getByRole('button', { name: 'Request to join' }).click();
 	await expect(membership(page).getByText('Your request to join is pending.')).toBeVisible();
 });

@@ -48,7 +48,7 @@ def create_app(
     pool_service = PoolService(pool_repo, clock)
     pick_service = PickService(pick_repo, pools=pool_service, clock=clock)
     resolution_service = ResolutionService(pools=pool_service, picks=pick_service, clock=clock)
-    score_service = ScoreService(pools=pool_service, picks=pick_service, users=user_service)
+    score_service = ScoreService(pools=pool_service, picks=pick_service, users=user_service, clock=clock)
     login_required = create_login_guard(token_verifier, user_service.get_user)
     viewer_optional = create_viewer_guard(token_verifier, user_service.get_user)
 

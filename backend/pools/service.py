@@ -1,12 +1,25 @@
 """Pool use cases: load from the repository, call the Pool, save what it returns."""
 
+from datetime import datetime
+from uuid import UUID
+
 from shared.clock import Clock
 from shared.errors import AuthenticationError, ConflictError, NotFoundError
 from shared.validation import is_uuid
 from users.models import User
 
 from .listing import PoolListItem, PoolQuery, Scope
-from .models import Bet, Membership, MembershipStatus, Pool, TextResolution, UserSummary, parse_new_pool
+from .models import (
+    Bet,
+    Membership,
+    MembershipStatus,
+    Pool,
+    PoolChanges,
+    TextResolution,
+    UserSummary,
+    parse_new_pool,
+)
+from .states import PoolClosed
 
 
 class PoolService:
@@ -31,6 +44,15 @@ class PoolService:
             raise NotFoundError("Pool not found.")
         return pool
 
+    def pick_counts_for_creator(self, pool: Pool, viewer_id: str | None) -> dict[str, int]:
+        if viewer_id != pool.creator.id or not pool.bets:
+            return {}
+        return self._repository.get_pick_counts(pool.id, viewer_id)
+
+    def read_pools(self, pool_ids: set[str], viewer_id: str | None) -> list[Pool]:
+        """The Pools among `pool_ids` the viewer may read; the rest are left out, as if unknown (US37)."""
+        return [pool for pool in self._repository.get_pools(pool_ids) if pool.readable_by(viewer_id)]
+
     def read_pool(self, pool_id, viewer_id: str | None) -> Pool:
         """The Pool, for a viewer allowed to read all of it; to anyone else it is unknown (US37)."""
         pool = self.get_pool(pool_id)
@@ -46,6 +68,38 @@ class PoolService:
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
         pool = self.get_pool(pool_id)
         return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator, now=self._clock()))
+
+    def delete_bet(self, bet_id: str, creator: User) -> None:
+        if not is_uuid(bet_id):
+            raise NotFoundError("Bet not found.")
+        bet_id = str(UUID(bet_id))
+        pool = self._repository.get_pool_for_bet(bet_id)
+        if pool is None:
+            raise NotFoundError("Bet not found.")
+        pool.require_bet_deletion(bet_id, by=creator)
+        if not self._repository.delete_unresolved_bet(pool.id, bet_id):
+            current_pool = self._repository.get_pool_for_bet(bet_id)
+            if current_pool is None:
+                raise NotFoundError("Bet not found.")
+            current_pool.require_bet_deletion(bet_id, by=creator)
+            raise ConflictError("This bet changed while it was being deleted. Try again.")
+
+    def update_pool(self, pool_id, payload, editor: User) -> Pool:
+        """Edit Pool (US45, US49): name, description and listed at any time; deadline while open."""
+        pool, now = self.get_pool(pool_id), self._clock()
+        return self._save(pool, pool.changes_from(payload, by=editor, now=now), now)
+
+    def close_picking(self, pool_id, creator: User) -> Pool:
+        """Close picking now (US45): the deadline becomes `now`, so the Pool is Closed."""
+        pool, now = self.get_pool(pool_id), self._clock()
+        return self._save(pool, pool.close_picking(by=creator, now=now), now)
+
+    def _save(self, pool: Pool, changes: PoolChanges, now: datetime) -> Pool:
+        # The deadline may pass, or another request close the Pool, after it was read.
+        saved = self._repository.update_pool(pool.id, changes, now)
+        if saved is None:
+            raise PoolClosed()
+        return saved
 
     def request_join(self, pool_id, user: User) -> tuple[Membership, bool]:
         """The User's pending Join request, and whether this call created it.
@@ -79,6 +133,11 @@ class PoolService:
         if saved is None:
             raise NotFoundError("Join request not found.")
         return saved
+
+    def approve_all_requests(self, pool_id, creator: User) -> list[Membership]:
+        pool = self.get_pool(pool_id)
+        pool.approve_all(by=creator, now=self._clock())
+        return self._repository.approve_all_join_requests(pool.id)
 
     def reject_request(self, pool_id, user_id, creator: User) -> None:
         pool = self.get_pool(pool_id)

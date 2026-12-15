@@ -31,7 +31,10 @@
 	}}
 >
 	{#if error}
-		<p role="alert" class="border border-black bg-black px-3 py-2 text-sm text-white">
+		<p
+			role="alert"
+			class="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]"
+		>
 			{error}
 		</p>
 	{/if}

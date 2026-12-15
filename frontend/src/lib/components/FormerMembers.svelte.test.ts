@@ -9,6 +9,7 @@ const formerMembers = [{ user: { id: 'u2', name: 'Bruno' }, picks: 2 }];
 describe('FormerMembers', () => {
 	it('lists former Members with their Picks and confirms before deleting them (38.5)', async () => {
 		const screen = await render(FormerMembers, { formerMembers });
+		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toHaveAttribute('href', '/record/u2'); // 34.11
 		await expect.element(screen.getByText('2 picks')).toBeVisible();
 		await screen.getByRole('button', { name: "Delete Bruno's picks" }).click();
 		await expect.element(screen.getByText("Delete 2 picks? This can't be undone.")).toBeVisible();

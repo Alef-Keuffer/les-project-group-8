@@ -57,6 +57,8 @@ def test_selected_pool_records_are_summed_and_named(client, pool_repo, pick_repo
         ],
         "wins": 3,
         "losses": 3,
+        "pools_resolved": 2,
+        "pools_won": 2,
     }
 
 

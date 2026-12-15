@@ -22,7 +22,7 @@ describe('Leaderboard', () => {
 		await expect.element(screen.getByRole('row', { name: /Ana/ })).not.toHaveClass('font-bold');
 	});
 
-	it('links each participant to their combined record when given a href builder', async () => {
+	it('links each participant to their Record when given a href builder', async () => {
 		const screen = await render(Leaderboard, {
 			entries,
 			currentUserId: null,

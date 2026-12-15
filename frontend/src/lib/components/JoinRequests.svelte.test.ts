@@ -31,7 +31,7 @@ describe('JoinRequests', () => {
 	});
 
 	it('keeps requests listed after the deadline, with Approve disabled (35.9)', async () => {
-		const screen = await render(JoinRequests, { requests, poolStatus: 'LOCKED' });
+		const screen = await render(JoinRequests, { requests, poolStatus: 'CLOSED' });
 		await expect.element(screen.getByRole('button', { name: 'Approve Bruno' })).toBeDisabled();
 		await expect.element(screen.getByRole('button', { name: 'Reject Bruno' })).toBeEnabled();
 		await expect
@@ -64,5 +64,36 @@ describe('JoinRequests', () => {
 		await expect.element(screen.getByRole('button', { name: 'Approve Bruno' })).toBeDisabled();
 		await expect(finishSubmit('failure', () => Promise.reject(new Error('network')))).rejects.toThrow('network');
 		await expect.element(screen.getByRole('button', { name: 'Approve Bruno' })).toBeEnabled();
+	});
+
+	it('shows Approve all when requests are pending, and hides it when empty', async () => {
+		const openWithRequests = await render(JoinRequests, { requests, poolStatus: 'OPEN' });
+		await expect.element(openWithRequests.getByRole('button', { name: 'Approve all' })).toBeEnabled();
+
+		await openWithRequests.rerender({ requests: [], poolStatus: 'OPEN' });
+		await expect.element(openWithRequests.getByRole('button', { name: 'Approve all' })).not.toBeInTheDocument();
+	});
+
+	it('disables Approve all after the lock', async () => {
+		const screen = await render(JoinRequests, { requests, poolStatus: 'CLOSED' });
+		await expect.element(screen.getByRole('button', { name: 'Approve all' })).toBeDisabled();
+	});
+
+	it('disables decision buttons while Approve all is submitting and shows its error on failure', async () => {
+		const screen = await render(JoinRequests, { requests, poolStatus: 'OPEN' });
+		await screen.getByRole('button', { name: 'Approve all' }).click();
+		await expect.element(screen.getByRole('button', { name: 'Approve all' })).toBeDisabled();
+		await expect.element(screen.getByRole('button', { name: 'Approve Bruno' })).toBeDisabled();
+		await expect.element(screen.getByRole('button', { name: 'Reject Carla' })).toBeDisabled();
+		await finishSubmit('failure', () =>
+			screen.rerender({
+				requests,
+				poolStatus: 'CLOSED',
+				form: { action: 'approveAll', error: 'Join requests are closed for this pool.' }
+			})
+		);
+		expect(invalidateAll).toHaveBeenCalledTimes(1);
+		await expect.element(screen.getByRole('alert')).toHaveTextContent('Join requests are closed for this pool.');
+		await expect.element(screen.getByRole('button', { name: 'Approve all' })).toBeDisabled();
 	});
 });

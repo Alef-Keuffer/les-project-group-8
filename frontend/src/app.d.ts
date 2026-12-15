@@ -10,6 +10,10 @@ declare global {
 			supabase: SupabaseClient;
 			/** The logged-in Account's session (renewed if expired), or null when logged out. */
 			session: Session | null;
+			/** True only when the verified session came from a password-reset link opened within the last hour. */
+			recovery: boolean;
+			/** The verified session's `session_id` JWT claim, if present. */
+			sessionId: string | null;
 		}
 		// interface PageData {}
 		// interface PageState {}

@@ -91,3 +91,11 @@ _Avoid_: Score, stats
 **Leaderboard**:
 The Users with a Pick in a Pool, ordered by their Records in that Pool: most wins first, then fewest losses. Users with equal wins and losses share a rank. A Pool has no Leaderboard until one of its Bets is closed.
 _Avoid_: Standings, ranking, results
+
+**Accuracy**:
+The share of a Record that is wins: wins divided by wins plus losses, as a whole percentage. A Record with no wins or losses has no Accuracy.
+_Avoid_: Win rate, hit rate, score
+
+**Pool win**:
+A Resolved Pool, every Bet of it revealed, where a User is first on the Leaderboard, alone or tied. A Record over several Pools counts the User's Pool wins out of the selected Pools that are resolved and have every Bet revealed.
+_Avoid_: Victory, title, championship

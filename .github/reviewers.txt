@@ -1,0 +1,6 @@
+# Requested on every pull request except the author.
+# Teaching staff are not in this list.
+Alef-Keuffer
+Joaolfc0
+PedroLunet
+negarpoormehdi

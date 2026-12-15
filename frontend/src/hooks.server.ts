@@ -2,6 +2,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '$app/env/private';
 import { createServerClient } from '@supabase/ssr';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import type { Handle } from '@sveltejs/kit/hooks';
+import { inResetWindow, recoveryStartedAt } from '#lib/account.ts';
 import { clearSessionCookies } from '#lib/server/session.ts';
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -32,15 +33,21 @@ export const handle: Handle = async ({ event, resolve }) => {
 		data: { session }
 	} = await event.locals.supabase.auth.getSession();
 	event.locals.session = session;
+	event.locals.recovery = false;
+	event.locals.sessionId = null;
 
 	// getSession() trusts whatever the cookie holds, so check the access token's signature
 	// against Supabase's public keys (cached), as Flask does (ADR 0001). A tampered or
 	// forged token logs the request out; Supabase being unreachable does not.
 	if (session) {
-		const { error } = await event.locals.supabase.auth.getClaims(session.access_token);
+		const { data, error } = await event.locals.supabase.auth.getClaims(session.access_token);
 		if (error && !isAuthRetryableFetchError(error)) {
 			clearSessionCookies(event.cookies);
 			event.locals.session = null;
+		} else if (!error && data?.claims) {
+			event.locals.recovery = inResetWindow(recoveryStartedAt(data.claims));
+			event.locals.sessionId =
+				typeof data.claims.session_id === 'string' ? data.claims.session_id : null;
 		}
 	}
 

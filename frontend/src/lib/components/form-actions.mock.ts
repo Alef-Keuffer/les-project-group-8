@@ -5,10 +5,12 @@ import { vi } from 'vitest';
 let pendingSubmit: ((opts: { update: () => Promise<void>; result: { type: string } }) => Promise<void>) | undefined;
 
 export const invalidateAll = vi.fn();
+export const submittedAction = vi.fn();
 
 export function enhance(form: HTMLFormElement, submit: () => typeof pendingSubmit) {
 	const onSubmit = (event: SubmitEvent) => {
 		event.preventDefault();
+		submittedAction(form.getAttribute('action'));
 		pendingSubmit = submit();
 	};
 	form.addEventListener('submit', onSubmit);

@@ -66,6 +66,10 @@ class PickService:
         if not deleted:
             raise NotFoundError("Former member not found.")
 
+    def pool_ids_with_picks(self, user_id: str) -> set[str]:
+        """The ids of the Pools where the User has at least one Pick, closed or not (US34)."""
+        return self._repository.pool_ids_with_picks(user_id)
+
     def picks_after_deadline(self, pool: Pool) -> list[Pick]:
         """Every User's Picks in `pool`. Raises PicksNotRevealed before its deadline."""
         return pool.reveal(lambda: self._all_picks(pool), now=self._clock())

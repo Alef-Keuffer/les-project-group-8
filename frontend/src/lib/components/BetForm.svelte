@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { errorClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
+	import { choiceInputClass, errorClass, inputClass, labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
 	import type { AnswerType, BetPresentation } from '#lib/types.ts';
 	import Form from './Form.svelte';
 
@@ -60,11 +60,29 @@
 			{/if}
 		</div>
 
-		<fieldset class="border-t border-black pt-5">
+		<fieldset class="border-t border-[var(--border)] pt-5">
 			<legend class={labelClass}>Answer type</legend>
-			<div class="mt-2 flex flex-wrap gap-5">
-				<label class="flex items-center gap-2 text-sm"><input type="radio" name="answer_type" value="choice" bind:group={answerType} />Multiple choice</label>
-				<label class="flex items-center gap-2 text-sm"><input type="radio" name="answer_type" value="text" bind:group={answerType} />Free text</label>
+			<div class="mt-2.5 flex flex-wrap gap-5">
+				<label class="flex cursor-pointer items-center gap-2 text-sm text-[var(--text)]">
+					<input
+						type="radio"
+						name="answer_type"
+						value="choice"
+						bind:group={answerType}
+						class={choiceInputClass}
+					/>
+					Multiple choice
+				</label>
+				<label class="flex cursor-pointer items-center gap-2 text-sm text-[var(--text)]">
+					<input
+						type="radio"
+						name="answer_type"
+						value="text"
+						bind:group={answerType}
+						class={choiceInputClass}
+					/>
+					Free text
+				</label>
 			</div>
 			{#if form?.fields?.answer_type}
 				<p class={errorClass}>{form.fields.answer_type}</p>
@@ -72,18 +90,20 @@
 		</fieldset>
 
 		{#if answerType === 'text'}
-			<p class="border-t border-black pt-5 text-sm text-neutral-600">
+			<p class="border-t border-[var(--border)] pt-5 text-sm text-[var(--text-muted)]">
 				Participants type their own answer, up to 500 characters. Free-text bets cannot be resolved yet.
 			</p>
 		{:else}
-			<fieldset class="border-t border-black pt-5">
+			<fieldset class="border-t border-[var(--border)] pt-5">
 				<legend class={labelClass}>Answer options</legend>
-				<p class="mt-1 text-xs text-neutral-600">Add 2–10 different options in the order participants will see them.</p>
+				<p class="mt-1 text-xs text-[var(--text-muted)]">
+					Add 2–10 different options in the order participants will see them.
+				</p>
 				<div class="mt-3 grid gap-3">
 					{#each optionRows as row, index (row.key)}
 						<div>
 							<label for={`bet-option-${row.key}`} class={labelClass}>Option {index + 1}</label>
-							<div class="flex gap-2">
+							<div class="flex items-center gap-2">
 								<input
 									id={`bet-option-${row.key}`}
 									name="options"
@@ -96,8 +116,8 @@
 								{#if optionRows.length > 2}
 									<button
 										type="button"
-										onclick={() => optionRows = optionRows.filter((item) => item.key !== row.key)}
-										class="mt-1 shrink-0 border border-black px-2 py-1 text-[10px] font-bold uppercase tracking-widest hover:bg-black hover:text-white"
+										onclick={() => (optionRows = optionRows.filter((item) => item.key !== row.key))}
+										class="mt-1.5 shrink-0 {secondaryButtonClass}"
 									>
 										Remove
 									</button>
@@ -110,7 +130,7 @@
 					<button
 						type="button"
 						onclick={() => optionRows.push({ key: nextKey++, value: '' })}
-						class="mt-3 border border-black px-2 py-1 text-[10px] font-bold uppercase tracking-widest hover:bg-black hover:text-white"
+						class="mt-3 {secondaryButtonClass}"
 					>
 						+ Add option
 					</button>
@@ -120,11 +140,29 @@
 				{/if}
 			</fieldset>
 
-			<fieldset class="border-t border-black pt-5">
+			<fieldset class="border-t border-[var(--border)] pt-5">
 				<legend class={labelClass}>Presentation</legend>
-				<div class="mt-2 flex flex-wrap gap-5">
-					<label class="flex items-center gap-2 text-sm"><input type="radio" name="presentation" value="radio" bind:group={presentation} />Radio buttons</label>
-					<label class="flex items-center gap-2 text-sm"><input type="radio" name="presentation" value="dropdown" bind:group={presentation} />Dropdown</label>
+				<div class="mt-2.5 flex flex-wrap gap-5">
+					<label class="flex cursor-pointer items-center gap-2 text-sm text-[var(--text)]">
+						<input
+							type="radio"
+							name="presentation"
+							value="radio"
+							bind:group={presentation}
+							class={choiceInputClass}
+						/>
+						Radio buttons
+					</label>
+					<label class="flex cursor-pointer items-center gap-2 text-sm text-[var(--text)]">
+						<input
+							type="radio"
+							name="presentation"
+							value="dropdown"
+							bind:group={presentation}
+							class={choiceInputClass}
+						/>
+						Dropdown
+					</label>
 				</div>
 				{#if form?.fields?.presentation}
 					<p class={errorClass}>{form.fields.presentation}</p>
@@ -132,6 +170,8 @@
 			</fieldset>
 		{/if}
 
-		<button type="submit" disabled={submitting} class={submitClass}>{submitting ? 'Adding…' : 'Add bet'}</button>
+		<button type="submit" disabled={submitting} class={submitClass}>
+			{submitting ? 'Adding…' : 'Add bet'}
+		</button>
 	{/snippet}
 </Form>

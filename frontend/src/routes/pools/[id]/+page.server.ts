@@ -1,10 +1,13 @@
 import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
+import { poolFormError, readPoolForm, validatePoolUpdate, type PoolFormValues } from '#lib/pool.ts';
 import { loginPath } from '#lib/redirect.ts';
 import {
 	ApiError,
 	cancelJoinRequest,
+	closePicking,
 	createBet,
+	deleteBet,
 	getLeaderboard,
 	getPool,
 	leavePool,
@@ -12,7 +15,9 @@ import {
 	listPicks,
 	requestToJoin,
 	resolveBet,
-	savePick
+	savePick,
+	updateCurrentUser,
+	updatePool
 } from '#lib/server/api.ts';
 import { membershipAction, NO_USER } from '#lib/server/membership.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
@@ -205,6 +210,58 @@ export async function load({
 /** After logging in, come back to the Pool itself, not to the action's URL. */
 const poolPath = ({ params }: { params: { id: string } }) => `/pools/${params.id}`;
 
+type PoolEvent = { params: { id: string }; locals: App.Locals; cookies: Cookies; url: URL };
+
+function requirePoolSession(event: PoolEvent) {
+	if (!event.locals.session) {
+		redirect(303, loginPath(new URL(poolPath(event), event.url)));
+	}
+	return event.locals.session;
+}
+
+/** Submits a Creator action and returns an action failure when the API refuses it. */
+async function submitPoolChange<Fields extends { action: string }>(
+	event: PoolEvent,
+	call: (accessToken: string) => Promise<unknown>,
+	fields: Fields,
+	fallbackError: string
+) {
+	const session = requirePoolSession(event);
+	const { locals, cookies, url } = event;
+	const back = new URL(poolPath(event), url);
+	try {
+		await call(session.access_token);
+	} catch (err) {
+		if (err instanceof ApiError && err.status === 401) {
+			await endSession(locals, cookies);
+			redirect(303, loginPath(back));
+		}
+		if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
+			redirect(303, '/no-user');
+		}
+		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
+		return fail(status, {
+			...fields,
+			error: err instanceof Error ? err.message : fallbackError
+		});
+	}
+}
+
+async function changePool(
+	action: 'updatePool' | 'closePicking',
+	event: PoolEvent,
+	call: (accessToken: string) => Promise<unknown>,
+	values?: PoolFormValues
+) {
+	const failure = await submitPoolChange(
+		event,
+		call,
+		{ action, ...(values ? { values } : {}) },
+		'Could not change the pool.'
+	);
+	return failure ?? { action, saved: true };
+}
+
 export const actions = {
 	join: (event) => membershipAction('join', event, poolPath(event), (token) => requestToJoin(event.params.id, token)),
 
@@ -212,6 +269,30 @@ export const actions = {
 		membershipAction('cancelRequest', event, poolPath(event), (token) => cancelJoinRequest(event.params.id, token)),
 
 	leave: (event) => membershipAction('leave', event, poolPath(event), (token) => leavePool(event.params.id, token)),
+
+	updatePool: async (event) => {
+		requirePoolSession(event);
+		const values = readPoolForm(await event.request.formData());
+		const { errors, input } = validatePoolUpdate(values);
+		if (!input) {
+			return fail(400, { action: 'updatePool' as const, ...poolFormError(errors, values) });
+		}
+		return changePool('updatePool', event, (token) => updatePool(event.params.id, input, token), values);
+	},
+
+	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
+
+	deleteBet: async (event) => {
+		requirePoolSession(event);
+		const betId = readField(await event.request.formData(), 'bet_id').trim();
+		const fields = { action: 'deleteBet' as const, betId };
+		if (!betId) {
+			return fail(400, { ...fields, error: 'Reload the page and try again.' });
+		}
+
+		const failure = await submitPoolChange(event, (token) => deleteBet(betId, token), fields, 'Could not delete the bet.');
+		return failure ?? { ...fields, deleted: true };
+	},
 
 	resolve: async ({ params, request, locals, cookies, url }) => {
 		if (!locals.session) {
@@ -259,6 +340,33 @@ export const actions = {
 		}
 
 		return { action: 'resolve' as const, betId, resolved: true };
+	},
+
+	disableResolveConfirm: async (event) => {
+		const session = requirePoolSession(event);
+		const { request, locals, cookies, url } = event;
+		const form = await request.formData();
+		const betId = readField(form, 'bet_id').trim();
+
+		try {
+			await updateCurrentUser({ confirm_before_resolution: false }, session.access_token);
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await endSession(locals, cookies);
+				redirect(303, loginPath(new URL(poolPath(event), url)));
+			}
+			if (err instanceof ApiError && err.status === 403) {
+				redirect(303, '/no-user');
+			}
+			const status = err instanceof ApiError && err.status === 400 ? 400 : 502;
+			return fail(status, {
+				action: 'disableResolveConfirm' as const,
+				betId,
+				error: err instanceof Error ? err.message : 'Could not update your setting.'
+			});
+		}
+
+		return { action: 'disableResolveConfirm' as const, betId, confirm_before_resolution: false };
 	},
 
 	addBet: async ({

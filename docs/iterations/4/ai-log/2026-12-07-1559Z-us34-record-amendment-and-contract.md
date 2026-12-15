@@ -1,0 +1,30 @@
+# Amend US34, then write its contract, backend and frontend
+
+- **Who:** João Cerqueira.
+- **Tools:** Claude Code (Claude Opus 5.5) in the desktop app, its built-in browser, `gh` 2.102.1 with `gh stack`, Redocly CLI 2.87.0, Vitest and Playwright.
+- **Outcome:** US34 ([#289](https://github.com/MESW-LES-2627/les-project-group-8/issues/289)) and its Tasks ([#290](https://github.com/MESW-LES-2627/les-project-group-8/issues/290)–[#293](https://github.com/MESW-LES-2627/les-project-group-8/issues/293)) amended into a Record page reached from a User's name, with Accuracy, Pool wins and filters. The Contract Task #290 adds the played-Pools endpoint and the two Pool-win fields to the [iteration 4 OpenAPI](../i04.d007.openapi.yaml), with matching types, and Accuracy and Pool win to the [glossary](../../../../GLOSSARY.md). The Backend Task [#291](https://github.com/MESW-LES-2627/les-project-group-8/issues/291), on a branch stacked on the contract, serves both. One more stacked PR does the Frontend Task [#292](https://github.com/MESW-LES-2627/les-project-group-8/issues/292) and the Acceptance Task [#293](https://github.com/MESW-LES-2627/les-project-group-8/issues/293): the Record page, names that link to it, and e2e tests and a story recording for every AC.
+- **Delegated:** The AI read US34, US32, its Tasks, the ADRs and the grilling records, and compared them with João's design. It checked staging through the public API and the built-in browser, then drafted and applied the amended issue texts. It wrote the contract, the types and the glossary terms. For #291 it planned the work across the backend modules, weighed which design patterns would fit, and wrote the code, the fakes, the acceptance tests, the architecture note and this entry. For #292 and #293 it wrote the page, its loader and components, the links, the unit, component and e2e tests, and the recordings.
+- **What we decided ourselves, and why:**
+  - **The page.** João wants a User's Record reached from their name, with his own from the header. It opens on all their played Pools, with a Pool filter as an option rather than a required first step. On another User's Record, it shows only Pools that are listed or shared, with a filter for each. Accuracy and Pool wins go into US34 rather than a new story.
+  - **Pool wins are not a User attribute.** João asked whether they should be one. The Record computes them for each request, because the number depends on the selection and on which Pools the viewer can read.
+  - **The #291 plan.** João approved its recommendations:
+    - the picks module answers which Pools a User has Picks in;
+    - Pools load in one read;
+    - the clock reaches `ScoreService` through the composition root;
+    - `Pool.is_resolved` lands now, for US54 to build on.
+  - **One PR for #292 and #293.** João asked for both in one PR, so the stack stays short.
+  - **The played-Pools read names its User.** While writing the page, the AI found that a User with no Pools to show, or a filter that leaves none, would have a Record page with no name, because only the Record read returns the User. It changed the contract and the backend in their own PRs, before anyone had reviewed them.
+  - **The page**, as agreed with João: the figures first (Pool wins, Accuracy, wins, losses), then the Pools counted. "Choose Pools" stays folded until wanted. The filters are links that keep their choice in the URL. A name on a Leaderboard now opens the whole Record, not just that Pool, and the header name opens your own Record, with "Edit account" there.
+  - **No pattern for #291.** He asked for patterns only where they are not artificial. The AI found none that #291 needs, and pointed to US43's query grammar as the place where Interpreter or Specification would be genuine.
+- **Where it was wrong:**
+  - The AI first read "Pools we share" as hiding listed Pools from another User's Record. João meant listed Pools plus the unlisted ones both play in, which the US37 rule already gives.
+  - The AI then wrote that #291 fixes the picker, as if it were done. On staging, João saw every listed closed Pool offered for any User. The AI confirmed that #291 and #292 had not started, and that the page reads the Pool list without a token. The amended [#292](https://github.com/MESW-LES-2627/les-project-group-8/issues/292) now requires the viewer's token.
+  - The #291 plan said "past the deadline" was repeated in three places. All three already call `Pool.is_past_deadline`, so the backend uses that instead of adding a new method.
+- **How we checked:**
+  - Staging's `GET /api/pools` returned only listed Pools, and the picker for a User with Picks in one Pool offered 19.
+  - After the edits, each issue body matched its draft.
+  - Redocly lint: valid, with the same 2 warnings as before the change. `pnpm check`: 0 errors. The Record loader tests passed.
+  - Frontend: `pnpm check` gives 0 errors, and Vitest passes 182 tests, including the new loader, filter and component tests. The e2e specs and recordings were not run locally: this machine has no Docker daemon or Supabase CLI. CI's e2e job runs them.
+  - Backend: 297 tests passed, including the new US34 acceptance tests, and the US32 test now expects the new fields. The changed services and the scores module are at 94–100% line and branch coverage.
+  - The new PostgREST read was sent to the Supabase project with the publishable key. It returned 200 (empty, as RLS allows), while a wrong foreign-key hint returned `PGRST200`, so the embed is valid.
+- **Notes:** Two things are still open. Should first place in a Pool with no wins count as a Pool win? For now it does. And the Task estimates on the board (1/2/2/2) are from before the amendment.

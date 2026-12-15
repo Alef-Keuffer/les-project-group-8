@@ -16,13 +16,28 @@ from users.models import User
 SIGNING_KEY = ec.generate_private_key(ec.SECP256R1())
 FORGERY_KEY = ec.generate_private_key(ec.SECP256R1())
 
+# The required fields of the OpenAPI `Pool` schema; the Creator also gets `awaiting_resolution_count` (US54).
+POOL_KEYS = {
+    "view", "id", "name", "description", "deadline", "status", "creator", "decider",
+    "bets", "created_at", "listed", "membership", "members",
+}
+CREATOR_POOL_KEYS = POOL_KEYS | {"awaiting_resolution_count"}
+
+
+def stored_pool(client, pool: dict, headers: dict) -> dict:
+    """Read the Pool back through GET /api/pools/<id> to check persisted state."""
+    response = client.get(f"/api/pools/{pool['id']}", headers=headers)
+    assert response.status_code == 200, response.get_json()
+    return response.get_json()
+
 
 def sign_in(
     user_repo,
     name="Ana",
+    user_id: str | None = None,
 ) -> tuple[User, dict]:
     """Seed a User and return it with auth headers carrying a valid token for it."""
-    user = User(id=str(uuid.uuid4()), name=name)
+    user = User(id=user_id or str(uuid.uuid4()), name=name)
     user_repo.add(user)
     return user, bearer(token_for(user.id))
 

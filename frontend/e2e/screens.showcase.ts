@@ -1,9 +1,11 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { logIn, signUp, waitForHydration } from './account.ts';
-import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, join, pick, resolve, resolveText, SCORER, WINNER } from './pool.ts';
+import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, join, pick, pinJoinRequestTime, resolve, resolveText, SCORER, WINNER } from './pool.ts';
 
-// Fixed names, fixed deadlines, a frozen clock and one zone: two runs of the same code give
-// identical images. run.sh gives each run an empty database, so the fixed emails are free.
+// Fixed names, fixed deadlines, a frozen browser clock and one zone: two runs of the same code
+// give identical images. Server-generated timestamps rendered in the UI (such as Join requests'
+// `created_at`) must be pinned via `db` too, because `page.clock` does not freeze Postgres `now()`.
+// run.sh gives each run an empty database, so the fixed emails are free.
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
 test.beforeEach(async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-06-01T12:00:00Z'));
@@ -32,7 +34,12 @@ async function pickAs(
 }
 
 /** Logs `account` in, in a browser of its own, and asks to join the Pool at `path` (US35). */
-async function askAs(browser: Browser, account: typeof ANA, path: string): Promise<void> {
+async function askAs(
+	browser: Browser,
+	account: typeof ANA,
+	path: string,
+	requestedAt = '2026-06-01T11:30:00Z'
+): Promise<void> {
 	const context = await browser.newContext();
 	const page = await context.newPage();
 	await page.goto('/login');
@@ -45,6 +52,7 @@ async function askAs(browser: Browser, account: typeof ANA, path: string): Promi
 	if (await ask.count()) {
 		await ask.click();
 		await expect(page.getByText('Your request to join is pending.')).toBeVisible();
+		await pinJoinRequestTime(path, account.name, requestedAt);
 	}
 	await context.close();
 }
@@ -55,9 +63,22 @@ async function screen(page: Page, path: string, name: string): Promise<void> {
 	await expect.soft(page).toHaveScreenshot(name, { fullPage: true });
 }
 
+/** Expands the Creator's folded Edit pool panel on the current Pool page and captures it (US45, US49). */
+async function captureEditPool(page: Page, name: string): Promise<void> {
+	const region = page.getByRole('region', { name: 'Manage pool' });
+	const button = region.getByRole('button', { name: 'Edit pool' });
+	if (await button.count()) {
+		await button.click();
+		await expect.soft(region).toHaveScreenshot(name);
+	}
+}
+
 test('every screen', async ({ page, browser }) => {
 	test.slow(); // three sign-ups and two Pools through the UI
 	await screen(page, '/signup', 'signup.png');
+	await screen(page, '/forgot-password', 'forgot-password.png');
+	await screen(page, '/reset-password', 'reset-password.png');
+	await screen(page, '/auth/confirm?type=recovery', 'auth-confirm-expired.png');
 	await screen(page, '/no-user', 'no-user.png');
 	await signUp(page, ANA);
 	await screen(page, '/account', 'account.png');
@@ -82,7 +103,16 @@ test('every screen', async ({ page, browser }) => {
 	await closePool(closed); // a deadline cannot be set in the past through the UI
 	await page.goto(closed);
 	await waitForHydration(page);
-	await resolve(page, WINNER.statement, 'Home');
+	const closedWinnerCard = betCard(page, WINNER.statement);
+	await closedWinnerCard.getByLabel('Winning outcome').selectOption({ label: 'Home' });
+	await closedWinnerCard.getByRole('button', { name: 'Resolve bet' }).click();
+	// Guarded so the base capture (before US53) still passes without the confirm step.
+	const confirmResolve = closedWinnerCard.getByRole('region', { name: 'Confirm resolution' });
+	if (await confirmResolve.count()) {
+		await expect.soft(closedWinnerCard).toHaveScreenshot('resolve-confirm.png');
+		await confirmResolve.getByRole('button', { name: 'Yes' }).click();
+	}
+	await expect(closedWinnerCard.getByText('Resolved — winning outcome: Home')).toBeVisible();
 	await resolve(page, GOALS.statement, '2–3');
 	await expect.soft(betCard(page, SCORER)).toHaveScreenshot('resolve-text.png');
 	// Skipped against the base app, which cannot resolve free-text Bets yet.
@@ -97,15 +127,25 @@ test('every screen', async ({ page, browser }) => {
 	await askAs(browser, BEN, open);
 	await screen(page, '/', 'pools.png');
 	await screen(page, open, 'pool-open.png');
+	await captureEditPool(page, 'edit-pool-open.png');
+	// Skipped against the base app, which cannot delete Bets yet.
+	const winnerCard = betCard(page, WINNER.statement);
+	const deleteBet = winnerCard.getByRole('button', { name: 'Delete bet' });
+	if (await deleteBet.count()) {
+		await deleteBet.click();
+		const confirmation = winnerCard.getByRole('form', { name: 'Confirm bet deletion' });
+		await expect.soft(confirmation).toHaveScreenshot('delete-bet-confirmation.png');
+		await confirmation.getByRole('button', { name: 'Cancel' }).click();
+	}
 	// Skipped against the base app, which has no Members page yet.
 	const manage = page.getByRole('link', { name: /^(Manage members|Members)/ });
 	if (await manage.count()) {
 		await manage.click();
 		await page.waitForURL(`${open}/members`);
-		await waitForHydration(page);
 		await expect.soft(page).toHaveScreenshot('members.png', { fullPage: true });
 	}
 	await screen(page, closed, 'pool-closed.png');
+	await captureEditPool(page, 'edit-pool-closed.png');
 	await expect.soft(page.getByRole('region', { name: 'Leaderboard' })).toHaveScreenshot('leaderboard.png');
 	// Skipped against the base app, which has no combined-record page yet.
 	const anaRecord = page
@@ -113,7 +153,7 @@ test('every screen', async ({ page, browser }) => {
 		.getByRole('link', { name: ANA.name, exact: true });
 	if (await anaRecord.count()) {
 		await anaRecord.click();
-		await waitForHydration(page);
+		await page.waitForURL(/\/record\//);
 		await expect.soft(page).toHaveScreenshot('record.png', { fullPage: true });
 	}
 });

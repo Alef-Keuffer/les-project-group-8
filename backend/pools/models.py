@@ -1,6 +1,6 @@
 """Pools, Bets and their Outcomes, with the rules and input parsing that need only their data."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from enum import Enum
@@ -20,9 +20,10 @@ from .answers import (
     TextResolution,
 )
 from .states import (
-    LOCKED_POOL,
+    CLOSED_POOL,
     OPEN_POOL,
     RESOLVED_BET,
+    RESOLVED_POOL,
     UNRESOLVED_BET,
     BetState,
     PoolState,
@@ -73,6 +74,11 @@ class Membership:
     created_at: datetime
 
 
+def oldest_first(memberships: Iterable[Membership]) -> list[Membership]:
+    """Order Join requests or memberships oldest-first, breaking ties by user id."""
+    return sorted(memberships, key=lambda item: (item.created_at, item.user.id))
+
+
 @dataclass(frozen=True)
 class Outcome:
     id: str
@@ -89,6 +95,20 @@ class NewPool:
     creator: UserSummary
     decider: UserSummary
     listed: bool = False
+
+
+@dataclass(frozen=True)
+class PoolChanges:
+    """What the Creator changes in a Pool, for the repository to save; None keeps the current value.
+
+    Later stories add their fields: US46 the lock time, US48 the Pick
+    visibility.
+    """
+
+    name: str | None = None
+    description: str | None = None
+    listed: bool | None = None
+    deadline: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -149,11 +169,23 @@ class Pool:
     def is_past_deadline(self, now: datetime) -> bool:
         return now >= self.deadline
 
+    def is_resolved(self, now: datetime) -> bool:
+        """Closed, with at least one Bet, and every Bet with a Resolution; only these can be Pool wins (US34)."""
+        return self.is_past_deadline(now) and bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
+
     def state(self, now: datetime) -> PoolState:
-        return LOCKED_POOL if self.is_past_deadline(now) else OPEN_POOL
+        if not self.is_past_deadline(now):
+            return OPEN_POOL
+        return RESOLVED_POOL if self.is_resolved(now) else CLOSED_POOL
 
     def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
+
+    def awaiting_resolution_count(self, now: datetime) -> int:
+        """How many Bets are closed and unresolved (US54); 0 while open."""
+        if not self.is_past_deadline(now):
+            return 0
+        return sum(1 for bet in self.bets if bet.resolution is None)
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)
@@ -171,6 +203,51 @@ class Pool:
             raise ForbiddenError("Only the pool's creator can add bets.")
         self.state(now).require_bet_creation()
         return parse_new_bet(payload)
+
+    def require_bet_deletion(self, bet_id: str, by: User) -> None:
+        if by.id != self.creator.id:
+            raise ForbiddenError("Only the pool's creator can delete its bets.")
+        bet = self.find_bet(bet_id)
+        if bet is None:
+            raise NotFoundError("Bet not found.")
+        bet.state.require_deletion()
+
+    def changes_from(self, payload, by: User, now: datetime) -> PoolChanges:
+        """Return what `by` changes in this Pool from `payload`, for the repository to save (US45, US49).
+
+        The checks run in this order because it decides the status code of a
+        request that breaks several rules: 403, 400 for the body, 409, then 400
+        for a value. Only a change to the deadline meets a Closed Pool, which
+        never reopens (ADR 0009).
+        """
+        self._require_editor(by)
+        payload = require_json_object(payload)
+        accept_only(payload, "name", "description", "listed", "deadline")
+        if not payload:
+            raise ValidationError("Send at least one field to change.")
+        deadline = None
+        if "deadline" in payload:
+            self.state(now).require_deadline_change()
+            deadline = _future_deadline(payload["deadline"], now)
+        return PoolChanges(
+            name=required_text(payload, "name", MAX_NAME_LENGTH) if "name" in payload else None,
+            description=_description(payload["description"]) if "description" in payload else None,
+            listed=_listed(payload["listed"]) if "listed" in payload else None,
+            deadline=deadline,
+        )
+
+    def close_picking(self, by: User, now: datetime) -> PoolChanges:
+        """Return the deadline moved to `now`, for the repository to save (US45).
+
+        No flag records that the Pool closed early, so its planned deadline is lost (ADR 0009).
+        """
+        self._require_editor(by)
+        self.state(now).require_deadline_change()
+        return PoolChanges(deadline=now)
+
+    def _require_editor(self, by: User) -> None:
+        if by.id != self.creator.id:
+            raise ForbiddenError("Only the pool's creator can edit the pool.")
 
     def membership_of(self, user_id: str | None) -> MembershipStatus:
         """The Creator is a Member from the start, whatever was loaded (ADR 0011)."""
@@ -244,8 +321,7 @@ class Pool:
     def pending_requests(self, by: User) -> tuple[Membership, ...]:
         """The pending Join requests, oldest first; only the Creator sees them."""
         self._require_creator(by)
-        requests = (item for item in self.memberships if item.status == MembershipStatus.REQUESTED)
-        return tuple(sorted(requests, key=lambda item: (item.created_at, item.user.id)))
+        return tuple(oldest_first(item for item in self.memberships if item.status == MembershipStatus.REQUESTED))
 
     def approve(self, user_id: str, by: User, now: datetime) -> Membership:
         """Return the membership the Creator grants, for the repository to save."""
@@ -253,6 +329,11 @@ class Pool:
         request = self._pending_request(user_id)
         self.state(now).require_join()
         return replace(request, status=MembershipStatus.MEMBER)
+
+    def approve_all(self, by: User, now: datetime) -> None:
+        """Check the Creator may approve all pending Join requests right now (US49)."""
+        self._require_creator(by)
+        self.state(now).require_join()
 
     def reject(self, user_id: str, by: User) -> None:
         """Check the Creator may delete this pending Join request; allowed at any time."""

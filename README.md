@@ -1,4 +1,4 @@
-# LES
+# Pooling With Friends
 
 A SvelteKit 3 frontend with TypeScript, Tailwind CSS 4 and Vite, plus a Flask
 backend.

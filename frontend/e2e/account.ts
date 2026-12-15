@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 import {
 	combineChunks,
 	createChunks,
@@ -9,9 +9,14 @@ import type { Session } from '@supabase/supabase-js';
 
 export const PASSWORD = 'password123';
 
-/** Hydration resets fields filled before it, so a form filled too early posts nothing. */
+/**
+ * Hydration resets fields filled before it, so a form filled too early posts nothing.
+ * The root layout marks `<html>` once per document, so after a client-side navigation this
+ * returns at once: wait for the new page's URL or content instead.
+ */
 export async function waitForHydration(page: Page): Promise<void> {
-	await page.waitForLoadState('networkidle');
+	// timeout 0: bounded by the test timeout, as before, but failing with this message.
+	await expect(page.locator('html[data-hydrated="true"]'), 'page never hydrated').toBeAttached({ timeout: 0 });
 }
 
 /** A fresh, unique email and name for an e2e Account. */
@@ -25,7 +30,7 @@ export async function signUp(page: Page, account = newAccount()): Promise<{ emai
 	await page.goto('/signup');
 	await waitForHydration(page);
 	await page.getByLabel('Email').fill(account.email);
-	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await page.getByLabel('Name').fill(account.name);
 	await page.getByRole('button', { name: 'Sign up' }).click();
 	await page.waitForURL('/');
@@ -36,7 +41,7 @@ export async function signUp(page: Page, account = newAccount()): Promise<{ emai
 export async function logIn(page: Page, email: string): Promise<void> {
 	await waitForHydration(page);
 	await page.getByLabel('Email').fill(email);
-	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await page.getByRole('button', { name: 'Log in' }).click();
 }
 

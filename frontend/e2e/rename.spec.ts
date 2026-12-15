@@ -20,15 +20,17 @@ test('a User renames themselves and the header and pools show the new name (30.1
 	const { name } = await signUp(page);
 	const poolPath = await createPool(page);
 
-	// The name in the header opens the account page.
+	// The name in the header opens the User's Record, which links to the account page (US34).
 	const header = page.getByRole('banner');
 	await header.getByRole('link', { name, exact: true }).click();
+	await page.getByRole('link', { name: 'Edit account' }).click();
 	await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
 
 	const newName = `Renamed ${crypto.randomUUID().slice(0, 8)}`;
 	await page.getByLabel('Name').fill(newName);
 	await page.getByRole('button', { name: 'Save name' }).click();
-	await expect(page).toHaveURL('/account');
+	// Wait for the saved name, not the URL: it is /account before the save too, and a reload that came first would cancel it.
+	await expect(header.getByText(newName, { exact: true })).toBeVisible();
 
 	await page.reload();
 	await expect(header.getByText(newName, { exact: true })).toBeVisible();

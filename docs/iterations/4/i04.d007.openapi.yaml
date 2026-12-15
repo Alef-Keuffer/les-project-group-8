@@ -13,6 +13,10 @@ info:
     two to ten ordered options and radio/dropdown presentation, or text Bets that
     collect free-text answers. Each participant can save or replace one Pick per
     Bet. Once the deadline has passed, signed-in Users who can read the Pool see everyone's Picks.
+    While the Pool is open, its Creator can move the deadline, close picking
+    at once, or approve pending Join requests; a Closed Pool never reopens. At
+    any time, even after the deadline, the Creator can edit the Pool's name,
+    description and whether it is listed.
     The Pool's Decider resolves each Bet once by choosing its winning Outcome
     or by classifying all its free-text answers. Published free-text judgements
     are visible to signed-in Users. Each Pool has a Leaderboard of its participants'
@@ -54,7 +58,7 @@ paths:
   /me:
     get:
       summary: Who am I
-      description: The logged-in User the access token belongs to.
+      description: The logged-in User the access token belongs to, including personal settings.
       operationId: getMe
       security:
         - bearerAuth: []
@@ -64,18 +68,20 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserSummary'
+                $ref: '#/components/schemas/CurrentUser'
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
         '403':
           $ref: '#/components/responses/NoUserForAccount'
 
     patch:
-      summary: Rename myself
+      summary: Update myself
       description: >
-        Renames only the logged-in User. An id or user_id in the body is refused;
-        the token decides whose name changes.
-      operationId: renameMe
+        Updates only the logged-in User's name and/or settings (US30, US53).
+        Fields left out keep their value; at least one field is required.
+        Unknown fields (such as id or user_id) are refused with 400; the token
+        decides which User changes.
+      operationId: updateMe
       security:
         - bearerAuth: []
       requestBody:
@@ -83,16 +89,16 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RenameMeRequest'
+              $ref: '#/components/schemas/UpdateMeRequest'
       responses:
         '200':
-          description: The renamed User.
+          description: The updated User.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserSummary'
+                $ref: '#/components/schemas/CurrentUser'
         '400':
-          description: Empty or too long name after trimming, or an identity field in the body.
+          description: Empty body, unknown or identity field, invalid name after trimming, or non-boolean confirm_before_resolution.
           content:
             application/json:
               schema:
@@ -129,7 +135,7 @@ paths:
         - name: status
           in: query
           required: false
-          description: Closed means past the deadline (a LOCKED Pool).
+          description: Closed means past the deadline, including Resolved Pools (CLOSED and RESOLVED, US54).
           schema:
             type: string
             enum:
@@ -280,6 +286,103 @@ paths:
               example:
                 error: "Pool not found."
 
+    patch:
+      summary: Edit a Pool
+      description: >
+        Only the Pool's Creator edits it. Fields left out keep their value.
+        `name`, `description` and `listed` follow the same rules as pool
+        creation and may change at any time, even after the deadline (US49). The
+        `deadline` moves earlier or later to any future time, but only while the
+        Pool is open: a Closed Pool never reopens, because its Picks have been
+        seen (US45, ADR 0009). Later stories add fields to this request.
+      operationId: updatePool
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePoolRequest'
+      responses:
+        '200':
+          description: The Pool with its new values.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+        '400':
+          description: >
+            An empty body, a field this request doesn't take, an invalid name,
+            description or listed value, or an invalid or past deadline.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                emptyName:
+                  value:
+                    error: "Field 'name' cannot be empty."
+                pastDeadline:
+                  value:
+                    error: "Field 'deadline' must be in the future."
+                emptyBody:
+                  value:
+                    error: "Send at least one field to change."
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+        '409':
+          description: >
+            The body changes `deadline` and the Pool is past its deadline; a
+            Closed Pool never reopens (ADR 0009).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "This pool is closed, and a closed pool never reopens."
+
+  /pools/{pool_id}/close:
+    post:
+      summary: Close picking now
+      description: >
+        The Creator closes the Pool at once: its deadline becomes the server's
+        current time, so the Pool is CLOSED and its Picks are public, as when
+        the deadline passes. No flag records it, and the planned deadline is
+        lost (ADR 0009). The body is empty (US45).
+      operationId: closePicking
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The Pool, now CLOSED, with its deadline set to the moment it closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+        '400':
+          description: A field in the body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+        '409':
+          $ref: '#/components/responses/PoolClosed'
+
   /pools/{pool_id}/bets:
     post:
       summary: Add a Bet to a Pool
@@ -369,6 +472,49 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "Pool not found."
+
+  /bets/{bet_id}:
+    delete:
+      summary: Delete a Bet
+      description: >
+        Only the Pool's Creator can delete an unresolved Bet, whether the Pool
+        is open or closed. The Bet, its Outcomes and its Picks are deleted
+        together. The Creator's Pool response includes each Bet's Pick count
+        for the confirmation step.
+      operationId: deleteBet
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BetId'
+      responses:
+        '204':
+          description: The Bet and its Outcomes and Picks were deleted.
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: The User is not the Pool's Creator, or the Account has no User.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Only the pool's creator can delete its bets."
+        '404':
+          description: Unknown Bet id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Bet not found."
+        '409':
+          description: The Bet already has a Resolution.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "This bet is already resolved."
 
   /pools/{pool_id}/bets/{bet_id}/picks:
     post:
@@ -685,6 +831,50 @@ paths:
               example:
                 error: "Join requests are closed for this pool."
 
+  /pools/{pool_id}/requests/approve:
+    post:
+      summary: Approve all pending Join requests
+      description: >
+        The Creator makes every User with a pending Join request a Member,
+        strictly before the Pick lock (the deadline until US46). Past it,
+        pending requests are kept and can't be approved (US49). Returns the
+        newly approved Memberships, oldest request first, or an empty array when
+        none are pending. The body is empty.
+      operationId: approveAllJoinRequests
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The newly approved Memberships; empty when there were no pending Join requests.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Membership'
+        '400':
+          description: A field in the body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+        '409':
+          description: The Pool is past its Pick lock (deadline until US46).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Join requests are closed for this pool."
+
   /pools/{pool_id}/members/me:
     delete:
       summary: Leave a Pool
@@ -845,6 +1035,8 @@ paths:
         or one still OPEN is rejected with an explanation and no Record. Public,
         like getLeaderboard (US32), except that an unlisted Pool the viewer is
         not a Member of counts as unknown, even when the viewer is that User (US37).
+        It also counts the User's Pool wins among the selected Pools that are
+        resolved and have every Bet revealed (US34).
       operationId: getUserRecord
       security:
         - {}
@@ -901,6 +1093,41 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "Pool 'Champions League Final' is still open; its Record is not available before its deadline."
+
+  /users/{user_id}/record/pools:
+    get:
+      summary: List the Pools a User played, for their Record
+      description: >
+        The Pools past their deadline where the User has at least one Pick and
+        that the viewer can read, each once, ordered by name: the Pools the
+        Record page offers to select (US34). Having a Pick is what counts, not
+        being a Member. Public, like
+        getUserRecord: an unlisted Pool appears only to its Members, even when
+        the viewer is that User (US37). `listed` and `viewer_played` let the
+        page narrow the list to listed Pools or to Pools played together.
+      operationId: listPlayedPools
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: >
+            The User, so the page names them even with no Pools to show, and
+            their played Pools that the viewer can read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayedPools'
+        '404':
+          description: Unknown User id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "User not found."
 
 components:
   securitySchemes:
@@ -968,6 +1195,17 @@ components:
             notCreatorMembers:
               value:
                 error: "Only the pool's creator can manage members."
+            notCreatorEdit:
+              value:
+                error: "Only the pool's creator can edit the pool."
+    PoolClosed:
+      description: The Pool is past its deadline, and a Closed Pool never reopens (ADR 0009).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: "This pool is closed, and a closed pool never reopens."
     PoolNotFound:
       description: Unknown pool id.
       content:
@@ -986,11 +1224,14 @@ components:
             error: "Join request not found."
 
   schemas:
-    RenameMeRequest:
+    UpdateMeRequest:
       type: object
-      description: Must not contain id or user_id (400); only the logged-in User can be renamed.
-      required:
-        - name
+      description: >
+        At least one field; fields left out keep their value. Must not contain
+        any other field, including id or user_id (400); only the logged-in User
+        can be updated.
+      minProperties: 1
+      additionalProperties: false
       properties:
         name:
           type: string
@@ -998,6 +1239,10 @@ components:
           maxLength: 80
           description: Display name, trimmed before saving.
           example: "Ana"
+        confirm_before_resolution:
+          type: boolean
+          description: Whether to ask for confirmation before saving a Bet Resolution (US53).
+          example: false
 
     CreatePoolRequest:
       type: object
@@ -1023,12 +1268,41 @@ components:
         deadline:
           type: string
           format: date-time
-          description: ISO-8601 UTC timestamp when the pool locks. Must be in the future.
+          description: ISO-8601 UTC timestamp when the pool closes. Must be in the future.
           example: "2030-06-01T20:00:00Z"
         listed:
           type: boolean
           default: false
           description: Whether the Pool is listed, so anyone can find and read it (US37).
+
+    UpdatePoolRequest:
+      type: object
+      description: >
+        At least one field; fields left out keep their value. Must not contain
+        any other field (400).
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Title of the pool, trimmed before saving; non-empty after trimming. Can change after the deadline (US49).
+          example: "Champions League Final"
+        description:
+          type: string
+          maxLength: 500
+          description: Description of the pool, trimmed before saving. Can change after the deadline (US49).
+          example: "Predictions for the final."
+        listed:
+          type: boolean
+          description: Whether the Pool is listed, so anyone can find and read it (US37). Can change after the deadline (US49).
+        deadline:
+          type: string
+          format: date-time
+          description: >
+            ISO-8601 UTC timestamp, earlier or later than the current deadline.
+            Must be in the future, and the Pool must still be open (409).
+          example: "2030-06-08T20:00:00Z"
 
     CreateBetRequest:
       type: object
@@ -1112,10 +1386,16 @@ components:
           example: "2030-06-01T20:00:00Z"
         status:
           type: string
-          description: OPEN strictly before the shared deadline, otherwise LOCKED.
+          description: >
+            OPEN strictly before the shared deadline; RESOLVED once past the
+            deadline when the Pool has at least one Bet and every Bet has a
+            Resolution; otherwise CLOSED. A Closed Pool with no Bets stays
+            CLOSED. Closing early moves the deadline to that moment
+            (ADR 0009, US54).
           enum:
             - OPEN
-            - LOCKED
+            - CLOSED
+            - RESOLVED
           example: "OPEN"
         creator:
           $ref: '#/components/schemas/UserSummary'
@@ -1141,6 +1421,13 @@ components:
           description: The Pool's Members, its Creator first, then by name (US38).
           items:
             $ref: '#/components/schemas/UserSummary'
+        awaiting_resolution_count:
+          type: integer
+          minimum: 0
+          description: >
+            How many Bets are closed and unresolved; returned only when the
+            viewer is the Pool's Creator, omitted for everyone else (US54).
+          example: 2
 
     PoolSummary:
       type: object
@@ -1170,7 +1457,8 @@ components:
           type: string
           enum:
             - OPEN
-            - LOCKED
+            - CLOSED
+            - RESOLVED
         creator:
           $ref: '#/components/schemas/UserSummary'
         listed:
@@ -1181,6 +1469,13 @@ components:
           type: integer
           minimum: 0
           example: 3
+        awaiting_resolution_count:
+          type: integer
+          minimum: 0
+          description: >
+            How many Bets are closed and unresolved; returned only when the
+            viewer is the Pool's Creator, omitted for everyone else (US54).
+          example: 2
 
     PoolPreview:
       type: object
@@ -1216,7 +1511,8 @@ components:
           type: string
           enum:
             - OPEN
-            - LOCKED
+            - CLOSED
+            - RESOLVED
         creator:
           $ref: '#/components/schemas/UserSummary'
         listed:
@@ -1317,6 +1613,14 @@ components:
           maxItems: 10
           items:
             $ref: '#/components/schemas/Outcome'
+        pick_count:
+          type: integer
+          minimum: 0
+          description: >
+            Total number of Picks on this Bet, visible only to the Pool's
+            Creator, even while individual Picks are hidden. Full Pool
+            responses put this field on each of the Creator's Bets (US51).
+            US50's Bet edit response uses the same field on the updated Bet.
         winning_outcome_id:
           type: string
           format: uuid
@@ -1450,14 +1754,55 @@ components:
           type: string
           example: "Pool A"
 
+    PlayedPool:
+      description: A Pool the User played in, as the Record page's Pool picker offers it (US34).
+      allOf:
+        - $ref: '#/components/schemas/RecordPool'
+        - type: object
+          required:
+            - listed
+            - viewer_played
+          properties:
+            listed:
+              type: boolean
+              description: >
+                Anyone can read a listed Pool. An unlisted one is in the list
+                only because the viewer is its Member.
+            viewer_played:
+              type: boolean
+              description: >
+                The viewer also has at least one Pick in this Pool, so the two
+                played it together. Always false for a logged-out viewer, and
+                true for every Pool when the viewer is the User.
+
+    PlayedPools:
+      type: object
+      description: A User and the Pools they played that the viewer can read (US34).
+      required:
+        - user
+        - pools
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        pools:
+          type: array
+          description: Each Pool once, ordered by name; empty when there are none.
+          items:
+            $ref: '#/components/schemas/PlayedPool'
+
     UserRecord:
       type: object
-      description: A User's wins and losses over the resolved Bets in the selected Pools.
+      description: >
+        A User's wins and losses over the resolved Bets in the selected Pools,
+        and their Pool wins among those Pools. Accuracy is not sent: it is wins
+        divided by wins plus losses, and a Record with neither has none.
       required:
         - user
         - pools
         - wins
         - losses
+        - pools_resolved
+        - pools_won
       properties:
         user:
           $ref: '#/components/schemas/UserSummary'
@@ -1475,6 +1820,22 @@ components:
           type: integer
           minimum: 0
           example: 3
+        pools_resolved:
+          type: integer
+          minimum: 0
+          description: >
+            How many selected Pools are resolved (past their deadline, with at
+            least one Bet, every Bet with a Resolution) and have every Bet
+            revealed. Only these can be Pool wins.
+          example: 3
+        pools_won:
+          type: integer
+          minimum: 0
+          description: >
+            The User's Pool wins: how many of the Pools counted in
+            `pools_resolved` have the User first on their Leaderboard, alone or
+            tied. Never more than `pools_resolved`.
+          example: 2
 
     Pick:
       type: object
@@ -1552,6 +1913,30 @@ components:
         name:
           type: string
           example: "Ana"
+
+    CurrentUser:
+      type: object
+      description: The logged-in User, including personal settings (US53).
+      required:
+        - id
+        - name
+        - confirm_before_resolution
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The User's id, which is also its Account's id.
+          example: "3f2b8c1e-4d5a-4e6f-9a7b-8c9d0e1f2a3b"
+        name:
+          type: string
+          example: "Ana"
+        confirm_before_resolution:
+          type: boolean
+          default: true
+          description: >
+            Whether to ask for confirmation before saving a Bet Resolution (US53).
+            On by default for every User until turned off.
+          example: true
 
     ErrorResponse:
       type: object

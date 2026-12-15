@@ -111,19 +111,23 @@ points and Statistics.
 
 **Main concepts.**
 
-- A **User** logs in with an **Account** and creates **Pools**. A Pool holds
-  **Rounds**, and each Round holds **Bets**. A new Pool can copy a
-  **Template**'s Rounds.
+- A **User** signs in with an **Account** and can create **Pools**. A Pool
+  starts empty and directly contains its **Bets**. The Pool's deadline applies
+  to every Bet.
 - A **Membership** joins a User to a Pool, one per pair. While `REQUESTED` it is
   a pending Join request; once the Creator approves it, the User is a Member
   ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)).
-- **Bet** is abstract: each answer type validates its own answers. A
-  multiple-choice Bet has 2–10 ordered **Outcomes**; an open-ended Bet takes a
-  written answer.
-- A **Pick** is one User's answer to one Bet. A **Resolution** settles the Bet:
-  its winning Outcome, or, for an open-ended Bet, whether each Pick is correct.
-- **Records**, **Leaderboards** and **Statistics** are calculated from Picks and
-  Resolutions. A Record counts a User's wins and losses.
+- A multiple-choice **Bet** has 2–10 ordered **Outcomes**. Each **Pick** on it
+  selects exactly one Outcome from that Bet. An open-ended Bet has no Outcomes
+  and each Pick contains a written answer. A User can make at most one Pick
+  per Bet.
+- A **Resolution** is the Decider's final decision for one Bet. For a
+  multiple-choice Bet, it names exactly one winning Outcome from that Bet.
+  For an open-ended Bet, it classifies each submitted Pick as correct or
+  incorrect.
+- A **Record** counts a User's wins and losses across one or more Pools. A
+  **Leaderboard** ranks Users with Picks in a single Pool after its deadline.
+  Unresolved Bets contribute neither wins nor losses.
 
 **Modeling choices.**
 
@@ -215,9 +219,10 @@ which is not implemented yet, so the diagram leaves it out.
 
 **Why these boundaries.**
 
-- **No token reaches the browser.** The SvelteKit server keeps the session in
-  httpOnly cookies and is the only caller of Flask and Supabase, so page scripts
-  never see a token.
+- **Session cookies are inaccessible to page scripts.** The browser stores and
+  sends the session in `HttpOnly` cookies. The SvelteKit server reads those
+  cookies and its server-side API client attaches the access token as a bearer
+  token when calling Flask.
 - **Flask is the only door to the application tables**
   ([ADR 0003](adr/0003-flask-is-the-only-door-to-app-tables.md)). Row-level
   security with no policies refuses every direct request made with Supabase's

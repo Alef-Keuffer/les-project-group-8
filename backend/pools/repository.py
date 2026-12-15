@@ -14,9 +14,11 @@ from .models import (
     NewPool,
     Outcome,
     Pool,
+    PoolChanges,
     Resolution,
     TextResolution,
     UserSummary,
+    oldest_first,
 )
 
 _BET_COLUMNS = (
@@ -29,18 +31,18 @@ _MEMBERSHIP_COLUMNS = "status, created_at, user:users!memberships_user_id_fkey(i
 _POOL_LIST_BASE_COLUMNS = (
     "id, name, description, deadline, created_at, listed,"
     " creator:users!creator_id(id, name),"
-    " bets(count)"
+    " bets(resolved)"
 )
 
 _POOL_LIST_VIEWER_COLUMNS = f"{_POOL_LIST_BASE_COLUMNS}, memberships(status, created_at, user_id)"
 
-_POOL_COLUMNS = (
+_POOL_FIELDS = (
     "id, name, description, deadline, created_at, listed,"
     " creator:users!creator_id(id, name),"
-    " decider:users!decider_id(id, name),"
-    f" bets({_BET_COLUMNS}),"
-    f" memberships({_MEMBERSHIP_COLUMNS})"
+    " decider:users!decider_id(id, name)"
 )
+
+_POOL_COLUMNS = f"{_POOL_FIELDS}, bets({_BET_COLUMNS}), memberships({_MEMBERSHIP_COLUMNS})"
 
 
 class SupabasePoolRepository:
@@ -78,6 +80,36 @@ class SupabasePoolRepository:
         rows = self._db.table("pools").select(_POOL_COLUMNS).eq("id", pool_id).execute().data
         return _to_pool(rows[0]) if rows else None
 
+    def get_pick_counts(self, pool_id: str, creator_id: str) -> dict[str, int]:
+        """Return aggregate Pick counts for the Creator's Pool."""
+        rows = (
+            self._db.table("pools")
+            .select("bets(id, picks!picks_bet_id_fkey(count))")
+            .eq("id", pool_id)
+            .eq("creator_id", creator_id)
+            .execute()
+            .data
+        )
+        return {str(bet["id"]): bet["picks"][0]["count"] for bet in rows[0]["bets"]} if rows else {}
+
+    def get_pool_for_bet(self, bet_id: str) -> Pool | None:
+        """Return the owning Pool with only the requested Bet loaded."""
+        rows = (
+            self._db.table("pools")
+            .select(f"{_POOL_FIELDS}, bets!inner({_BET_COLUMNS}), memberships({_MEMBERSHIP_COLUMNS})")
+            .eq("bets.id", bet_id)
+            .execute()
+            .data
+        )
+        return _to_pool(rows[0]) if rows else None
+
+    def get_pools(self, pool_ids: set[str]) -> list[Pool]:
+        """The Pools with these ids, in one read and in no set order; unknown ids are left out."""
+        if not pool_ids:
+            return []
+        rows = self._db.table("pools").select(_POOL_COLUMNS).in_("id", sorted(pool_ids)).execute().data
+        return [_to_pool(row) for row in rows]
+
     def create_pool(self, new_pool: NewPool) -> Pool:
         pool_id = self._db.table("pools").insert({
             "name": new_pool.name,
@@ -97,6 +129,27 @@ class SupabasePoolRepository:
             .data
         )
         return _to_pool(row)
+
+    def update_pool(self, pool_id: str, changes: PoolChanges, now: datetime) -> Pool | None:
+        """Save the fields `changes` sets and return the Pool, or None if it no longer accepts them.
+
+        A new deadline is saved only while the stored one is still after `now`,
+        so a Pool closed after it was read is never reopened (US45).
+        """
+        values: dict[str, object] = {}
+        if changes.name is not None:
+            values["name"] = changes.name
+        if changes.description is not None:
+            values["description"] = changes.description
+        if changes.listed is not None:
+            values["listed"] = changes.listed
+        if changes.deadline is not None:
+            values["deadline"] = changes.deadline.isoformat()
+        query = self._db.table("pools").update(values).eq("id", pool_id)
+        if "deadline" in values:
+            query = query.gt("deadline", now.isoformat())
+        rows = query.select(_POOL_COLUMNS).execute().data
+        return _to_pool(rows[0]) if rows else None
 
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
         """Saves a pending request; None if the User already has a row for this Pool."""
@@ -127,6 +180,19 @@ class SupabasePoolRepository:
         )
         return _to_membership(rows[0]) if rows else None
 
+    def approve_all_join_requests(self, pool_id: str) -> list[Membership]:
+        """Turns every pending request into a membership, oldest first."""
+        rows = (
+            self._db.table("memberships")
+            .update({"status": MembershipStatus.MEMBER.value})
+            .eq("pool_id", pool_id)
+            .eq("status", MembershipStatus.REQUESTED.value)
+            .select(_MEMBERSHIP_COLUMNS)
+            .execute()
+            .data
+        )
+        return oldest_first(_to_membership(row) for row in rows)
+
     def delete_membership(self, pool_id: str, user_id: str, status: MembershipStatus) -> bool:
         """Deletes the row only while it still has `status`; False if there was none."""
         rows = (
@@ -135,6 +201,19 @@ class SupabasePoolRepository:
             .eq("pool_id", pool_id)
             .eq("user_id", user_id)
             .eq("status", status.value)
+            .execute()
+            .data
+        )
+        return bool(rows)
+
+    def delete_unresolved_bet(self, pool_id: str, bet_id: str) -> bool:
+        """Delete only an unresolved row. The database cascades to its Outcomes and Picks."""
+        rows = (
+            self._db.table("bets")
+            .delete()
+            .eq("pool_id", pool_id)
+            .eq("id", bet_id)
+            .eq("resolved", False)
             .execute()
             .data
         )
@@ -212,8 +291,9 @@ def _to_pool(row: dict) -> Pool:
 
 
 def _to_list_item(row: dict) -> PoolListItem:
-    # `bets(count)` comes back as [{"count": n}].
-    counts = row.get("bets") or [{"count": 0}]
+    bets = row.get("bets") or []
+    bet_count = len(bets)
+    unresolved_bet_count = sum(1 for bet in bets if not bet["resolved"])
     creator = _to_user(row["creator"])
     pool = Pool(
         id=str(row["id"]),
@@ -227,7 +307,7 @@ def _to_list_item(row: dict) -> PoolListItem:
         listed=row["listed"],
         memberships=tuple(_to_membership(item) for item in row.get("memberships") or []),
     )
-    return PoolListItem(pool=pool, bet_count=counts[0]["count"])
+    return PoolListItem(pool=pool, bet_count=bet_count, unresolved_bet_count=unresolved_bet_count)
 
 
 def _to_membership(row: dict) -> Membership:

@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { waitForHydration } from './account.ts';
 
@@ -69,10 +69,17 @@ export async function pick(page: Page, winner: string, goals: string): Promise<v
 	await pickOutcome(page, GOALS.statement, goals);
 }
 
+// Guarded so screenshots.yml's base capture (before US53) still passes.
+async function confirmResolutionIfShown(card: Locator): Promise<void> {
+	const yes = card.getByRole('region', { name: 'Confirm resolution' }).getByRole('button', { name: 'Yes' });
+	if (await yes.count()) await yes.click();
+}
+
 export async function resolve(page: Page, statement: string, winner: string): Promise<void> {
 	const card = betCard(page, statement);
 	await card.getByLabel('Winning outcome').selectOption({ label: winner });
 	await card.getByRole('button', { name: 'Resolve bet' }).click();
+	await confirmResolutionIfShown(card);
 	await expect(card.getByText(`Resolved — winning outcome: ${winner}`)).toBeVisible();
 }
 
@@ -100,6 +107,7 @@ export async function resolveText(
 		await card.getByRole('combobox', { name: who }).selectOption(value);
 	}
 	await card.getByRole('button', { name: 'Confirm resolution' }).click();
+	await confirmResolutionIfShown(card);
 	await expect(card.getByRole('status')).toHaveText('Resolved');
 }
 
@@ -131,5 +139,25 @@ export async function closePool(path: string): Promise<void> {
 		.from('pools')
 		.update({ deadline: '2026-05-31T12:00:00Z' })
 		.eq('id', path.split('/').pop()!);
+	if (error) throw error;
+}
+
+/**
+ * Pins `created_at` on `userName`'s pending Join request for the Pool at `path`: Postgres stamps
+ * `DEFAULT now()` on insert, which varies between the base and PR runs of `screenshots.yml`.
+ */
+export async function pinJoinRequestTime(
+	path: string,
+	userName: string,
+	createdAt = '2026-06-01T11:30:00Z'
+): Promise<void> {
+	const { data: user, error: userError } = await db.from('users').select('id').eq('name', userName).single();
+	if (userError) throw userError;
+	const { error } = await db
+		.from('memberships')
+		.update({ created_at: createdAt })
+		.eq('pool_id', path.split('/').pop()!)
+		.eq('user_id', user.id)
+		.eq('status', 'requested');
 	if (error) throw error;
 }
