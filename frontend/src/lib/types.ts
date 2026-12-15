@@ -10,6 +10,18 @@ export interface UserSummary {
 	name: string;
 }
 
+/** The logged-in User returned by `GET /me` and `PATCH /me`, including personal settings (US53). */
+export interface CurrentUser extends UserSummary {
+	/** Ask for confirmation before saving a Bet Resolution; on by default until turned off. */
+	confirm_before_resolution: boolean;
+}
+
+/** `PATCH /me`: the logged-in User's changes; a field left out keeps its value (US30, US53). */
+export interface UpdateMeInput {
+	name?: string;
+	confirm_before_resolution?: boolean;
+}
+
 export interface LeaderboardEntry {
 	user: UserSummary;
 	wins: number;
