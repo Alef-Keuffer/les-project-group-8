@@ -619,7 +619,7 @@ among the pattern's disadvantages.
 
 ## 5. Design patterns
 
-[5.1. Strategy](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) · [5.2. State](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) · [5.3. Dependency Injection](#53-dependency-injection--choosing-each-services-collaborators-in-one-place) · [5.4. Layered Architecture](#54-layered-architecture--separating-business-rules-from-http-and-storage) · [5.5. Aggregates](#55-aggregates--deciding-which-objects-must-change-together)
+[5.1. Strategy](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) · [5.2. State](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) · [5.3. Dependency Injection](#53-dependency-injection--choosing-each-services-collaborators-in-one-place) · [5.4. Layered Architecture](#54-layered-architecture--separating-business-rules-from-http-and-storage) · [5.5. Aggregates](#55-aggregates--deciding-which-objects-must-change-together) · [5.6. Repositories](#56-repositories--keeping-the-database-behind-collections-of-aggregates)
 
 Each section describes the pattern at the commit cited there, then compares
 it with [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026) as the Iteration 4 snapshot.
@@ -1780,6 +1780,263 @@ rules belong in `Pool.answer` and `Pool.reveal`, inside the root.
 [Scenario 1](#41-scenario-1--multiple-rounds-and-the-interaction-between-pools-and-picks-iteration-1)
 keeps Rounds in pool management with the Pool as root, so a Round would sit
 between the Pool and its Bets, inside the same aggregate.
+
+### 5.6. Repositories — keeping the database behind collections of aggregates
+
+We introduced repositories in the first backend refactoring, on 21 October
+2026 (Iteration 0), together with the layers of
+[§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage).
+We follow how they grew from one repository with two methods, then map them
+at [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026), the Iteration 4
+snapshot. The last subsection looks at the move to Psycopg planned in
+Iteration 4, which relies on them.
+
+#### Problem in context
+
+Before the refactoring, the Flask handlers queried Supabase themselves.
+[`POST /api/pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/aaf9b548bcc545cc275b786e205b6d1438ae9f6c/backend/app.py#L178-L220)
+[inserted the Pool, inserted its Outcomes and read both back](https://github.com/MESW-LES-2627/les-project-group-8/blob/aaf9b548bcc545cc275b786e205b6d1438ae9f6c/backend/app.py#L192-L211),
+naming the tables, the columns and the relationships PostgREST should embed.
+[`GET /api/pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/aaf9b548bcc545cc275b786e205b6d1438ae9f6c/backend/app.py#L162-L176) did the same to
+list Pools, or read an in-memory list when Supabase was not configured.
+[§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)
+describes how this mixed HTTP, rules and storage. Taking storage out of the
+handlers raised a question of its own: how much of the database should the
+rest of the code see? Three things made the answer matter.
+
+- *The database library was a provisional choice.* The
+  [Iteration 0 decision](https://github.com/MESW-LES-2627/les-project-group-8/blob/7f487adc5fcf94a05b5511294e1d9b578d05eb3f/docs/architecture.md#L106-L110)
+  kept `supabase-py`, which reaches Postgres through Supabase's REST API,
+  because it was already set up. It also recorded the price: the Pool and
+  its Outcomes could not be inserted in one transaction. Raw SQL with
+  Psycopg was named as the first thing to change if that became a problem,
+  and [#31](https://github.com/MESW-LES-2627/les-project-group-8/issues/31) asked for it on 30 October. Whatever the
+  services and the model depended on would have to survive a change of
+  query technology.
+- *PostgREST shapes every query.* To read a Pool with its parts in one
+  request, a query
+  [embeds the related tables through foreign-key hints](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L24-L45),
+  such as `outcomes!outcomes_bet_id_fkey(...)`. To read more rows than one
+  response holds, it
+  [pages past the server's row cap](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L29-L45).
+  None of this is about prediction pools, and in a service it would hide the
+  rule being applied.
+- *A query can go around the aggregate.*
+  [§5.5](#55-aggregates--deciding-which-objects-must-change-together) makes
+  the Pool decide about its Bets and their Resolutions. A query that reads a
+  Bet's winning Outcome straight from its table gets the answer without the
+  Pool. The first version of Scores did this in Iteration 2 (timeline below).
+
+We also needed the tests to run without a database, while a deployment
+without credentials had to fail
+([§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)).
+
+#### The pattern: selection and implementation
+
+**Pattern and rationale.** We applied **Repositories** (Eric Evans,
+*Domain-Driven Design Reference*, 2015, Part II, “Repositories”, p. 17).
+Evans describes the same problems. The technical complexity of database
+access overwhelms the code that uses it, and queries without limits pull
+fields out of objects or build objects from inside an aggregate, behind its
+root's back. Domain logic then drifts into queries and application code,
+and entities become containers of data. His answer has four parts, which
+the mapping table below follows:
+
+1. For each aggregate type that needs global access, a repository gives the
+   illusion of an in-memory collection of all objects of its root type,
+   through a well-known global interface.
+2. Its methods add and remove objects and hide the actual insertion and
+   removal.
+3. Its methods select objects by criteria that domain experts would
+   recognise, and return them fully instantiated, hiding the storage and
+   query technology.
+4. Only roots that need direct access get a repository, and application
+   logic delegates all storage and access to them.
+
+The pattern fits because each of our problems is one that Evans names.
+Hiding the query technology is what the Iteration 0 decision needed: if only
+repositories know PostgREST, replacing `supabase-py` changes only them. The
+[architecture document written the same day](https://github.com/MESW-LES-2627/les-project-group-8/blob/7f487adc5fcf94a05b5511294e1d9b578d05eb3f/docs/architecture.md#L92)
+gives the pattern this reason: “Services don't know how or where data is
+stored”. Its [dependency rules](https://github.com/MESW-LES-2627/les-project-group-8/blob/7f487adc5fcf94a05b5511294e1d9b578d05eb3f/docs/architecture.md#L56)
+add that a repository never calls a service, so the dependency runs one
+way. The fourth part ties the pattern to
+[§5.5](#55-aggregates--deciding-which-objects-must-change-together): the
+roots decide which repositories exist.
+
+**How the repositories grew.**
+
+| Iteration | What changed | What it shows |
+| --- | --- | --- |
+| 0 | [`b704aaf`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b704aaf7df7d4d77984f69097ca06bcfc2af2008) (21 Oct): [`SupabasePoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/repository.py#L15-L42) with `list_pools` and `create_pool`. It takes a `NewPool`, returns a `Pool`, and [`_to_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/repository.py#L45-L56) builds it from the row. The in-memory store [moves into the tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/tests/fakes.py#L9-L29) with the same two methods. | A collection of Pools, with a second implementation in memory. The library is used in one file. |
+| 0 | [#14](https://github.com/MESW-LES-2627/les-project-group-8/pull/14) (22 Oct): [`SupabaseUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/8f1fc2ec9bd9a94a1fbf99182b6e85f546842f66/backend/users/repository.py#L6-L15) with `add` and `get`. | The same shape for the second root. |
+| 1 | [`e916c58`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e916c58ec5c97ff742b06cf8f43329bf5ae35349) and [`b32261d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b32261d56d0572fd2fb944e05407e28e30b40b2f) (3 Nov): sign-up moves to Supabase Auth, [a trigger creates each User](https://github.com/MESW-LES-2627/les-project-group-8/blob/e916c58ec5c97ff742b06cf8f43329bf5ae35349/backend/migrations/003a_create_user_on_signup.sql#L1-L7), and the User repository loses `add`. | Users are added outside the app, so their collection only finds them, and later renames them. |
+| 1 | [`af2fe78`](https://github.com/MESW-LES-2627/les-project-group-8/commit/af2fe7802b9bfc72d0c93a89d102b88e6ff1d460) (4 Nov): [`SupabasePickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/af2fe7802b9bfc72d0c93a89d102b88e6ff1d460/backend/picks/repository.py#L10-L35), whose `create_or_replace` upserts the one Pick a User has in a Pool. | A collection for the Pick root, where adding a Pick replaces the User's previous one. |
+| 1 | [`dc58c9a`](https://github.com/MESW-LES-2627/les-project-group-8/commit/dc58c9aae7f4acf07ab6083169967e83c9639dff) (5 Nov): a Pool is [read with its Bets and their Outcomes in one query](https://github.com/MESW-LES-2627/les-project-group-8/blob/dc58c9aae7f4acf07ab6083169967e83c9639dff/backend/pools/repository.py#L12-L17), and [`create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/dc58c9aae7f4acf07ab6083169967e83c9639dff/backend/pools/repository.py#L57-L84) saves a Bet and its Outcomes through the Pool repository. | Bets get no repository: the parts of the Pool are written through the root's. |
+| 2 | [`9360edd`](https://github.com/MESW-LES-2627/les-project-group-8/commit/9360edd7fe07be9404730b2b8fdc806349c84cf9) (12 Nov): the leaderboard (US22) adds [`SupabaseScoreRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/9360edd7fe07be9404730b2b8fdc806349c84cf9/backend/scores/repository.py#L12-L39), which reads Picks [joined with their User and their Bet's winning Outcome](https://github.com/MESW-LES-2627/les-project-group-8/blob/9360edd7fe07be9404730b2b8fdc806349c84cf9/backend/scores/repository.py#L5-L8). [`036c79e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/036c79ef4df2686ec13f1ac2909ca8c0016a2082) (13 Nov) removes it, and `ScoreService` reads through `PoolService` and `PickService`. | Scores are not an aggregate, so they get no repository. Their query had read a Bet's result without the Pool. |
+| 2 | [`e7c79ca`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e7c79caf0f5d724983ac86fa3b6dcc4d405f38d1) (17 Nov): [`resolve_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e7c79caf0f5d724983ac86fa3b6dcc4d405f38d1/backend/pools/repository.py#L57-L68) writes the winning Outcome only while the Bet has none. | The write keeps the root's rule if another request got there first ([§5.5](#55-aggregates--deciding-which-objects-must-change-together)). |
+| 3 | [`e46f5d1`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e46f5d1db63a647b91a1fca1dde6208d412ebb8d) (25 Nov) and [`152cda1`](https://github.com/MESW-LES-2627/les-project-group-8/commit/152cda1c8ad7fe2fff67e66ed76a1c8722a44ed5) (1 Dec): open-ended Bets. A Pick's [answer goes into one of two columns](https://github.com/MESW-LES-2627/les-project-group-8/blob/e46f5d1db63a647b91a1fca1dde6208d412ebb8d/backend/picks/repository.py#L54-L67), and a Bet's [`resolved` flag becomes a `ChoiceResolution` or a `TextResolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/152cda1c8ad7fe2fff67e66ed76a1c8722a44ed5/backend/pools/repository.py#L166-L171). | The repository builds the new value objects. Services see an `Answer` or a `Resolution`, never the columns. |
+| 4 | [`e84297e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e84297e710221708e20f71795a305be90e2506c3), [`8ad4506`](https://github.com/MESW-LES-2627/les-project-group-8/commit/8ad450679ee8b0f8bc7a67b7eac3fa2010603c87), [`feb47a5`](https://github.com/MESW-LES-2627/les-project-group-8/commit/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0), [`39cf2e9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/39cf2e9ff87528e77314807d9dc150f20098b13f), [`aef8e3e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/aef8e3ee7f49f319e86abaa7e66d2a947dddec13), [`5ee8ec2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/5ee8ec25f2cc52ac5d0408e5a88e7187f3e7d77b) and [`5b744ea`](https://github.com/MESW-LES-2627/les-project-group-8/commit/5b744eab3e943e4d4b37888a0f2cf3235ade563c) (5–10 Dec): the Pool repository goes from [6 public methods](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f5ddc275f6cddc347e08b5c278a4203b8b9eae8/backend/pools/repository.py) to 15, and the Pick repository from 4 to 6. | The new methods are named after what Users do: `add_join_request`, `approve_join_request`, `delete_membership`, `delete_unresolved_bet`. |
+| 4 | [ADR 0012](adr/0012-flask-reaches-postgres-directly.md) and [`48ba840`](https://github.com/MESW-LES-2627/les-project-group-8/commit/48ba84087a7a31e21a01409c0c1f5dfc76589ac9) (9 Dec): Psycopg replaces `supabase-py` one repository at a time, with the fakes and the acceptance tests unchanged. | The isolation becomes the migration plan ([last subsection](#iteration-4--the-repositories-as-the-path-to-psycopg)). |
+
+**Mapping to the implementation at `b1216dd`.**
+
+| Element of the pattern | Concrete implementation | What it does here |
+| --- | --- | --- |
+| A repository for each aggregate type that needs global access | [`SupabasePoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L48-L50), [`SupabasePickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L16-L18) and [`SupabaseUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/users/repository.py#L6-L23) | One for each root of [§5.5](#55-aggregates--deciding-which-objects-must-change-together). Bets, Outcomes, Memberships and Resolutions are saved through the Pool's. |
+| The illusion of an in-memory collection | [`FakeUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/fakes.py#L44-L61), [`FakePoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/fakes.py#L64-L253) and [`FakePickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/fakes.py#L256-L322) | The fakes are that collection: lists and dictionaries with the same methods. [Every acceptance test](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/conftest.py#L32-L42) runs on them through `create_app`, and the services cannot tell the two apart. |
+| A well-known global interface | The methods each pair offers, which [`create_app` passes to the services](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/app.py#L38-L51) | Not global: each service receives its repository in its constructor ([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)). Not declared either: the interface exists because the two implementations keep the same methods ([§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)). |
+| Methods that add and remove objects | [`create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L241-L271), [`add_join_request`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L154-L167), [`delete_membership`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L196-L207), [`delete_unresolved_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L209-L220), [`create_or_replace` and `delete_user_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L51-L67) | A Bet goes into `bets` and its Outcomes into `outcomes`, but the service makes one call. Deleting a Bet leaves its Outcomes and Picks to the database's cascade. |
+| Selection by criteria that domain experts recognise | [`get_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L79-L81), [`get_pool_for_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L95-L104), [`list_pools(member_id, viewer_id)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L52-L76), [`list_user_picks(bet_ids, user_id)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L20-L21), [`pool_ids_with_picks(user_id)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L29-L45) | The criteria come from the glossary: the Pool that owns a Bet, a User's Pools, a Member's Picks on these Bets. How PostgREST embeds tables and pages past its row cap stays inside. |
+| Fully instantiated objects, hiding the storage and query technology | [`_to_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L274-L290), [`_to_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L326-L338), [`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L341-L346), [`_to_pick` and `_to_answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L74-L98) | A Pool comes back with its Bets, Outcomes, Resolutions and Memberships. No service sees a row: only [`shared/db.py` imports the library](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/shared/db.py#L6-L15), and only the three repositories use the client it creates. |
+| Repositories only for roots that need direct access | [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/service.py#L16-L40) | Reads Pools and Picks through their services, and has no repository. |
+| Application logic delegates storage and access | [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L25-L28), [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/service.py#L100-L113) | A service loads through a repository, asks the model and saves through a repository. It imports neither the repository nor the library. |
+
+![Class diagram of the repositories at b1216dd. PoolService, PickService and UserService each call one set of repository methods that the code does not declare. A Supabase repository and an in-memory fake implement each set, and only the Supabase repositories use the supabase client.](diagrams/3/repositories.svg)
+
+*Figure: The repositories at `b1216dd`. Each service calls one set of
+methods, shown as an interface the code does not declare. A Supabase
+repository and an in-memory fake implement each set. Only the Supabase
+repositories use the client from `shared/db.py`.*
+[PlantUML source](diagrams/3/repositories.puml)
+
+#### Consequences and alternatives
+
+**What became easier?**
+
+- *The query technology stays in four files.* Only `shared/db.py` and the
+  three repositories use `supabase-py`. A service reads as its use
+  case: [`save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/service.py#L100-L113)
+  loads the Pool, asks it to accept the answer and hands the answer to
+  [`create_or_replace`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L56-L67).
+  Which column holds a choice and which a text, and that both are written so
+  that replacing a Pick clears the other, is known only to
+  [`_answer_columns`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L85-L92).
+- *The storage can change behind the same objects.* An open-ended Bet is
+  resolved without a winning Outcome, so the table gained a `resolved` flag
+  and the text judgements. Only
+  [`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L341-L346)
+  reads them. The model asks whether a Bet
+  [has a Resolution](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L140-L142).
+- *The tests run on real collections.* The fakes are the in-memory
+  collections Evans describes, so the acceptance tests run the real routes,
+  services and model without a database. A story's tests do not change when
+  the storage does, and the Psycopg plan relies on this
+  ([last subsection](#iteration-4--the-repositories-as-the-path-to-psycopg)).
+- *Reads across modules reuse the rules.* Removing the score repository in
+  [`036c79e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/036c79ef4df2686ec13f1ac2909ca8c0016a2082) made the leaderboard read the same Pools
+  and Picks as the rest of the app, through their services. The same commit
+  removed a second fetch of the Bets.
+
+**What the pattern costs here.**
+
+- *Two implementations of each collection to keep in step.* Every new way
+  to find or change data is a method on the repository and the same
+  behaviour on its fake, including the conditions on writes: the fake's
+  `update_pool` saves a new deadline
+  [only while the stored one is in the future, “like the real update”](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/fakes.py#L144-L157).
+  In Iteration 4 the Pool repository went from 6 to 15 public methods, some
+  for a single screen, such as
+  [`get_pick_counts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L83-L93)
+  for the Creator's Pool page. The acceptance tests check the services
+  against the fakes. The Supabase repositories are tested with
+  [a stand-in for the client's query chain](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/test_pool_repository.py#L10-L53),
+  which checks the queries sent, not what Postgres returns. Nothing checks
+  that a fake and its repository agree.
+- *A transaction does not fit in one repository.* Each repository hides its
+  own writes, so a use case that changes two aggregates has no repository to
+  own a transaction around both.
+  [`PickService.remove_member`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/service.py#L34-L41)
+  ends the Membership through the Pool repository, then deletes the Picks
+  through the Pick repository.
+  [ADR 0012](adr/0012-flask-reaches-postgres-directly.md) rejected one
+  transaction per repository method for this reason: writes across
+  repositories would need extra methods or a unit-of-work object. It puts
+  the transaction around the HTTP request instead, outside the repositories.
+  [§5.5](#iteration-4--how-the-aggregates-hold-up) describes why, with
+  `supabase-py`, a repository method that sends several requests cannot be
+  all-or-nothing either.
+
+**Alternatives.**
+
+- *Let services query the database.* Services would call the `supabase`
+  client, as the Iteration 0 handlers did. That saves a repository and a fake
+  per module. But each service would know the tables, the foreign-key hints
+  and the row cap. Testing a rule would need a database, or a stand-in for
+  the query chain like the one above for every service. Moving to Psycopg
+  would mean editing every service instead of three repositories.
+- *One gateway per table.* A class per table with generic reads, inserts
+  and deletes would also keep the library out of the services. But services
+  would then assemble a Pool from `pools`, `bets`, `outcomes` and
+  `memberships` themselves, and could insert a Bet or delete a Membership
+  without asking the Pool. That is the access to the inside of an aggregate
+  that Evans warns against. The rules of
+  [§5.5](#55-aggregates--deciding-which-objects-must-change-together) would
+  hold only if every new use case remembered to load the Pool first, and the
+  Pool aggregate would need four classes and four fakes instead of one.
+- *Declare each repository's methods.*
+  [§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)
+  discusses declaring them as `typing.Protocol` ports. It would make
+  explicit what each fake must offer, and give Evans's well-known interface
+  a place in the code, without changing the repositories.
+
+#### Iteration 4 — the repositories as the path to Psycopg
+
+On 9 December the team recorded
+[ADR 0012](adr/0012-flask-reaches-postgres-directly.md) after a
+[grilling session on #31](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/assets/iterations/4/grilling-psycopg-migration.md).
+The backend will reach Postgres with Psycopg and plain parameterized SQL,
+run each HTTP request in one transaction, and stop using the `supabase`
+library. The session found the library
+[used only by `shared/db.py` and the three repositories](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/assets/iterations/4/grilling-psycopg-migration.md#L30-L32),
+so it [split #31 by repository](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/assets/iterations/4/grilling-psycopg-migration.md#L82-L93).
+At the time of writing, all five issues are open.
+
+| Step | Issue | What changes |
+| --- | --- | --- |
+| 1 | [#387](https://github.com/MESW-LES-2627/les-project-group-8/issues/387) (US43) | The Psycopg connection setup, first used by a Pool search query. |
+| 2 | [#510](https://github.com/MESW-LES-2627/les-project-group-8/issues/510) | One transaction per request, and the 2 methods of the users repository in SQL. |
+| 3 | [#511](https://github.com/MESW-LES-2627/les-project-group-8/issues/511) | The 6 methods of the picks repository. |
+| 4 | [#512](https://github.com/MESW-LES-2627/les-project-group-8/issues/512) | The 15 methods of the pools repository. `create_bet` drops its cleanup by deletion, and removing a Member with `picks=delete` becomes all-or-nothing. |
+| 5 | [#513](https://github.com/MESW-LES-2627/les-project-group-8/issues/513) | The Supabase client and keys leave the backend. |
+
+Each of #510 to #512 requires that the in-memory fakes and the acceptance
+tests stay unchanged and pass
+([Q9](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/assets/iterations/4/grilling-psycopg-migration.md#L67)).
+The services call the fakes' methods, so the Psycopg repositories must keep
+each method's name, arguments and results, and the routes, services and
+model need not change. Steps 2 to 4
+[run both clients side by side](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/assets/iterations/4/grilling-psycopg-migration.md#L95-L96).
+This works because `create_app` gives each service its repository
+separately
+([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)):
+the users repository can move to Psycopg while Pools and Picks still use
+Supabase. Each step also adds integration tests against the local Supabase
+Postgres for the methods it moves, so the Psycopg repositories, unlike the
+Supabase ones, will be checked against a real database.
+
+![What issue #31 changes. The routes, services and model keep calling the same repository methods. The Supabase repositories are replaced one at a time by Psycopg repositories, and the in-memory fakes stay unchanged.](diagrams/3/repositories-psycopg.svg)
+
+*Figure: What #31 changes. The services keep calling the same repository
+methods. Psycopg repositories replace the Supabase ones one at a time, and
+the fakes stay as they are. The connection setup, the request transaction
+and `create_app` change too, and are left out.*
+[PlantUML source](diagrams/3/repositories-psycopg.puml)
+
+**Where the isolation is not complete yet.** One method still carries
+PostgREST into its result.
+[`text_pick_ids_for_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L47-L49)
+returns the ids of a Bet's text Picks and the total number of its Picks.
+[`pick_ids_to_judge`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/service.py#L92-L98)
+compares the two, so that a response capped by PostgREST cannot make a
+partial judgement look complete. With plain SQL no response is capped, but
+the plan keeps the method's result as it is, since the fakes do not change.
+
+**What comes next.** When #512 is done, the two writes that
+[§5.5](#iteration-4--how-the-aggregates-hold-up) lists as not yet
+all-or-nothing will share the request's transaction. If the plan holds,
+the repositories will have hidden two query technologies behind the same
+methods, which is what Evans asks of them.
 
 ## 6. Code smells and refactorings
 
