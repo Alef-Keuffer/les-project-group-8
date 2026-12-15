@@ -61,10 +61,10 @@ jobs:
         with:
           python-version: "3.13" # keep in sync with backend-ci.yml
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: backend/requirements*.txt
 
       - name: Install backend dependencies
-        run: pip install -r ../backend/requirements.txt
+        run: pip install -r ../backend/requirements-dev.txt
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -104,6 +104,8 @@ jobs:
           fi
 
       - name: Run e2e tests
+        env:
+          E2E_DB_TESTS: "1"
         run: pnpm test:e2e
 
       - name: Upload report

@@ -44,9 +44,10 @@ pytest -v              # acceptance tests, no database needed
 | Variable | Value |
 | -------- | ----- |
 | `SUPABASE_URL` | Project URL (Supabase → Project Settings → API) |
+| `DATABASE_URL` | Server-only Postgres connection string for Bet edits. Use the same Supabase project’s transaction pooler (port 6543) or local `DB_URL` from `supabase status -o env`. |
 | `SUPABASE_KEY` | The **secret** key (Supabase → Project Settings → API Keys → Secret keys, `sb_secret_...`). The publishable key is refused by row-level security ([ADR 0003](docs/adr/0003-flask-is-the-only-door-to-app-tables.md)). Never expose it to the frontend or commit it |
 
-The app refuses to start if either variable is missing. Endpoints are described
+Startup requires `SUPABASE_URL` and `SUPABASE_KEY`. Bet edits also require `DATABASE_URL`. Endpoints are described
 in [docs/iterations/1/i01.d007.openapi.yaml](docs/iterations/1/i01.d007.openapi.yaml), and tests
 in [docs/iterations/1/i01.d004-testing.md](docs/iterations/1/i01.d004-testing.md).
 
@@ -79,8 +80,8 @@ The E8 migration (`backend/migrations/20261205140000_memberships.sql`) adds
 It can be applied before the backend that uses them: existing Pools stay listed,
 and every Creator and every User with a Pick becomes a Member.
 
-Apply `backend/migrations/20261215133000_update_bet.sql` before deploying US50.
-It adds the service-role function that edits a Bet and its Outcomes in one transaction.
+Set `DATABASE_URL` on both Render services before deploying US50. Flask edits a Bet
+and its Outcomes in one Psycopg transaction ([ADR 0012](docs/adr/0012-flask-reaches-postgres-directly.md)).
 
 ## Deploying the frontend
 

@@ -1,6 +1,8 @@
-"""Database access for pools, using supabase-py. Rows are mapped to dataclasses by hand."""
+"""Database access for pools, using Supabase REST and Postgres. Rows are mapped to dataclasses by hand."""
 
 from datetime import datetime
+
+from shared.db import connect_to_postgres
 
 from .answers import AnswerType, answer_strategy_for
 from .listing import PoolListItem
@@ -273,18 +275,54 @@ class SupabasePoolRepository:
 
     def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
         """Save the Bet and its Outcomes together, or report a stale edit."""
-        values = {}
-        if changes.statement is not None:
-            values["statement"] = changes.statement
-        if changes.answer_type is not None:
-            values["answer_type"] = changes.answer_type.value
-        if changes.presentation is not None:
-            values["presentation"] = changes.presentation.value
-        if changes.options is not None:
-            values["options"] = list(changes.options)
-        params = {"p_pool_id": pool_id, "p_bet_id": bet_id, "p_now": now.isoformat(), "p_changes": values}
-        rows = self._db.rpc("update_bet", params).execute().data
-        return _to_bet(rows[0]["saved"]) if rows else None
+        with connect_to_postgres() as db:
+            # Keep the deadline stable while waiting for any in-flight Picks.
+            pool = db.execute(
+                "SELECT deadline FROM public.pools WHERE id = %s FOR SHARE", (pool_id,)
+            ).fetchone()
+            if pool is None:
+                return None
+
+            # FOR UPDATE conflicts with the foreign key lock taken by a new Pick.
+            # Read Picks in a separate statement so we see any that just committed.
+            bet = db.execute(
+                "SELECT id FROM public.bets WHERE id = %s AND pool_id = %s AND NOT resolved FOR UPDATE",
+                (bet_id, pool_id),
+            ).fetchone()
+            if bet is None:
+                return None
+            can_edit, = db.execute(
+                """SELECT %s > greatest(%s, clock_timestamp())
+                      AND (NOT %s OR NOT EXISTS (SELECT 1 FROM public.picks WHERE bet_id = %s))""",
+                (pool[0], now, changes.changes_structure, bet_id),
+            ).fetchone()
+            if not can_edit:
+                return None
+
+            if changes.options is not None:
+                db.execute("DELETE FROM public.outcomes WHERE bet_id = %s", (bet_id,))
+                db.execute(
+                    """INSERT INTO public.outcomes (bet_id, label, position)
+                       SELECT %s, label, ordinal - 1
+                       FROM unnest(%s::text[]) WITH ORDINALITY AS options(label, ordinal)""",
+                    (bet_id, list(changes.options)),
+                )
+
+            row = db.execute(
+                """UPDATE public.bets AS b SET
+                       statement = coalesce(%s, statement),
+                       answer_type = coalesce(%s, answer_type),
+                       presentation = coalesce(%s, presentation)
+                   WHERE id = %s
+                   RETURNING to_jsonb(b), (SELECT jsonb_agg(o) FROM public.outcomes o WHERE o.bet_id = b.id)""",
+                (
+                    changes.statement,
+                    changes.answer_type.value if changes.answer_type is not None else None,
+                    changes.presentation.value if changes.presentation is not None else None,
+                    bet_id,
+                ),
+            ).fetchone()
+            return _to_bet({**row[0], "outcomes": row[1]})
 
 
 def _to_pool(row: dict) -> Pool:

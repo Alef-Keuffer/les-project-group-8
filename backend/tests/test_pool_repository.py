@@ -3,8 +3,7 @@
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-from pools.answers import AnswerType
-from pools.models import BetChanges, BetPresentation, MembershipStatus, PoolChanges, UserSummary
+from pools.models import MembershipStatus, PoolChanges, UserSummary
 from pools.repository import SupabasePoolRepository, _to_bet, _to_list_item, _to_membership
 
 
@@ -67,10 +66,6 @@ class _FakeSupabaseClient:
     def __init__(self, responses: dict[str, list[dict]] | None = None):
         self._responses = responses or {}
         self.calls: list[tuple] = []
-
-    def rpc(self, name: str, params: dict) -> _FakeQuery:
-        self.calls.append(("rpc", name, params))
-        return _FakeQuery(name, self.calls, self._responses[name])
 
     def table(self, name: str) -> _FakeQuery:
         self.calls.append(("table", name))
@@ -325,53 +320,3 @@ def test_get_pool_for_bet_loads_owner_pool():
     assert pool is not None
     assert pool.id == "pool-1"
     assert pool.bets[0].id == "bet-1"
-
-
-def test_update_bet_reports_rejected_write_and_omits_unchanged_fields():
-    db = _FakeSupabaseClient({"update_bet": []})
-    repo = SupabasePoolRepository(db)
-    now = datetime(2030, 6, 1, 13, 0, tzinfo=timezone.utc)
-
-    assert repo.update_bet("pool-1", "bet-1", BetChanges(statement="Late"), now) is None
-    assert db.calls[0][2]["p_changes"] == {"statement": "Late"}
-
-
-def test_update_bet_sends_empty_options_to_clear_outcomes_for_text():
-    db = _FakeSupabaseClient({"update_bet": []})
-    changes = BetChanges(answer_type=AnswerType.TEXT, options=())
-    SupabasePoolRepository(db).update_bet("pool-1", "bet-1", changes, datetime.now(timezone.utc))
-    assert db.calls[0][2]["p_changes"] == {"answer_type": "text", "options": []}
-
-
-def test_update_bet_saves_fields_and_outcomes_in_one_call():
-    db = _FakeSupabaseClient({"update_bet": [{"saved": _bet_row(statement="Updated?")}]})
-    repo = SupabasePoolRepository(db)
-    now = datetime(2030, 5, 1, 12, 0, tzinfo=timezone.utc)
-
-    saved = repo.update_bet(
-        "pool-1",
-        "bet-1",
-        BetChanges(
-            statement="Updated?",
-            answer_type=AnswerType.CHOICE,
-            options=("Home", "Away"),
-            presentation=BetPresentation.DROPDOWN,
-        ),
-        now,
-    )
-
-    assert saved.statement == "Updated?"
-    assert db.calls == [
-        ("rpc", "update_bet", {
-            "p_pool_id": "pool-1",
-            "p_bet_id": "bet-1",
-            "p_now": now.isoformat(),
-            "p_changes": {
-                "statement": "Updated?",
-                "answer_type": "choice",
-                "options": ["Home", "Away"],
-                "presentation": "dropdown",
-            },
-        }),
-        ("execute", "update_bet"),
-    ]

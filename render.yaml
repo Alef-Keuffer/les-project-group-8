@@ -22,6 +22,8 @@ services:
         sync: false # prompted on first Blueprint sync; set in the dashboard
       - key: SUPABASE_KEY
         sync: false
+      - key: DATABASE_URL
+        sync: false
 
   - type: web
     name: les-backend-staging
@@ -40,4 +42,6 @@ services:
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_KEY
+        sync: false
+      - key: DATABASE_URL
         sync: false
