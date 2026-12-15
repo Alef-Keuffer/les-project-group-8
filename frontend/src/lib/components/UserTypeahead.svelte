@@ -25,7 +25,8 @@
 		search?: (name: string) => Promise<UserSummary[]>;
 	} = $props();
 
-	let draft = $state('');
+	// svelte-ignore state_referenced_locally
+	let draft = $state(selected?.name ?? '');
 	let results = $state<UserSummary[]>([]);
 	let open = $state(false);
 	let active = $state(-1);
@@ -37,14 +38,17 @@
 	const options = $derived(labelUsers(results));
 	const optionId = (option: LabeledUser) => `${id}-option-${option.user.id}`;
 
+	$effect(() => {
+		draft = selected?.name ?? '';
+	});
+
 	function close() {
 		open = false;
 		active = -1;
 	}
 
-	function reset() {
+	function clearSearch() {
 		request += 1;
-		draft = '';
 		results = [];
 		loading = false;
 		error = null;
@@ -87,18 +91,27 @@
 	}
 
 	function choose(option: LabeledUser) {
-		reset();
+		clearSearch();
+		draft = option.label;
 		onSelect(option);
 	}
 
 	function clear() {
-		reset();
-		onSelect(null);
+		const hadSelection = selected !== null;
+		clearSearch();
+		draft = '';
+		if (hadSelection) onSelect(null);
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
 		if (event.key === 'ArrowDown') {
-			if (options.length === 0) return;
+			if (options.length === 0) {
+				if (draft.trim().length >= MIN_USER_SEARCH) {
+					event.preventDefault();
+					void runSearch(draft);
+				}
+				return;
+			}
 			event.preventDefault();
 			open = true;
 			active = active < options.length - 1 ? active + 1 : 0;
@@ -116,6 +129,7 @@
 			if (open) {
 				event.preventDefault();
 				close();
+				draft = selected?.name ?? '';
 			}
 		}
 	}
@@ -127,12 +141,18 @@
 	function handleFocusOut(event: FocusEvent) {
 		const container = event.currentTarget as HTMLElement;
 		const next = event.relatedTarget as Node | null;
-		if (!next || !container.contains(next)) close();
+		if (!next || !container.contains(next)) {
+			close();
+			error = null;
+			// Removing the clear button also fires focusout; only restore typed text when the input itself blurred.
+			if (event.target instanceof HTMLInputElement) draft = selected?.name ?? '';
+		}
 	}
 </script>
 
 <div class="flex flex-col gap-1 sm:w-60" onfocusout={handleFocusOut}>
 	<div class="relative">
+		<label for={id} class="sr-only">{label}</label>
 		<input
 			id={id}
 			role="combobox"
@@ -142,21 +162,40 @@
 			onkeydown={handleKeydown}
 			onfocus={handleFocus}
 			placeholder={placeholder}
-			aria-label={label}
 			aria-expanded={open}
 			aria-controls={open ? listboxId : undefined}
+			aria-haspopup="listbox"
 			aria-autocomplete="list"
 			aria-activedescendant={open && active >= 0 && options[active] ? optionId(options[active]) : undefined}
 			autocomplete="off"
 			spellcheck="false"
-			class="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] outline-none transition focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
+			class="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pr-14 pl-3 text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] outline-none transition focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
 		/>
+		{#if draft}
+			<button
+				type="button"
+				aria-label={`Clear ${label} filter`}
+				onclick={clear}
+				class="absolute top-1/2 right-8 inline-flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-sm leading-none text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+				>×</button
+			>
+		{/if}
+		<svg
+			viewBox="0 0 16 16"
+			class="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-subtle)]"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.7"
+			aria-hidden="true"
+		>
+			<path d="m4 6 4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
+		</svg>
 		{#if open}
 			<ul
 				id={listboxId}
 				role="listbox"
 				aria-label={`${label} suggestions`}
-				class="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1 shadow-lg"
+				class="absolute top-full left-0 z-20 max-h-60 w-full overflow-y-auto rounded-b-xl border border-t-0 border-[var(--border)] bg-[var(--surface)] py-1 shadow-lg"
 			>
 				{#if options.length === 0}
 					<li role="presentation" class="px-3 py-1.5 text-xs text-[var(--text-muted)]">
@@ -186,22 +225,6 @@
 			</ul>
 		{/if}
 	</div>
-	{#if selected}
-		<div class="flex flex-wrap items-center gap-1.5">
-			<span
-				class="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[11px] text-[var(--text)]"
-			>
-				<span class="text-[var(--text-muted)]">{label}:</span>
-				<span class="font-semibold">{selected.name}</span>
-				<button
-					type="button"
-					aria-label={`Clear ${label} filter`}
-					onclick={clear}
-					class="ml-0.5 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text)]">×</button
-				>
-			</span>
-		</div>
-	{/if}
 	{#if error}
 		<p role="alert" class="text-xs text-[var(--danger)]">{error}</p>
 	{/if}

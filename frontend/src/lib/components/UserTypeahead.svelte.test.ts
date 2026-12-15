@@ -59,7 +59,7 @@ describe('UserTypeahead', () => {
 		await expect.element(screen.getByRole('listbox')).not.toBeInTheDocument();
 	});
 
-	it('selects an option with a click and clears a chosen User', async () => {
+	it('shows the selected User in the combobox, clears it, and picks another option with a click', async () => {
 		const onSelect = vi.fn();
 		const search = vi.fn(async () => [alef, alefTwo]);
 		const screen = await render(UserTypeahead, {
@@ -68,14 +68,17 @@ describe('UserTypeahead', () => {
 			selected: alef,
 			onSelect
 		});
+		const input = screen.getByRole('combobox', { name: 'Created by' });
 
-		await expect.element(screen.getByText('alef', { exact: true })).toBeVisible();
+		await expect.element(input).toHaveValue('alef');
 		await screen.getByRole('button', { name: 'Clear Created by filter' }).click();
 		expect(onSelect).toHaveBeenLastCalledWith(null);
+		await expect.element(input).toHaveValue('');
 
-		await screen.getByRole('combobox', { name: 'Created by' }).fill('al');
+		await input.fill('al');
 		await screen.getByRole('option', { name: 'alef #3f9a2' }).click();
 		expect(onSelect).toHaveBeenLastCalledWith({ user: alefTwo, label: 'alef #3f9a2' });
+		await expect.element(input).toHaveValue('alef #3f9a2');
 	});
 
 	it('keeps the input focused while pressing an option, so Safari still clicks it', async () => {

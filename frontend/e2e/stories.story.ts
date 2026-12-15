@@ -578,7 +578,7 @@ test('US41 Filter Pools by Creator', async ({ record, browser }) => {
 	await page.waitForURL((url) => url.searchParams.get('creatorName') === 'Marta Rocha');
 	await expect(page.getByRole('heading', { name: 'Marta’s championship', exact: true, level: 2 })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Rui’s championship', exact: true, level: 2 })).toHaveCount(0);
-	await expect(page.getByText('Marta Rocha', { exact: true })).toBeVisible();
+	await expect(createdBy).toHaveValue('Marta Rocha');
 });
 
 test('US45 Change the deadline and close picking early', async ({ record, browser }) => {

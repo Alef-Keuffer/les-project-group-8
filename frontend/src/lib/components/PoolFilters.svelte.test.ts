@@ -143,7 +143,7 @@ describe('PoolFilters', () => {
 			onCreator
 		});
 
-		await expect.element(screen.getByText('Ana Silva', { exact: true })).toBeVisible();
+		await expect.element(screen.getByRole('combobox', { name: 'Created by' })).toHaveValue('Ana Silva');
 		await screen.getByRole('button', { name: 'Clear Created by filter' }).click();
 		expect(onCreator).toHaveBeenCalledWith({ creator: '', creatorName: '' });
 	});

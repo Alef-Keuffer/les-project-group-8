@@ -124,7 +124,8 @@ test('every screen', async ({ page, browser }) => {
 		await expect(page.getByRole('option', { name: ANA.name, exact: true }).first()).toBeVisible();
 		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('created-by-suggestions.png');
 		await page.getByRole('option', { name: ANA.name, exact: true }).first().click();
-		await expect(page.getByRole('button', { name: 'Clear Created by filter' })).toBeVisible();
+		await expect(page).toHaveURL(/creator=/);
+		await expect(createdBy).toHaveValue(ANA.name);
 		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('created-by-selected.png');
 	}
 	await screen(page, open, 'pool-open.png');
