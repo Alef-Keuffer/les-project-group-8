@@ -1,6 +1,6 @@
 # Story gallery
 
-One GIF per user story, recorded from `frontend/e2e/stories.story.ts` at 47b64732865c47a16db0559bd09e86fb07885bd5.
+One GIF per user story, recorded from `frontend/e2e/stories.story.ts` at a0d505ac7855761d66aa0818226aab5150c120e5.
 Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each manual run.
 
 ## US1: Create an account
@@ -154,6 +154,10 @@ Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each 
 ## US53: Confirm before Resolution
 
 ![US53](US53.gif)
+
+## US55: Warn about a Pool with no Bets
+
+![US55](US55.gif)
 
 ## US57: Reset my password
 
