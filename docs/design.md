@@ -1530,37 +1530,33 @@ to its own commit.
 
 #### Problem in context
 
-Iteration 0 left us two models of the domain, and they drew the boundaries
-in opposite ways. The
-[EventStorming board](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/docs/diagrams/Prediction-Pools-EventStorming-aligned.drawio.png)
-gave each group of commands an aggregate of its own. It has seven, which
-[§2.1](#21-eventstorming-results) redraws as User, Pool, Template,
-Membership, Bet, Pick and Resolution. The
-[domain model we delivered in the same iteration](https://github.com/MESW-LES-2627/les-project-group-8/blob/e6a8d6299c568fca5d5a421a1ad8dc6571208a71/docs/diagrams/visao-dominio.puml#L110-L131)
-drew one tree of compositions under the Pool instead. In current terms, a
-Pool owned its Memberships and Rounds, each Membership its Picks, each Round
-its Bets, and each Bet its Outcomes and its Resolution.
+Our first boundaries came from the
+[Iteration 0 EventStorming board](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/docs/diagrams/Prediction-Pools-EventStorming-aligned.drawio.png),
+which gave each group of commands an aggregate of its own. It has seven,
+which [§2.1](#21-eventstorming-results) redraws as User, Pool, Template,
+Membership, Bet, Pick and Resolution. The board said which commands change
+each aggregate, but not which rules must hold whenever one of them changes,
+and most of our rules involve several of them at once:
 
-Most of our rules involve several of those objects at once:
+| Rule or open question | On the board |
+| --- | --- |
+| A Pick names one of its Bet's Outcomes. | Two aggregates: *Submit prediction* is on Pick, and *Define question outcomes* keeps the Outcomes on Bet. |
+| No Pick is made or changed after the deadline. | *Lock round predictions* is on Pool, but the Picks it locks belong to Pick. |
+| Only Members make Picks, and the Creator decides who joins. | *Accept invitation* is on Pool, a policy then issues *Create participation* on Membership, and Picks are on Pick. |
+| A Resolution names one of its Bet's Outcomes and is set by the Decider. | *Record question result* is on Resolution, while the Outcomes it names are on Bet. |
+| What happens to a Member's Picks when they leave? | *Remove participant* is on Pool, and no policy says what happens to that Member's Picks. |
 
-| Rule or open question | On the board | In the domain model |
-| --- | --- | --- |
-| A Pick names one of its Bet's Outcomes. | Two aggregates: *Submit prediction* is on Pick, and *Define question outcomes* keeps the Outcomes on Bet. | Two branches of the tree: Picks under a Membership, Outcomes under a Bet. |
-| No Pick is made or changed after the deadline. | *Lock round predictions* is on Pool, but the Picks it locks belong to Pick. | The deadline is the Round's, and the Picks are under the Memberships. |
-| Only Members make Picks, and the Creator decides who joins. | *Accept invitation* is on Pool, a policy then issues *Create participation* on Membership, and Picks are on Pick. | Memberships and their Picks are both inside the Pool. |
-| A Resolution names one of its Bet's Outcomes and is set by the Decider. | Resolution and Bet are separate aggregates. | The Resolution is part of its Bet. |
-| What happens to a Member's Picks when they leave? | Membership and Pick are separate, so nothing ties them. | Picks are parts of their Membership, so they would go with it. |
+The board left open which of these rules must hold every time one of the
+objects changes, and which can be checked separately. Each answer had a
+price. Kept as drawn, the boundaries make every rule above cross
+aggregates, so a service would read two or three of them before each
+change. Merged into one aggregate under the Pool, they would make every Pick
+change the Pool, so two Members picking at the same time would write the
+same aggregate. Choosing the boundaries was the design decision, and no
+single feature settled it: they moved several times as features brought new
+rules.
 
-Neither model said which rules must hold every time one of these objects
-changes, and which can be checked separately. Each answer had a price. With
-the board's boundaries, every rule above crosses aggregates, so a service
-would read two or three of them before each change. With the domain model's
-tree, every Pick would change the Pool, so two Members picking at the same
-time would write the same aggregate. Choosing the boundaries was the design
-decision, and no single feature settled it: they moved several times as
-features brought new rules.
-
-Our code started from neither model. At
+Our code did not start from the board's boundaries. At
 [`b704aaf`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b704aaf7df7d4d77984f69097ca06bcfc2af2008) (21 October),
 [a Pool was a single question](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/models.py#L40-L56)
 that held its Outcomes and the winning Outcome. The first schema already had
@@ -1728,7 +1724,7 @@ decide, and only the Pick aggregate is written.*
   [§6.2](#62-data-class--pool-bet-and-leaderboardentry) describes the cost:
   nothing stopped a new use case from skipping a check. We would also need
   three more repositories, each with a fake for the tests.
-- *Put everything in one aggregate, as the first domain model did.* With
+- *Put everything in one aggregate.* With
   Picks inside the Pool, under each Membership, every rule could be checked
   at once. But every Pick would change the Pool, so Members picking at the
   same moment would write the same aggregate, and one of them would have to
