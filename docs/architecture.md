@@ -46,7 +46,7 @@ backend/
 | :--- | :--- | :--- |
 | `routes.py` | HTTP only: read the request, call the service, turn the result into JSON | Flask, its own service and models; `users.models.User` as the guard's `current_user` |
 | `service.py` | Use cases: load from the repository, call the models, save the result; checks that need another module's data | its own repository, other modules' services; `users.models.User` when a User is passed in (the pool's creator, or its decider for a resolution) |
-| `repository.py` | Database access with `supabase-py`. Rows are turned into dataclasses by hand | Supabase, its own models |
+| `repository.py` | Uses the [injected database client](#2-moving-from-supabase-py-to-psycopg) and maps rows to dataclasses by hand | Its database client and its own models |
 | `models.py` | Dataclasses (`User`, `Pool`, `Bet`, `Outcome`, `Pick`...) and the rules that need only their data: in `pools`, parsing a new Pool or Bet, and `Pool.add_bet`, `Pool.answer` and `Pool.resolve` | Python standard library, `shared` errors and validation, `users.models.User` |
 
 ```mermaid
@@ -244,11 +244,30 @@ so a client cannot impersonate another User by changing an id.
 - **Why:** a flat "all routes in one file" layout mixed HTTP, rules and SQL in the same functions. Microservices would add network calls and deployments between closely related business areas.
 - **Cost:** module boundaries are a convention (rule 2 above), not enforced by the language. We keep them in code review.
 
-### 2. Keep `supabase-py` instead of raw SQL with `psycopg`
+### 2. Moving from supabase-py to Psycopg
 
-- **Chosen:** `supabase-py`, which calls Supabase's REST API. It is a query builder, not an ORM: there are no mapped classes, no lazy loading, and no automatic saving.
-- **Why:** it was already set up on Render and needs no new secret.
-- **Cost:** the direct table requests execute separately. If an Outcomes insert fails, `create_bet` attempts to delete only the new Bet, preserving its Pool and existing Bets. A crash or failed deletion can still leave incomplete data. Transactions remain in #31.
+**Current implementation.** `create_app()` injects the Supabase REST client
+into the repositories. Each table request commits separately. If saving
+Outcomes fails, `create_bet` tries to delete the new Bet. A crash or a failed
+deletion can still leave an incomplete Bet.
+
+**Accepted decision.** [ADR 0012](adr/0012-flask-reaches-postgres-directly.md)
+puts all writes for one Flask request in a single Psycopg transaction.
+[#31](https://github.com/MESW-LES-2627/les-project-group-8/issues/31) moves
+one repository at a time. Both clients can coexist while different repositories
+are at different stages of the migration.
+
+**Feature work and review fixes.** Keep using the client injected into the
+repository you're changing. Until that repository migrates, use `supabase-py`.
+After it migrates, use the request's Psycopg transaction. Never open a separate
+connection in a repository method or add an RPC for application logic.
+
+If a change needs a transaction for correctness, identify the operation at
+risk and coordinate with the relevant step of #31 before shipping it. For
+example, a Pick can arrive between checking for Picks and deleting Outcomes.
+Repeating the check or restoring Outcomes after a failure cannot protect that
+Pick. The [pools migration](https://github.com/MESW-LES-2627/les-project-group-8/issues/512)
+is where the repository gains the transaction it needs to guard the write.
 
 ## Adding a module
 
@@ -304,7 +323,7 @@ same JSON as the pool routes.
 ## Not done yet (on purpose)
 
 - **Rounds.** A future design decision; #29 introduces no Round table.
-- **Transactions.** Deferred to #31. The #29 migration removes the unused `002_create_pool_fn.sql` function if installed. Without one, a Pick save that passed the deadline check just before it can still land after the Decider's free-text Resolution was validated; that Pick then counts as neither a win nor a loss.
+- **Concurrent Picks and Resolutions.** A Pick can pass the deadline check and land after the Decider's free-text Resolution was validated. That Pick then counts as neither a win nor a loss. See the [transaction migration](#2-moving-from-supabase-py-to-psycopg).
 
 
 ## Database access: Flask is the only door
@@ -313,7 +332,7 @@ Row-level security is **on** for `users`, `pools`, `bets`, `outcomes`, `picks` a
 
 **The database keeps the Members** ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)): `memberships` holds one row per Pool and User, a pending Join request (`requested`) or a Member (`member`). An `AFTER INSERT` trigger on `pools` makes the Creator a Member, so Flask's Pool insert needs no second write, and a `BEFORE UPDATE OR DELETE` trigger on `memberships` refuses to remove or demote the Creator while the Pool exists (deleting the Pool still cascades). `pools.listed` defaults to false: a new Pool is unlisted.
 
-**Home's list reads the Members too** (US39): `GET /api/pools?scope=mine` first reads the viewer's `member` rows in `memberships`, then those Pools; `scope=explore` (the default) reads `listed` Pools. The list selects `bets(count)` instead of the Bets themselves. `pools/listing.py` parses `scope`, `status` and `role` and filters status and role on the domain `Pool`, so "closed" stays the Pool's own rule (past the deadline). Search and the Creator and Member filters (US40–US42) will move this query to Psycopg (grilling Q53, Q55).
+**Home's list reads the Members too** (US39): `GET /api/pools?scope=mine` first reads the viewer's `member` rows in `memberships`, then those Pools; `scope=explore` (the default) reads `listed` Pools. The list selects `bets(count)` instead of the Bets themselves. `pools/listing.py` parses `scope`, `status` and `role` and filters status and role on the domain `Pool`, so "closed" stays the Pool's own rule (past the deadline). This query moves to Psycopg with the rest of the [pools repository](https://github.com/MESW-LES-2627/les-project-group-8/issues/512).
 
 Flask connects with the **secret** key (`SUPABASE_KEY`), which bypasses RLS, and enforces who may do what in its services. So:
 

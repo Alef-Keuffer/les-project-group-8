@@ -18,7 +18,11 @@ Every PR gets one kind label from a workflow; the triage labels and `epic` never
 
 ### Domain docs
 
-Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
+Before implementing a change or fixing review comments, read [GLOSSARY.md](GLOSSARY.md) and the relevant [ADRs](docs/adr/) on the branch you're changing. If the proposed fix conflicts with an accepted decision, flag the conflict before coding. See [domain guidance](docs/agents/domain.md).
+
+### Backend database access
+
+Follow [ADR 0012](docs/adr/0012-flask-reaches-postgres-directly.md) and the [migration plan](docs/architecture.md#2-moving-from-supabase-py-to-psycopg). Use the repository's injected database client. Do not add RPCs for application logic or open a separate connection inside a repository method. If correctness requires a transaction the repository cannot yet provide, flag the dependency on #31.
 
 ### Visual captures
 
