@@ -2391,6 +2391,14 @@ its exports are its interface, so it plays the single facade object that
 refactoring.guru says is enough in most cases. Nothing in the pattern needs
 subclasses.
 
+It is not an Adapter. refactoring.guru separates the two: an Adapter makes
+an existing interface usable and usually wraps one object, while a Facade
+defines a new interface for a whole subsystem. Our routes had no interface
+to fit. The facade defined its 25 operations, over Flask's endpoints in five
+backend modules and the platform's `fetch`. Each operation makes a single
+request, so what the facade simplifies is not a sequence of calls. It is the
+handling every request shares, and the details of Flask's answers.
+
 **When it was introduced.** The facade is as old as the frontend.
 [`95c83cd`](https://github.com/MESW-LES-2627/les-project-group-8/commit/95c83cd9a7d38a1ae37c631aff38bad4b761a514) (21 Oct, Iteration 0) added
 [`request`](https://github.com/MESW-LES-2627/les-project-group-8/blob/95c83cd9a7d38a1ae37c631aff38bad4b761a514/frontend/src/lib/server/api.ts#L24-L60),
@@ -2463,6 +2471,20 @@ green, and the subsystem in orange.*
   Turning the statuses into domain errors inside the facade would remove
   them from the routes. But each route answers differently: one sends the
   visitor to log in, another shows a 404 page, another a form error.
+- *One detail of Flask's answers leaked to the routes until after the
+  snapshot.* A 403 from Flask means either that the token's Account has no
+  User or that a business rule refused the request, and only the message
+  tells them apart. At `b1216dd`,
+  [`membershipAction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/membership.ts#L41-L43)
+  and [the Pool page](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L238-L240)
+  compared it with a copy of Flask's text, and
+  [the account page](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/routes/account/+page.server.ts#L37-L39)
+  treated every 403 as no User. [`942632f`](https://github.com/MESW-LES-2627/les-project-group-8/commit/942632f67ee17e8f918cca09243a3e8632c4b86a) moved the
+  comparison into the facade as
+  [`ApiError.noUser`](https://github.com/MESW-LES-2627/les-project-group-8/blob/942632f67ee17e8f918cca09243a3e8632c4b86a/frontend/src/lib/server/api.ts#L6-L25),
+  and every route now asks it. Flask's error body still has no code, so the
+  facade depends on the wording, which
+  [the backend's acceptance tests pin](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/acceptance/test_us5_see_who_i_am.py#L72).
 
 **Alternatives.**
 
