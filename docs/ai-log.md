@@ -29,9 +29,6 @@ Example: `docs/iterations/2/ai-log/2026-11-18-1343Z-ai-log-convention.md`.
 A later session that continues the same outcome extends the same file instead
 of starting a new one.
 
-When a review changes the implementation, record the change and how it was
-verified in that entry. See the [US52 review follow-up](iterations/4/ai-log/2026-12-11-1043Z-delete-a-pool.md#review-follow-up).
-
 ### When
 
 At the end of every working session where AI was used. The AI drafts the entry,
