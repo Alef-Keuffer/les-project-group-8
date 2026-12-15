@@ -619,7 +619,7 @@ among the pattern's disadvantages.
 
 ## 5. Design patterns
 
-[5.1. Strategy](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) · [5.2. State](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) · [5.3. Dependency Injection](#53-dependency-injection--choosing-each-services-collaborators-in-one-place) · [5.4. Layered Architecture](#54-layered-architecture--separating-business-rules-from-http-and-storage) · [5.5. Aggregates](#55-aggregates--deciding-which-objects-must-change-together) · [5.6. Repositories](#56-repositories--keeping-the-database-behind-collections-of-aggregates)
+[5.1. Strategy](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) · [5.2. State](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) · [5.3. Dependency Injection](#53-dependency-injection--choosing-each-services-collaborators-in-one-place) · [5.4. Layered Architecture](#54-layered-architecture--separating-business-rules-from-http-and-storage) · [5.5. Aggregates](#55-aggregates--deciding-which-objects-must-change-together) · [5.6. Repositories](#56-repositories--keeping-the-database-behind-collections-of-aggregates) · [5.7. Value Objects](#57-value-objects--describing-answers-results-and-references-without-identity)
 
 Each section describes the pattern at the commit cited there, then compares
 it with [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026) as the Iteration 4 snapshot.
@@ -2035,6 +2035,174 @@ the plan keeps the method's result as it is, since the fakes do not change.
 all-or-nothing will share the request's transaction. If the plan holds,
 the repositories will have hidden two query technologies behind the same
 methods, which is what Evans asks of them.
+
+### 5.7. Value Objects — describing answers, results and references without identity
+
+Value objects arrived with the first backend refactoring, on 21 October
+2026 (Iteration 0), and later features added more. We list them with the
+commit that introduced each one, then show how we use them at
+[`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026), the Iteration 4
+snapshot.
+
+#### Problem in context
+
+Few objects in our model have to be told apart over time. A Pool, a Bet and
+a Pick keep their identity while their details change: when a User changes
+their answer, it is still their Pick on that Bet. Most of what the model
+handles only describes something: who created a Pool, one Outcome of a Bet,
+an answer, a result, a User's wins and losses. These objects raised
+questions of their own.
+
+- *Answers and results are compared.* A choice Pick is correct when its
+  answer names the winning Outcome. The comparison must not depend on which
+  object holds the answer or where it was read from.
+- *A Pool shows Users from another aggregate.*
+  [§5.5](#55-aggregates--deciding-which-objects-must-change-together) keeps
+  User apart, yet a Pool shows its Creator, Decider and Members by name. It
+  needs a reference and a name, not a User it could change.
+- *What a rule checked must reach the database unchanged.* The model checks
+  a new Pool, a new Bet or a change to a Pool, and the repository saves it
+  ([§5.6](#56-repositories--keeping-the-database-behind-collections-of-aggregates)).
+  Nothing in between should be able to alter it.
+- *An answer comes in two kinds.* It is a chosen Outcome or a free text, and
+  a Resolution is a winning Outcome or a judgement of each text Pick. Without
+  a type for each kind, every rule would check which of two fields is set.
+
+#### The pattern: selection and implementation
+
+**Pattern and rationale.** We applied **Value Objects** (Eric Evans,
+*Domain-Driven Design Reference*, 2015, Part II, “Value Objects”, p. 12).
+Evans sets apart the objects that describe or compute a characteristic of a
+thing. Giving them an identity adds analysis, can cost performance, and
+makes every object in the model look alike. When only an element's
+attributes and logic matter, he asks us to make it a value object: let it
+express the meaning of its attributes and carry the related behaviour, treat
+it as immutable, make its operations side-effect-free functions, and give it
+no identity. Each case above is about attributes only: an answer, a name for
+display, a checked request, a kind of result.
+
+In Python, `@dataclass(frozen=True)` gives most of this. Its fields cannot
+be reassigned, two instances with equal fields are equal, and
+`dataclasses.replace` builds a changed copy. Closed sets of values, such as
+a Membership's status, are `str` enums.
+
+**When they were introduced.** Before the refactoring,
+[`UserSummary` and `Outcome`](https://github.com/MESW-LES-2627/les-project-group-8/blob/aaf9b548bcc545cc275b786e205b6d1438ae9f6c/backend/pool_api/domain.py#L19-L34)
+were ordinary classes whose attributes could be reassigned, each with a
+`to_dict` for the response. [`b704aaf`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b704aaf7df7d4d77984f69097ca06bcfc2af2008) made them, and
+the new `NewPool`,
+[frozen dataclasses](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/models.py#L14-L38), and
+left the JSON to the routes. At `b1216dd` all 19 value objects have that
+form. We group them here by what they do:
+
+| Kind | Value objects, with the commit that introduced them | How we use them at `b1216dd` |
+| --- | --- | --- |
+| References to another aggregate | [`UserSummary`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L47-L56): [`b704aaf`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b704aaf7df7d4d77984f69097ca06bcfc2af2008) (Iteration 0) | A Pool holds its Creator, Decider and each Member as an id and a name, [built from a `User`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L54-L56). The id refers to the User aggregate, and the name is for display. |
+| Descriptions inside the Pool aggregate | [`Outcome`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L81-L84): `b704aaf` (0). [`BetPresentation`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L40-L44): [`dc58c9a`](https://github.com/MESW-LES-2627/les-project-group-8/commit/dc58c9aae7f4acf07ab6083169967e83c9639dff) (1). [`Membership` and `MembershipStatus`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L59-L73): [`e84297e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e84297e710221708e20f71795a305be90e2506c3) (4) | A Bet holds its Outcomes in a tuple, and a Pool its Memberships. [`oldest_first`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L76-L78) orders Join requests by when they were made. |
+| Answers and results | [`AnswerType`, `ChoiceAnswer` and `TextAnswer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/answers.py#L30-L51): [`e46f5d1`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e46f5d1db63a647b91a1fca1dde6208d412ebb8d) (3). [`ChoiceResolution` and `TextResolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/answers.py#L54-L68): [`152cda1`](https://github.com/MESW-LES-2627/les-project-group-8/commit/152cda1c8ad7fe2fff67e66ed76a1c8722a44ed5) (3) | A Pick holds an `Answer` and a Bet a `Resolution`. The strategies of [§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) build them, and the repository maps them to columns. |
+| Checked requests | [`NewPool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L87-L96): `b704aaf` (0). [`NewBet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L113-L118): `dc58c9a` (1). [`PoolChanges`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L99-L110): [`feb47a5`](https://github.com/MESW-LES-2627/les-project-group-8/commit/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0) (4). [`PoolQuery`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/listing.py#L38-L60) and [its filters](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/listing.py#L13-L27): [`ed09b67`](https://github.com/MESW-LES-2627/les-project-group-8/commit/ed09b679c226718c650da8fba1f5bab104bf95cc) (4) | The model turns a request into one of these. The repository saves a `NewPool`, a `NewBet` or a `PoolChanges`, and the service [filters the home list](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L39) with a `PoolQuery`. |
+| Calculated results | [`RecordPool` and `UserRecord`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L69-L120): [`5fcdc93`](https://github.com/MESW-LES-2627/les-project-group-8/commit/5fcdc9374b1726d718b13e4f11ad532c1b34cc54) (3). [`Score` and `LeaderboardEntry`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L13-L62): [`81cea7d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/81cea7d828b989ebabc506389b2c8e29dce9e271) (4). [`FormerMember`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/models.py#L24-L29): [`8ad4506`](https://github.com/MESW-LES-2627/les-project-group-8/commit/8ad450679ee8b0f8bc7a67b7eac3fa2010603c87) (4). [`PoolListItem`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/listing.py#L30-L35): `ed09b67` (4). [`PlayedPool` and `PlayedPools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L77-L93): [`39cf2e9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/39cf2e9ff87528e77314807d9dc150f20098b13f) and [`40a1ab0`](https://github.com/MESW-LES-2627/les-project-group-8/commit/40a1ab0884ad5a40a085fa9c79debb658cfc461b) (4) | Built from Pools and Picks on every read and never stored. `LeaderboardEntry` existed since Iteration 2 as a class whose rank was set from outside; [§6.2](#62-data-class--pool-bet-and-leaderboardentry) describes how `81cea7d` made it a value. |
+
+**Mapping to the implementation at `b1216dd`.**
+
+| Element of the pattern | Concrete implementation | What it does here |
+| --- | --- | --- |
+| Classify an element as a value object when only its attributes and logic matter | The 19 frozen dataclasses above, against [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L121-L130) and [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L155-L166), which are mutable and have ids | Two Bets with the same statement are different questions. Two answers that name the same Outcome are the same answer. |
+| Express the meaning of its attributes | [`ChoiceAnswer` and `TextAnswer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/answers.py#L37-L51), [`MembershipStatus`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L59-L64) | A Pick holds an answer of one kind, not two fields of which one is empty. A status is one of three named values, not any string. |
+| Give it related behaviour | [`UserSummary.of`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L54-L56), [`Score.counting`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L22-L27), [`PoolQuery.matches`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/listing.py#L46-L60), [`UserRecord.of`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L108-L120) | A query decides whether a Pool matches it, a Score counts one more win or loss, and a Record sums a User's Scores. |
+| Treat it as immutable | `frozen=True`, with `replace` where something changes | Approving a Join request [returns a copy of the request](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L317-L322) with the status `MEMBER`. `ScoreService` marks former Members [on copies of the entries](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/service.py#L29-L32). |
+| Make its operations side-effect-free functions | [`Score.counting`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L22-L27), [`leaderboard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L55-L62), `PoolQuery.matches` | `counting` returns a new Score and leaves the old one as it was. `leaderboard` builds each entry with its rank. `matches` only reads. |
+| Give it no identity | [`_is_correct`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L40-L45), `Membership` | A choice Pick is correct when its answer equals `ChoiceAnswer(winning_outcome_id)`, so equality is by value. A Membership has no id: the Pool finds it by its User. `Outcome` keeps the id the database gives it, because answers and Resolutions name it by that id, and no Outcome changes after its Bet is created. |
+
+![Class diagram of the main value objects at b1216dd. Pool, Bet and Pick are entities. UserSummary, Membership, Outcome, the Resolutions and the Answers are values they hold. NewBet and PoolChanges are values the Pool returns for the repository to save. Score and LeaderboardEntry are calculated from Picks and Resolutions.](diagrams/3/value-objects.svg)
+
+*Figure: The main value objects at `b1216dd`, in green, and the entities that
+hold or return them, in grey. Filled diamonds mean the entity holds the
+value. The value objects of the Record, the home list and Pool creation
+are left out.*
+[PlantUML source](diagrams/3/value-objects.puml)
+
+#### Consequences and alternatives
+
+**What became easier?**
+
+- *Correctness is a comparison.* For a choice Bet, `_is_correct` needs one
+  `==`, whatever object holds the answer and wherever it was read from.
+- *What a rule checked reaches the repository as it was.*
+  [`parse_new_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L369-L380)
+  returns a `NewPool`, and `Pool.request_join` a `Membership`, which
+  [the service passes to the repository](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L112-L118).
+  Nothing in between can change them.
+- *The Pool that was read is not changed.*
+  [`changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L206-L228) and
+  [`close_picking`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L230-L237) return
+  a `PoolChanges`, and `approve` returns a copy of the Join request, instead
+  of changing the Pool. A write the repository refuses leaves nothing to
+  undo in memory.
+- *Scores are built, not updated.* `counting` returns a new Score and
+  `leaderboard` builds entries already ranked, so no rank or total is set
+  from outside.
+
+**What the pattern costs here.**
+
+- *Each change is a new object that has to be put back.* `counting` does
+  not change the Score it is called on, so
+  [`count_scores`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L30-L37) stores
+  the result in its dictionary for every Pick. A Membership approved in
+  memory is not in the Pool that was read, so
+  [`approve_request`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L129-L135)
+  returns the one the repository saved.
+- *Python's immutability is shallow.* `frozen=True` stops a field from being
+  reassigned, but not a dictionary inside it from changing.
+  [`TextResolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/answers.py#L61-L65) keeps
+  its judgements in a dictionary, so the fake repository
+  [copies it before storing it](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/fakes.py#L243-L244).
+  Other collections are tuples, which cannot change, as in `NewBet.options`
+  and `PlayedPools.pools`.
+
+**Alternatives.**
+
+- *Pass the row's primitive values.* Rules could use `outcome_id` and
+  `answer_text` strings, and statuses as plain strings, as they come from
+  the database. That saves the classes, but every rule would check which
+  field is set, and a misspelt status would show up only when a request
+  failed. The repository is where we turn columns into values instead
+  ([§5.6](#56-repositories--keeping-the-database-behind-collections-of-aggregates)).
+- *Give them identity.* Memberships, answers and Scores could be objects
+  with ids that change in place, as `LeaderboardEntry` was until the
+  refactoring of [§6.2](#62-data-class--pool-bet-and-leaderboardentry).
+  Two equal answers would then be equal only if compared field by field, and
+  an object shared by two holders could change under both. The database
+  already keys a Membership by its Pool and User, so an id of its own would
+  add nothing the model uses.
+
+#### Iteration 4 — values for the new stories
+
+Iteration 4 added no entity, and 9 of the 19 value objects come from it,
+counting `LeaderboardEntry`, which became one there. The new stories needed
+descriptions, requests and results, not new things to follow:
+
+- *Join requests (US35).*
+  [`request_join`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L295-L306)
+  returns a new `Membership` for the repository to save, and `approve`
+  returns a copy with the status `MEMBER`.
+- *Moving the deadline and editing a Pool (US45, US49).* `changes_from` and
+  `close_picking` return a `PoolChanges` that holds only what changes.
+  `None` keeps the stored value.
+- *Filtering the home list (US39).*
+  [`parse_pool_query`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/listing.py#L63-L71)
+  turns the query string into a `PoolQuery` once and rejects invalid
+  combinations. The service then asks it which Pools match.
+- *Removing Members and the Record (US38, US34).* `FormerMember`,
+  `PlayedPool` and `PlayedPools` are built from Pools and Picks on each
+  request, like the `Score` and `LeaderboardEntry` of the refactoring in
+  [§6.2](#62-data-class--pool-bet-and-leaderboardentry).
+
+**What comes next.** The next Pool settings go into `PoolChanges`: its
+docstring says US46 will add the Pick lock time and US48 the Pick
+visibility, settings that
+[ADR 0009](adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md)
+introduces. Each is a new field in a value the repository already saves.
 
 ## 6. Code smells and refactorings
 
