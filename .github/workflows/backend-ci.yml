@@ -89,6 +89,15 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
 
+      # Render installs requirements.txt alone: it must import the app on its own, without supabase
+      # (ADR 0012). The dev install below would otherwise hide a missing or extra runtime package.
+      - name: Check runtime dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/runtime"
+          "$RUNNER_TEMP/runtime/bin/pip" install -q -r requirements.txt
+          "$RUNNER_TEMP/runtime/bin/python" -c 'from app import create_app'
+          ! "$RUNNER_TEMP/runtime/bin/pip" show -q supabase
+
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
