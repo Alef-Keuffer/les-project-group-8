@@ -2391,14 +2391,6 @@ its exports are its interface, so it plays the single facade object that
 refactoring.guru says is enough in most cases. Nothing in the pattern needs
 subclasses.
 
-It is not an Adapter. refactoring.guru separates the two: an Adapter makes
-an existing interface usable and usually wraps one object, while a Facade
-defines a new interface for a whole subsystem. Our routes had no interface
-to fit. The facade defined its 25 operations, over Flask's endpoints in five
-backend modules and the platform's `fetch`. Each operation makes a single
-request, so what the facade simplifies is not a sequence of calls. It is the
-handling every request shares, and the details of Flask's answers.
-
 **When it was introduced.** The facade is as old as the frontend.
 [`95c83cd`](https://github.com/MESW-LES-2627/les-project-group-8/commit/95c83cd9a7d38a1ae37c631aff38bad4b761a514) (21 Oct, Iteration 0) added
 [`request`](https://github.com/MESW-LES-2627/les-project-group-8/blob/95c83cd9a7d38a1ae37c631aff38bad4b761a514/frontend/src/lib/server/api.ts#L24-L60),
