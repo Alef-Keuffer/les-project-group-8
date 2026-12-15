@@ -21,9 +21,10 @@ info:
     or by classifying all its free-text answers. Published free-text judgements
     are visible to signed-in Users. Each Pool has a Leaderboard of its participants'
     Records: wins and losses over its resolved Bets. A User's combined Record
-    sums that User's wins and losses over the Pools a caller selects. Rounds are
-    outside this contract.
-  version: 0.8.0
+    sums that User's wins and losses over the Pools a caller selects. Users can
+    be searched by name publicly, and the list of Pools can be filtered by its
+    Creator (US41). Rounds are outside this contract.
+  version: 0.9.0
 
 servers:
   - url: http://127.0.0.1:5001/api
@@ -106,6 +107,50 @@ paths:
         '403':
           $ref: '#/components/responses/NoUserForAccount'
 
+  /users:
+    get:
+      summary: Search Users by name
+      description: >
+        Finds Users whose names contain the given text, ignoring case (US41).
+        Public: no login needed. At least two characters are required and at
+        most 10 Users are returned, with id and name only. The full list of
+        Users is never returned.
+      operationId: searchUsers
+      security:
+        - {}
+      parameters:
+        - name: name
+          in: query
+          required: true
+          description: Text the User names must contain, ignoring case.
+          schema:
+            type: string
+            minLength: 2
+      responses:
+        '200':
+          description: Up to 10 matching Users, as id and name.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 10
+                items:
+                  $ref: '#/components/schemas/UserSummary'
+        '400':
+          description: The name is missing or shorter than 2 characters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Search must be at least 2 characters."
+        '500':
+          description: Server or database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /pools:
     get:
       summary: List the Pools on home
@@ -115,8 +160,8 @@ paths:
         is treated as logged out. Mine holds the Pools the logged-in User
         created or is a Member of, listed or not, and needs a logged-in User
         (401 without a token, 403 when the Account has no User). Items carry no
-        Bets, only how many there are. A name search narrows either tab and
-        combines with status and role (US40).
+        Bets, only how many there are. A name search or a Creator filter narrows
+        either tab and combines with status and role (US40, US41).
       operationId: listPools
       security:
         - {}
@@ -174,6 +219,15 @@ paths:
           schema:
             type: boolean
             default: false
+        - name: creator
+          in: query
+          required: false
+          description: >
+            Only the Pools created by this User id (US41). Combines with the
+            other list parameters; Pools the viewer may not read never appear.
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: The matching Pools.
@@ -186,8 +240,8 @@ paths:
         '400':
           description: >
             A query parameter has a value it doesn't take, role comes without
-            scope mine, a regex pattern is invalid, or the name search is longer
-            than 100 characters.
+            scope mine, a regex pattern is invalid, the name search is longer
+            than 100 characters, or creator is not a User id.
           content:
             application/json:
               schema:
@@ -214,6 +268,9 @@ paths:
                 badRegex:
                   value:
                     error: "Query parameter 'regex' must be 'true' or 'false'."
+                badCreator:
+                  value:
+                    error: "Query parameter 'creator' must be a user id."
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
         '403':

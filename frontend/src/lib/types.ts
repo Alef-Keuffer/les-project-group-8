@@ -5,6 +5,7 @@ export type BetPresentation = 'radio' | 'dropdown';
 /** What kind of answer a Bet accepts; presentation only applies to choice Bets. */
 export type AnswerType = 'choice' | 'text';
 
+/** A User as references and the public name search return them (US41). */
 export interface UserSummary {
 	id: string;
 	name: string;
@@ -117,6 +118,10 @@ export interface PoolQuery {
 	name: string;
 	/** Treat `name` as a case-insensitive POSIX regex; off means every special character is literal. */
 	regex: boolean;
+	/** User id whose created Pools to show; empty means no Creator filter (US41). */
+	creator: string;
+	/** Display label of the chosen Creator, kept in the URL so the selection survives a reload (US41). */
+	creatorName: string;
 }
 
 /** `GET /pools/{id}`: the Pool, or its preview; `view` tells them apart. */
