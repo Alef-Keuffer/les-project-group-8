@@ -114,7 +114,7 @@ describe('PoolFilters', () => {
 			.toHaveAttribute('href', '/?tab=explore&name=cup&regex=true');
 	});
 
-	it('picks a Creator from the type-ahead and reports the Creator filter change', async () => {
+	it('picks a Creator from the combobox and reports the Creator filter change', async () => {
 		const onCreator = vi.fn();
 		const searchUsers = vi.fn(async () => [{ id: 'u-ana', name: 'Ana Silva' }]);
 		const screen = await render(PoolFilters, {
@@ -125,8 +125,9 @@ describe('PoolFilters', () => {
 			searchUsers
 		});
 
-		await screen.getByRole('combobox', { name: 'Created by' }).fill('an');
-		const option = screen.getByRole('option', { name: 'Ana Silva' });
+		await screen.getByRole('combobox', { name: 'Created by' }).click();
+		await screen.getByRole('searchbox', { name: 'Filter Users' }).fill('an');
+		const option = screen.getByRole('checkbox', { name: 'Ana Silva' });
 		await expect.element(option).toBeVisible();
 		await option.click();
 
@@ -143,7 +144,7 @@ describe('PoolFilters', () => {
 			onCreator
 		});
 
-		await expect.element(screen.getByRole('combobox', { name: 'Created by' })).toHaveValue('Ana Silva');
+		await expect.element(screen.getByRole('combobox', { name: 'Created by' })).toHaveTextContent('Ana Silva');
 		await screen.getByRole('button', { name: 'Clear Created by filter' }).click();
 		expect(onCreator).toHaveBeenCalledWith({ creator: '', creatorName: '' });
 	});

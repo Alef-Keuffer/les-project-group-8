@@ -573,12 +573,13 @@ test('US41 Filter Pools by Creator', async ({ record, browser }) => {
 	const page = await record();
 	await open(page, '/');
 	const createdBy = page.getByRole('combobox', { name: 'Created by' });
-	await createdBy.fill('mar');
-	await page.getByRole('option', { name: 'Marta Rocha', exact: true }).click();
+	await createdBy.click();
+	await page.getByRole('searchbox', { name: 'Filter Users' }).fill('mar');
+	await page.getByRole('checkbox', { name: 'Marta Rocha', exact: true }).click();
 	await page.waitForURL((url) => url.searchParams.get('creatorName') === 'Marta Rocha');
 	await expect(page.getByRole('heading', { name: 'Marta’s championship', exact: true, level: 2 })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Rui’s championship', exact: true, level: 2 })).toHaveCount(0);
-	await expect(createdBy).toHaveValue('Marta Rocha');
+	await expect(createdBy).toHaveText('Marta Rocha');
 });
 
 test('US45 Change the deadline and close picking early', async ({ record, browser }) => {

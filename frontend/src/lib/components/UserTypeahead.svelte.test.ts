@@ -7,59 +7,72 @@ const alef = { id: '3f9a1c2d-0000-4000-8000-000000000001', name: 'alef' };
 const alefTwo = { id: '3f9a2c2d-0000-4000-8000-000000000002', name: 'alef' };
 const ana = { id: '9b8c7d6e-0000-4000-8000-000000000003', name: 'Ana' };
 
+async function open(screen: Awaited<ReturnType<typeof render>>) {
+	await screen.getByRole('combobox', { name: 'Created by' }).click();
+	return screen.getByRole('searchbox', { name: 'Filter Users' });
+}
+
 describe('UserTypeahead', () => {
-	it('does not search until 2 characters are typed', async () => {
+	it('opens a panel with a filter box and only searches from 2 characters', async () => {
 		const search = vi.fn(async () => [ana]);
 		const screen = await render(UserTypeahead, { label: 'Created by', search, onSelect: vi.fn() });
+		const trigger = screen.getByRole('combobox', { name: 'Created by' });
 
-		await screen.getByRole('combobox', { name: 'Created by' }).fill('a');
-		await expect.element(screen.getByRole('listbox')).not.toBeInTheDocument();
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+		await trigger.click();
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
+		await expect.element(screen.getByRole('dialog', { name: 'Created by options' })).toBeVisible();
+		await expect.element(screen.getByText('Type at least 2 characters to find Users.')).toBeVisible();
 		expect(search).not.toHaveBeenCalled();
 
-		await screen.getByRole('combobox', { name: 'Created by' }).fill('an');
-		await expect.element(screen.getByRole('option', { name: 'Ana' })).toBeVisible();
+		const filter = screen.getByRole('searchbox', { name: 'Filter Users' });
+		await filter.fill('a');
+		await expect.element(screen.getByText('Type at least 2 characters to find Users.')).toBeVisible();
+		expect(search).not.toHaveBeenCalled();
+
+		await filter.fill('an');
+		await expect.element(screen.getByRole('checkbox', { name: 'Ana' })).toBeVisible();
 		expect(search).toHaveBeenCalledTimes(1);
 		expect(search).toHaveBeenCalledWith('an');
 	});
 
-	it('shows duplicate names with their shortest id tag, unique names plain, and at most 10 options', async () => {
+	it('shows duplicate names with their shortest id tag, unique names plain, and at most 10 boxes', async () => {
 		const many = Array.from({ length: 9 }, (_, index) => ({
 			id: `1111111${index}-0000-4000-8000-00000000000${index}`,
 			name: `User ${index}`
 		}));
 		const search = vi.fn(async () => [alef, alefTwo, ana, ...many]);
 		const screen = await render(UserTypeahead, { label: 'Created by', search, onSelect: vi.fn() });
+		const filter = await open(screen);
 
-		await screen.getByRole('combobox', { name: 'Created by' }).fill('al');
+		await filter.fill('al');
 
-		await expect.element(screen.getByRole('option', { name: 'alef #3f9a1' })).toBeVisible();
-		await expect.element(screen.getByRole('option', { name: 'alef #3f9a2' })).toBeVisible();
-		await expect.element(screen.getByRole('option', { name: 'Ana' })).toBeVisible();
-		expect(screen.getByRole('option').elements().length).toBe(10);
+		await expect.element(screen.getByRole('checkbox', { name: 'alef #3f9a1' })).toBeVisible();
+		await expect.element(screen.getByRole('checkbox', { name: 'alef #3f9a2' })).toBeVisible();
+		await expect.element(screen.getByRole('checkbox', { name: 'Ana' })).toBeVisible();
+		expect(screen.getByRole('checkbox').elements().length).toBe(10);
 	});
 
-	it('picks an option with the keyboard, and Escape closes the list', async () => {
+	it('picks an option with the keyboard, and Escape closes the panel', async () => {
 		const onSelect = vi.fn();
 		const search = vi.fn(async () => [ana, alef]);
 		const screen = await render(UserTypeahead, { label: 'Created by', search, onSelect });
-		const input = screen.getByRole('combobox', { name: 'Created by' });
+		const filter = await open(screen);
 
-		await input.fill('a');
-		await input.fill('al');
-		await expect.element(screen.getByRole('option', { name: 'Ana' })).toBeVisible();
-
-		await userEvent.keyboard('{Escape}');
-		await expect.element(screen.getByRole('listbox')).not.toBeInTheDocument();
-
-		await input.fill('an');
-		await expect.element(screen.getByRole('option', { name: 'Ana' })).toBeVisible();
+		await filter.fill('an');
+		await expect.element(screen.getByRole('checkbox', { name: 'Ana' })).toBeVisible();
 		await userEvent.keyboard('{ArrowDown}{Enter}');
 
 		expect(onSelect).toHaveBeenCalledWith({ user: ana, label: 'Ana' });
-		await expect.element(screen.getByRole('listbox')).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('dialog', { name: 'Created by options' })).not.toBeInTheDocument();
+
+		await open(screen);
+		await expect.element(screen.getByRole('dialog', { name: 'Created by options' })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(screen.getByRole('dialog', { name: 'Created by options' })).not.toBeInTheDocument();
 	});
 
-	it('shows the selected User in the combobox, clears it, and picks another option with a click', async () => {
+	it('shows the selected User in the field, checks it in the panel, and clears or replaces it', async () => {
 		const onSelect = vi.fn();
 		const search = vi.fn(async () => [alef, alefTwo]);
 		const screen = await render(UserTypeahead, {
@@ -68,31 +81,35 @@ describe('UserTypeahead', () => {
 			selected: alef,
 			onSelect
 		});
-		const input = screen.getByRole('combobox', { name: 'Created by' });
+		const trigger = screen.getByRole('combobox', { name: 'Created by' });
 
-		await expect.element(input).toHaveValue('alef');
-		await screen.getByRole('button', { name: 'Clear Created by filter' }).click();
+		await expect.element(trigger).toHaveTextContent('alef');
+		const filter = await open(screen);
+		const checked = screen.getByRole('checkbox', { name: 'alef' });
+		await expect.element(checked).toBeChecked();
+		await expect.element(screen.getByText('Type 2+ characters to find other Users.')).toBeVisible();
+		await checked.click();
 		expect(onSelect).toHaveBeenLastCalledWith(null);
-		await expect.element(input).toHaveValue('');
 
-		await input.fill('al');
-		await screen.getByRole('option', { name: 'alef #3f9a2' }).click();
+		await screen.rerender({ label: 'Created by', search, selected: null, onSelect });
+		await expect.element(trigger).toHaveTextContent('Created by');
+		const filterAgain = await open(screen);
+		await filterAgain.fill('al');
+		await screen.getByRole('checkbox', { name: 'alef #3f9a2' }).click();
 		expect(onSelect).toHaveBeenLastCalledWith({ user: alefTwo, label: 'alef #3f9a2' });
-		await expect.element(input).toHaveValue('alef #3f9a2');
 	});
 
-	it('keeps the input focused while pressing an option, so Safari still clicks it', async () => {
+	it('clears a selected User from the field button', async () => {
 		const onSelect = vi.fn();
-		const search = vi.fn(async () => [ana]);
-		const screen = await render(UserTypeahead, { label: 'Created by', search, onSelect });
-		await screen.getByRole('combobox', { name: 'Created by' }).fill('an');
-		const option = screen.getByRole('option', { name: 'Ana' }).element() as HTMLElement;
+		const screen = await render(UserTypeahead, {
+			label: 'Created by',
+			search: vi.fn(async () => []),
+			selected: ana,
+			onSelect
+		});
 
-		const mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
-		expect(option.dispatchEvent(mousedown)).toBe(false);
-
-		await screen.getByRole('option', { name: 'Ana' }).click();
-		expect(onSelect).toHaveBeenCalledWith({ user: ana, label: 'Ana' });
+		await screen.getByRole('button', { name: 'Clear Created by filter' }).click();
+		expect(onSelect).toHaveBeenCalledWith(null);
 	});
 
 	it('says when no User matches, and shows a search error', async () => {
@@ -101,12 +118,12 @@ describe('UserTypeahead', () => {
 			.mockResolvedValueOnce([])
 			.mockRejectedValueOnce(new Error('Could not search users.'));
 		const screen = await render(UserTypeahead, { label: 'Created by', search, onSelect: vi.fn() });
-		const input = screen.getByRole('combobox', { name: 'Created by' });
+		const filter = await open(screen);
 
-		await input.fill('zz');
+		await filter.fill('zz');
 		await expect.element(screen.getByText('No users found.')).toBeVisible();
 
-		await input.fill('an');
+		await filter.fill('an');
 		await expect.element(screen.getByRole('alert')).toHaveTextContent('Could not search users.');
 	});
 });

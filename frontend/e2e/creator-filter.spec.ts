@@ -11,8 +11,18 @@ function typeahead(page: Page) {
 	return page.getByRole('combobox', { name: 'Created by' });
 }
 
+function filterUsers(page: Page) {
+	return page.getByRole('searchbox', { name: 'Filter Users' });
+}
+
 function suggestions(page: Page) {
-	return page.getByRole('listbox').getByRole('option');
+	return page.getByRole('dialog', { name: 'Created by options' }).getByRole('checkbox');
+}
+
+async function openTypeahead(page: Page) {
+	await typeahead(page).click();
+	await expect(page.getByRole('dialog', { name: 'Created by options' })).toBeVisible();
+	return filterUsers(page);
 }
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true, level: 2 });
@@ -42,14 +52,16 @@ test('41.1 2+ characters in Created by offer at most 10 matching Users, case-ins
 	await Promise.all(names.map((name) => seedUser(name)));
 
 	await open(page);
-	await typeahead(page).fill(`creator ${tag}`);
+	const filter = await openTypeahead(page);
+	await filter.fill(`creator ${tag}`);
 	await expect(suggestions(page)).toHaveCount(10);
 
 	const context = await browser.newContext();
 	const loggedIn = await context.newPage();
 	await signUp(loggedIn);
 	await open(loggedIn);
-	await typeahead(loggedIn).fill(`CREATOR ${tag}`);
+	const loggedInFilter = await openTypeahead(loggedIn);
+	await loggedInFilter.fill(`CREATOR ${tag}`);
 	await expect(suggestions(loggedIn)).toHaveCount(10);
 	await context.close();
 });
@@ -63,11 +75,13 @@ test('41.2 1 character runs no User search', async ({ page }) => {
 	page.on('request', (request) => {
 		if (new URL(request.url()).pathname === '/users') requests.push(request.url());
 	});
-	await typeahead(page).fill('O');
+	const filter = await openTypeahead(page);
+	await filter.fill('O');
 	await page.waitForTimeout(300);
 
 	expect(requests).toEqual([]);
-	await expect(page.getByRole('listbox')).toHaveCount(0);
+	await expect(suggestions(page)).toHaveCount(0);
+	await expect(page.getByText('Type at least 2 characters to find Users.')).toBeVisible();
 });
 
 test('41.3 Users sharing a name get their shortest distinguishing tag of at least 4 characters; unique names get none', async ({
@@ -79,16 +93,16 @@ test('41.3 Users sharing a name get their shortest distinguishing tag of at leas
 	const [first, second] = await Promise.all([seedUser(sharedName), seedUser(sharedName)]);
 	await seedUser(uniqueName);
 	await open(page);
+	const filter = await openTypeahead(page);
 
-	await typeahead(page).fill(tag);
+	await filter.fill(tag);
 
 	await expect(suggestions(page)).toHaveCount(3);
 	const firstTag = shortestTag(first.id, [second.id]);
 	const secondTag = shortestTag(second.id, [first.id]);
-	await expect(suggestions(page).filter({ hasText: `${sharedName} #${firstTag}` })).toHaveCount(1);
-	await expect(page.getByRole('option', { name: `${sharedName} #${firstTag}`, exact: true })).toBeVisible();
-	await expect(page.getByRole('option', { name: `${sharedName} #${secondTag}`, exact: true })).toBeVisible();
-	await expect(page.getByRole('option', { name: uniqueName, exact: true })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: `${sharedName} #${firstTag}`, exact: true })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: `${sharedName} #${secondTag}`, exact: true })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: uniqueName, exact: true })).toBeVisible();
 });
 
 test('41.4 picking a User reloads only the Pools that User created, combined with the other controls', async ({
@@ -107,15 +121,16 @@ test('41.4 picking a User reloads only the Pools that User created, combined wit
 		seedPool(ben.id, { name: benOpen, listed: true, deadlineInMs: DAY_MS })
 	]);
 	await open(page);
+	const filter = await openTypeahead(page);
 
-	await typeahead(page).fill(`Ana ${tag}`);
-	await page.getByRole('option', { name: anaName, exact: true }).click();
+	await filter.fill(`Ana ${tag}`);
+	await page.getByRole('checkbox', { name: anaName, exact: true }).click();
 	await page.waitForURL((url) => url.searchParams.get('creator') === ana.id);
 
 	await expect(heading(page, anaOpen)).toBeVisible();
 	await expect(heading(page, anaClosed)).toBeVisible();
 	await expect(heading(page, benOpen)).toHaveCount(0);
-	await expect(typeahead(page)).toHaveValue(anaName);
+	await expect(typeahead(page)).toHaveText(anaName);
 
 	await page.getByRole('navigation', { name: 'Status' }).getByRole('link', { name: 'Closed', exact: true }).click();
 	await expect(heading(page, anaClosed)).toBeVisible();
@@ -126,7 +141,7 @@ test('41.4 picking a User reloads only the Pools that User created, combined wit
 	await expect(heading(page, anaClosed)).toBeVisible();
 	await expect(heading(page, anaOpen)).toHaveCount(0);
 	await expect(heading(page, benOpen)).toHaveCount(0);
-	await expect(typeahead(page)).toHaveValue(anaName);
+	await expect(typeahead(page)).toHaveText(anaName);
 
 	await page.getByRole('navigation', { name: 'Status' }).getByRole('link', { name: 'All', exact: true }).click();
 	await expect(heading(page, anaOpen)).toBeVisible();
@@ -157,11 +172,12 @@ test('41.5 using the filter never loads the full list of Users', async ({ page }
 			.catch(() => {});
 	});
 
-	await typeahead(page).fill('M');
+	const filter = await openTypeahead(page);
+	await filter.fill('M');
 	await page.waitForTimeout(300);
 	expect(searches).toEqual([]);
 
-	await typeahead(page).fill(`many ${tag}`);
+	await filter.fill(`many ${tag}`);
 	await expect(suggestions(page)).toHaveCount(10);
 	await expect.poll(() => searches.length).toBeGreaterThan(0);
 	await expect.poll(() => responseCounts.length).toBeGreaterThan(0);

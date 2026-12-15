@@ -120,12 +120,15 @@ test('every screen', async ({ page, browser }) => {
 	// Skipped against the base app, which has no Creator type-ahead yet (US41).
 	const createdBy = page.getByRole('combobox', { name: 'Created by' });
 	if (await createdBy.count()) {
-		await createdBy.fill('An');
-		await expect(page.getByRole('option', { name: ANA.name, exact: true }).first()).toBeVisible();
+		await createdBy.click();
+		await page.getByRole('searchbox', { name: 'Filter Users' }).fill('An');
+		await expect(page.getByRole('checkbox', { name: ANA.name, exact: true }).first()).toBeVisible();
 		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('created-by-suggestions.png');
-		await page.getByRole('option', { name: ANA.name, exact: true }).first().click();
+		await page.getByRole('checkbox', { name: ANA.name, exact: true }).first().click();
 		await expect(page).toHaveURL(/creator=/);
-		await expect(createdBy).toHaveValue(ANA.name);
+		await expect(createdBy).toHaveText(ANA.name);
+		await createdBy.click();
+		await expect(page.getByRole('checkbox', { name: ANA.name, exact: true }).first()).toBeChecked();
 		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('created-by-selected.png');
 	}
 	await screen(page, open, 'pool-open.png');
