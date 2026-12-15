@@ -127,10 +127,17 @@ export async function join(page: Page, path: string): Promise<void> {
 
 /** Moves the deadline of the Pool at `path` into the past: the UI only accepts future ones. */
 export async function closePool(path: string): Promise<void> {
+	const id = path.split('/').pop()!;
 	const { error } = await db
 		.from('pools')
 		.update({ deadline: '2026-05-31T12:00:00Z', lock_at: null })
-		.eq('id', path.split('/').pop()!);
+		.eq('id', id);
+	// Base branch in Screenshots/capture-base has no lock_at column yet.
+	if (error?.code === 'PGRST204') {
+		const fallback = await db.from('pools').update({ deadline: '2026-05-31T12:00:00Z' }).eq('id', id);
+		if (fallback.error) throw fallback.error;
+		return;
+	}
 	if (error) throw error;
 }
 

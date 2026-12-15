@@ -119,6 +119,14 @@ test('every screen', async ({ page, browser }) => {
 	await screen(page, '/', 'pools.png');
 	await screen(page, open, 'pool-open.png');
 	await captureEditPool(page, 'edit-pool-open.png');
+	// Skipped against the base app, which has no Lock picks now yet (US46).
+	const lockPicks = page.getByRole('region', { name: 'Manage pool' }).getByRole('button', { name: 'Lock picks now' });
+	if (await lockPicks.count()) {
+		await lockPicks.click();
+		const lockConfirm = page.getByRole('form', { name: 'Lock picks now?' });
+		await expect.soft(lockConfirm).toHaveScreenshot('lock-picks-confirmation.png');
+		await lockConfirm.getByRole('button', { name: 'Cancel' }).click();
+	}
 	// Skipped against the base app, which cannot delete Bets yet.
 	const winnerCard = betCard(page, WINNER.statement);
 	const deleteBet = winnerCard.getByRole('button', { name: 'Delete bet' });
