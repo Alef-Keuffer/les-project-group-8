@@ -40,6 +40,7 @@ export SUPABASE_URL=$LOCAL_API_URL
 export SUPABASE_PUBLISHABLE_KEY=$LOCAL_PUBLISHABLE_KEY
 export SUPABASE_KEY=$LOCAL_SECRET_KEY # Flask's
 export DATABASE_URL=$LOCAL_DB_URL # Flask's Psycopg pool (ADR 0012)
+export JWKS_URL=$LOCAL_API_URL/auth/v1/.well-known/jwks.json # Flask's token verifier (ADR 0001)
 
 # Playwright starts Flask with `flask`: use the backend's venv when there is one.
 if [ -d backend/.venv ]; then

@@ -24,6 +24,8 @@ services:
         sync: false
       - key: DATABASE_URL # Supavisor transaction mode, port 6543 (ADR 0012)
         sync: false
+      - key: JWKS_URL # <project URL>/auth/v1/.well-known/jwks.json (ADR 0001)
+        sync: false
 
   - type: web
     name: les-backend-staging
@@ -44,4 +46,6 @@ services:
       - key: SUPABASE_KEY
         sync: false
       - key: DATABASE_URL # Supavisor transaction mode, port 6543 (ADR 0012)
+        sync: false
+      - key: JWKS_URL # <project URL>/auth/v1/.well-known/jwks.json (ADR 0001)
         sync: false
