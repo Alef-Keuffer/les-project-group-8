@@ -117,6 +117,16 @@ test('every screen', async ({ page, browser }) => {
 
 	await askAs(browser, BEN, open);
 	await screen(page, '/', 'pools.png');
+	// Skipped against the base app, which has no Creator type-ahead yet (US41).
+	const createdBy = page.getByRole('combobox', { name: 'Created by' });
+	if (await createdBy.count()) {
+		await createdBy.fill('An');
+		await expect(page.getByRole('option', { name: ANA.name, exact: true }).first()).toBeVisible();
+		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('created-by-suggestions.png');
+		await page.getByRole('option', { name: ANA.name, exact: true }).first().click();
+		await expect(page.getByRole('button', { name: 'Clear Created by filter' })).toBeVisible();
+		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('created-by-selected.png');
+	}
 	await screen(page, open, 'pool-open.png');
 	await captureEditPool(page, 'edit-pool-open.png');
 	// Skipped against the base app, which has no Members page yet.

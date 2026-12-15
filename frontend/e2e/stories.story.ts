@@ -561,6 +561,26 @@ test('US40 Search Pools by name', async ({ record }) => {
 	await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('US41 Filter Pools by Creator', async ({ record, browser }) => {
+	const marta = { email: 'marta.us41@example.test', name: 'Marta Rocha' };
+	const rui = { email: 'rui.us41@example.test', name: 'Rui Pires' };
+	await offCamera(browser, marta, async (other) => {
+		await createPool(other, 'Marta’s championship', 'The pool I run.', { listed: true });
+	});
+	await offCamera(browser, rui, async (other) => {
+		await createPool(other, 'Rui’s championship', 'The pool my friend runs.', { listed: true });
+	});
+	const page = await record();
+	await open(page, '/');
+	const createdBy = page.getByRole('combobox', { name: 'Created by' });
+	await createdBy.fill('mar');
+	await page.getByRole('option', { name: 'Marta Rocha', exact: true }).click();
+	await page.waitForURL((url) => url.searchParams.get('creatorName') === 'Marta Rocha');
+	await expect(page.getByRole('heading', { name: 'Marta’s championship', exact: true, level: 2 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Rui’s championship', exact: true, level: 2 })).toHaveCount(0);
+	await expect(page.getByText('Marta Rocha', { exact: true })).toBeVisible();
+});
+
 test('US45 Change the deadline and close picking early', async ({ record, browser }) => {
 	const { ana, ben } = people();
 	const page = await record();
