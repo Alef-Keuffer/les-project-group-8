@@ -6,6 +6,6 @@ source = .
 omit =
     tests/*
     .venv/*
-    # Supabase repositories and client factory: covered by e2e.
-    */repository.py
-    shared/db.py
+    # Supabase REST repositories: covered by e2e until they move to Psycopg with integration tests (#511, #512).
+    picks/repository.py
+    pools/repository.py

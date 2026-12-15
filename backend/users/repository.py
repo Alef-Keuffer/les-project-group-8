@@ -1,32 +1,30 @@
-"""Database access for users, using supabase-py. Rows are mapped to dataclasses by hand."""
+"""Database access for users, with plain parameterized SQL over Psycopg (ADR 0012).
+
+`connection` returns the request's connection; Flask commits or rolls back its transaction."""
+
+from collections.abc import Callable
+
+from psycopg import Connection
 
 from .models import User
 
 _USER_COLUMNS = "id, name, confirm_before_resolution"
 
 
-def _to_user(row: dict) -> User:
-    return User(
-        id=str(row["id"]),
-        name=row["name"],
-        confirm_before_resolution=bool(row["confirm_before_resolution"]),
-    )
+def _to_user(row: tuple) -> User:
+    user_id, name, confirm_before_resolution = row
+    return User(id=str(user_id), name=name, confirm_before_resolution=confirm_before_resolution)
 
 
-class SupabaseUserRepository:
-    def __init__(self, client):
-        self._db = client
+class PostgresUserRepository:
+    def __init__(self, connection: Callable[[], Connection]):
+        self._connection = connection
 
     def get(self, user_id: str) -> User | None:
-        rows = (
-            self._db.table("users")
-            .select(_USER_COLUMNS)
-            .eq("id", user_id)
-            .limit(1)
-            .execute()
-            .data
-        )
-        return _to_user(rows[0]) if rows else None
+        row = self._connection().execute(
+            f"SELECT {_USER_COLUMNS} FROM users WHERE id = %s", (user_id,)
+        ).fetchone()
+        return _to_user(row) if row else None
 
     def update(
         self,
@@ -35,17 +33,11 @@ class SupabaseUserRepository:
         name: str | None = None,
         confirm_before_resolution: bool | None = None,
     ) -> User | None:
-        changes: dict[str, object] = {}
-        if name is not None:
-            changes["name"] = name
-        if confirm_before_resolution is not None:
-            changes["confirm_before_resolution"] = confirm_before_resolution
-        rows = (
-            self._db.table("users")
-            .update(changes)
-            .eq("id", user_id)
-            .select(_USER_COLUMNS)
-            .execute()
-            .data
-        )
-        return _to_user(rows[0]) if rows else None
+        """Changes the fields given; None keeps a field as it is."""
+        row = self._connection().execute(
+            "UPDATE users SET name = COALESCE(%s, name),"
+            " confirm_before_resolution = COALESCE(%s, confirm_before_resolution)"
+            f" WHERE id = %s RETURNING {_USER_COLUMNS}",
+            (name, confirm_before_resolution, user_id),
+        ).fetchone()
+        return _to_user(row) if row else None
