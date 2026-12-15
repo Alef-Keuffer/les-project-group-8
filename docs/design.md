@@ -3207,53 +3207,83 @@ Not implemented.
 
 #### Location and evidence
 
-Domain methods on `Pool` and `Bet` in
-[`pools/models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py)
-accept untyped HTTP `payload` arguments and run JSON-shape validation
-(`require_json_object`, `accept_only`, string field keys):
+The Pool, its Bets and their answer strategies take the request's JSON body
+as a `dict` and read it themselves, in
+[`pools/models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py) and
+[`pools/answers.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/answers.py):
 
 - [`Pool.add_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L200-L205)
-  delegates to [`parse_new_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L422-L437);
-- [`Pool.changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L215-L237)
+  hands the body to [`parse_new_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L421-L437), and
+  [`parse_new_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L377-L387) reads a new Pool's;
+- [`Pool.changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L215-L238)
   calls `require_json_object(payload)` and `accept_only(payload, "name", "description", "listed", "deadline")`;
 - [`Bet.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L145-L153)
-  calls `require_json_object(payload)` and `accept_only(payload, "winning_outcome_id", "judgements")`, and
-  [`AnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/answers.py#L90-L137)
-  inspects raw `dict` keys.
+  calls `require_json_object(payload)` and `accept_only(payload, "winning_outcome_id", "judgements")`;
+- [`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L350-L359) takes `payload: dict`, and
+  [`AnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/answers.py#L71-L137)
+  reads its keys.
 
 This is [Divergent Change](https://refactoring.guru/smells/divergent-change):
-`pools/models.py` changes both when domain rules change and when HTTP JSON field
-names or transport formats change.
+`pools/models.py` changes when a rule of the Pool changes and also when the
+API renames a field or changes the shape of a body.
+[§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)
+already says so: "Renaming a request field changes the model".
 
 #### Design consequences
 
-Domain entities are coupled to HTTP JSON shapes and untyped `dict` payloads.
-Calling `Pool.add_bet` or `Pool.resolve` from non-HTTP code or unit tests
-requires building raw JSON dictionaries with exact wire keys, and renaming an
-API field forces edits inside the domain model.
+Each method mixes two kinds of check: the body's shape (a JSON object, the
+fields an endpoint reads, the type of each) and the rules of the Pool (who
+acts, what its state allows, a deadline in the future). Calling the Pool from
+anywhere but a route needs a `dict` with the exact wire keys.
 
 #### Possible refactoring
 
-Use [Extract Class](https://refactoring.guru/extract-class) and
-[Introduce Parameter Object](https://refactoring.guru/introduce-parameter-object)
-to move JSON parsing (`parse_new_pool`, `parse_new_bet`, `parse_pool_changes`,
-`parse_resolution_command`) into a dedicated request-parsing module at the
-HTTP/service boundary that produces typed command dataclasses (`NewBet`,
-`PoolChanges`, resolution commands). Risk: acceptance tests
-(`test_us45_change_deadline.py`, `test_us49_edit_pool_and_approve_all.py`,
-`test_us17_resolve_bet.py`, `test_us18_resolve_only_as_decider.py`) pin the
-status-code precedence (403 before 400 before 409), so authorization checks
-must still run before body validation where 403 takes precedence.
+Our sources separate the two checks the same way. Percival and Gregory check a
+message's syntax at the edge and its business rules in the domain model [1].
+Khorikov keeps data from the outside world out of the domain classes [2], and
+warns that moving the rules out of the entity "encourages business logic
+leakage" [3]. King parses the input once, at the boundary, into a type that
+keeps what was checked [4]. So only the shape leaves the Pool:
+
+1. [Extract Class](https://refactoring.guru/extract-class): typed inputs,
+   `PoolInput`, `BetInput`, `AnswerInput` and `ResolutionInput`, each
+   holding a body's fields once their JSON types are checked.
+2. [Move Method](https://refactoring.guru/move-method): reading the body
+   moves to `pools/requests.py`, which the services call before loading the
+   Pool.
+3. The Pool, the Bet and the strategies take these inputs, never a `dict`,
+   and keep every rule, in the same order as before. Which field an answer
+   must have still depends on the Bet's answer type
+   ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
+   so the strategy refuses the other field, as before.
+
+The cost is the order of the status codes. The body's shape is now checked
+before anything else, as `PickService.save_pick` already did, so a request
+that breaks a rule and also sends a body that is not a JSON object gets 400,
+not 403 or 409.
+
+Sources:
+
+1. Harry Percival and Bob Gregory, *Architecture Patterns with Python*, O'Reilly, 2020, [Appendix E, "Validation"](https://www.cosmicpython.com/book/appendix_validation.html): sections "Validating at the Edge", "Validating Semantics" and "Validating Pragmatics".
+2. Vladimir Khorikov, [Always valid vs not always valid domain model](https://enterprisecraftsmanship.com/posts/always-valid-vs-not-always-valid-domain-model/), 7 August 2017: section "Summary".
+3. Vladimir Khorikov, [Validation and DDD](https://enterprisecraftsmanship.com/posts/validation-and-ddd/), 13 September 2016: section "Solution 2: checking validity in the application services layer".
+4. Alexis King, [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/), 5 November 2019.
 
 #### Implementation status
 
-Implemented. JSON payload parsing (`parse_new_pool`, `parse_new_bet`,
-`parse_pool_changes`, `parse_resolution_input`) now lives in
-`backend/pools/requests.py`. `Pool.add_bet`, `Pool.apply_changes`, `Pool.resolve`,
-and `Bet.resolve` accept typed command objects (`NewBet`, `PoolChanges`,
-`ResolutionInput`) and no longer import `require_json_object` or `accept_only`,
-while `PoolService` and `ResolutionService` preserve the existing status-code
-precedence.
+Implemented in
+[`685d5a6`](https://github.com/MESW-LES-2627/les-project-group-8/commit/685d5a68e3d18f372e953a119b15c6b80d84d502).
+A first attempt in [#553](https://github.com/MESW-LES-2627/les-project-group-8/pull/553)
+([`6698be9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6698be967bb24a23220631bee62978f8c82bc96e))
+also moved the deadline and options rules into the parsing module and the
+order of the checks into the services, which brings back the
+[§6.2](#62-data-class--pool-bet-and-leaderboardentry) smell; that part was
+reverted. [`pools/requests.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/685d5a68e3d18f372e953a119b15c6b80d84d502/backend/pools/requests.py)
+reads each body, and
+[`Pool.changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/685d5a68e3d18f372e953a119b15c6b80d84d502/backend/pools/models.py)
+still checks 403, 409, then 400 for a value. The only test that changed is
+the case in `test_us18_resolve_only_as_decider.py` where a non-decider sends
+a body that is not a JSON object.
 
 ### 6.9. Primitive Obsession — raw `str` IDs and `(user_id, user_name)` pairs
 
