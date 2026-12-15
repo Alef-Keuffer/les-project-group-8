@@ -1613,7 +1613,7 @@ placed it. Template, outside the MVP, is left out.*
 
 | Element of the pattern | Concrete implementation | What it does here |
 | --- | --- | --- |
-| Aggregate root | [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L155-L366) | Services load it whole before changing any of its Bets, Outcomes, Resolutions or Memberships, and save what its methods return. The repository [reads it whole](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L39-L45) in [one query](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L79-L81) and [builds it](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L274-L290). |
+| Aggregate root | [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L155-L366) | Services load it whole before changing any of its Bets, Outcomes, Resolutions or Memberships, and save what its methods return. The repository [reads it whole](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L39-L45) in [one query](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L79-L81) and [builds it](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L274-L290). Only the home list builds a Pool without its Bets and Decider, to read it ([§6.7](#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests)). |
 | Entity inside the boundary | [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L121-L152) | Has its own id. Resolving it returns a resolved copy for the repository to save ([`409466d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/409466d8a3169cd5a6f7b57be460ef7094e9d975)); at `b1216dd` it changed in place. It is found through [`Pool.find_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L181-L182). Only `Pool.answer` and `Pool.resolve` call [`parse_answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L136-L138) and [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L144-L152). |
 | Value objects inside the boundary | [`Outcome`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L81-L84), [`Membership`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L67-L73), [`UserSummary`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L47-L56), [`ChoiceResolution` and `TextResolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/answers.py#L54-L68) | Frozen, so a change replaces them: approving a Join request [returns a new `Membership`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L317-L322). |
 | Invariants enforced by the root | The root's methods, such as [`add_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L191-L196), [`answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L341-L350) and [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L352-L366) | Each checks who acts and what the Pool allows now, then returns what the repository saves. The next table lists them. |
@@ -1699,10 +1699,13 @@ by identity to another aggregate. Each repository loads and saves one root.*
   and bringing Memberships in took
   [a new table, two triggers and a backfill](https://github.com/MESW-LES-2627/les-project-group-8/blob/9ed1e4e137775fedf3f382026c1ee348e8cc6567/backend/migrations/20261205140000_memberships.sql#L9-L71).
   Both changes had an ADR.
-- *Every rule goes through one class.* The root takes every rule about
-  Bets, Members, the deadline and Resolutions, so
+- *Every rule goes through the root, and the root is one class.* The root
+  takes every rule about Bets, Members, the deadline and Resolutions, so
   [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L155-L366) has 29 methods,
-  25 of them public, and each Iteration 4 story below changed it. State
+  25 of them public, and each Iteration 4 story below changed it. US54
+  ([`3c76b57`](https://github.com/MESW-LES-2627/les-project-group-8/commit/3c76b5731b00b88f077b954e470ca0e4ae09bfef))
+  brought it to 30. The pattern needs one root, not one class:
+  [§6.7](#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests) names the class a Large Class. State
   ([§5.2](#52-state--what-a-pool-and-a-bet-allow-in-each-phase)) and Strategy
   ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type))
   keep it smaller: the Pool asks its state whether an action is allowed, and
@@ -1731,6 +1734,11 @@ decide, and only the Pick aggregate is written.*
   fail or wait. Removing a Member would also delete their Picks with the
   Membership, which [ADR 0008](adr/0008-picks-outlive-membership.md) rejects
   so that leaving cannot erase a User's losses.
+- *Split the root inside the boundary.* We considered this later, on
+  15 December 2026, when the group found the Pool to be a Large Class while
+  reviewing the code smells ([§6.7](#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests)). The Membership rules would move
+  into a part the Pool holds, with no repository of its own, so the boundary
+  and the transactions stay as they are. It is not implemented.
 
 #### Iteration 4 — how the aggregates hold up
 
@@ -3090,7 +3098,11 @@ redirect itself yet.
 #### Location and evidence
 
 [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L156-L376)
-has 10 fields and 24 methods (220 lines) spanning four distinct responsibilities:
+has 10 fields and 30 methods (220 lines).
+[§5.5](#55-aggregates--deciding-which-objects-must-change-together) counted
+29 at `b1216dd`; US54 added `awaiting_resolution_count`
+([`3c76b57`](https://github.com/MESW-LES-2627/les-project-group-8/commit/3c76b5731b00b88f077b954e470ca0e4ae09bfef)).
+The methods span four distinct responsibilities:
 
 1. Lifecycle, status, and editing (`is_past_deadline`, `is_resolved`, `state`, `status`, `awaiting_resolution_count`, `reveal`, `changes_from`, `close_picking`, `_require_editor`);
 2. Bet authoring, picking, and resolution (`find_bet`, `add_bet`, `require_bet_deletion`, `answer`, `resolve`);
@@ -3110,6 +3122,23 @@ constructs a dummy `Pool` with `decider=creator` and empty `bets=()` just so
 can reuse `is_past_deadline` and `membership_of`. This is
 [Large Class](https://refactoring.guru/smells/large-class).
 
+**How the class grew.** The smell came from fixing another one, and most of
+all from the Memberships:
+
+| When | What changed | Methods of `Pool` |
+| :- | :- | :- |
+| 2 December, [`28e3f6d`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/models.py#L104-L123) | The Data Class of [§6.2](#62-data-class--pool-bet-and-leaderboardentry): `state`, `status`, `find_bet`. | 3 |
+| 3 December, [`c19396f`](https://github.com/MESW-LES-2627/les-project-group-8/commit/c19396f7c2e0615b50e1194b9576b63c568adafd), [`4d1524d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/4d1524d31e288f06cdbbd2c5e8dd40ef27047590) | §6.2's refactoring moves the services' rules into the Pool: `add_bet`, `answer`, `resolve`, and `reveal` from [§6.1](#61-comments--the-deadline-rule-on-list_all_picks). | 7 |
+| 5 December, [`e84297e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e84297e710221708e20f71795a305be90e2506c3) | Memberships join the Pool aggregate (US35, [ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)): requesting to join, cancelling, approving, rejecting and leaving. | 17 |
+| 5 December, [`97ba625`](https://github.com/MESW-LES-2627/les-project-group-8/commit/97ba6259a28bd5f10c6a0444dc860df1f616029b), [`8ad4506`](https://github.com/MESW-LES-2627/les-project-group-8/commit/8ad450679ee8b0f8bc7a67b7eac3fa2010603c87), [`641e8e7`](https://github.com/MESW-LES-2627/les-project-group-8/commit/641e8e7dc01807aa525f54616e0385e1d6b815f5) | US37 `readable_by`, US38 managing Members, and `is_past_deadline`. | 23 |
+| 7–10 December, [`39cf2e9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/39cf2e9ff87528e77314807d9dc150f20098b13f), [`feb47a5`](https://github.com/MESW-LES-2627/les-project-group-8/commit/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0), [`aef8e3e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/aef8e3ee7f49f319e86abaa7e66d2a947dddec13), [`5ee8ec2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/5ee8ec25f2cc52ac5d0408e5a88e7187f3e7d77b), [`3c76b57`](https://github.com/MESW-LES-2627/les-project-group-8/commit/3c76b5731b00b88f077b954e470ca0e4ae09bfef) | US34 `is_resolved`, US45 moving the deadline, US49 `approve_all`, US51 `require_bet_deletion`, US54 `awaiting_resolution_count`. | 30 |
+
+When §6.2 was fixed there were no Memberships yet. That refactoring gave the
+Pool four methods; the Membership rules gave it 16 of today's 30 (US35, US37,
+US38 and `approve_all` from US49). They went into the root because they are
+rules of the Pool aggregate ([§5.5](#55-aggregates--deciding-which-objects-must-change-together)),
+and nothing divided them inside it.
+
 #### Design consequences
 
 Every change to join requests, member management, bet lifecycle, or pool settings
@@ -3119,19 +3148,56 @@ hides that `decider` and `bets` are unpopulated there—calling `is_resolved` or
 
 #### Possible refactoring
 
-Use [Extract Class](https://refactoring.guru/extract-class) to move the
-membership and join-request state and methods (`memberships`, `membership_of`,
-`readable_by`, `members`, `is_former_member`, `request_join`, `cancel_request`,
-`pending_requests`, `approve`, `approve_all`, `reject`, `remove`, `leave`) into
-a dedicated `PoolRoster` class, and
-[Extract Method](https://refactoring.guru/extract-method) to unify the
-creator-check guard. `Pool` keeps a `roster` attribute, and `PoolListItem` can
-hold `PoolRoster` directly without fabricating a `Pool` with dummy `decider` and
-`bets`. Trade-off: `Pool` remains the aggregate root, so delegation or direct
-`pool.roster` calls must preserve existing error order (403 vs 404 vs 409).
-Acceptance tests in `test_us35_request_to_join.py`,
+We reached this proposal on 15 December 2026, when the group found this smell
+while reviewing these sections
+([#553](https://github.com/MESW-LES-2627/les-project-group-8/pull/553)) and
+discussed whether a Large Class at the root of an aggregate can be split
+without splitting the aggregate.
+
+The Pool has to stay the root, but the aggregate does not have to be one
+class. Vernon has the root offer one surface and delegate to the parts inside
+it [1]. In a thread about a team that split a large aggregate into several
+classes without moving its boundary, Greg Young answers that nothing says one
+aggregate is one class, and Rickard Öberg that an aggregate is not a class [2]. So the treatment is
+[Extract Class](https://refactoring.guru/extract-class) inside the boundary,
+not a new aggregate:
+
+1. Extract Class of the Membership rules into a value object, `Memberships`,
+   holding the Creator and the Pool's `Membership` values. It takes the queries
+   `membership_of`, `members` and `is_former_member`, and the private helpers
+   `_membership`, `_pending_request` and `_require_creator`. Like the Pool's,
+   its methods return values or raise and change nothing
+   ([§5.10](#510-side-effect-free-functions--the-pool-decides-the-repository-writes)).
+2. The decisions stay in `Pool` as its surface, each asking `Memberships`:
+   `request_join`, `approve` and `approve_all` also check `state(now)`,
+   `answer` the Bet and the state, and `readable_by` reads `listed`.
+   `cancel_request`, `pending_requests`, `reject`, `remove` and `leave` stay
+   too, so every rule is still checked through the root.
+3. [Extract Method](https://refactoring.guru/extract-method) to unify the
+   creator-check guard.
+
+The boundary and the transactions do not change. The Pool repository builds
+`Memberships` from the rows it already reads, so there is no new repository.
+Making Membership an aggregate of its own is the alternative §5.5 rejects:
+joining, picking and reading an unlisted Pool depend on the Pool's deadline,
+Creator or `listed`, so each of those rules would cross aggregates and move
+back into the services, as before §6.2.
+
+Two smells wait on either side of the cut. Moving a decision that needs the
+Pool's state into `Memberships` would make it
+[Feature Envy](https://refactoring.guru/smells/feature-envy) of the Pool, so
+step 2 keeps those in the root. Keeping the three queries on `Pool` as
+one-line forwards would add a [Middle Man](https://refactoring.guru/smells/middle-man),
+so the callers that only ask, the serializers, `PickService` and
+`ScoreService`, ask `pool.memberships`. The error order (403 vs 404 vs 409)
+must not change. Acceptance tests in `test_us35_request_to_join.py`,
 `test_us37_unlisted_pools.py`, `test_us38_manage_members.py`, and
 `test_us49_edit_pool_and_approve_all.py` cover these invariants.
+
+Sources:
+
+1. Vaughn Vernon, *Implementing Domain-Driven Design*, Addison-Wesley, 2013, chapter 10, "Aggregates", [section "Implementation"](https://www.informit.com/articles/article.aspx?p=2020371&seqNum=8): "Using Law of Demeter and Tell, Don't Ask".
+2. [Resizing Event Driven Aggregates](https://groups.google.com/g/dddcqrs/c/AcAX3AmP-KQ), DDD/CQRS Google Group, 2021: the replies by Greg Young and Rickard Öberg.
 
 #### Implementation status
 
