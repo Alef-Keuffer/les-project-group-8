@@ -1,6 +1,15 @@
 import { isActionFailure, isRedirect, type Cookies } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, deleteBet, getLeaderboard, getPool, listJoinRequests, listPicks, updatePool } from '#lib/server/api.ts';
+import {
+	ApiError,
+	deleteBet,
+	getLeaderboard,
+	getPool,
+	listJoinRequests,
+	listPicks,
+	updateCurrentUser,
+	updatePool
+} from '#lib/server/api.ts';
 import type { Pool, PoolPreview } from '#lib/types.ts';
 import { actions, load } from './+page.server.ts';
 
@@ -11,6 +20,7 @@ vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	getPool: vi.fn(),
 	listJoinRequests: vi.fn(),
 	listPicks: vi.fn(),
+	updateCurrentUser: vi.fn(),
 	updatePool: vi.fn()
 }));
 
@@ -294,6 +304,50 @@ describe('Pool page deleteBet action', () => {
 		if (isActionFailure(result)) {
 			expect(result.status).toBe(status);
 			expect(result.data).toEqual({ action: 'deleteBet', betId: 'bet-1', error: 'Cannot delete this bet.' });
+		}
+	});
+});
+
+describe('Pool page disableResolveConfirm action', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+	});
+
+	it('redirects unauthenticated visitors to login', async () => {
+		const { event } = poolActionEvent({ bet_id: 'b1' }, null, 'disableResolveConfirm');
+		try {
+			await actions.disableResolveConfirm(event);
+			expect.unreachable('Expected login redirect');
+		} catch (err) {
+			expect(isRedirect(err)).toBe(true);
+			if (isRedirect(err)) {
+				expect(err.status).toBe(303);
+				expect(err.location).toBe('/login?redirectTo=%2Fpools%2Fpool-1');
+			}
+		}
+		expect(updateCurrentUser).not.toHaveBeenCalled();
+	});
+
+	it('turns confirm_before_resolution off via PATCH /me', async () => {
+		vi.mocked(updateCurrentUser).mockResolvedValueOnce({ ...creator, confirm_before_resolution: false });
+		const { event } = poolActionEvent({ bet_id: 'b1' }, session, 'disableResolveConfirm');
+		const result = await actions.disableResolveConfirm(event);
+		expect(updateCurrentUser).toHaveBeenCalledWith({ confirm_before_resolution: false }, session.access_token);
+		expect(result).toEqual({ action: 'disableResolveConfirm', betId: 'b1', confirm_before_resolution: false });
+	});
+
+	it('returns an action failure when the API rejects or fails', async () => {
+		vi.mocked(updateCurrentUser).mockRejectedValueOnce(new ApiError('Backend unavailable.', 502));
+		const { event } = poolActionEvent({ bet_id: 'b1' }, session, 'disableResolveConfirm');
+		const result = await actions.disableResolveConfirm(event);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(502);
+			expect(result.data).toEqual({
+				action: 'disableResolveConfirm',
+				betId: 'b1',
+				error: 'Backend unavailable.'
+			});
 		}
 	});
 });

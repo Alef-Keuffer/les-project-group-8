@@ -61,11 +61,13 @@
 			if (sort === 'deadline-desc') {
 				return timeB - timeA;
 			}
-			// deadline-asc: open pools soonest first, then closed pools most recent first.
-			if (a.status !== b.status) {
-				return a.status === 'OPEN' ? -1 : 1;
+			// deadline-asc: open pools soonest first, then closed/resolved pools most recent first.
+			const aOpen = a.status === 'OPEN';
+			const bOpen = b.status === 'OPEN';
+			if (aOpen !== bOpen) {
+				return aOpen ? -1 : 1;
 			}
-			return a.status === 'OPEN' ? timeA - timeB : timeB - timeA;
+			return aOpen ? timeA - timeB : timeB - timeA;
 		});
 
 		return list;

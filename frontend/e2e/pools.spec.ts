@@ -58,7 +58,7 @@ test('a new Pool is created empty and its page shows its name, description and d
 	await expect(page.getByText('Weekend football')).toBeVisible();
 	// The browser is in Asia/Kolkata (UTC+05:30, no DST); the deadline displays in the viewer's local time.
 	await expect(page.getByText('Deadline 15 Jun 2030, 12:30', { exact: true })).toBeVisible();
-	await expect(page.getByText('No bets yet.')).toBeVisible();
+	await expect(page.getByText('No bets yet.', { exact: true })).toBeVisible();
 });
 
 test('the creator saves Picks on a radio and a dropdown Bet, then changes one after a reload', async ({

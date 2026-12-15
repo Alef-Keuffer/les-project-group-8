@@ -8,6 +8,7 @@ from enum import Enum
 from shared.errors import ValidationError
 
 from .models import Pool
+from .states import PoolStatus
 
 
 class Scope(str, Enum):
@@ -29,10 +30,24 @@ class RoleFilter(str, Enum):
 
 @dataclass(frozen=True)
 class PoolListItem:
-    """A Pool as the list shows it: no Bets, only how many there are (grilling Q14)."""
+    """A Pool as the list shows it: no Bets, only counts (grilling Q14, US54)."""
 
     pool: Pool
     bet_count: int
+    unresolved_bet_count: int = 0
+
+    def status(self, now: datetime) -> PoolStatus:
+        if not self.pool.is_past_deadline(now):
+            return PoolStatus.OPEN
+        if self.bet_count > 0 and self.unresolved_bet_count == 0:
+            return PoolStatus.RESOLVED
+        return PoolStatus.CLOSED
+
+    def awaiting_resolution_count(self, now: datetime) -> int:
+        """How many Bets are closed and unresolved (US54); 0 while open."""
+        if not self.pool.is_past_deadline(now):
+            return 0
+        return self.unresolved_bet_count
 
 
 @dataclass(frozen=True)
@@ -47,7 +62,7 @@ class PoolQuery:
         return self._status_matches(pool, now) and self._role_matches(pool, viewer_id)
 
     def _status_matches(self, pool: Pool, now: datetime) -> bool:
-        # Closed means past the deadline (grilling Q16).
+        # Closed means past the deadline, including Resolved Pools (US39, US54).
         if self.status is StatusFilter.ALL:
             return True
         closed = pool.is_past_deadline(now)
