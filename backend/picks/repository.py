@@ -1,12 +1,13 @@
 """Database access for picks, with plain parameterized SQL over Psycopg (ADR 0012).
 
-`connection` returns the request's connection; Flask commits or rolls back its transaction."""
+`get_connection` returns the request's connection; Flask commits or rolls back its transaction."""
 
 from collections.abc import Callable
 
 from psycopg import Connection
 
 from pools.answers import Answer, ChoiceAnswer, TextAnswer
+from shared.db import execute
 from users.models import User
 
 from .models import Pick
@@ -16,8 +17,8 @@ _PICK_COLUMNS = "p.id, p.bet_id, p.user_id, p.outcome_id, p.answer_text, p.creat
 
 
 class PostgresPickRepository:
-    def __init__(self, connection: Callable[[], Connection]):
-        self._connection = connection
+    def __init__(self, get_connection: Callable[[], Connection]):
+        self._get_connection = get_connection
 
     def list_user_picks(self, bet_ids: tuple[str, ...], user_id: str) -> list[Pick]:
         return self._picks_for(bet_ids, " AND p.user_id = %s", (user_id,))
@@ -26,7 +27,8 @@ class PostgresPickRepository:
         return self._picks_for(bet_ids)
 
     def _picks_for(self, bet_ids: tuple[str, ...], condition: str = "", params: tuple = ()) -> list[Pick]:
-        rows = self._connection().execute(
+        rows = execute(
+            self._get_connection(),
             f"SELECT {_PICK_COLUMNS} FROM picks p JOIN users u ON u.id = p.user_id"
             f" WHERE p.bet_id = ANY(%s::uuid[]){condition} ORDER BY p.created_at, p.id",
             (list(bet_ids), *params),
@@ -35,28 +37,32 @@ class PostgresPickRepository:
 
     def pool_ids_with_picks(self, user_id: str) -> set[str]:
         """The ids of the Pools where the User has a Pick."""
-        rows = self._connection().execute(
+        rows = execute(
+            self._get_connection(),
             "SELECT DISTINCT b.pool_id FROM picks p JOIN bets b ON b.id = p.bet_id WHERE p.user_id = %s",
             (user_id,),
         ).fetchall()
-        return {str(pool_id) for (pool_id,) in rows}
+        return {str(row["pool_id"]) for row in rows}
 
     def text_pick_ids_for_resolution(self, bet_id: str) -> tuple[set[str], int]:
         """The ids of the Bet's text Picks, and how many Picks it has in all."""
-        rows = self._connection().execute(
+        rows = execute(
+            self._get_connection(),
             "SELECT id, answer_text FROM picks WHERE bet_id = %s", (bet_id,)
         ).fetchall()
-        return {str(pick_id) for pick_id, answer_text in rows if answer_text is not None}, len(rows)
+        return {str(row["id"]) for row in rows if row["answer_text"] is not None}, len(rows)
 
     def delete_user_picks(self, bet_ids: tuple[str, ...], user_id: str) -> int:
         """Deletes the User's Picks on these Bets; returns how many there were."""
-        return self._connection().execute(
+        return execute(
+            self._get_connection(),
             "DELETE FROM picks WHERE bet_id = ANY(%s::uuid[]) AND user_id = %s", (list(bet_ids), user_id)
         ).rowcount
 
     def create_or_replace(self, bet_id: str, user_id: str, answer: Answer) -> Pick:
         outcome_id, answer_text = _answer_columns(answer)
-        row = self._connection().execute(
+        row = execute(
+            self._get_connection(),
             "WITH p AS ("
             " INSERT INTO picks (bet_id, user_id, outcome_id, answer_text) VALUES (%s, %s, %s, %s)"
             " ON CONFLICT (bet_id, user_id) DO UPDATE"
@@ -68,15 +74,15 @@ class PostgresPickRepository:
         return _to_pick(row)
 
 
-def _to_pick(row: tuple) -> Pick:
-    pick_id, bet_id, user_id, outcome_id, answer_text, created_at, name = row
+def _to_pick(row: dict) -> Pick:
+    answer_text = row["answer_text"]
     return Pick(
-        id=str(pick_id),
-        bet_id=str(bet_id),
-        user_id=str(user_id),
-        answer=TextAnswer(answer_text) if answer_text is not None else ChoiceAnswer(str(outcome_id)),
-        created_at=created_at,
-        user=User(id=str(user_id), name=name),
+        id=str(row["id"]),
+        bet_id=str(row["bet_id"]),
+        user_id=str(row["user_id"]),
+        answer=TextAnswer(answer_text) if answer_text is not None else ChoiceAnswer(str(row["outcome_id"])),
+        created_at=row["created_at"],
+        user=User(id=str(row["user_id"]), name=row["name"]),
     )
 
 
