@@ -70,6 +70,46 @@ describe('ManagePool', () => {
 		await expect.element(confirm).not.toBeInTheDocument();
 	});
 
+	it('locks picks only through the confirm step, which Cancel leaves (46.3)', async () => {
+		const screen = await render(ManagePool, openPool);
+		await screen.getByRole('button', { name: 'Lock picks now' }).click();
+		const confirm = screen.getByRole('form', { name: 'Lock picks now?' });
+		await confirm.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(confirm).not.toBeInTheDocument();
+
+		await screen.getByRole('button', { name: 'Lock picks now' }).click();
+		await confirm.getByRole('button', { name: 'Confirm lock' }).click();
+		await expect.element(confirm.getByRole('button', { name: 'Confirm lock' })).toBeDisabled();
+		await finishSubmit('success');
+		await expect.element(confirm).not.toBeInTheDocument();
+	});
+
+	it('lets the Creator edit or clear the lock time while Locked and still close picking early (46.5, 46.7)', async () => {
+		const lockAt = '2030-06-14T12:30:00.000Z';
+		const screen = await render(ManagePool, { ...openPool, lockAt, status: 'LOCKED' as const });
+		await expect.element(screen.getByRole('button', { name: 'Lock picks now' })).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: 'Close picking now' })).toBeVisible();
+
+		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		await expect.element(screen.getByLabelText('Pick lock (optional)')).toHaveValue(toLocalInput(lockAt));
+		await screen.getByRole('button', { name: 'Clear lock' }).click();
+		await expect.element(screen.getByLabelText('Pick lock (optional)')).toHaveValue('');
+	});
+
+	it('shows the lock_at field error when lock time is later than the deadline (46.2)', async () => {
+		const screen = await render(ManagePool, {
+			...openPool,
+			form: {
+				action: 'updatePool',
+				error: 'Please fix the errors below.',
+				fields: { lock_at: 'Pick lock must be no later than the deadline.' },
+				values: { lock_at: '2030-06-16T12:30:00.000Z' }
+			}
+		});
+		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		await expect.element(screen.getByText('Pick lock must be no later than the deadline.')).toBeVisible();
+	});
+
 	it('shows a Closed Pool’s deadline read-only, with no way to reopen it, while allowing details edits (45.5, 49.1)', async () => {
 		const screen = await render(ManagePool, {
 			name: 'Weekend derby',

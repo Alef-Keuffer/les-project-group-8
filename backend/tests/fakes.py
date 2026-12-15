@@ -14,6 +14,7 @@ from picks.models import Pick
 from pools.answers import Answer, TextAnswer, answer_strategy_for
 from pools.listing import PoolListItem
 from pools.models import (
+    UNSET,
     Bet,
     ChoiceResolution,
     Membership,
@@ -143,8 +144,9 @@ class FakePoolRepository:
 
     def update_pool(self, pool_id: str, changes: PoolChanges, now: datetime) -> Pool | None:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
-        # Like the real update, a new deadline is saved only while the stored one is after `now`.
-        if pool is None or (changes.deadline is not None and pool.deadline <= now):
+        # Like the real update, deadline and lock changes are saved only while the stored deadline is after `now`.
+        changes_timing = changes.deadline is not None or changes.lock_at is not UNSET
+        if pool is None or (changes_timing and pool.deadline <= now):
             return None
         if changes.name is not None:
             pool.name = changes.name
@@ -154,6 +156,8 @@ class FakePoolRepository:
             pool.listed = changes.listed
         if changes.deadline is not None:
             pool.deadline = changes.deadline
+        if changes.lock_at is not UNSET:
+            pool.lock_at = changes.lock_at
         return self.get_pool(pool_id)
 
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:

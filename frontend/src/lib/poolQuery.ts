@@ -40,23 +40,22 @@ export function filterPoolsByRole(
 	return pools.filter((pool) => (pool.creator.id === viewerId) === (role === 'created'));
 }
 
-/** Filter a list of Pools by Open, Closed, or All status. */
+/** Filter a list of Pools by Open, Closed, or All status. Locked Pools count as Open (US46). */
 export function filterPoolsByStatus(pools: PoolSummary[], status: PoolStatusFilter): PoolSummary[] {
 	if (status === 'all') return pools;
-	const want = status === 'open' ? 'OPEN' : 'CLOSED';
-	return pools.filter((pool) => pool.status === want);
+	return pools.filter((pool) => (pool.status === 'CLOSED') === (status === 'closed'));
 }
 
-/** Counts for the Open, Closed, and All status chips. */
+/** Counts for the Open, Closed, and All status chips. Locked Pools count as Open (US46). */
 export function countPoolStatuses(pools: PoolSummary[]): { open: number; closed: number; all: number } {
-	const open = pools.filter((pool) => pool.status === 'OPEN').length;
-	return { open, closed: pools.length - open, all: pools.length };
+	const closed = pools.filter((pool) => pool.status === 'CLOSED').length;
+	return { open: pools.length - closed, closed, all: pools.length };
 }
 
 /** Pick the Hero featured Pool: the soonest-closing open Pool, falling back to the first Pool. */
 export function pickFeaturedPool(pools: PoolSummary[]): PoolSummary | null {
 	const open = pools
-		.filter((pool) => pool.status === 'OPEN')
+		.filter((pool) => pool.status !== 'CLOSED')
 		.sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
 	return open[0] ?? pools[0] ?? null;
 }

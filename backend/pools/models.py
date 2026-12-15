@@ -21,6 +21,7 @@ from .answers import (
 )
 from .states import (
     CLOSED_POOL,
+    LOCKED_POOL,
     OPEN_POOL,
     RESOLVED_BET,
     UNRESOLVED_BET,
@@ -96,18 +97,26 @@ class NewPool:
     listed: bool = False
 
 
+class _UnsetType:
+    """Sentinel for an omitted nullable patch field, distinct from an explicit None."""
+
+
+UNSET = _UnsetType()
+
+
 @dataclass(frozen=True)
 class PoolChanges:
-    """What the Creator changes in a Pool, for the repository to save; None keeps the current value.
+    """What the Creator changes in a Pool, for the repository to save.
 
-    Later stories add their fields: US46 the lock time, US48 the Pick
-    visibility.
+    None keeps the current value for non-nullable fields; `lock_at` uses `UNSET`
+    to keep its value and `None` to clear the Pick lock (US46).
     """
 
     name: str | None = None
     description: str | None = None
     listed: bool | None = None
     deadline: datetime | None = None
+    lock_at: datetime | None | _UnsetType = UNSET
 
 
 @dataclass(frozen=True)
@@ -164,6 +173,7 @@ class Pool:
     bets: tuple[Bet, ...] = ()
     listed: bool = False
     memberships: tuple[Membership, ...] = ()
+    lock_at: datetime | None = None
 
     def is_past_deadline(self, now: datetime) -> bool:
         return now >= self.deadline
@@ -173,7 +183,11 @@ class Pool:
         return self.is_past_deadline(now) and bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
 
     def state(self, now: datetime) -> PoolState:
-        return CLOSED_POOL if self.is_past_deadline(now) else OPEN_POOL
+        if self.is_past_deadline(now):
+            return CLOSED_POOL
+        if self.lock_at is not None and now >= self.lock_at:
+            return LOCKED_POOL
+        return OPEN_POOL
 
     def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
@@ -204,37 +218,59 @@ class Pool:
         bet.state.require_deletion()
 
     def changes_from(self, payload, by: User, now: datetime) -> PoolChanges:
-        """Return what `by` changes in this Pool from `payload`, for the repository to save (US45, US49).
+        """Return what `by` changes in this Pool from `payload`, for the repository to save (US45, US46, US49).
 
         The checks run in this order because it decides the status code of a
         request that breaks several rules: 403, 400 for the body, 409, then 400
-        for a value. Only a change to the deadline meets a Closed Pool, which
-        never reopens (ADR 0009).
+        for a value. Only a change to `deadline` or `lock_at` meets a Closed
+        Pool, which never reopens (ADR 0009).
         """
         self._require_editor(by)
         payload = require_json_object(payload)
-        accept_only(payload, "name", "description", "listed", "deadline")
+        accept_only(payload, "name", "description", "listed", "deadline", "lock_at")
         if not payload:
             raise ValidationError("Send at least one field to change.")
         deadline = None
         if "deadline" in payload:
             self.state(now).require_deadline_change()
             deadline = _future_deadline(payload["deadline"], now)
+        lock_at: datetime | None | _UnsetType = UNSET
+        if "lock_at" in payload:
+            self.state(now).require_lock_change()
+            raw_lock = payload["lock_at"]
+            lock_at = None if raw_lock is None else _parse_timestamp(raw_lock, "lock_at")
+        effective_deadline = deadline if deadline is not None else self.deadline
+        effective_lock = self.lock_at if isinstance(lock_at, _UnsetType) else lock_at
+        if effective_lock is not None and effective_lock > effective_deadline:
+            raise ValidationError("Field 'lock_at' must be no later than the deadline.")
         return PoolChanges(
             name=required_text(payload, "name", MAX_NAME_LENGTH) if "name" in payload else None,
             description=_description(payload["description"]) if "description" in payload else None,
             listed=_listed(payload["listed"]) if "listed" in payload else None,
             deadline=deadline,
+            lock_at=lock_at,
         )
 
     def close_picking(self, by: User, now: datetime) -> PoolChanges:
         """Return the deadline moved to `now`, for the repository to save (US45).
 
         No flag records that the Pool closed early, so its planned deadline is lost (ADR 0009).
+        If a future Pick lock was planned, clear it so `lock_at <= deadline` still holds.
         """
         self._require_editor(by)
         self.state(now).require_deadline_change()
+        if self.lock_at is not None and self.lock_at > now:
+            return PoolChanges(deadline=now, lock_at=None)
         return PoolChanges(deadline=now)
+
+    def lock_picks(self, by: User, now: datetime) -> PoolChanges:
+        """Return `lock_at` moved to `now`, for the repository to save (US46).
+
+        No flag records that Picks locked early, so any planned lock time is lost (ADR 0009).
+        """
+        self._require_editor(by)
+        self.state(now).require_lock_now()
+        return PoolChanges(lock_at=now)
 
     def _require_editor(self, by: User) -> None:
         if by.id != self.creator.id:
@@ -396,18 +432,23 @@ def _description(raw) -> str:
     return description
 
 
-def _future_deadline(raw, now: datetime) -> datetime:
+def _parse_timestamp(raw, field: str) -> datetime:
     if not isinstance(raw, str):
-        raise ValidationError("Field 'deadline' must be an ISO-8601 string.")
+        raise ValidationError(f"Field '{field}' must be an ISO-8601 string.")
     try:
-        deadline = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        moment = datetime.fromisoformat(raw.replace("Z", "+00:00"))
     except ValueError:
-        raise ValidationError("Field 'deadline' is not a valid ISO-8601 timestamp.")
-    if deadline.tzinfo is None:
-        deadline = deadline.replace(tzinfo=timezone.utc)
+        raise ValidationError(f"Field '{field}' is not a valid ISO-8601 timestamp.")
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc)
+
+
+def _future_deadline(raw, now: datetime) -> datetime:
+    deadline = _parse_timestamp(raw, "deadline")
     if deadline <= now:
         raise ValidationError("Field 'deadline' must be in the future.")
-    return deadline.astimezone(timezone.utc)
+    return deadline
 
 
 def parse_new_bet(payload) -> NewBet:

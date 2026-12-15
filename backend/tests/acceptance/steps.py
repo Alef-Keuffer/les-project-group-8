@@ -18,7 +18,7 @@ FORGERY_KEY = ec.generate_private_key(ec.SECP256R1())
 
 # The required fields of the OpenAPI `Pool` schema.
 POOL_KEYS = {
-    "view", "id", "name", "description", "deadline", "status", "creator", "decider",
+    "view", "id", "name", "description", "deadline", "lock_at", "status", "creator", "decider",
     "bets", "created_at", "listed", "membership", "members",
 }
 

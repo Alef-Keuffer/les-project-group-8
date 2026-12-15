@@ -85,7 +85,7 @@ class PoolService:
             raise ConflictError("This bet changed while it was being deleted. Try again.")
 
     def update_pool(self, pool_id, payload, editor: User) -> Pool:
-        """Edit Pool (US45, US49): name, description and listed at any time; deadline while open."""
+        """Edit Pool (US45, US46, US49): name, description and listed at any time; deadline and lock_at before deadline."""
         pool, now = self.get_pool(pool_id), self._clock()
         return self._save(pool, pool.changes_from(payload, by=editor, now=now), now)
 
@@ -93,6 +93,11 @@ class PoolService:
         """Close picking now (US45): the deadline becomes `now`, so the Pool is Closed."""
         pool, now = self.get_pool(pool_id), self._clock()
         return self._save(pool, pool.close_picking(by=creator, now=now), now)
+
+    def lock_picks(self, pool_id, creator: User) -> Pool:
+        """Lock picks now (US46): `lock_at` becomes `now`, so the Pool is Locked."""
+        pool, now = self.get_pool(pool_id), self._clock()
+        return self._save(pool, pool.lock_picks(by=creator, now=now), now)
 
     def _save(self, pool: Pool, changes: PoolChanges, now: datetime) -> Pool:
         # The deadline may pass, or another request close the Pool, after it was read.

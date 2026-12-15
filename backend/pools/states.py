@@ -9,6 +9,7 @@ from shared.errors import ConflictError, ValidationError
 
 class PoolStatus(str, Enum):
     OPEN = "OPEN"
+    LOCKED = "LOCKED"
     CLOSED = "CLOSED"
 
 
@@ -51,6 +52,14 @@ class PoolState(ABC):
     def require_deadline_change(self) -> None:
         """The deadline moves, or closes now, only before it passes (US45, ADR 0009)."""
 
+    @abstractmethod
+    def require_lock_change(self) -> None:
+        """The Pick lock is set, moved or cleared only before the deadline (US46, ADR 0009)."""
+
+    @abstractmethod
+    def require_lock_now(self) -> None:
+        """Lock picks now applies only while the Pool is open (US46, ADR 0009)."""
+
 
 class OpenPoolState(PoolState):
     status = PoolStatus.OPEN
@@ -73,6 +82,40 @@ class OpenPoolState(PoolState):
     def require_deadline_change(self) -> None:
         pass
 
+    def require_lock_change(self) -> None:
+        pass
+
+    def require_lock_now(self) -> None:
+        pass
+
+
+class LockedPoolState(PoolState):
+    status = PoolStatus.LOCKED
+
+    def reveal[T](self, picks: Callable[[], T]) -> T:
+        raise PicksNotRevealed()
+
+    def require_bet_creation(self) -> None:
+        raise ValidationError("Bets cannot be added while picks are locked.")
+
+    def require_pick(self) -> None:
+        raise ValidationError("Picks are locked for this pool.")
+
+    def require_resolution(self) -> None:
+        raise ValidationError("This bet cannot be resolved before the pool deadline.")
+
+    def require_join(self) -> None:
+        raise ConflictError("Join requests are closed while picks are locked.")
+
+    def require_deadline_change(self) -> None:
+        pass
+
+    def require_lock_change(self) -> None:
+        pass
+
+    def require_lock_now(self) -> None:
+        raise ConflictError("Picks are already locked for this pool.")
+
 
 class ClosedPoolState(PoolState):
     status = PoolStatus.CLOSED
@@ -93,6 +136,12 @@ class ClosedPoolState(PoolState):
         raise ConflictError("Join requests are closed for this pool.")
 
     def require_deadline_change(self) -> None:
+        raise PoolClosed()
+
+    def require_lock_change(self) -> None:
+        raise PoolClosed()
+
+    def require_lock_now(self) -> None:
         raise PoolClosed()
 
 
@@ -130,6 +179,7 @@ class ResolvedBetState(BetState):
 
 
 OPEN_POOL = OpenPoolState()
+LOCKED_POOL = LockedPoolState()
 CLOSED_POOL = ClosedPoolState()
 UNRESOLVED_BET = UnresolvedBetState()
 RESOLVED_BET = ResolvedBetState()

@@ -133,7 +133,9 @@ paths:
         - name: status
           in: query
           required: false
-          description: Closed means past the deadline (a CLOSED Pool).
+          description: >
+            Open holds Pools before their deadline (OPEN and LOCKED); Closed
+            holds Pools past their deadline (CLOSED) (US39, US46).
           schema:
             type: string
             enum:
@@ -290,9 +292,10 @@ paths:
         Only the Pool's Creator edits it. Fields left out keep their value.
         `name`, `description` and `listed` follow the same rules as pool
         creation and may change at any time, even after the deadline (US49). The
-        `deadline` moves earlier or later to any future time, but only while the
-        Pool is open: a Closed Pool never reopens, because its Picks have been
-        seen (US45, ADR 0009). Later stories add fields to this request.
+        `deadline` moves earlier or later to any future time, and `lock_at` can
+        be set (no later than the deadline) or cleared (`null`), both only
+        before the deadline: a Closed Pool never reopens, because its Picks have
+        been seen (US45, US46, ADR 0009). Later stories add fields to this request.
       operationId: updatePool
       security:
         - bearerAuth: []
@@ -314,7 +317,8 @@ paths:
         '400':
           description: >
             An empty body, a field this request doesn't take, an invalid name,
-            description or listed value, or an invalid or past deadline.
+            description or listed value, an invalid or past deadline, or a
+            `lock_at` later than the deadline.
           content:
             application/json:
               schema:
@@ -326,6 +330,9 @@ paths:
                 pastDeadline:
                   value:
                     error: "Field 'deadline' must be in the future."
+                lockAfterDeadline:
+                  value:
+                    error: "Field 'lock_at' must be no later than the deadline."
                 emptyBody:
                   value:
                     error: "Send at least one field to change."
@@ -337,14 +344,60 @@ paths:
           $ref: '#/components/responses/PoolNotFound'
         '409':
           description: >
-            The body changes `deadline` and the Pool is past its deadline; a
-            Closed Pool never reopens (ADR 0009).
+            The body changes `deadline` or `lock_at` and the Pool is past its
+            deadline; a Closed Pool never reopens (ADR 0009).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "This pool is closed, and a closed pool never reopens."
+
+  /pools/{pool_id}/lock:
+    post:
+      summary: Lock picks now
+      description: >
+        The Creator locks Picks at once: `lock_at` becomes the server's current
+        time, so the Pool is LOCKED while Picks stay hidden until the deadline.
+        No flag records it, and any planned lock time is lost (ADR 0009).
+        The body is empty (US46).
+      operationId: lockPicks
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The Pool, now LOCKED, with `lock_at` set to the moment Picks were locked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+        '400':
+          description: A field in the body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+        '409':
+          description: The Pool is already LOCKED or CLOSED.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                alreadyLocked:
+                  value:
+                    error: "Picks are already locked for this pool."
+                poolClosed:
+                  value:
+                    error: "This pool is closed, and a closed pool never reopens."
 
   /pools/{pool_id}/close:
     post:
@@ -384,7 +437,7 @@ paths:
   /pools/{pool_id}/bets:
     post:
       summary: Add a Bet to a Pool
-      description: Only the authenticated Pool creator may add Bets, strictly before the Pool deadline.
+      description: Only the authenticated Pool creator may add Bets, strictly before the Pool's Pick lock (or deadline when no lock is set).
       operationId: createBet
       security:
         - bearerAuth: []
@@ -404,13 +457,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/Bet'
         '400':
-          description: Invalid statement, options, presentation or body; forbidden Pool/winner fields; or a closed Pool.
+          description: Invalid statement, options, presentation or body; forbidden Pool/winner fields; or a locked or closed Pool.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-              example:
-                error: "A bet must have between 2 and 10 unique, non-empty options."
+              examples:
+                invalidOptions:
+                  value:
+                    error: "A bet must have between 2 and 10 unique, non-empty options."
+                lockedPool:
+                  value:
+                    error: "Bets cannot be added while picks are locked."
+                closedPool:
+                  value:
+                    error: "Bets cannot be added after the pool's deadline."
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
         '403':
@@ -561,6 +622,9 @@ paths:
                 blankText:
                   value:
                     error: "Field 'answer_text' cannot be empty."
+                lockedPool:
+                  value:
+                    error: "Picks are locked for this pool."
                 closedPool:
                   value:
                     error: "Picks are closed for this pool."
@@ -741,7 +805,7 @@ paths:
         '404':
           $ref: '#/components/responses/PoolNotFound'
         '409':
-          description: The User is already a Member, or the Pool is past its deadline.
+          description: The User is already a Member, or the Pool is locked or closed.
           content:
             application/json:
               schema:
@@ -750,6 +814,9 @@ paths:
                 alreadyMember:
                   value:
                     error: "You are already a member of this pool."
+                lockedPool:
+                  value:
+                    error: "Join requests are closed while picks are locked."
                 closedPool:
                   value:
                     error: "Join requests are closed for this pool."
@@ -821,13 +888,18 @@ paths:
         '404':
           $ref: '#/components/responses/JoinRequestNotFound'
         '409':
-          description: The Pool is past its deadline.
+          description: The Pool is locked or past its deadline.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-              example:
-                error: "Join requests are closed for this pool."
+              examples:
+                lockedPool:
+                  value:
+                    error: "Join requests are closed while picks are locked."
+                closedPool:
+                  value:
+                    error: "Join requests are closed for this pool."
 
   /pools/{pool_id}/requests/approve:
     post:
@@ -1292,8 +1364,17 @@ components:
           format: date-time
           description: >
             ISO-8601 UTC timestamp, earlier or later than the current deadline.
-            Must be in the future, and the Pool must still be open (409).
+            Must be in the future, and the Pool must still be before its deadline (409).
           example: "2030-06-08T20:00:00Z"
+        lock_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            Optional Pick lock (ISO-8601 UTC timestamp), no later than the
+            deadline. Send `null` to clear it so Picks lock at the deadline.
+            Changeable only before the deadline (409) (US46, ADR 0009).
+          example: "2030-06-08T18:00:00Z"
 
     CreateBetRequest:
       type: object
@@ -1348,6 +1429,7 @@ components:
         - name
         - description
         - deadline
+        - lock_at
         - status
         - creator
         - decider
@@ -1375,13 +1457,21 @@ components:
           type: string
           format: date-time
           example: "2030-06-01T20:00:00Z"
+        lock_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Optional Pick lock; null means Picks lock at the deadline (US46).
+          example: null
         status:
           type: string
           description: >
-            OPEN strictly before the shared deadline, otherwise CLOSED. Closing
-            early moves the deadline to that moment (ADR 0009).
+            OPEN before the Pick lock (or deadline when no lock is set), LOCKED
+            at or past `lock_at` and strictly before the deadline, and CLOSED
+            at or past the deadline (ADR 0009).
           enum:
             - OPEN
+            - LOCKED
             - CLOSED
           example: "OPEN"
         creator:
@@ -1437,6 +1527,7 @@ components:
           type: string
           enum:
             - OPEN
+            - LOCKED
             - CLOSED
         creator:
           $ref: '#/components/schemas/UserSummary'
@@ -1483,6 +1574,7 @@ components:
           type: string
           enum:
             - OPEN
+            - LOCKED
             - CLOSED
         creator:
           $ref: '#/components/schemas/UserSummary'

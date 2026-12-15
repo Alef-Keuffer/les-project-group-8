@@ -220,6 +220,43 @@ def test_update_pool_with_deadline_guards_against_closed_pool():
     assert update_call == ("update", "pools", {"name": "New Name", "deadline": new_deadline.isoformat()})
 
 
+def test_update_pool_with_lock_at_guards_against_closed_pool():
+    row = _pool_row(memberships=[])
+    row["decider"] = {"id": "user-1", "name": "Ana"}
+    row["bets"] = []
+    row["lock_at"] = "2030-05-15T12:00:00+00:00"
+    db = _FakeSupabaseClient({"pools": [row]})
+    repo = SupabasePoolRepository(db)
+    now = datetime(2030, 5, 1, tzinfo=timezone.utc)
+    lock_at = datetime(2030, 5, 15, 12, 0, tzinfo=timezone.utc)
+
+    saved = repo.update_pool("pool-1", PoolChanges(lock_at=lock_at), now)
+
+    assert saved is not None
+    assert saved.lock_at == lock_at
+    assert ("gt", "pools", "deadline", now.isoformat()) in db.calls
+    update_call = next(call for call in db.calls if call[0] == "update")
+    assert update_call == ("update", "pools", {"lock_at": lock_at.isoformat()})
+
+
+def test_update_pool_clearing_lock_at_writes_null_and_guards_against_closed_pool():
+    row = _pool_row(memberships=[])
+    row["decider"] = {"id": "user-1", "name": "Ana"}
+    row["bets"] = []
+    row["lock_at"] = None
+    db = _FakeSupabaseClient({"pools": [row]})
+    repo = SupabasePoolRepository(db)
+    now = datetime(2030, 5, 1, tzinfo=timezone.utc)
+
+    saved = repo.update_pool("pool-1", PoolChanges(lock_at=None), now)
+
+    assert saved is not None
+    assert saved.lock_at is None
+    assert ("gt", "pools", "deadline", now.isoformat()) in db.calls
+    update_call = next(call for call in db.calls if call[0] == "update")
+    assert update_call == ("update", "pools", {"lock_at": None})
+
+
 def test_approve_all_join_requests_updates_only_requested_and_sorts_oldest_first():
     later = {
         "status": "member",

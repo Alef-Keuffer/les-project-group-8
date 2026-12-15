@@ -129,7 +129,16 @@ export async function join(page: Page, path: string): Promise<void> {
 export async function closePool(path: string): Promise<void> {
 	const { error } = await db
 		.from('pools')
-		.update({ deadline: '2026-05-31T12:00:00Z' })
+		.update({ deadline: '2026-05-31T12:00:00Z', lock_at: null })
+		.eq('id', path.split('/').pop()!);
+	if (error) throw error;
+}
+
+/** Moves the Pick lock of the Pool at `path` to `lockAt` (default: into the past, while deadline stays future). */
+export async function setPoolLockAt(path: string, lockAt: string | null = '2026-05-31T12:00:00Z'): Promise<void> {
+	const { error } = await db
+		.from('pools')
+		.update({ lock_at: lockAt })
 		.eq('id', path.split('/').pop()!);
 	if (error) throw error;
 }

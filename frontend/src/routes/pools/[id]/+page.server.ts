@@ -13,6 +13,7 @@ import {
 	leavePool,
 	listJoinRequests,
 	listPicks,
+	lockPicks,
 	requestToJoin,
 	resolveBet,
 	savePick,
@@ -247,7 +248,7 @@ async function submitPoolChange<Fields extends { action: string }>(
 }
 
 async function changePool(
-	action: 'updatePool' | 'closePicking',
+	action: 'updatePool' | 'closePicking' | 'lockPicks',
 	event: PoolEvent,
 	call: (accessToken: string) => Promise<unknown>,
 	values?: PoolFormValues
@@ -280,6 +281,8 @@ export const actions = {
 	},
 
 	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
+
+	lockPicks: (event) => changePool('lockPicks', event, (token) => lockPicks(event.params.id, token)),
 
 	deleteBet: async (event) => {
 		requirePoolSession(event);

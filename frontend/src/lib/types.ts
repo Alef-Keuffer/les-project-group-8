@@ -1,5 +1,5 @@
-/** `CLOSED` is past the deadline, including a Pool its Creator closed early (ADR 0009). */
-export type PoolStatus = 'OPEN' | 'CLOSED';
+/** `LOCKED` is past the Pick lock and before the deadline; `CLOSED` is past the deadline (ADR 0009). */
+export type PoolStatus = 'OPEN' | 'LOCKED' | 'CLOSED';
 export type BetStatus = PoolStatus | 'RESOLVED';
 export type BetPresentation = 'radio' | 'dropdown';
 /** What kind of answer a Bet accepts; presentation only applies to choice Bets. */
@@ -64,6 +64,8 @@ export interface Pool {
 	name: string;
 	description: string;
 	deadline: string;
+	/** Optional Pick lock (UTC ISO), no later than `deadline`; null means Picks lock at the deadline (US46). */
+	lock_at: string | null;
 	status: PoolStatus;
 	creator: UserSummary;
 	decider: UserSummary;
@@ -161,13 +163,15 @@ export interface CreatePoolInput {
 	listed?: boolean;
 }
 
-/** `PATCH /pools/{id}`: the Creator's changes; a field left out keeps its value (US45, US49). */
+/** `PATCH /pools/{id}`: the Creator's changes; a field left out keeps its value (US45, US46, US49). */
 export interface UpdatePoolInput {
 	name?: string;
 	description?: string;
 	listed?: boolean;
 	/** UTC ISO, in the future; refused once the Pool is closed. */
 	deadline?: string;
+	/** UTC ISO no later than the deadline, or `null` to clear it; refused once the Pool is closed (US46). */
+	lock_at?: string | null;
 }
 
 export type CreateBetInput =

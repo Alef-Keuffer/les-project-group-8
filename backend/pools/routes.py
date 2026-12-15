@@ -71,6 +71,13 @@ def create_pools_blueprint(
         pool = service.close_picking(pool_id, creator=current_user)
         return _pool_response(pool, current_user.id)
 
+    @blueprint.post("/pools/<pool_id>/lock")
+    @login_required
+    def lock_picks(pool_id, current_user: User):
+        _require_empty_body()
+        pool = service.lock_picks(pool_id, creator=current_user)
+        return _pool_response(pool, current_user.id)
+
     @blueprint.post("/pools/<pool_id>/bets")
     @login_required
     def create_bet(pool_id, current_user: User):

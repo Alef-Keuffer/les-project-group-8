@@ -76,24 +76,26 @@ describe('filterPoolsByRole', () => {
 describe('filterPoolsByStatus', () => {
 	const pools = [
 		makePool({ id: 'open-1', status: 'OPEN' }),
+		makePool({ id: 'locked-1', status: 'LOCKED' }),
 		makePool({ id: 'closed-1', status: 'CLOSED' })
 	];
 
-	it('filters pools by open, closed, or all', () => {
-		expect(filterPoolsByStatus(pools, 'all').map((p) => p.id)).toEqual(['open-1', 'closed-1']);
-		expect(filterPoolsByStatus(pools, 'open').map((p) => p.id)).toEqual(['open-1']);
+	it('filters pools by open, closed, or all, treating LOCKED as open (46.9)', () => {
+		expect(filterPoolsByStatus(pools, 'all').map((p) => p.id)).toEqual(['open-1', 'locked-1', 'closed-1']);
+		expect(filterPoolsByStatus(pools, 'open').map((p) => p.id)).toEqual(['open-1', 'locked-1']);
 		expect(filterPoolsByStatus(pools, 'closed').map((p) => p.id)).toEqual(['closed-1']);
 	});
 });
 
 describe('countPoolStatuses', () => {
-	it('counts open, closed, and total pools', () => {
+	it('counts open (including LOCKED), closed, and total pools (46.9)', () => {
 		const pools = [
 			makePool({ id: 'o1', status: 'OPEN' }),
+			makePool({ id: 'l1', status: 'LOCKED' }),
 			makePool({ id: 'c1', status: 'CLOSED' }),
 			makePool({ id: 'o2', status: 'OPEN' })
 		];
-		expect(countPoolStatuses(pools)).toEqual({ open: 2, closed: 1, all: 3 });
+		expect(countPoolStatuses(pools)).toEqual({ open: 3, closed: 1, all: 4 });
 		expect(countPoolStatuses([])).toEqual({ open: 0, closed: 0, all: 0 });
 	});
 });

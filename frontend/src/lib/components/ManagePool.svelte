@@ -6,6 +6,7 @@
 	import type { PoolStatus } from '#lib/types.ts';
 	import DeadlineInput from './DeadlineInput.svelte';
 	import LocalTime from './LocalTime.svelte';
+	import LockAtInput from './LockAtInput.svelte';
 	import PoolDescriptionInput from './PoolDescriptionInput.svelte';
 	import PoolListedInput from './PoolListedInput.svelte';
 	import PoolNameInput from './PoolNameInput.svelte';
@@ -15,13 +16,15 @@
 		saved?: boolean;
 	};
 
-	// The Creator's controls (US45, US49): Edit pool, folded until wanted, and Close picking now, behind a
-	// confirm step. Name, description and Listed can change after the deadline; a Closed Pool's deadline only shows.
+	// The Creator's controls (US45, US46, US49): Edit pool, folded until wanted, Lock picks now, and Close
+	// picking now, each behind an inline confirm step. Name, description and Listed can change after the
+	// deadline; a Closed Pool's deadline and lock time only show.
 	let {
 		name,
 		description,
 		listed,
 		deadline,
+		lockAt = null,
 		status,
 		form = null
 	}: {
@@ -29,17 +32,20 @@
 		description: string;
 		listed: boolean;
 		deadline: string;
+		lockAt?: string | null;
 		status: PoolStatus;
 		form?: ManageForm | null;
 	} = $props();
 
 	let editing = $state(false);
-	let confirming = $state(false);
+	let confirming = $state<'close' | 'lock' | null>(null);
 	let submitting = $state(false);
-	const outcome = $derived(form?.action === 'updatePool' || form?.action === 'closePicking' ? form : null);
+	const outcome = $derived(
+		form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'lockPicks' ? form : null
+	);
 	const edit = $derived(form?.action === 'updatePool' ? form : null);
 
-	// A refusal reloads the Pool, so one closed in the meantime shows as Closed.
+	// A refusal reloads the Pool, so one locked or closed in the meantime reflects its live state.
 	const submit = (done: () => void) => enhanceReloadOnFailure((value) => (submitting = value), done);
 </script>
 
@@ -65,23 +71,44 @@
 			aria-controls="edit-pool"
 			onclick={() => (editing = !editing)}>Edit pool</button
 		>
-		{#if status === 'OPEN' && !confirming}
-			<button type="button" class={secondaryButtonClass} onclick={() => (confirming = true)}>Close picking now</button>
+		{#if status === 'OPEN' && confirming !== 'lock'}
+			<button type="button" class={secondaryButtonClass} onclick={() => (confirming = 'lock')}>Lock picks now</button>
+		{/if}
+		{#if status !== 'CLOSED' && confirming !== 'close'}
+			<button type="button" class={secondaryButtonClass} onclick={() => (confirming = 'close')}>Close picking now</button>
 		{/if}
 	</div>
 
-	{#if status === 'OPEN' && confirming}
+	{#if status === 'OPEN' && confirming === 'lock'}
+		<form
+			method="POST"
+			action="?/lockPicks"
+			use:enhance={submit(() => (confirming = null))}
+			class="mt-4 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm"
+			aria-label="Lock picks now?"
+		>
+			<p class="text-[var(--text)]">
+				Picks lock now and stay hidden until the deadline. You can move or clear the lock time before the deadline to unlock picks.
+			</p>
+			<span class="flex gap-2">
+				<button type="submit" disabled={submitting} class={secondaryButtonClass}>Confirm lock</button>
+				<button type="button" class={secondaryButtonClass} onclick={() => (confirming = null)}>Cancel</button>
+			</span>
+		</form>
+	{/if}
+
+	{#if status !== 'CLOSED' && confirming === 'close'}
 		<form
 			method="POST"
 			action="?/closePicking"
-			use:enhance={submit(() => (confirming = false))}
+			use:enhance={submit(() => (confirming = null))}
 			class="mt-4 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm"
 			aria-label="Close picking now?"
 		>
 			<p class="text-[var(--text)]">Picking closes now and everyone's picks become public. A closed pool never reopens.</p>
 			<span class="flex gap-2">
 				<button type="submit" disabled={submitting} class={secondaryButtonClass}>Confirm close</button>
-				<button type="button" class={secondaryButtonClass} onclick={() => (confirming = false)}>Cancel</button>
+				<button type="button" class={secondaryButtonClass} onclick={() => (confirming = null)}>Cancel</button>
 			</span>
 		</form>
 	{/if}
@@ -102,12 +129,24 @@
 
 				<!-- One field per block: US46 and US48 add theirs here. A Closed Pool keeps its deadline read-only (ADR 0009). -->
 				<div>
-					{#if status === 'OPEN'}
+					{#if status !== 'CLOSED'}
 						<DeadlineInput value={edit?.values?.deadline ?? deadline} error={edit?.fields?.deadline} />
 					{:else}
 						<p class={labelClass}>Deadline</p>
 						<p class="mt-1.5 text-sm text-[var(--text)]"><LocalTime iso={deadline} /></p>
 						<p class="mt-1 text-xs text-[var(--text-muted)]">A closed pool never reopens.</p>
+					{/if}
+				</div>
+
+				<div>
+					{#if status !== 'CLOSED'}
+						<LockAtInput
+							value={edit?.values?.lock_at !== undefined ? edit.values.lock_at : (lockAt ?? '')}
+							error={edit?.fields?.lock_at}
+						/>
+					{:else if lockAt}
+						<p class={labelClass}>Pick lock</p>
+						<p class="mt-1.5 text-sm text-[var(--text)]"><LocalTime iso={lockAt} /></p>
 					{/if}
 				</div>
 

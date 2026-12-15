@@ -5,6 +5,7 @@ from datetime import datetime
 from .answers import AnswerType, answer_strategy_for
 from .listing import PoolListItem
 from .models import (
+    UNSET,
     Bet,
     BetPresentation,
     ChoiceResolution,
@@ -29,7 +30,7 @@ _BET_COLUMNS = (
 _MEMBERSHIP_COLUMNS = "status, created_at, user:users!memberships_user_id_fkey(id, name)"
 
 _POOL_LIST_BASE_COLUMNS = (
-    "id, name, description, deadline, created_at, listed,"
+    "id, name, description, deadline, lock_at, created_at, listed,"
     " creator:users!creator_id(id, name),"
     " bets(count)"
 )
@@ -37,7 +38,7 @@ _POOL_LIST_BASE_COLUMNS = (
 _POOL_LIST_VIEWER_COLUMNS = f"{_POOL_LIST_BASE_COLUMNS}, memberships(status, created_at, user_id)"
 
 _POOL_FIELDS = (
-    "id, name, description, deadline, created_at, listed,"
+    "id, name, description, deadline, lock_at, created_at, listed,"
     " creator:users!creator_id(id, name),"
     " decider:users!decider_id(id, name)"
 )
@@ -145,8 +146,10 @@ class SupabasePoolRepository:
             values["listed"] = changes.listed
         if changes.deadline is not None:
             values["deadline"] = changes.deadline.isoformat()
+        if changes.lock_at is not UNSET:
+            values["lock_at"] = changes.lock_at.isoformat() if changes.lock_at is not None else None
         query = self._db.table("pools").update(values).eq("id", pool_id)
-        if "deadline" in values:
+        if "deadline" in values or "lock_at" in values:
             query = query.gt("deadline", now.isoformat())
         rows = query.select(_POOL_COLUMNS).execute().data
         return _to_pool(rows[0]) if rows else None
@@ -287,6 +290,7 @@ def _to_pool(row: dict) -> Pool:
         bets=tuple(bets),
         listed=row["listed"],
         memberships=tuple(_to_membership(item) for item in row.get("memberships") or []),
+        lock_at=datetime.fromisoformat(row["lock_at"]) if row.get("lock_at") else None,
     )
 
 
@@ -305,6 +309,7 @@ def _to_list_item(row: dict) -> PoolListItem:
         created_at=datetime.fromisoformat(row["created_at"]),
         listed=row["listed"],
         memberships=tuple(_to_membership(item) for item in row.get("memberships") or []),
+        lock_at=datetime.fromisoformat(row["lock_at"]) if row.get("lock_at") else None,
     )
     return PoolListItem(pool=pool, bet_count=counts[0]["count"])
 
