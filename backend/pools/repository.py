@@ -1,13 +1,16 @@
 """Database access for pools, with plain parameterized SQL over Psycopg (ADR 0012).
 
-`connection` returns the request's connection; Flask commits or rolls back its transaction, so a
+`get_connection` returns the request's connection; Flask commits or rolls back its transaction, so a
 write spanning several rows (a Bet and its Outcomes) is saved whole or not at all."""
 
+from collections import defaultdict
 from collections.abc import Callable
 from datetime import datetime
 
 from psycopg import Connection
 from psycopg.types.json import Jsonb
+
+from shared.db import execute
 
 from .answers import AnswerType, answer_strategy_for
 from .listing import PoolListItem
@@ -32,23 +35,22 @@ from .models import (
 _BET_COLUMNS = (
     "b.id, b.pool_id, b.statement, b.winning_outcome_id, b.created_at, b.presentation, b.answer_type,"
     " b.resolved, b.text_judgements,"
-    " ARRAY(SELECT o.id FROM outcomes o WHERE o.bet_id = b.id ORDER BY o.position, o.id),"
-    " ARRAY(SELECT o.label FROM outcomes o WHERE o.bet_id = b.id ORDER BY o.position, o.id)"
+    " ARRAY(SELECT o.id FROM outcomes o WHERE o.bet_id = b.id ORDER BY o.position, o.id) AS outcome_ids,"
+    " ARRAY(SELECT o.label FROM outcomes o WHERE o.bet_id = b.id ORDER BY o.position, o.id) AS outcome_labels"
 )
 
 # Read from `p` (pools) joined to `c` (its Creator's users row).
-_POOL_COLUMNS = "p.id, p.name, p.description, p.deadline, p.created_at, p.listed, c.id, c.name"
+_POOL_COLUMNS = (
+    "p.id, p.name, p.description, p.deadline, p.created_at, p.listed, c.id AS creator_id, c.name AS creator_name"
+)
 
 # Read from `m` (memberships, or rows returned by a write) joined to `u` (users).
-_MEMBERSHIP_COLUMNS = "m.status, m.created_at, u.id, u.name"
+_MEMBERSHIP_COLUMNS = "m.status, m.created_at, u.id AS user_id, u.name"
 
 
 class PostgresPoolRepository:
-    def __init__(self, connection: Callable[[], Connection]):
-        self._connection = connection
-
-    def _execute(self, query: str, params: tuple = ()):
-        return self._connection().execute(query, params)
+    def __init__(self, get_connection: Callable[[], Connection]):
+        self._get_connection = get_connection
 
     def list_pools(self, member_id: str | None = None, viewer_id: str | None = None) -> list[PoolListItem]:
         """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools.
@@ -59,8 +61,11 @@ class PostgresPoolRepository:
         else:
             chosen = "p.id IN (SELECT pool_id FROM memberships WHERE user_id = %s AND status = 'member')"
             params = (member_id,)
-        rows = self._execute(
-            f"SELECT {_POOL_COLUMNS}, count(b.id), count(b.id) FILTER (WHERE NOT b.resolved), v.status, v.created_at"
+        rows = execute(
+            self._get_connection(),
+            f"SELECT {_POOL_COLUMNS}, count(b.id) AS bet_count,"
+            " count(b.id) FILTER (WHERE NOT b.resolved) AS unresolved_bet_count,"
+            " v.status AS viewer_status, v.created_at AS viewer_since"
             " FROM pools p JOIN users c ON c.id = p.creator_id"
             " LEFT JOIN bets b ON b.pool_id = p.id"
             " LEFT JOIN memberships v ON v.pool_id = p.id AND v.user_id = %s"
@@ -75,16 +80,17 @@ class PostgresPoolRepository:
 
     def get_pick_counts(self, pool_id: str, creator_id: str) -> dict[str, int]:
         """Return aggregate Pick counts for the Creator's Pool."""
-        rows = self._execute(
-            "SELECT b.id, count(k.id) FROM pools p JOIN bets b ON b.pool_id = p.id"
-            " LEFT JOIN picks k ON k.bet_id = b.id WHERE p.id = %s AND p.creator_id = %s GROUP BY b.id",
+        rows = execute(
+            self._get_connection(),
+            "SELECT b.id, count(pk.id) AS picks FROM pools p JOIN bets b ON b.pool_id = p.id"
+            " LEFT JOIN picks pk ON pk.bet_id = b.id WHERE p.id = %s AND p.creator_id = %s GROUP BY b.id",
             (pool_id, creator_id),
         ).fetchall()
-        return {str(bet_id): count for bet_id, count in rows}
+        return {str(row["id"]): row["picks"] for row in rows}
 
     def get_pool_for_bet(self, bet_id: str) -> Pool | None:
         """Return the owning Pool with only the requested Bet loaded."""
-        pools = self._pools("p.id = (SELECT pool_id FROM bets WHERE id = %s)", (bet_id,), "b.id = %s", (bet_id,))
+        pools = self._pools("p.id = (SELECT pool_id FROM bets WHERE id = %s)", (bet_id,), only_bet_id=bet_id)
         return pools[0] if pools else None
 
     def get_pools(self, pool_ids: set[str]) -> list[Pool]:
@@ -93,38 +99,47 @@ class PostgresPoolRepository:
             return []
         return self._pools("p.id = ANY(%s::uuid[])", (list(pool_ids),))
 
-    def _pools(self, condition: str, params: tuple, bet_condition: str = "TRUE", bet_params: tuple = ()) -> list[Pool]:
-        """The Pools matching `condition`, each with its Members and the Bets matching `bet_condition`."""
-        rows = self._execute(
-            f"SELECT {_POOL_COLUMNS}, d.id, d.name FROM pools p"
+    def _pools(self, condition: str, params: tuple, only_bet_id: str | None = None) -> list[Pool]:
+        """The Pools matching `condition`, each with its Members and its Bets (only `only_bet_id`, if given)."""
+        rows = execute(
+            self._get_connection(),
+            f"SELECT {_POOL_COLUMNS}, d.id AS decider_id, d.name AS decider_name FROM pools p"
             " JOIN users c ON c.id = p.creator_id JOIN users d ON d.id = p.decider_id"
             f" WHERE {condition}",
             params,
         ).fetchall()
         if not rows:
             return []
-        pool_ids = [row[0] for row in rows]
-        bets = self._execute(
-            f"SELECT {_BET_COLUMNS} FROM bets b WHERE b.pool_id = ANY(%s::uuid[]) AND {bet_condition}"
-            " ORDER BY b.created_at, b.id",
-            (pool_ids, *bet_params),
-        ).fetchall()
-        memberships = self._execute(
+        pool_ids = [row["id"] for row in rows]
+        bets = defaultdict(list)
+        for bet in execute(
+            self._get_connection(),
+            f"SELECT {_BET_COLUMNS} FROM bets b WHERE b.pool_id = ANY(%s::uuid[])"
+            " AND (%s::uuid IS NULL OR b.id = %s::uuid) ORDER BY b.created_at, b.id",
+            (pool_ids, only_bet_id, only_bet_id),
+        ):
+            bets[bet["pool_id"]].append(_to_bet(bet))
+        memberships = defaultdict(list)
+        for member in execute(
+            self._get_connection(),
             f"SELECT m.pool_id, {_MEMBERSHIP_COLUMNS} FROM memberships m JOIN users u ON u.id = m.user_id"
             " WHERE m.pool_id = ANY(%s::uuid[]) ORDER BY m.created_at, m.user_id",
             (pool_ids,),
-        ).fetchall()
+        ):
+            memberships[member["pool_id"]].append(_to_membership(member))
         return [
             _to_pool(
                 row,
-                tuple(_to_bet(bet) for bet in bets if bet[1] == row[0]),
-                tuple(_to_membership(member[1:]) for member in memberships if member[0] == row[0]),
+                decider=UserSummary(str(row["decider_id"]), row["decider_name"]),
+                bets=tuple(bets[row["id"]]),
+                memberships=tuple(memberships[row["id"]]),
             )
             for row in rows
         ]
 
     def create_pool(self, new_pool: NewPool) -> Pool:
-        (pool_id,) = self._execute(
+        pool_id = execute(
+            self._get_connection(),
             "INSERT INTO pools (name, description, deadline, creator_id, decider_id, listed)"
             " VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
             (
@@ -135,7 +150,7 @@ class PostgresPoolRepository:
                 new_pool.decider.id,
                 new_pool.listed,
             ),
-        ).fetchone()
+        ).fetchone()["id"]
         return self.get_pool(pool_id)
 
     def update_pool(self, pool_id: str, changes: PoolChanges, now: datetime) -> Pool | None:
@@ -155,7 +170,8 @@ class PostgresPoolRepository:
             if value is not None
         }
         guard, guard_params = (" AND deadline > %s", (now,)) if "deadline" in values else ("", ())
-        updated = self._execute(
+        updated = execute(
+            self._get_connection(),
             f"UPDATE pools SET {', '.join(f'{column} = %s' for column in values)} WHERE id = %s{guard}",
             (*values.values(), pool_id, *guard_params),
         ).rowcount
@@ -163,45 +179,46 @@ class PostgresPoolRepository:
 
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
         """Saves a pending request; None if the User already has a row for this Pool."""
-        return self._membership_write(
+        return _only(self._membership_write(
             "INSERT INTO memberships (pool_id, user_id, status) VALUES (%s, %s, 'requested')"
             " ON CONFLICT (pool_id, user_id) DO NOTHING",
             (pool_id, request.user.id),
-        )
+        ))
 
     def approve_join_request(self, pool_id: str, user_id: str) -> Membership | None:
         """Turns a pending request into a membership; None if it was no longer pending."""
-        return self._membership_write(
+        return _only(self._membership_write(
             "UPDATE memberships SET status = 'member' WHERE pool_id = %s AND user_id = %s AND status = 'requested'",
             (pool_id, user_id),
-        )
+        ))
 
     def approve_all_join_requests(self, pool_id: str) -> list[Membership]:
         """Turns every pending request into a membership, oldest first."""
-        rows = self._execute(
-            "WITH m AS (UPDATE memberships SET status = 'member' WHERE pool_id = %s AND status = 'requested'"
-            f" RETURNING *) SELECT {_MEMBERSHIP_COLUMNS} FROM m JOIN users u ON u.id = m.user_id",
-            (pool_id,),
-        ).fetchall()
-        return oldest_first(_to_membership(row) for row in rows)
+        return oldest_first(self._membership_write(
+            "UPDATE memberships SET status = 'member' WHERE pool_id = %s AND status = 'requested'", (pool_id,)
+        ))
 
-    def _membership_write(self, write: str, params: tuple) -> Membership | None:
-        row = self._execute(
+    def _membership_write(self, write: str, params: tuple) -> list[Membership]:
+        """Runs `write` on memberships and returns every row it wrote, with its User's name."""
+        rows = execute(
+            self._get_connection(),
             f"WITH m AS ({write} RETURNING *) SELECT {_MEMBERSHIP_COLUMNS} FROM m JOIN users u ON u.id = m.user_id",
             params,
-        ).fetchone()
-        return _to_membership(row) if row else None
+        ).fetchall()
+        return [_to_membership(row) for row in rows]
 
     def delete_membership(self, pool_id: str, user_id: str, status: MembershipStatus) -> bool:
         """Deletes the row only while it still has `status`; False if there was none."""
-        return bool(self._execute(
+        return bool(execute(
+            self._get_connection(),
             "DELETE FROM memberships WHERE pool_id = %s AND user_id = %s AND status = %s",
             (pool_id, user_id, status.value),
         ).rowcount)
 
     def delete_unresolved_bet(self, pool_id: str, bet_id: str) -> bool:
         """Delete only an unresolved row. The database cascades to its Outcomes and Picks."""
-        return bool(self._execute(
+        return bool(execute(
+            self._get_connection(),
             "DELETE FROM bets WHERE pool_id = %s AND id = %s AND NOT resolved", (pool_id, bet_id)
         ).rowcount)
 
@@ -212,7 +229,8 @@ class PostgresPoolRepository:
         return self._write_resolution(pool_id, bet_id, "text_judgements", Jsonb(judgements))
 
     def _write_resolution(self, pool_id: str, bet_id: str, column: str, value: object) -> Bet | None:
-        row = self._execute(
+        row = execute(
+            self._get_connection(),
             f"WITH b AS (UPDATE bets SET {column} = %s WHERE pool_id = %s AND id = %s AND NOT resolved RETURNING *)"
             f" SELECT {_BET_COLUMNS} FROM b",
             (value, pool_id, bet_id),
@@ -221,82 +239,84 @@ class PostgresPoolRepository:
 
     def create_bet(self, pool_id: str, new_bet: NewBet) -> Bet:
         """Saves the Bet and its Outcomes in the request's transaction: both or, if one fails, neither."""
-        (bet_id,) = self._execute(
+        bet_id = execute(
+            self._get_connection(),
             "INSERT INTO bets (pool_id, statement, presentation, answer_type) VALUES (%s, %s, %s, %s) RETURNING id",
             (pool_id, new_bet.statement, new_bet.presentation.value, new_bet.answer_type.value),
-        ).fetchone()
+        ).fetchone()["id"]
         # Text Bets have no options, so this inserts nothing for them.
-        self._execute(
+        execute(
+            self._get_connection(),
             "INSERT INTO outcomes (bet_id, label, position)"
             " SELECT %s, label, ord - 1 FROM unnest(%s::text[]) WITH ORDINALITY AS o(label, ord)",
             (bet_id, list(new_bet.options)),
         )
-        return _to_bet(self._execute(f"SELECT {_BET_COLUMNS} FROM bets b WHERE b.id = %s", (bet_id,)).fetchone())
+        row = execute(
+            self._get_connection(), f"SELECT {_BET_COLUMNS} FROM bets b WHERE b.id = %s", (bet_id,)
+        ).fetchone()
+        return _to_bet(row)
 
 
-def _to_pool(row: tuple, bets: tuple[Bet, ...], memberships: tuple[Membership, ...]) -> Pool:
-    pool_id, name, description, deadline, created_at, listed, creator_id, creator_name, decider_id, decider_name = row
+def _only(memberships: list[Membership]) -> Membership | None:
+    return memberships[0] if memberships else None
+
+
+def _to_pool(
+    row: dict,
+    decider: UserSummary | None = None,
+    bets: tuple[Bet, ...] = (),
+    memberships: tuple[Membership, ...] = (),
+) -> Pool:
+    """Without `decider`, the Pool's Decider is left as its Creator."""
+    creator = UserSummary(str(row["creator_id"]), row["creator_name"])
     return Pool(
-        id=str(pool_id),
-        name=name,
-        description=description,
-        deadline=deadline,
-        creator=UserSummary(str(creator_id), creator_name),
-        decider=UserSummary(str(decider_id), decider_name),
-        created_at=created_at,
+        id=str(row["id"]),
+        name=row["name"],
+        description=row["description"],
+        deadline=row["deadline"],
+        creator=creator,
+        decider=decider or creator,
+        created_at=row["created_at"],
         bets=bets,
-        listed=listed,
+        listed=row["listed"],
         memberships=memberships,
     )
 
 
-def _to_list_item(row: tuple, viewer_id: str | None) -> PoolListItem:
-    (
-        pool_id, name, description, deadline, created_at, listed, creator_id, creator_name,
-        bet_count, unresolved_bet_count, viewer_status, viewer_since,
-    ) = row
-    creator = UserSummary(str(creator_id), creator_name)
+def _to_list_item(row: dict, viewer_id: str | None) -> PoolListItem:
     # The list never shows names of Members, so the viewer's own row carries none.
     memberships = (
-        (Membership(UserSummary(viewer_id, ""), MembershipStatus(viewer_status), viewer_since),)
-        if viewer_status is not None
+        (Membership(UserSummary(viewer_id, ""), MembershipStatus(row["viewer_status"]), row["viewer_since"]),)
+        if row["viewer_status"] is not None
         else ()
     )
-    pool = Pool(
-        id=str(pool_id),
-        name=name,
-        description=description,
-        deadline=deadline,
-        creator=creator,
-        # PoolSummary omits decider, so the list query skips joining it.
-        decider=creator,
-        created_at=created_at,
-        listed=listed,
-        memberships=memberships,
+    # PoolSummary omits decider, so the list query skips joining it.
+    pool = _to_pool(row, memberships=memberships)
+    return PoolListItem(pool=pool, bet_count=row["bet_count"], unresolved_bet_count=row["unresolved_bet_count"])
+
+
+def _to_membership(row: dict) -> Membership:
+    return Membership(
+        user=UserSummary(str(row["user_id"]), row["name"]),
+        status=MembershipStatus(row["status"]),
+        created_at=row["created_at"],
     )
-    return PoolListItem(pool=pool, bet_count=bet_count, unresolved_bet_count=unresolved_bet_count)
 
 
-def _to_membership(row: tuple) -> Membership:
-    status, created_at, user_id, name = row
-    return Membership(user=UserSummary(str(user_id), name), status=MembershipStatus(status), created_at=created_at)
-
-
-def _to_bet(row: tuple) -> Bet:
-    (
-        bet_id, pool_id, statement, winning_outcome_id, created_at, presentation, answer_type,
-        resolved, text_judgements, outcome_ids, outcome_labels,
-    ) = row
-    answer_type = AnswerType(answer_type)
+def _to_bet(row: dict) -> Bet:
+    answer_type = AnswerType(row["answer_type"])
     return Bet(
-        id=str(bet_id),
-        pool_id=str(pool_id),
-        statement=statement,
-        options=tuple(Outcome(id=str(outcome_id), label=label) for outcome_id, label in zip(outcome_ids, outcome_labels)),
-        created_at=created_at,
-        presentation=BetPresentation(presentation),
+        id=str(row["id"]),
+        pool_id=str(row["pool_id"]),
+        statement=row["statement"],
+        options=tuple(
+            Outcome(id=str(outcome_id), label=label)
+            for outcome_id, label in zip(row["outcome_ids"], row["outcome_labels"])
+        ),
+        created_at=row["created_at"],
+        presentation=BetPresentation(row["presentation"]),
         answer_strategy=answer_strategy_for(answer_type),
-        resolution=_to_resolution(resolved, answer_type, winning_outcome_id, text_judgements),
+        resolution=_to_resolution(row["resolved"], answer_type, row["winning_outcome_id"], row["text_judgements"]),
     )
 
 

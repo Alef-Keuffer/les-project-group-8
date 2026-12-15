@@ -920,7 +920,7 @@ classDiagram
         +PickService(repository, pools, clock)
     }
     class PostgresPoolRepository {
-        +PostgresPoolRepository(connection)
+        +PostgresPoolRepository(get_connection)
     }
     class FakePoolRepository
     class Clock {
