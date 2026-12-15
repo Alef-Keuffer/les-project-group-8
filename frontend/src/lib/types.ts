@@ -122,6 +122,10 @@ export interface PoolQuery {
 	creator: string;
 	/** Display label of the chosen Creator, kept in the URL so the selection survives a reload (US41). */
 	creatorName: string;
+	/** User id whose Member Pools to show; empty means no Member filter (US42). */
+	member: string;
+	/** Display label of the chosen Member, kept in the URL so the selection survives a reload (US42). */
+	memberName: string;
 }
 
 /** `GET /pools/{id}`: the Pool, or its preview; `view` tells them apart. */

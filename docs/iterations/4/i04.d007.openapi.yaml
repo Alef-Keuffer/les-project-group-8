@@ -23,8 +23,8 @@ info:
     Records: wins and losses over its resolved Bets. A User's combined Record
     sums that User's wins and losses over the Pools a caller selects. Users can
     be searched by name publicly, and the list of Pools can be filtered by its
-    Creator (US41). Rounds are outside this contract.
-  version: 0.9.0
+    Creator or a Member (US41, US42). Rounds are outside this contract.
+  version: 0.10.0
 
 servers:
   - url: http://127.0.0.1:5001/api
@@ -160,8 +160,8 @@ paths:
         is treated as logged out. Mine holds the Pools the logged-in User
         created or is a Member of, listed or not, and needs a logged-in User
         (401 without a token, 403 when the Account has no User). Items carry no
-        Bets, only how many there are. A name search or a Creator filter narrows
-        either tab and combines with status and role (US40, US41).
+        Bets, only how many there are. A name search or a Creator or Member
+        filter narrows either tab and combines with status and role (US40–US42).
       operationId: listPools
       security:
         - {}
@@ -228,6 +228,16 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: member
+          in: query
+          required: false
+          description: >
+            Only the Pools this User is a Member of (US42). Combines with the
+            other list parameters; Pools the viewer may not read never appear,
+            so an unlisted Pool the viewer is not a Member of stays out.
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: The matching Pools.
@@ -241,7 +251,7 @@ paths:
           description: >
             A query parameter has a value it doesn't take, role comes without
             scope mine, a regex pattern is invalid, the name search is longer
-            than 100 characters, or creator is not a User id.
+            than 100 characters, or creator or member is not a User id.
           content:
             application/json:
               schema:
@@ -271,6 +281,9 @@ paths:
                 badCreator:
                   value:
                     error: "Query parameter 'creator' must be a user id."
+                badMember:
+                  value:
+                    error: "Query parameter 'member' must be a user id."
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
         '403':
