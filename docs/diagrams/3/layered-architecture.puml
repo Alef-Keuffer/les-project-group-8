@@ -1,0 +1,26 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam defaultTextAlignment center
+skinparam ArrowColor #344B60
+skinparam ArrowFontColor #344B60
+skinparam ArrowFontSize 13
+skinparam rectangle {
+  BorderColor #486076
+  FontColor #182D40
+  RoundCorner 9
+}
+skinparam ranksep 44
+skinparam nodesep 52
+rectangle "**Presentation**\nFlask routes, serializers and HTTP error handlers" as H #E7F0F9
+rectangle "**Application**\nResolutionService · ScoreService\nPoolService · PickService · UserService" as A #E7F0F9
+rectangle "**Infrastructure**\nSupabasePoolRepository\nSupabasePickRepository\nSupabaseUserRepository" as I #F8EBD6
+rectangle "**Domain**\nPool · Bet · Membership · Pick · User\nPoolState · BetState · AnswerStrategy\nScore · LeaderboardEntry · UserRecord" as D #DAF2E9
+H --> A : calls use cases
+H --> D : reads model values
+A --> D : asks for decisions and calculations
+A --> I : loads and saves through repositories
+I --> D : builds model objects from rows
+@enduml
