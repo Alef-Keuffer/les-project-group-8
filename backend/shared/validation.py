@@ -39,7 +39,11 @@ def accept_only(payload: dict, *fields: str) -> None:
 
 
 def required_text(payload: dict, field: str, max_length: int) -> str:
-    value = payload.get(field)
+    return valid_text(payload.get(field), field, max_length)
+
+
+def valid_text(value, field: str, max_length: int) -> str:
+    """Return `value` trimmed, or raise ValidationError naming `field`."""
     if not isinstance(value, str) or not value.strip():
         raise ValidationError(f"Field '{field}' cannot be empty.")
     value = value.strip()

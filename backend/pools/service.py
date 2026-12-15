@@ -16,6 +16,7 @@ from .models import (
     PoolChanges,
     TextResolution,
     UserSummary,
+    new_pool,
 )
 from .requests import parse_new_bet, parse_new_pool, parse_pool_changes
 from .states import PoolClosed
@@ -61,13 +62,13 @@ class PoolService:
 
     def create_pool(self, payload, creator: User) -> Pool:
         """`creator` is the logged-in User; they also become the decider."""
-        new_pool = parse_new_pool(payload, creator=UserSummary.of(creator), now=self._clock())
-        return self._repository.create_pool(new_pool)
+        fields = parse_new_pool(payload)
+        return self._repository.create_pool(new_pool(fields, creator=UserSummary.of(creator), now=self._clock()))
 
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
-        pool, now = self.get_pool(pool_id), self._clock()
-        pool.require_bet_creation(by=creator, now=now)
-        return self._repository.create_bet(pool.id, pool.add_bet(parse_new_bet(payload), by=creator, now=now))
+        fields = parse_new_bet(payload)
+        pool = self.get_pool(pool_id)
+        return self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=self._clock()))
 
     def delete_bet(self, bet_id: str, creator: User) -> None:
         bet_id = require_uuid(bet_id, "Bet not found.")
@@ -84,10 +85,9 @@ class PoolService:
 
     def update_pool(self, pool_id, payload, editor: User) -> Pool:
         """Edit Pool (US45, US49): name, description and listed at any time; deadline while open."""
+        fields = parse_pool_changes(payload)
         pool, now = self.get_pool(pool_id), self._clock()
-        pool.require_editor(editor)
-        changes = parse_pool_changes(payload, now=now, before_deadline=lambda: pool.state(now).require_deadline_change())
-        return self._save(pool, pool.apply_changes(changes, by=editor, now=now), now)
+        return self._save(pool, pool.changes_from(fields, by=editor, now=now), now)
 
     def close_picking(self, pool_id, creator: User) -> Pool:
         """Close picking now (US45): the deadline becomes `now`, so the Pool is Closed."""

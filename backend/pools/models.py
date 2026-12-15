@@ -1,4 +1,7 @@
-"""Pools, Bets and their Outcomes, with the rules and input parsing that need only their data."""
+"""Pools, Bets and their Outcomes, with the rules that need only their data.
+
+The Pool takes typed values; `requests` reads them from the JSON body (§6.8 of design.md).
+"""
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
@@ -6,12 +9,14 @@ from datetime import datetime
 from enum import Enum
 
 from shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
+from shared.validation import valid_text
 from users.models import User
 
 # ChoiceResolution and TextResolution are also imported from here by other modules.
 from .answers import (
     CHOICE_ANSWER,
     Answer,
+    AnswerInput,
     AnswerStrategy,
     AnswerType,
     ChoiceResolution,
@@ -36,6 +41,7 @@ MAX_STATEMENT_LENGTH = 500
 MIN_OPTIONS = 2
 MAX_OPTIONS = 10
 MAX_OPTION_LENGTH = 100
+OPTIONS_RULE = f"A bet must have between {MIN_OPTIONS} and {MAX_OPTIONS} unique, non-empty options."
 
 
 class BetPresentation(str, Enum):
@@ -86,6 +92,16 @@ class Outcome:
 
 
 @dataclass(frozen=True)
+class PoolInput:
+    """A Pool's fields as a request sends them, checked only for type; None when left out."""
+
+    name: str | None = None
+    description: str | None = None
+    deadline: datetime | None = None
+    listed: bool | None = None
+
+
+@dataclass(frozen=True)
 class NewPool:
     """A validated pool that has not been saved yet."""
 
@@ -112,6 +128,16 @@ class PoolChanges:
 
 
 @dataclass(frozen=True)
+class BetInput:
+    """A new Bet as a request sends it, checked only for type; None when left out."""
+
+    statement: str
+    answer_type: AnswerType = AnswerType.CHOICE
+    options: tuple[str, ...] | None = None
+    presentation: BetPresentation | None = None
+
+
+@dataclass(frozen=True)
 class NewBet:
     statement: str
     options: tuple[str, ...]
@@ -134,21 +160,21 @@ class Bet:
     def answer_type(self) -> AnswerType:
         return self.answer_strategy.answer_type
 
-    def parse_answer(self, payload: dict) -> Answer:
-        """Read this Bet's answer from `payload`, or raise ValidationError."""
-        return self.answer_strategy.parse_answer(payload, self)
+    def parse_answer(self, fields: AnswerInput) -> Answer:
+        """Read this Bet's answer from `fields`, or raise ValidationError."""
+        return self.answer_strategy.parse_answer(fields, self)
 
     @property
     def state(self) -> BetState:
         return UNRESOLVED_BET if self.resolution is None else RESOLVED_BET
 
-    def resolve(self, resolution_input: ResolutionInput, pick_ids: Callable[[], set[str]]) -> "Bet":
-        """Return a copy of this Bet resolved by `resolution_input`, or raise ValidationError; this Bet is unchanged.
+    def resolve(self, fields: ResolutionInput, pick_ids: Callable[[], set[str]]) -> "Bet":
+        """Return a copy of this Bet resolved by `fields`, or raise ValidationError; this Bet is unchanged.
 
         `pick_ids` returns the ids of the text Picks to judge. Only the text
-        strategy calls it, after the input is checked.
+        strategy calls it, after the fields are checked.
         """
-        return replace(self, resolution=self.answer_strategy.parse_resolution(resolution_input, self, pick_ids))
+        return replace(self, resolution=self.answer_strategy.parse_resolution(fields, self, pick_ids))
 
 
 @dataclass
@@ -195,15 +221,12 @@ class Pool:
         """
         return self.state(now).reveal(picks)
 
-    def require_bet_creation(self, by: User, now: datetime) -> None:
+    def add_bet(self, fields: BetInput, by: User, now: datetime) -> NewBet:
+        """Return the Bet that `by` adds from `fields`, for the repository to save."""
         if by.id != self.creator.id:
             raise ForbiddenError("Only the pool's creator can add bets.")
         self.state(now).require_bet_creation()
-
-    def add_bet(self, new_bet: NewBet, by: User, now: datetime) -> NewBet:
-        """Validate that `by` may add `new_bet` to this Pool, for the repository to save."""
-        self.require_bet_creation(by=by, now=now)
-        return new_bet
+        return new_bet(fields)
 
     def require_bet_deletion(self, bet_id: str, by: User) -> None:
         if by.id != self.creator.id:
@@ -213,23 +236,36 @@ class Pool:
             raise NotFoundError("Bet not found.")
         bet.state.require_deletion()
 
-    def apply_changes(self, changes: PoolChanges, by: User, now: datetime) -> PoolChanges:
-        """Validate `changes` from `by` against this Pool's state, for the repository to save (US45, US49)."""
-        self.require_editor(by)
-        if changes.deadline is not None:
+    def changes_from(self, fields: PoolInput, by: User, now: datetime) -> PoolChanges:
+        """Return what `by` changes in this Pool from `fields`, for the repository to save (US45, US49).
+
+        The checks run in this order because it decides the status code of a
+        request that breaks several rules: 403, 409, then 400 for a value. The
+        body's shape was checked before, when it was read. Only a change to the
+        deadline meets a Closed Pool, which never reopens (ADR 0009).
+        """
+        self._require_editor(by)
+        deadline = None
+        if fields.deadline is not None:
             self.state(now).require_deadline_change()
-        return changes
+            deadline = _future_deadline(fields.deadline, now)
+        return PoolChanges(
+            name=valid_text(fields.name, "name", MAX_NAME_LENGTH) if fields.name is not None else None,
+            description=_description(fields.description) if fields.description is not None else None,
+            listed=fields.listed,
+            deadline=deadline,
+        )
 
     def close_picking(self, by: User, now: datetime) -> PoolChanges:
         """Return the deadline moved to `now`, for the repository to save (US45).
 
         No flag records that the Pool closed early, so its planned deadline is lost (ADR 0009).
         """
-        self.require_editor(by)
+        self._require_editor(by)
         self.state(now).require_deadline_change()
         return PoolChanges(deadline=now)
 
-    def require_editor(self, by: User) -> None:
+    def _require_editor(self, by: User) -> None:
         if by.id != self.creator.id:
             raise ForbiddenError("Only the pool's creator can edit the pool.")
 
@@ -331,8 +367,8 @@ class Pool:
         if self.membership_of(by.id) != MembershipStatus.MEMBER:
             raise NotFoundError("You are not a member of this pool.")
 
-    def answer(self, bet_id: str, payload: dict, by: User, now: datetime) -> Answer:
-        """Return `by`'s answer in `payload` to one of this Pool's Bets, for the repository to save."""
+    def answer(self, bet_id: str, fields: AnswerInput, by: User, now: datetime) -> Answer:
+        """Return `by`'s answer in `fields` to one of this Pool's Bets, for the repository to save."""
         if self.membership_of(by.id) != MembershipStatus.MEMBER:
             raise ForbiddenError("Only members of this pool can make picks.")
         bet = self.find_bet(bet_id)
@@ -340,10 +376,16 @@ class Pool:
             raise ValidationError("Field 'bet_id' must be the id of a bet in this pool.")
         self.state(now).require_pick()
         bet.state.require_pick()
-        return bet.parse_answer(payload)
+        return bet.parse_answer(fields)
 
-    def require_resolvable_bet(self, bet_id: str, by: User, now: datetime) -> Bet:
-        """Check `bet_id` exists, `by` is the decider, and both Bet and Pool can be resolved (404, 403, 409)."""
+    def resolve(
+        self, bet_id: str, fields: ResolutionInput, by: User, pick_ids: Callable[[], set[str]], now: datetime
+    ) -> Bet:
+        """Return the Bet that `by` resolves from `fields`, for the repository to save; this Pool is unchanged.
+
+        The checks run in this order because it decides the status code of a
+        request that breaks several rules: 404, 403, 409, then 400.
+        """
         bet = self.find_bet(bet_id)
         if bet is None:
             raise NotFoundError("Bet not found.")
@@ -351,16 +393,57 @@ class Pool:
             raise ForbiddenError("Only the pool's decider can resolve its bets.")
         bet.state.require_resolution()
         self.state(now).require_resolution()
-        return bet
+        return bet.resolve(fields, pick_ids)
 
-    def resolve(
-        self,
-        bet_id: str,
-        resolution_input: ResolutionInput,
-        by: User,
-        pick_ids: Callable[[], set[str]],
-        now: datetime,
-    ) -> Bet:
-        """Return the Bet that `by` resolves from `resolution_input`, for the repository to save; this Pool is unchanged."""
-        bet = self.require_resolvable_bet(bet_id, by=by, now=now)
-        return bet.resolve(resolution_input, pick_ids)
+
+def new_pool(fields: PoolInput, creator: UserSummary, now: datetime) -> NewPool:
+    """The Pool that `creator` creates from `fields`; they also become its decider."""
+    return NewPool(
+        name=valid_text(fields.name, "name", MAX_NAME_LENGTH),
+        description=_description(fields.description or ""),
+        deadline=_future_deadline(fields.deadline, now),
+        creator=creator,
+        decider=creator,
+        listed=bool(fields.listed),
+    )
+
+
+def _description(raw: str) -> str:
+    description = raw.strip()
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        raise ValidationError(f"Field 'description' must be at most {MAX_DESCRIPTION_LENGTH} characters.")
+    return description
+
+
+def _future_deadline(deadline: datetime | None, now: datetime) -> datetime:
+    if deadline is None:
+        raise ValidationError("Field 'deadline' must be an ISO-8601 string.")
+    if deadline <= now:
+        raise ValidationError("Field 'deadline' must be in the future.")
+    return deadline
+
+
+def new_bet(fields: BetInput) -> NewBet:
+    statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
+    if fields.answer_type == AnswerType.TEXT:
+        for field in ("options", "presentation"):
+            if getattr(fields, field) is not None:
+                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
+        return NewBet(statement=statement, options=(), answer_type=fields.answer_type)
+    return NewBet(
+        statement=statement,
+        options=_options(fields.options),
+        presentation=fields.presentation or BetPresentation.RADIO,
+        answer_type=fields.answer_type,
+    )
+
+
+def _options(raw: tuple[str, ...] | None) -> tuple[str, ...]:
+    if raw is None or not MIN_OPTIONS <= len(raw) <= MAX_OPTIONS or not all(option.strip() for option in raw):
+        raise ValidationError(OPTIONS_RULE)
+    options = tuple(option.strip() for option in raw)
+    if any(len(option) > MAX_OPTION_LENGTH for option in options):
+        raise ValidationError(f"Each option must be at most {MAX_OPTION_LENGTH} characters.")
+    if len({option.casefold() for option in options}) != len(options):
+        raise ValidationError(OPTIONS_RULE)
+    return options
