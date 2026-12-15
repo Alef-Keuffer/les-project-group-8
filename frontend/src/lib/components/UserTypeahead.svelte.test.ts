@@ -78,6 +78,20 @@ describe('UserTypeahead', () => {
 		expect(onSelect).toHaveBeenLastCalledWith({ user: alefTwo, label: 'alef #3f9a2' });
 	});
 
+	it('keeps the input focused while pressing an option, so Safari still clicks it', async () => {
+		const onSelect = vi.fn();
+		const search = vi.fn(async () => [ana]);
+		const screen = await render(UserTypeahead, { label: 'Created by', search, onSelect });
+		await screen.getByRole('combobox', { name: 'Created by' }).fill('an');
+		const option = screen.getByRole('option', { name: 'Ana' }).element() as HTMLElement;
+
+		const mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+		expect(option.dispatchEvent(mousedown)).toBe(false);
+
+		await screen.getByRole('option', { name: 'Ana' }).click();
+		expect(onSelect).toHaveBeenCalledWith({ user: ana, label: 'Ana' });
+	});
+
 	it('says when no User matches, and shows a search error', async () => {
 		const search = vi
 			.fn()

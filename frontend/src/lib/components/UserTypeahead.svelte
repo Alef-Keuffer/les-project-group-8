@@ -171,6 +171,7 @@
 								id={optionId(option)}
 								aria-selected={index === active}
 								onmouseenter={() => (active = index)}
+								onmousedown={(event) => event.preventDefault()}
 								onclick={() => choose(option)}
 								class={[
 									'block w-full cursor-pointer px-3 py-1.5 text-left text-xs text-[var(--text)]',
