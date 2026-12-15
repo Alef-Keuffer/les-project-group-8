@@ -1,0 +1,101 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam ArrowColor #344B60
+skinparam ArrowFontColor #344B60
+skinparam class {
+  BorderColor #486076
+  FontColor #182D40
+  AttributeFontColor #182D40
+  StereotypeFontColor #486076
+}
+skinparam package {
+  BorderColor #758899
+  FontColor #182D40
+}
+skinparam note {
+  BorderColor #8D9AA5
+  BackgroundColor #FFFFFF
+  FontColor #182D40
+}
+hide circle
+hide empty members
+set separator none
+
+class "PoolService, PickService,\nResolutionService" as Services <<application services>> #E7F0F9 {
+  {method} load the Pool, read the clock once,
+  {method} call one function, then one command
+}
+
+class ScoreService <<application service>> #E7F0F9 {
+  {method} load Pools and revealed Picks,
+  {method} call functions only: no command
+}
+
+package "Functions: they return a result and change nothing" #F4FBF7 {
+  class Pool <<aggregate root>> #BFE6D3 {
+    .. queries ..
+    {method} +state(now) PoolState
+    {method} +is_resolved(now) bool
+    {method} +membership_of(user_id) MembershipStatus
+    {method} +reveal(picks, now) T
+    .. decisions, returned for the repository to save ..
+    {method} +add_bet(payload, by, now) NewBet
+    {method} +changes_from(payload, by, now) PoolChanges
+    {method} +close_picking(by, now) PoolChanges
+    {method} +request_join(by, now) Membership | None
+    {method} +approve(user_id, by, now) Membership
+    {method} +answer(bet_id, payload, by, now) Answer
+    .. checks: they raise or return None ..
+    {method} +require_bet_deletion(bet_id, by)
+    {method} +remove(user_id, by)
+    {method} +approve_all(by, now)
+    {method} +cancel_request(by), reject(user_id, by), leave(by)
+    .. the exception: changes a Bet and returns it ..
+    {method} +resolve(bet_id, payload, by, pick_ids, now) Bet
+  }
+
+  class "scores.models" as Scores <<module>> #DAF2E9 {
+    {method} +count_scores(pool, picks) dict[str, Score]
+    {method} +leaderboard(scores) list[LeaderboardEntry]
+    {method} +UserRecord.of(user, scores_by_pool, now) UserRecord
+    {method} -_is_first(user_id, scores) bool
+  }
+}
+
+package "Commands: the only writes" #FDF6EC {
+  class SupabasePoolRepository <<repository>> #F8EBD6 {
+    {method} +create_bet(pool_id, new_bet) Bet
+    {method} +update_pool(pool_id, changes, now) Pool | None
+    {method} +add_join_request(pool_id, request) Membership | None
+    {method} +approve_join_request(pool_id, user_id) Membership | None
+    {method} +approve_all_join_requests(pool_id) list[Membership]
+    {method} +delete_membership(pool_id, user_id, status) bool
+    {method} +delete_unresolved_bet(pool_id, bet_id) bool
+    {method} +resolve_bet(...), resolve_text_bet(...) Bet | None
+  }
+
+  class SupabasePickRepository <<repository>> #F8EBD6 {
+    {method} +create_or_replace(bet_id, user_id, answer) Pick
+  }
+}
+
+class Bet <<entity>> #F4F6F8 {
+  {method} +resolve(payload, pick_ids) None
+}
+
+Services --> Pool : 1. decides
+Services --> SupabasePoolRepository : 2. saves the result
+Services --> SupabasePickRepository : 2. saves the Answer
+ScoreService --> Scores : counts and ranks
+Scores ..> Pool : reads is_resolved(now)
+Pool *-- "0..*" Bet
+
+note bottom of Bet
+  Bet.resolve sets the Bet's Resolution,
+  and Pool.resolve returns that changed Bet
+  for publish_resolution to save.
+end note
+@enduml
