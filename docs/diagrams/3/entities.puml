@@ -1,0 +1,88 @@
+@startuml
+set separator none
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #344B60
+skinparam ArrowFontColor #344B60
+skinparam ArrowFontSize 12
+skinparam class {
+  BorderColor #486076
+  FontColor #182D40
+  BackgroundColor #DAF2E9
+  StereotypeFontColor #486076
+}
+skinparam package {
+  BorderColor #758899
+  FontColor #182D40
+}
+skinparam note {
+  BorderColor #8D9AA5
+  BackgroundColor #FFFFFF
+  FontColor #182D40
+}
+skinparam nodesep 40
+skinparam ranksep 55
+hide empty members
+hide circle
+
+package "Supabase Auth" <<Rectangle>> {
+  class Account <<external>> #F8EBD6 {
+    id · email
+  }
+  class "Access token" as Token <<external>> #F8EBD6 {
+    sub = the Account's id
+  }
+}
+
+package "users module" <<Rectangle>> {
+  class User <<entity>> #BFE6D3 {
+    id = the Account's id
+    name
+  }
+}
+
+package "pools module" <<Rectangle>> {
+  class Pool <<entity>> #F4F6F8 {
+    id
+    creator, decider : UserSummary
+  }
+  class Membership <<value>> {
+    user : UserSummary
+    status
+  }
+  class UserSummary <<value>> {
+    id · name
+  }
+}
+
+package "picks module" <<Rectangle>> {
+  class Pick <<entity>> #F4F6F8 {
+    id
+    bet_id · user_id
+  }
+}
+
+package "scores module" <<Rectangle>> {
+  class Score <<value>> {
+    user_id · user_name
+  }
+}
+
+Account --> User : a trigger creates the User\nwith the same id
+Token --> User : the login guard\nloads the User whose id is sub
+User ..> UserSummary : UserSummary.of(user),\nor joined from users on each read
+Pool *-- UserSummary : creator,\ndecider
+Pool *-- Membership : memberships
+Membership --> UserSummary
+Pick ..> User : user_id
+Score ..> User : user_id
+
+note bottom of UserSummary
+  Each read builds new objects.
+  They are matched by id, never by name:
+  two Users may share a name.
+end note
+@enduml

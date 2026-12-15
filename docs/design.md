@@ -619,7 +619,7 @@ among the pattern's disadvantages.
 
 ## 5. Design patterns
 
-[5.1. Strategy](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) · [5.2. State](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) · [5.3. Dependency Injection](#53-dependency-injection--choosing-each-services-collaborators-in-one-place) · [5.4. Layered Architecture](#54-layered-architecture--separating-business-rules-from-http-and-storage) · [5.5. Aggregates](#55-aggregates--deciding-which-objects-must-change-together) · [5.6. Repositories](#56-repositories--keeping-the-database-behind-collections-of-aggregates) · [5.7. Value Objects](#57-value-objects--describing-answers-results-and-references-without-identity)
+[5.1. Strategy](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) · [5.2. State](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) · [5.3. Dependency Injection](#53-dependency-injection--choosing-each-services-collaborators-in-one-place) · [5.4. Layered Architecture](#54-layered-architecture--separating-business-rules-from-http-and-storage) · [5.5. Aggregates](#55-aggregates--deciding-which-objects-must-change-together) · [5.6. Repositories](#56-repositories--keeping-the-database-behind-collections-of-aggregates) · [5.7. Value Objects](#57-value-objects--describing-answers-results-and-references-without-identity) · [5.8. Entities](#58-entities--what-makes-a-user-pool-bet-or-pick-the-same-thing)
 
 Each section describes the pattern at the commit cited there, then compares
 it with [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026) as the Iteration 4 snapshot.
@@ -2203,6 +2203,148 @@ docstring says US46 will add the Pick lock time and US48 the Pick
 visibility, settings that
 [ADR 0009](adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md)
 introduces. Each is a new field in a value the repository already saves.
+
+### 5.8. Entities — what makes a User, Pool, Bet or Pick the same thing
+
+Our model has four entities: User, Pool, Bet and Pick. How each one is
+identified was settled in Iteration 1, when Users began to take their id
+from their Supabase Auth Account. We show where each identity comes from,
+then how the code keeps it at [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`,
+11 December 2026), the Iteration 4 snapshot.
+
+#### Problem in context
+
+Each of these objects changes while staying the same thing. A Pool is
+renamed, its deadline moves and it closes. A Bet gets its Resolution. A User
+changes their display name. A Pick gets a new answer. After each change the
+rest of the app must still treat it as the same object: a renamed User's
+Picks still count on their Record, and a Pick whose answer changed is still
+that User's only Pick on the Bet.
+
+Three things made this hard to get right:
+
+- *Attributes do not tell them apart.* Two Users may share a display name,
+  and two Pools may share a name. The
+  [glossary](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/GLOSSARY.md#L13-L14) ties each User to exactly
+  one Account, not to a name.
+- *The same thing appears in many forms.* A person is an Account in Supabase
+  Auth, a row in `users`, a `User` in the users module, a `UserSummary` in
+  each Pool they created or joined, a `user_id` on each of their Picks and a
+  line on each Leaderboard. Every request builds these objects again from
+  the database.
+- *A wrong identity corrupts data without failing.* In Iteration 0 every
+  Pool was created by
+  [one Guest User](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/service.py#L9-L25), so
+  nothing could tell two people apart. Once real Users existed, a request
+  body that named a `user_id` would have let one User act for another.
+
+#### The pattern: selection and implementation
+
+**Pattern and rationale.** We applied **Entities** (Eric Evans,
+*Domain-Driven Design Reference*, 2015, Part II, “Entities”, p. 11). Evans
+describes objects that keep a thread of identity through a life cycle and
+across representations while their attributes change, and that must be told
+apart even when their attributes are equal. Mistaking one for another can
+corrupt data. He asks us to make identity primary to the object's
+definition, keep the class focused on life-cycle continuity and identity,
+define a way to tell each object apart regardless of its form or history,
+be alert to requirements that match objects by attributes, and give each
+one a unique identifier, which may come from outside or be created by the
+system. The identifier must follow the distinctions the model makes: the
+model has to define what it means to be the same thing.
+
+Our four objects pass the test that
+[§5.7](#57-value-objects--describing-answers-results-and-references-without-identity)
+applies the other way round. Two Users with the same name are two people,
+and two Bets with the same statement are two questions.
+
+**Where each identity comes from.**
+
+| Entity | What makes it the same thing | Where its id comes from | Since |
+| --- | --- | --- | --- |
+| User | Its Account. Each Account has exactly one User, and each User exactly one Account ([glossary](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/GLOSSARY.md#L13-L14)). | Supabase Auth. [A trigger creates the User with the Account's id](https://github.com/MESW-LES-2627/les-project-group-8/blob/e916c58ec5c97ff742b06cf8f43329bf5ae35349/backend/migrations/003a_create_user_on_signup.sql#L21-L43), and [a foreign key ties the two](https://github.com/MESW-LES-2627/les-project-group-8/blob/b32261d56d0572fd2fb944e05407e28e30b40b2f/backend/migrations/003b_remove_guest_user.sql#L27-L32). | [`e916c58`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e916c58ec5c97ff742b06cf8f43329bf5ae35349) and [`b32261d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b32261d56d0572fd2fb944e05407e28e30b40b2f) (3 Nov, Iteration 1). Before, [`UserService` generated a random id](https://github.com/MESW-LES-2627/les-project-group-8/blob/c793644e8399a610932c95eeda9da9e724d42832/backend/users/service.py#L17-L21) (21 Oct), and every Pool's Creator was the Guest User. |
+| Pool | Its id. | [Postgres generates it](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/migrations/001_init.sql#L7-L16). | The first schema (Iteration 0). |
+| Bet | Its id, inside its Pool. | [Postgres generates it](https://github.com/MESW-LES-2627/les-project-group-8/blob/05ef7b103c627285323ca381d4c1f2454442ae6b/backend/migrations/20261104210948_pool_contains_bets.sql#L11-L13). | [`05ef7b1`](https://github.com/MESW-LES-2627/les-project-group-8/commit/05ef7b103c627285323ca381d4c1f2454442ae6b) (4 Nov, Iteration 1), when Bets entered the Pool ([§5.5](#55-aggregates--deciding-which-objects-must-change-together)). |
+| Pick | Its id, with at most one Pick per User and Bet. | Postgres generates the id, and [the pair is unique](https://github.com/MESW-LES-2627/les-project-group-8/blob/05ef7b103c627285323ca381d4c1f2454442ae6b/backend/migrations/20261104210948_pool_contains_bets.sql#L39-L47). | The first schema allowed [one Pick per User and Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/migrations/001_init.sql#L24-L31). `05ef7b1` made it one per User and Bet ([ADR 0004](adr/0004-pools-contain-bets.md)). |
+
+**Mapping to the implementation at `b1216dd`.**
+
+| Element of the pattern | Concrete implementation | What it does here |
+| --- | --- | --- |
+| Identity is primary to the definition | `id` is the first field of [`User`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/users/models.py#L6-L9), [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L155-L166), [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L121-L130) and [`Pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/models.py#L10-L21) | Rules compare ids, never whole objects. [`_require_editor`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L239-L241) checks `by.id` against the Creator's, and [`find_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L181-L182) matches a Bet by its id. No production code compares two entities with `==`. |
+| A way to tell each object apart regardless of its form | `UserSummary`, `Membership.user`, `Pick.user_id` and `Score.user_id` for a User; `RecordPool` and `PlayedPool` for a Pool | Each form carries the id. Each read builds new objects, as [the fake repository's comment says](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/fakes.py#L107-L111), so two objects for one Pool are matched by id. [`membership_of`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L243-L248) finds a User's place in a Pool by id. |
+| Requirements that match objects by attributes | One Pick per User and Bet, which [`create_or_replace`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L56-L67) upserts on `(bet_id, user_id)` | A new answer updates the existing row, so the Pick keeps its id. The [fake](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/fakes.py#L301-L322) does the same. Names never identify: [`members`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L257-L263) sorts by name and breaks ties by id. |
+| A unique identifier, from outside or created by the system | [`TokenVerifier.user_id`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/shared/auth.py#L53-L66) and [the login guard](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/shared/auth.py#L69-L80); `gen_random_uuid()` | A User's id comes from outside: the token's `sub` is the Account's id, and the guard loads the User with it. Pools, Bets and Picks get their ids from the database. [`get_user`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/users/service.py#L15-L19) looks up only well-formed UUIDs. |
+| The identifier follows the model's distinctions | The foreign key from `users` to `auth.users`, and the unique pair on `picks` | “Each Account has exactly one User” ([glossary](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/GLOSSARY.md#L13-L14)) and “at most one Pick per Bet” ([glossary](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/GLOSSARY.md#L73-L74)) hold in the database, whatever the code does. |
+| Life-cycle continuity | [`rename_user`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/users/service.py#L21-L29), `update_pool`, `resolve_bet`, `create_or_replace` | Renaming changes only the name. Editing a Pool, resolving a Bet and changing an answer keep the id. Who acts comes from the token: [`save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/service.py#L100-L103) refuses a `user_id` in the body, and `rename_user` renames only the logged-in User. |
+| A class focused on identity and life cycle | `User` and `Pick` | Both are an id with their data. `Pool` is also the aggregate root ([§5.5](#55-aggregates--deciding-which-objects-must-change-together)) and carries its rules. It hands what depends on its phase to its State ([§5.2](#52-state--what-a-pool-and-a-bet-allow-in-each-phase)), and what depends on the answer type to its Bets' strategies ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)). |
+
+![One User across its representations at b1216dd. A Supabase Auth Account and the User share an id, set by a trigger. The access token's sub is that id, and the login guard loads the User with it. Pools hold the User as a UserSummary, Memberships hold a UserSummary, and Picks and Scores hold the user_id.](diagrams/3/entities.svg)
+
+*Figure: One User across its representations at `b1216dd`. Supabase Auth
+is in orange, entities in grey and dark green, value objects in light green.
+Each arrow is a link by the User's id.*
+[PlantUML source](diagrams/3/entities.puml)
+
+#### Consequences and alternatives
+
+**What became easier?**
+
+- *A User can rename without touching anything else.* `rename_user` changes
+  one row. Pools, Memberships, Picks and Scores refer to the id, and each
+  read [joins `users`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L39-L45),
+  so they show the new name at once.
+- *Who acts comes from the Account, not from the request.*
+  [`parse_new_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L369-L380)
+  takes the Creator and Decider from the token, and no request body can name
+  another User. Since `b32261d`, each Pool's Creator is a real person.
+- *Changing an answer keeps the Pick.* The upsert updates the User's row for
+  that Bet, so a User never has two Picks on one Bet, and the database
+  refuses a second one whatever the code does.
+
+**What the pattern costs here.**
+
+- *Python compares dataclasses by value.* `Pool` and `Bet` are
+  `@dataclass`, whose `==` compares every field, so two objects for the same
+  Pool, read before and after a rename, are unequal. We compare ids instead,
+  but nothing in the classes enforces it. `eq=False`, or an `__eq__` on the
+  id, would make the classes say what the model means.
+- *The User's identity depends on Supabase Auth.* A User cannot exist
+  without an Account. The app never creates one, and the tests
+  [seed Users directly](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/fakes.py#L48-L50),
+  standing in for the trigger. Leaving Supabase Auth would mean keeping each
+  User's id while moving the Accounts.
+  [ADR 0012](adr/0012-flask-reaches-postgres-directly.md) leaves Auth in
+  place.
+
+**Alternatives.**
+
+- *Identify Users by name or email.* Names are not unique. The email belongs
+  to the Account, which the glossary keeps apart from the User. Matching
+  people by their attributes is what Evans warns against.
+- *Keep an id generated by the backend.* As in Iteration 0, the app would
+  keep its own id and a separate link to the Account, two identities to keep
+  in step. The
+  [migration that removed the Guest User](https://github.com/MESW-LES-2627/les-project-group-8/blob/b32261d56d0572fd2fb944e05407e28e30b40b2f/backend/migrations/003b_remove_guest_user.sql#L9-L14)
+  shows the cost: Users made through the removed `POST /api/users` had no
+  Account, and had to be dealt with before the foreign key could be added.
+
+#### Iteration 4 — identity in the new stories
+
+Iteration 4 added no entity. Its stories rely on the identities above.
+
+| Story | How identity is used |
+| --- | --- |
+| US35, Join requests ([`e84297e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e84297e710221708e20f71795a305be90e2506c3)) | A User has at most one Membership per Pool: the table's [primary key is the Pool and the User](https://github.com/MESW-LES-2627/les-project-group-8/blob/9ed1e4e137775fedf3f382026c1ee348e8cc6567/backend/migrations/20261205140000_memberships.sql#L9-L17). Asking again [returns the request already pending](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L111-L115). |
+| US38, removing Members ([`8ad4506`](https://github.com/MESW-LES-2627/les-project-group-8/commit/8ad450679ee8b0f8bc7a67b7eac3fa2010603c87)) | A removed Member's Picks keep their `user_id` and still count ([ADR 0008](adr/0008-picks-outlive-membership.md)). [`is_former_member`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L265-L267) checks those Users against the Pool's Memberships by id. |
+| US45 and US49, editing a Pool ([`feb47a5`](https://github.com/MESW-LES-2627/les-project-group-8/commit/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0), [`aef8e3e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/aef8e3ee7f49f319e86abaa7e66d2a947dddec13)) | The name, description, listing and deadline change and the id does not, so Members and Picks stay with the Pool. |
+| US51, deleting a Bet ([`5ee8ec2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/5ee8ec25f2cc52ac5d0408e5a88e7187f3e7d77b)) | The request names only the Bet. [`get_pool_for_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L95-L104) finds its Pool by the Bet's id, and the Bet's Picks are deleted with it. |
+| US34, the Record ([`39cf2e9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/39cf2e9ff87528e77314807d9dc150f20098b13f)) | [`UserRecord.of`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L108-L120) collects one User's Scores across Pools by their id. |
+
+**What comes next.** [ADR 0012](adr/0012-flask-reaches-postgres-directly.md)
+changes how the backend reaches Postgres but leaves Supabase Auth in place,
+so each User keeps its Account's id, and Pools, Bets and Picks keep the ids
+the database gives them.
 
 ## 6. Code smells and refactorings
 
