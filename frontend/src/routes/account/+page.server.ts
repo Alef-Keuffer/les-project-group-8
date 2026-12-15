@@ -34,7 +34,7 @@ export const actions = {
 				await endSession(locals, cookies);
 				redirect(303, loginPath(url));
 			}
-			if (err instanceof ApiError && err.status === 403) {
+			if (err instanceof ApiError && err.noUser) {
 				redirect(303, '/no-user');
 			}
 			if (err instanceof ApiError && err.status === 400) {

@@ -3,6 +3,9 @@ import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMembe
 
 const TIMEOUT_MS = 15_000;
 
+/** Flask's 403 for a token whose Account has no User; its other 403s are business rules. */
+const NO_USER = 'No user exists for this account.';
+
 export class ApiError extends Error {
 	status: number;
 
@@ -13,6 +16,11 @@ export class ApiError extends Error {
 		super(message);
 		this.name = 'ApiError';
 		this.status = status;
+	}
+
+	/** The token's Account has no User. Flask says so only in the message, which only this module reads. */
+	get noUser(): boolean {
+		return this.status === 403 && this.message === NO_USER;
 	}
 }
 
