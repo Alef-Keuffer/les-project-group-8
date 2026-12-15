@@ -58,10 +58,11 @@ export async function seedPool(
 /** A radio Bet with the given Outcomes; returns each Outcome's id by label. */
 export async function seedBet(
 	poolId: string,
-	labels: string[]
+	labels: string[],
+	statement = 'Who wins?'
 ): Promise<{ id: string; poolId: string; outcomes: Record<string, string> }> {
 	const [bet] = await write(
-		db.from('bets').insert({ pool_id: poolId, statement: 'Who wins?', presentation: 'radio' }).select('id')
+		db.from('bets').insert({ pool_id: poolId, statement, presentation: 'radio' }).select('id')
 	);
 	const outcomes = await write(
 		db
@@ -73,6 +74,14 @@ export async function seedBet(
 }
 
 export type SeededBet = Awaited<ReturnType<typeof seedBet>>;
+
+/** A free-text Bet in the Pool. */
+export async function seedTextBet(poolId: string, statement = 'Who scores first?'): Promise<{ id: string; poolId: string }> {
+	const [bet] = await write(
+		db.from('bets').insert({ pool_id: poolId, statement, presentation: 'radio', answer_type: 'text' }).select('id')
+	);
+	return { id: bet.id, poolId };
+}
 
 /** Check the cascade in the local database, including Picks hidden in the UI. */
 export async function betRowCounts(betId: string): Promise<{ bets: number; outcomes: number; picks: number }> {
@@ -97,6 +106,11 @@ export async function seedMember(poolId: string, userId: string): Promise<void> 
 export async function seedPick(bet: SeededBet, userId: string, label: string): Promise<void> {
 	await seedMember(bet.poolId, userId);
 	await write(db.from('picks').insert({ bet_id: bet.id, user_id: userId, outcome_id: bet.outcomes[label] }));
+}
+
+export async function seedTextPick(bet: { id: string; poolId: string }, userId: string, answerText: string): Promise<void> {
+	await seedMember(bet.poolId, userId);
+	await write(db.from('picks').insert({ bet_id: bet.id, user_id: userId, answer_text: answerText }));
 }
 
 export async function resolve(bet: SeededBet, label: string): Promise<void> {

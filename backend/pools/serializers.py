@@ -15,7 +15,7 @@ def pool_to_json(
 ) -> dict:
     """The full Pool, with `viewer_id`'s membership; None means logged out."""
     counts = pick_counts if pick_counts is not None and viewer_id == pool.creator.id else {}
-    return {
+    data = {
         "view": "full",
         "id": pool.id,
         "name": pool.name,
@@ -30,22 +30,28 @@ def pool_to_json(
         "membership": pool.membership_of(viewer_id).value,
         "members": [_user_to_json(user) for user in pool.members()],
     }
+    if viewer_id is not None and viewer_id == pool.creator.id:
+        data["awaiting_resolution_count"] = pool.awaiting_resolution_count(now)
+    return data
 
 
 def pool_list_item_to_json(item: PoolListItem, now: datetime, viewer_id: str | None = None) -> dict:
     """A Pool on home's list: what its card shows, with no Bets (US39)."""
     pool = item.pool
-    return {
+    data = {
         "id": pool.id,
         "name": pool.name,
         "description": pool.description,
         "deadline": _utc_iso(pool.deadline),
-        "status": pool.status(now).value,
+        "status": item.status(now).value,
         "creator": _user_to_json(pool.creator),
         "listed": pool.listed,
         "membership": pool.membership_of(viewer_id).value,
         "bet_count": item.bet_count,
     }
+    if viewer_id is not None and viewer_id == pool.creator.id:
+        data["awaiting_resolution_count"] = item.awaiting_resolution_count(now)
+    return data
 
 
 def pool_view_to_json(

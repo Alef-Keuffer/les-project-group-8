@@ -40,11 +40,10 @@ export function filterPoolsByRole(
 	return pools.filter((pool) => (pool.creator.id === viewerId) === (role === 'created'));
 }
 
-/** Filter a list of Pools by Open, Closed, or All status. */
+/** Filter a list of Pools by Open, Closed (including Resolved), or All status (US39, US54). */
 export function filterPoolsByStatus(pools: PoolSummary[], status: PoolStatusFilter): PoolSummary[] {
 	if (status === 'all') return pools;
-	const want = status === 'open' ? 'OPEN' : 'CLOSED';
-	return pools.filter((pool) => pool.status === want);
+	return pools.filter((pool) => (status === 'open' ? pool.status === 'OPEN' : pool.status !== 'OPEN'));
 }
 
 /** Counts for the Open, Closed, and All status chips. */

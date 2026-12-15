@@ -16,6 +16,7 @@ import {
 	requestToJoin,
 	resolveBet,
 	savePick,
+	updateCurrentUser,
 	updatePool
 } from '#lib/server/api.ts';
 import { membershipAction, NO_USER } from '#lib/server/membership.ts';
@@ -339,6 +340,33 @@ export const actions = {
 		}
 
 		return { action: 'resolve' as const, betId, resolved: true };
+	},
+
+	disableResolveConfirm: async (event) => {
+		const session = requirePoolSession(event);
+		const { request, locals, cookies, url } = event;
+		const form = await request.formData();
+		const betId = readField(form, 'bet_id').trim();
+
+		try {
+			await updateCurrentUser({ confirm_before_resolution: false }, session.access_token);
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await endSession(locals, cookies);
+				redirect(303, loginPath(new URL(poolPath(event), url)));
+			}
+			if (err instanceof ApiError && err.status === 403) {
+				redirect(303, '/no-user');
+			}
+			const status = err instanceof ApiError && err.status === 400 ? 400 : 502;
+			return fail(status, {
+				action: 'disableResolveConfirm' as const,
+				betId,
+				error: err instanceof Error ? err.message : 'Could not update your setting.'
+			});
+		}
+
+		return { action: 'disableResolveConfirm' as const, betId, confirm_before_resolution: false };
 	},
 
 	addBet: async ({

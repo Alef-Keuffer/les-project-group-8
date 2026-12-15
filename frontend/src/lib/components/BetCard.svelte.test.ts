@@ -177,5 +177,26 @@ describe('BetCard', () => {
 			await expect.element(screen.getByRole('listitem').filter({ hasText: 'Benfica' })).toHaveTextContent('Benfica');
 			await expect.element(screen.getByText('Picks are closed.')).toBeVisible();
 		});
+
+		it('shows Awaiting resolution to the Creator for a closed, unresolved Bet (54.1)', async () => {
+			const screen = await render(BetCard, { ...closed, isCreator: true });
+			await expect.element(screen.getByText('Awaiting resolution', { exact: true })).toBeVisible();
+		});
+
+		it('hides Awaiting resolution from a non-Creator (54.1)', async () => {
+			const screen = await render(BetCard, { ...closed, isCreator: false });
+			await expect.element(screen.getByText('Awaiting resolution')).not.toBeInTheDocument();
+		});
+
+		it('hides Awaiting resolution while open or once resolved (54.1)', async () => {
+			const screen = await render(BetCard, { ...base, isCreator: true });
+			await expect.element(screen.getByText('Awaiting resolution')).not.toBeInTheDocument();
+			await screen.rerender({
+				...closed,
+				isCreator: true,
+				bet: { ...bet, resolution: { type: 'choice', winning_outcome_id: 'o1' } }
+			});
+			await expect.element(screen.getByText('Awaiting resolution')).not.toBeInTheDocument();
+		});
 	});
 });
