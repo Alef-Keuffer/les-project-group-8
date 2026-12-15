@@ -60,6 +60,11 @@ class FakeUserRepository:
         self.users[user_id] = updated
         return updated
 
+    def search_by_name(self, text: str, limit: int = 10) -> list[User]:
+        matches = [user for user in self.users.values() if text.casefold() in user.name.casefold()]
+        matches.sort(key=lambda user: (user.name, user.id))
+        return matches[:limit]
+
 
 class FakePoolRepository:
     def __init__(self, users: FakeUserRepository):
@@ -71,11 +76,13 @@ class FakePoolRepository:
         member_id: str | None = None,
         viewer_id: str | None = None,
         search: PoolSearch | None = None,
+        creator_id: str | None = None,
     ) -> list[PoolListItem]:
         chosen = [
             pool for pool in reversed(self.pools)
             if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
             and (search is None or search.matches(pool.name))
+            and (creator_id is None or pool.creator.id == creator_id)
         ]
         return [PoolListItem(self._list_pool(pool, viewer_id), len(pool.bets)) for pool in chosen]
 

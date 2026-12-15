@@ -1,4 +1,4 @@
-"""HTTP layer for users: who the logged-in User is, and what they are called.
+"""HTTP layer for users: who the logged-in User is, what they are called, and public name search.
 
 Users are never created here: a database trigger creates each one when its Account signs up.
 """
@@ -24,6 +24,11 @@ def create_users_blueprint(service: UserService, login_required: LoginGuard) -> 
     def rename_me(current_user: User):
         user = service.rename_user(current_user.id, request.get_json(silent=True))
         return jsonify(user_to_json(user))
+
+    @blueprint.get("/users")
+    def search_users():
+        users = service.search_users(request.args.get("name"))
+        return jsonify([user_to_json(user) for user in users])
 
     return blueprint
 

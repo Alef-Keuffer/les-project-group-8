@@ -149,6 +149,15 @@ def test_list_pools_regex_name_search_passes_the_pattern_to_the_database():
     assert ("filter", "pools", "name", "imatch", "^world") in db.calls
 
 
+def test_list_pools_creator_filter_adds_a_creator_id_equality():
+    db = _FakeSupabaseClient({"pools": [_pool_row()]})
+    repo = SupabasePoolRepository(db)
+
+    repo.list_pools(creator_id="user-1")
+
+    assert ("eq", "pools", "creator_id", "user-1") in db.calls
+
+
 def test_a_pattern_the_database_rejects_becomes_invalid_search_pattern():
     db = _FakeSupabaseClient(
         {"pools": []},

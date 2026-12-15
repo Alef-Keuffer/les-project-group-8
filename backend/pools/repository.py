@@ -58,10 +58,12 @@ class SupabasePoolRepository:
         member_id: str | None = None,
         viewer_id: str | None = None,
         search: PoolSearch | None = None,
+        creator_id: str | None = None,
     ) -> list[PoolListItem]:
         """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools.
 
         A `search` narrows by name in the database, so its statement timeout guards slow patterns (US40).
+        A `creator_id` narrows to the Pools that User created (US41).
         """
         pool_ids: list[str] | None = None
         if member_id is not None:
@@ -89,6 +91,8 @@ class SupabasePoolRepository:
             # Both modes are POSIX regexes; literal mode escapes every metacharacter first (US40).
             pattern = search.text if search.regex else _literal_pattern(search.text)
             query = query.filter("name", "imatch", pattern)
+        if creator_id is not None:
+            query = query.eq("creator_id", creator_id)
         try:
             rows = query.order("created_at", desc=True).execute().data
         except APIError as err:

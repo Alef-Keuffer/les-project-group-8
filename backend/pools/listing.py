@@ -1,4 +1,4 @@
-"""The list of Pools on home: which Pools, by scope, status, role and name (US39, US40)."""
+"""The list of Pools on home: which Pools, by scope, status, role, name and Creator (US39–US41)."""
 
 import re
 from collections.abc import Mapping
@@ -7,6 +7,7 @@ from datetime import datetime
 from enum import Enum
 
 from shared.errors import ValidationError
+from shared.validation import is_uuid
 
 from .models import Pool
 
@@ -60,9 +61,14 @@ class PoolQuery:
     status: StatusFilter = StatusFilter.ALL
     role: RoleFilter = RoleFilter.ALL
     search: PoolSearch | None = None
+    creator: str | None = None
 
     def matches(self, pool: Pool, viewer_id: str | None, now: datetime) -> bool:
-        return self._status_matches(pool, now) and self._role_matches(pool, viewer_id)
+        return (
+            self._status_matches(pool, now)
+            and self._role_matches(pool, viewer_id)
+            and self._creator_matches(pool)
+        )
 
     def _status_matches(self, pool: Pool, now: datetime) -> bool:
         # Closed means past the deadline (grilling Q16).
@@ -77,6 +83,9 @@ class PoolQuery:
         created = pool.creator.id == viewer_id
         return created == (self.role is RoleFilter.CREATED)
 
+    def _creator_matches(self, pool: Pool) -> bool:
+        return self.creator is None or pool.creator.id == self.creator
+
 
 def parse_pool_query(args: Mapping[str, str]) -> PoolQuery:
     query = PoolQuery(
@@ -84,10 +93,21 @@ def parse_pool_query(args: Mapping[str, str]) -> PoolQuery:
         status=_choice(args, "status", StatusFilter, StatusFilter.ALL),
         role=_choice(args, "role", RoleFilter, RoleFilter.ALL),
         search=_search(args),
+        creator=_creator(args),
     )
     if query.scope is not Scope.MINE and "role" in args:
         raise ValidationError("Query parameter 'role' needs scope 'mine'.")
     return query
+
+
+def _creator(args: Mapping[str, str]) -> str | None:
+    raw = args.get("creator")
+    if raw is None or not raw.strip():
+        return None
+    raw = raw.strip()
+    if not is_uuid(raw):
+        raise ValidationError("Query parameter 'creator' must be a user id.")
+    return raw
 
 
 def _search(args: Mapping[str, str]) -> PoolSearch | None:
