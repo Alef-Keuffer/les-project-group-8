@@ -12,7 +12,7 @@ from flask import Flask, jsonify
 from picks.repository import PostgresPickRepository
 from picks.routes import create_picks_blueprint
 from picks.service import PickService
-from pools.repository import SupabasePoolRepository
+from pools.repository import PostgresPoolRepository
 from pools.routes import create_pools_blueprint
 from pools.service import PoolService
 from resolutions.routes import create_resolutions_blueprint
@@ -21,7 +21,7 @@ from scores.routes import create_scores_blueprint
 from scores.service import ScoreService
 from shared.auth import TokenVerifier, create_login_guard, create_viewer_guard
 from shared.clock import Clock, system_clock
-from shared.db import create_connection_pool, get_supabase_client, use_request_transaction
+from shared.db import create_connection_pool, use_request_transaction
 from shared.errors import register_error_handlers
 from users.repository import PostgresUserRepository
 from users.routes import create_users_blueprint
@@ -41,12 +41,11 @@ def create_app(
     repositories may pass the connection pool too; otherwise one is built from DATABASE_URL."""
     app = Flask(__name__)
 
-    if user_repo is None or pick_repo is None:
+    if user_repo is None or pool_repo is None or pick_repo is None:
         connection = use_request_transaction(app, db_pool or create_connection_pool())
         user_repo = user_repo or PostgresUserRepository(connection)
+        pool_repo = pool_repo or PostgresPoolRepository(connection)
         pick_repo = pick_repo or PostgresPickRepository(connection)
-    if pool_repo is None:
-        pool_repo = SupabasePoolRepository(get_supabase_client())
     token_verifier = token_verifier or TokenVerifier.from_env()
     if clock is None:
         clock = system_clock

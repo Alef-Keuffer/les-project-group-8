@@ -16,6 +16,7 @@ from shared.errors import ValidationError, register_error_handlers
 from tests.acceptance.steps import (
     SIGNING_KEY,
     bearer,
+    bet_payload,
     create_bet,
     create_pool,
     forged_token,
@@ -183,28 +184,52 @@ def test_renaming_myself_is_committed(real_client, observer, make_account):
     assert saved_user(observer, user_id) == ("Bia", True)
 
 
-def test_picking_is_committed(pool, observer, make_account):
-    """The real users and picks repositories share the request's transaction; the Pool is a fake
-    whose ids are copied into the database for the Pick's foreign keys."""
-    user_id = make_account("Ana")
-    pools = FakePoolRepository(FakeUserRepository())
-    client = create_app(
-        pool_repo=pools,
-        token_verifier=TokenVerifier.for_public_key(SIGNING_KEY.public_key()),
-        db_pool=pool,
-    ).test_client()
-    headers = bearer(token_for(user_id))
-    created = create_pool(client, headers)
-    bet = create_bet(client, created["id"], headers)
-    observer.execute(
-        "INSERT INTO pools (id, name, deadline, creator_id, decider_id) VALUES (%s, 'Cup', now() + interval '1 day', %s, %s)",
-        (created["id"], user_id, user_id),
-    )
-    observer.execute("INSERT INTO bets (id, pool_id, statement) VALUES (%s, %s, 'Who wins?')", (bet["id"], created["id"]))
-    outcome_id = bet["options"][0]["id"]
-    observer.execute("INSERT INTO outcomes (id, bet_id, label) VALUES (%s, %s, 'Yes')", (outcome_id, bet["id"]))
+# The real app with every real repository, so writes to several tables share one transaction.
 
-    response = client.post(
+
+@pytest.fixture
+def live_client(pool):
+    app = create_app(token_verifier=TokenVerifier.for_public_key(SIGNING_KEY.public_key()), db_pool=pool)
+    return app.test_client()
+
+
+@pytest.fixture
+def refuse(observer):
+    """Makes the database refuse a write to `table` on rows whose `column` is `value`, as a failure
+    partway through a request that has already written other rows."""
+    observer.execute(
+        "CREATE OR REPLACE FUNCTION public.test_refuse_row() RETURNS trigger LANGUAGE plpgsql AS $$"
+        " BEGIN"
+        "  IF to_jsonb(CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END) ->> TG_ARGV[0] = TG_ARGV[1] THEN"
+        "   RAISE EXCEPTION 'Refused by the test';"
+        "  END IF;"
+        "  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;"
+        " END $$"
+    )
+    triggers = []
+
+    def make(table: str, event: str, column: str, value: str) -> None:
+        name = f"test_refuse_{uuid.uuid4().hex}"
+        # Values are test constants or uuids, so quoting them in the DDL is safe.
+        observer.execute(
+            f"CREATE TRIGGER {name} BEFORE {event} ON public.{table} FOR EACH ROW"
+            f" EXECUTE FUNCTION public.test_refuse_row('{column}', '{value}')"
+        )
+        triggers.append((name, table))
+
+    yield make
+    for name, table in triggers:
+        observer.execute(f"DROP TRIGGER {name} ON public.{table}")
+
+
+def test_picking_is_committed(live_client, observer, make_account):
+    user_id = make_account("Ana")
+    headers = bearer(token_for(user_id))
+    created = create_pool(live_client, headers)
+    bet = create_bet(live_client, created["id"], headers)
+    outcome_id = bet["options"][0]["id"]
+
+    response = live_client.post(
         f"/api/pools/{created['id']}/bets/{bet['id']}/picks", json=pick_payload(outcome_id), headers=headers
     )
 
@@ -212,6 +237,56 @@ def test_picking_is_committed(pool, observer, make_account):
     assert observer.execute(
         "SELECT user_id::text, outcome_id::text FROM picks WHERE bet_id = %s", (bet["id"],)
     ).fetchall() == [(user_id, outcome_id)]
+
+
+def saved_bets(observer, pool_id: str) -> list[tuple[str, list[str]]]:
+    """(statement, Outcome labels) of each committed Bet in the Pool."""
+    return observer.execute(
+        "SELECT b.statement, ARRAY(SELECT label FROM outcomes WHERE bet_id = b.id ORDER BY position)"
+        " FROM bets b WHERE b.pool_id = %s",
+        (pool_id,),
+    ).fetchall()
+
+
+def test_a_bet_whose_outcomes_fail_to_save_leaves_nothing_and_the_next_bet_saves(
+    live_client, observer, make_account, refuse
+):
+    headers = bearer(token_for(make_account("Ana")))
+    pool_id = create_pool(live_client, headers)["id"]
+    refuse("outcomes", "INSERT", "label", "Refused")
+
+    failed = live_client.post(
+        f"/api/pools/{pool_id}/bets", json=bet_payload(statement="Who wins?", options=["Yes", "Refused"]), headers=headers
+    )
+
+    assert failed.status_code == 500
+    assert saved_bets(observer, pool_id) == []
+    create_bet(live_client, pool_id, headers, statement="Who scores?", options=["Yes", "No"])
+    assert saved_bets(observer, pool_id) == [("Who scores?", ["Yes", "No"])]
+
+
+def test_removing_a_member_whose_picks_fail_to_delete_keeps_both_and_the_next_removal_succeeds(
+    live_client, observer, make_account, refuse
+):
+    ana, bruno, carla = make_account("Ana"), make_account("Bruno"), make_account("Carla")
+    headers = bearer(token_for(ana))
+    pool_id = create_pool(live_client, headers)["id"]
+    bet = create_bet(live_client, pool_id, headers)
+    for member in (bruno, carla):
+        observer.execute("INSERT INTO memberships (pool_id, user_id, status) VALUES (%s, %s, 'member')", (pool_id, member))
+        observer.execute(
+            "INSERT INTO picks (bet_id, user_id, outcome_id) VALUES (%s, %s, %s)", (bet["id"], member, bet["options"][0]["id"])
+        )
+    refuse("picks", "DELETE", "user_id", bruno)
+
+    failed = live_client.delete(f"/api/pools/{pool_id}/members/{bruno}?picks=delete", headers=headers)
+    removed = live_client.delete(f"/api/pools/{pool_id}/members/{carla}?picks=delete", headers=headers)
+
+    assert (failed.status_code, removed.status_code) == (500, 204)
+    assert set(observer.execute(
+        "SELECT user_id::text FROM memberships WHERE pool_id = %s", (pool_id,)
+    ).fetchall()) == {(ana,), (bruno,)}
+    assert observer.execute("SELECT user_id::text FROM picks WHERE bet_id = %s", (bet["id"],)).fetchall() == [(bruno,)]
 
 
 def test_health_and_rejected_tokens_check_out_no_connection(real_client, pool, make_account):

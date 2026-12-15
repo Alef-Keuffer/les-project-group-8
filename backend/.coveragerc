@@ -6,5 +6,3 @@ source = .
 omit =
     tests/*
     .venv/*
-    # Supabase REST repository: covered by e2e until it moves to Psycopg with integration tests (#512).
-    pools/repository.py
