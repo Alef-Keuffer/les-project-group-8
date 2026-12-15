@@ -68,9 +68,27 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      # Chromium is downloaded once per Playwright version (the one in pnpm-lock.yaml); its OS packages, on every run.
+      - name: Get the Playwright version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
       - name: Install Chromium and ffmpeg
+        env:
+          CACHED: ${{ steps.chromium.outputs.cache-hit }}
         run: |
-          pnpm exec playwright install --with-deps chromium
+          if [ "$CACHED" = true ]; then
+            pnpm exec playwright install-deps chromium
+          else
+            pnpm exec playwright install --with-deps chromium
+          fi
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
 

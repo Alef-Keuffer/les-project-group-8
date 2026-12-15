@@ -2,8 +2,44 @@
 	// Home's tabs and filters (US39), as links: each choice is a URL, so it survives a reload.
 	import { homeHref } from '../poolQuery.ts';
 	import type { PoolQuery, PoolRoleFilter, PoolScope, PoolStatusFilter } from '../types';
+	import {
+		segmentedChipActiveClass,
+		segmentedChipClass,
+		segmentedChipInactiveClass,
+		segmentedNavClass
+	} from '#lib/components/segmented.ts';
 
-	let { query, loggedIn }: { query: PoolQuery; loggedIn: boolean } = $props();
+	export type PoolSort = 'default' | 'deadline-asc' | 'deadline-desc' | 'bets-desc' | 'name-asc';
+	export type PoolCounts = { open: number; closed: number; all: number };
+
+	let {
+		query,
+		loggedIn,
+		showTabs = true,
+		showControls = false,
+		counts = null,
+		onFilter,
+		search = $bindable(''),
+		sort = $bindable<PoolSort>('default')
+	}: {
+		query: PoolQuery;
+		loggedIn: boolean;
+		showTabs?: boolean;
+		showControls?: boolean;
+		counts?: PoolCounts | null;
+		onFilter?: (change: Partial<PoolQuery>) => void;
+		search?: string;
+		sort?: PoolSort;
+	} = $props();
+
+	function handleFilterClick(event: MouseEvent, change: Partial<PoolQuery>) {
+		if (!onFilter) return;
+		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+			return;
+		}
+		event.preventDefault();
+		onFilter(change);
+	}
 
 	const tabs: [PoolScope, string][] = [
 		['mine', 'My Pools'],
@@ -19,47 +55,120 @@
 		['created', 'Created by me'],
 		['joined', 'Joined']
 	];
-
-	const chip =
-		'border border-black px-3 py-1 text-[10px] font-bold uppercase tracking-widest hover:bg-black hover:text-white';
-	const chipOn = 'bg-black text-white';
 </script>
 
-{#if loggedIn}
-	<nav aria-label="Pool tabs" class="mt-8 flex gap-6 border-b border-black">
+{#if loggedIn && showTabs}
+	<nav aria-label="Pool tabs" class="mt-6 flex gap-1 border-b border-[var(--border)]">
 		{#each tabs as [scope, label] (scope)}
 			<a
 				href={homeHref(query, { scope })}
 				aria-current={query.scope === scope ? 'page' : undefined}
 				class={[
-					'-mb-px border-b-4 pb-2 text-sm font-bold',
-					query.scope === scope ? 'border-black' : 'border-transparent text-neutral-500 hover:text-black'
+					'-mb-px border-b-2 px-3 pb-2.5 text-sm font-semibold transition',
+					query.scope === scope
+						? 'border-[var(--accent)] text-[var(--text)]'
+						: 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]'
 				]}>{label}</a
 			>
 		{/each}
 	</nav>
 {/if}
 
-<div class="mt-4 flex flex-wrap gap-x-8 gap-y-3">
-	<nav aria-label="Status" class="flex flex-wrap gap-2">
-		{#each statuses as [status, label] (status)}
-			<a
-				href={homeHref(query, { status })}
-				aria-current={query.status === status ? 'true' : undefined}
-				class={[chip, query.status === status && chipOn]}>{label}</a
-			>
-		{/each}
-	</nav>
-
-	{#if query.scope === 'mine'}
-		<nav aria-label="Role" class="flex flex-wrap gap-2">
-			{#each roles as [role, label] (role)}
+<div class="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+	<div class="flex flex-wrap items-center gap-3">
+		<nav
+			aria-label="Status"
+			data-sveltekit-preload-data={onFilter ? 'off' : undefined}
+			class={['grid w-full grid-cols-3 sm:inline-flex sm:w-auto', segmentedNavClass]}
+		>
+			{#each statuses as [status, label] (status)}
 				<a
-					href={homeHref(query, { role })}
-					aria-current={query.role === role ? 'true' : undefined}
-					class={[chip, query.role === role && chipOn]}>{label}</a
+					href={homeHref(query, { status })}
+					onclick={(event) => handleFilterClick(event, { status })}
+					aria-label={label}
+					aria-current={query.status === status ? 'true' : undefined}
+					class={[
+						'inline-flex items-center justify-center gap-1.5',
+						segmentedChipClass,
+						query.status === status ? segmentedChipActiveClass : segmentedChipInactiveClass
+					]}
 				>
+					<span>{label}</span>
+					{#if counts}
+						<span
+							aria-hidden="true"
+							class={[
+								'font-mono text-[11px]',
+								query.status === status ? 'opacity-80' : 'text-[var(--text-subtle)]'
+							]}
+						>
+							{counts[status]}
+						</span>
+					{/if}
+				</a>
 			{/each}
 		</nav>
+
+		{#if query.scope === 'mine'}
+			<nav
+				aria-label="Role"
+				data-sveltekit-preload-data={onFilter ? 'off' : undefined}
+				class={['inline-flex flex-wrap', segmentedNavClass]}
+			>
+				{#each roles as [role, label] (role)}
+					<a
+						href={homeHref(query, { role })}
+						onclick={(event) => handleFilterClick(event, { role })}
+						aria-current={query.role === role ? 'true' : undefined}
+						class={[
+							'rounded-lg px-3 py-1.5 text-xs font-medium transition',
+							query.role === role
+								? 'bg-[var(--surface-2)] text-[var(--text)] font-semibold'
+								: 'text-[var(--text-muted)] hover:text-[var(--text)]'
+						]}>{label}</a
+					>
+				{/each}
+			</nav>
+		{/if}
+	</div>
+
+	{#if showControls}
+		<div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+			<div class="relative flex-1 sm:w-64 sm:flex-none">
+				<svg
+					viewBox="0 0 20 20"
+					class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-subtle)]"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.8"
+					aria-hidden="true"
+				>
+					<circle cx="9" cy="9" r="5.5" />
+					<path d="m13.5 13.5 3.5 3.5" stroke-linecap="round" />
+				</svg>
+				<input
+					id="pools-search"
+					type="search"
+					bind:value={search}
+					placeholder="Search pools or creators..."
+					aria-label="Search pools or creators"
+					class="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pr-3 pl-9 text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] outline-none transition focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
+				/>
+			</div>
+
+			<div class="relative">
+				<select
+					bind:value={sort}
+					aria-label="Sort pools"
+					class="w-full cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pr-8 pl-3 text-xs font-medium text-[var(--text)] outline-none transition focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] sm:w-auto"
+				>
+					<option value="default">Default order</option>
+					<option value="deadline-asc">Deadline soonest</option>
+					<option value="deadline-desc">Deadline latest</option>
+					<option value="bets-desc">Most bets</option>
+					<option value="name-asc">Name A–Z</option>
+				</select>
+			</div>
+		</div>
 	{/if}
 </div>

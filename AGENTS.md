@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues live in this repo's GitHub Issues and are managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in this repo's GitHub Issues and are managed with the `gh` CLI. Starting a story, Task or Bug: `bash scripts/start-issue.sh <n>` before the first commit, which assigns you and sets the board to `In progress`. When that work is finished: `bash scripts/finish-issue.sh <n>` pushes the branch, opens the pull request, requests reviewers, and sets the board to `In review`. See `docs/agents/issue-tracker.md`.
 
 ### Stacked PRs
 
@@ -26,7 +26,7 @@ Before changing backend code, read the [dependency rules](docs/architecture.md#d
 
 ### Visual captures
 
-A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`; a PR that adds a user-facing route adds it to `frontend/e2e/screens.showcase.ts`.
+A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`. A PR that adds or changes any user-facing route, panel, modal, or collapsed/interactive UI state adds or updates its capture in `frontend/e2e/screens.showcase.ts` so the PR's screenshot diff shows the change (guarding newly introduced triggers with `if (await locator.count())` so the base capture still passes).
 
 ## Course evaluation
 

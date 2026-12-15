@@ -15,6 +15,7 @@ describe('MembersPanel', () => {
 		const items = screen.getByRole('listitem');
 		await expect.element(items.nth(0)).toHaveTextContent('Ana (creator)');
 		await expect.element(items.nth(1)).toHaveTextContent('Bruno');
+		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toHaveAttribute('href', '/record/u2'); // 34.11
 		await expect.element(screen.getByRole('button')).not.toBeInTheDocument();
 	});
 

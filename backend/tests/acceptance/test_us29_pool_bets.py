@@ -47,8 +47,9 @@ def test_creator_adds_multiple_bets_without_changing_the_pool(
     detail = client.get(f"/api/pools/{pool['id']}")
     assert detail.status_code == 200
     saved = detail.get_json()
-    # Read without logging in, so the viewer is not the Creator's Member.
-    assert saved == {**pool, "membership": "none", "bets": [first, second]}
+    # Read without logging in, so the viewer is not the Creator's Member and omits Creator-only fields.
+    expected = {key: value for key, value in pool.items() if key != "awaiting_resolution_count"}
+    assert saved == {**expected, "membership": "none", "bets": [first, second]}
     assert first["id"] != second["id"]
     for bet in saved["bets"]:
         assert bet["pool_id"] == pool["id"]
@@ -274,7 +275,7 @@ def test_the_shared_deadline_closes_authoring_and_picks_for_all_bets(
         )
         assert picked.status_code == 400
         assert picked.get_json() == {"error": "Picks are closed for this pool."}
-    assert client.get(f"/api/pools/{pool['id']}").get_json()["status"] == "LOCKED"
+    assert client.get(f"/api/pools/{pool['id']}").get_json()["status"] == "CLOSED"
 
     assert len(pool_repo.get_pool(pool["id"]).bets) == 2
     assert len(pick_repo.picks) == 1

@@ -184,14 +184,18 @@ end note
 
 note left of Pick
   At most one Pick per User and Bet.
+  A multiple-choice Pick selects exactly one Outcome from its Bet.
+  An open-ended Pick contains one written answer and no Outcome.
   It stays, and still counts, after its
   User stops being a Member.
 end note
 
 note right of Resolution
-  Made by the Pool's decider. For an open-ended
-  Bet it judges each Pick correct or incorrect.
-  Corrections trigger score recalculation.
+  The Pool's Decider makes one final Resolution per Bet in the MVP.
+  For multiple choice, it names exactly one Outcome from that Bet.
+  For free text, it names no Outcome and classifies every submitted
+  Pick as correct or incorrect.
+  In the future vision, corrections trigger score recalculation.
 end note
 
 @enduml

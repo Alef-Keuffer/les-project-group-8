@@ -1,0 +1,49 @@
+---
+status: accepted
+---
+
+# Flask reaches Postgres directly, with plain SQL
+
+The backend talks to the Supabase-hosted Postgres over a direct connection
+with Psycopg, through Supavisor in transaction mode (`DATABASE_URL`, port
+6543), instead of through Supabase's REST API with the Python `supabase`
+library. Queries are plain parameterized SQL; there is no ORM. Each HTTP
+request runs in one transaction that Flask commits when the response is under
+400 and rolls back otherwise. We chose this to get transactions, so writes that
+span several rows or repositories (a Bet and its Outcomes, removing a Member
+and their Picks) are all-or-nothing instead of cleaned up by deletion, and to
+drop the `supabase` library, which pulls in `httpx`, `gotrue`, `postgrest`,
+`realtime` and `storage3` and keeps the backend off lighter hosts.
+
+The rule of [ADR 0003](0003-flask-is-the-only-door-to-app-tables.md) stands:
+row-level security stays on with no policies, and Flask is the only way into
+the app tables. Only Flask's way in changes: it connects as the database owner
+role, which bypasses RLS, instead of using the secret API key.
+
+## Considered options
+
+- **Keep the REST API and add SQL functions (`rpc`) for multi-row writes:**
+  transactions only where someone remembered to write a function, and the
+  `supabase` library stays.
+- **An ORM or query builder:** not allowed in this course project.
+- **One transaction per repository method:** writes that cross repositories
+  would need extra methods or a unit-of-work object.
+
+## Consequences
+
+- `DATABASE_URL` holds the database password. Like the secret key before it,
+  it lives only in server environments (Render, local `backend/.env`), never in
+  the frontend or in git.
+- Supavisor's transaction mode forbids server-side prepared statements, so
+  connections set `prepare_threshold=None`.
+- A request holds a pooled connection for its whole duration; keep requests
+  short and never call outside services inside one.
+- A later move to Cloudflare has two paths. Python Workers serve Flask through
+  their built-in WSGI server and list `psycopg` as a tested driver through
+  Hyperdrive, both since September 2026
+  ([WSGI](https://developers.cloudflare.com/changelog/post/2026-09-02-python-workers-web-framework-support/),
+  [Hyperdrive](https://developers.cloudflare.com/hyperdrive/examples/python-workers/));
+  which Psycopg mode loads under Pyodide is unconfirmed. Cloudflare Containers
+  (GA, Workers Paid plan) run the current Docker image unchanged.
+- The frontend still uses `@supabase/supabase-js` for sign-up and sessions;
+  this decision does not touch Supabase Auth.

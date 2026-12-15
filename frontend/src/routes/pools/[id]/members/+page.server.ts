@@ -2,6 +2,7 @@ import { error, redirect, type Cookies } from '@sveltejs/kit';
 import { loginPath } from '#lib/redirect.ts';
 import {
 	ApiError,
+	approveAllJoinRequests,
 	approveJoinRequest,
 	deleteFormerMemberPicks,
 	getPool,
@@ -82,6 +83,11 @@ export const actions = {
 			approveJoinRequest(event.params.id, userId, token)
 		);
 	},
+
+	approveAll: (event) =>
+		membershipAction('approveAll', event, membersPath(event), (token) =>
+			approveAllJoinRequests(event.params.id, token)
+		),
 
 	reject: async (event) => {
 		const userId = await requester(event.request);

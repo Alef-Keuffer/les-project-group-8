@@ -9,6 +9,9 @@ from .models import Pick
 
 _PICK_COLUMNS = "id, bet_id, user_id, outcome_id, answer_text, created_at, user:users!user_id(id, name)"
 
+# PostgREST's default max-rows; a page may come back shorter if the server caps lower.
+_PAGE_SIZE = 1000
+
 
 class SupabasePickRepository:
     def __init__(self, client):
@@ -22,6 +25,24 @@ class SupabasePickRepository:
 
     def _picks_for(self, bet_ids: tuple[str, ...]):
         return self._db.table("picks").select(_PICK_COLUMNS).in_("bet_id", list(bet_ids))
+
+    def pool_ids_with_picks(self, user_id: str) -> set[str]:
+        """The ids of the Pools where the User has a Pick, read page by page past PostgREST's row cap."""
+        pool_ids: set[str] = set()
+        start = 0
+        while True:
+            result = (
+                self._db.table("picks")
+                .select("bet:bets!picks_bet_id_fkey(pool_id)", count="exact")
+                .eq("user_id", user_id)
+                .order("id")
+                .range(start, start + _PAGE_SIZE - 1)
+                .execute()
+            )
+            pool_ids.update(str(row["bet"]["pool_id"]) for row in result.data)
+            start += len(result.data)
+            if not result.data or start >= (result.count or 0):
+                return pool_ids
 
     def text_pick_ids_for_resolution(self, bet_id: str) -> tuple[set[str], int | None]:
         result = self._db.table("picks").select("id, answer_text", count="exact").eq("bet_id", bet_id).execute()

@@ -30,7 +30,7 @@ const heading = { name: 'Correct pickers — Porto' };
 describe('CorrectPickers', () => {
 	beforeEach(() => {
 		page.data = {
-			pool: { status: 'LOCKED' },
+			pool: { status: 'CLOSED' },
 			user: { id: 'u1', name: 'Ana' },
 			picks: [pick('a', 'Ana', 'o1'), pick('b', 'Bruno', 'o2'), pick('c', 'Carla', 'o1', 'b2')]
 		};
@@ -40,6 +40,7 @@ describe('CorrectPickers', () => {
 		const screen = await render(CorrectPickers, { bet });
 		await expect.element(screen.getByRole('heading', heading)).toBeVisible();
 		await expect.element(screen.getByRole('listitem')).toHaveTextContent('Ana');
+		await expect.element(screen.getByRole('link', { name: 'Ana' })).toHaveAttribute('href', '/record/a'); // 34.11
 	});
 
 	it('says so when nobody picked the winner', async () => {

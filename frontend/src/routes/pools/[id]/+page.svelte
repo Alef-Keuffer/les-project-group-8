@@ -1,108 +1,179 @@
 <script lang="ts">
 	import BetCard from '#lib/components/BetCard.svelte';
 	import BetForm from '#lib/components/BetForm.svelte';
+	import EmptyPoolWarning from '#lib/components/EmptyPoolWarning.svelte';
 	import MembersLink from '#lib/components/MembersLink.svelte';
 	import MembershipPanel from '#lib/components/MembershipPanel.svelte';
 	import Leaderboard from '#lib/components/Leaderboard.svelte';
+	import LocalTime from '#lib/components/LocalTime.svelte';
+	import ManagePool from '#lib/components/ManagePool.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
-	import { formatDeadline } from '#lib/format.ts';
+	import { isClosingSoon } from '#lib/format.ts';
+	import { recordHref } from '#lib/record.ts';
+	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	let hydrated = $state(false);
+	$effect(() => {
+		hydrated = true;
+	});
 	const loginHref = $derived(`/login?redirectTo=${encodeURIComponent(`/pools/${data.pool?.id ?? ''}`)}`);
 </script>
 
 <svelte:head>
-	<title>{data.pool ? `${data.pool.name} · LES` : 'Pool · LES'}</title>
+	<title>{pageTitle(data.pool?.name ?? 'Pool')}</title>
 </svelte:head>
 
-<a href="/" class="font-mono text-[10px] uppercase tracking-widest underline">← Back to pools</a>
+<div class="mx-auto max-w-3xl">
+	<a
+		href="/"
+		class="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] transition hover:text-[var(--text)]"
+	>
+		← Back to pools
+	</a>
 
-{#if data.loadError}
-	<p role="alert" class="mt-6 border border-black px-3 py-2 text-sm">Could not load the pool: {data.loadError}</p>
-{:else if data.pool}
-	{@const pool = data.pool}
-	<div class="mt-4 flex items-start justify-between gap-4">
-		<h1 class="text-3xl font-bold tracking-tight">{pool.name}</h1>
-		<div class="flex shrink-0 items-center gap-3">
-			{#if pool.view === 'full'}
-				<MembersLink poolId={pool.id} pending={data.pendingRequests} />
-			{/if}
-			<StatusBadge status={pool.status} />
-		</div>
-	</div>
-	{#if pool.description}
-		<p class="mt-2 text-sm text-neutral-700">{pool.description}</p>
-	{/if}
-	<p class="mt-3 font-mono text-[10px] uppercase tracking-widest text-neutral-500">Deadline {formatDeadline(pool.deadline)}</p>
-	<p class="mt-1 text-[11px] uppercase tracking-wide text-neutral-500">By {pool.creator.name}</p>
-	<MembershipPanel {pool} loggedIn={data.loggedIn} user={data.user} {loginHref} {form} />
-	{#if pool.view === 'preview'}
-		<!-- A non-Member of an unlisted Pool gets only enough to ask to join (US37). -->
-		<p class="mt-6 border border-dashed border-neutral-400 p-6 text-sm text-neutral-600">
-			This pool is unlisted. Only its members can see its bets and leaderboard.
+	{#if data.loadError}
+		<p
+			role="alert"
+			class="mt-6 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]"
+		>
+			Could not load the pool: {data.loadError}
 		</p>
-	{:else}
-		{#if data.created}
-			<p role="status" class="mt-6 border border-black bg-neutral-100 px-3 py-2 text-sm font-bold">
-				Pool created. Add your first bet below.
-			</p>
-		{/if}
-		{#if data.pickLoadError}
-			<p role="alert" class="mt-6 border border-black px-3 py-2 text-sm">
-				Could not load picks: {data.pickLoadError}
-			</p>
-		{/if}
-		{#if form?.action === 'pick' && !pool.bets.some((bet) => bet.id === form?.betId)}
-			<p role="alert" class="mt-6 border border-black px-3 py-2 text-sm">{form.error}</p>
-		{/if}
-
-		<!-- A Pool has no Leaderboard until its deadline has passed. -->
-		{#if pool.status !== 'OPEN'}
-			{#if data.leaderboardLoadError}
-				<p role="alert" class="mt-8 border border-black px-3 py-2 text-sm">
-					Could not load leaderboard: {data.leaderboardLoadError}
-				</p>
-			{:else}
-				<Leaderboard
-					entries={data.leaderboard}
-					currentUserId={data.user?.id ?? null}
-					recordHref={(userId) => `/record/${userId}?pool=${pool.id}`}
-				/>
-			{/if}
-		{/if}
-
-		<section class="mt-8 space-y-4" aria-labelledby="bets-heading">
-			<h2 id="bets-heading" class="text-xl font-bold">Bets</h2>
-			{#if pool.bets.length === 0}
-				<p class="border border-dashed border-neutral-400 p-6 text-sm text-neutral-600">No bets yet.</p>
-			{/if}
-			{#each pool.bets as bet (bet.id)}
-				<BetCard
-					{bet}
-					poolStatus={pool.status}
-					pick={data.picks.find((pick) => pick.bet_id === bet.id && pick.user_id === data.user?.id)}
-					loggedIn={data.loggedIn}
-					user={data.user}
-					member={pool.membership === 'member'}
-					{loginHref}
-					form={form?.action === 'pick' && form.betId === bet.id ? form : null}
-				/>
-			{/each}
-		</section>
-
-		{#if data.user?.id === pool.creator.id}
-			<section class="mt-10 border-t border-black pt-6" aria-labelledby="add-bet-heading">
-				<h2 id="add-bet-heading" class="mb-5 text-xl font-bold">Add a bet</h2>
-				{#if pool.status === 'OPEN'}
-					{#if form?.action === 'addBet' && form.added}
-						<p role="status" class="mb-5 text-sm font-bold">Bet added.</p>
+	{:else if data.pool}
+		{@const pool = data.pool}
+		<div class="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+			<div class="flex flex-wrap items-start justify-between gap-4">
+				<h1 dir="auto" class="text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">
+					{pool.name}
+				</h1>
+				<div class="flex shrink-0 items-center gap-2.5">
+					{#if pool.view === 'full'}
+						<MembersLink poolId={pool.id} pending={data.pendingRequests} />
 					{/if}
-					<BetForm form={form?.action === 'addBet' ? form : null} />
+					<StatusBadge
+						status={pool.status}
+						closingSoon={hydrated && pool.status === 'OPEN' && isClosingSoon(pool.deadline)}
+					/>
+				</div>
+			</div>
+			{#if pool.description}
+				<p dir="auto" class="mt-2.5 text-sm leading-relaxed text-[var(--text-muted)]">{pool.description}</p>
+			{/if}
+			<div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-[var(--border)] pt-4">
+				<p class="font-mono text-xs text-[var(--text-muted)]">Deadline <LocalTime iso={pool.deadline} /></p>
+				<p class="text-xs text-[var(--text-subtle)]">
+					By <a href={recordHref(pool.creator.id)} class="hover:underline">{pool.creator.name}</a>
+				</p>
+			</div>
+		</div>
+
+		<MembershipPanel {pool} loggedIn={data.loggedIn} user={data.user} {loginHref} {form} />
+
+		{#if pool.view === 'preview'}
+			<!-- A non-Member of an unlisted Pool gets only enough to ask to join (US37). -->
+			<p class="mt-6 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/50 p-6 text-sm text-[var(--text-muted)]">
+				This pool is unlisted. Only its members can see its bets and leaderboard.
+			</p>
+		{:else}
+			{#if data.created}
+				<p
+					role="status"
+					class="mt-6 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 text-sm font-semibold text-[var(--accent)]"
+				>
+					Pool created. Add your first bet below.
+				</p>
+			{/if}
+			<EmptyPoolWarning
+				isCreator={data.user?.id === pool.creator.id}
+				status={pool.status}
+				betCount={pool.bets.length}
+			/>
+			{#if data.pickLoadError}
+				<p
+					role="alert"
+					class="mt-6 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]"
+				>
+					Could not load picks: {data.pickLoadError}
+				</p>
+			{/if}
+			{#if (form?.action === 'pick' || form?.action === 'deleteBet') && form.error && !pool.bets.some((bet) => bet.id === form?.betId)}
+				<p
+					role="alert"
+					class="mt-6 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]"
+				>
+					{form.error}
+				</p>
+			{/if}
+
+			<!-- A Pool has no Leaderboard until its deadline has passed. -->
+			{#if pool.status !== 'OPEN'}
+				{#if data.leaderboardLoadError}
+					<p
+						role="alert"
+						class="mt-8 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]"
+					>
+						Could not load leaderboard: {data.leaderboardLoadError}
+					</p>
 				{:else}
-					<p class="text-sm text-neutral-600">The pool deadline has passed. Bets cannot be added.</p>
+					<Leaderboard entries={data.leaderboard} currentUserId={data.user?.id ?? null} {recordHref} />
 				{/if}
+			{/if}
+
+			<section class="mt-8 space-y-4" aria-labelledby="bets-heading">
+				<h2 id="bets-heading" class="text-xl font-bold tracking-tight text-[var(--text)]">Bets</h2>
+				{#if form?.action === 'deleteBet' && form.deleted}
+					<p role="status" class="text-sm font-semibold text-[var(--accent)]">Bet deleted.</p>
+				{/if}
+				{#if pool.bets.length === 0}
+					<p class="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/50 p-6 text-sm text-[var(--text-muted)]">
+						No bets yet.
+					</p>
+				{/if}
+				{#each pool.bets as bet (bet.id)}
+					<BetCard
+						{bet}
+						poolStatus={pool.status}
+						pick={data.picks.find((pick) => pick.bet_id === bet.id && pick.user_id === data.user?.id)}
+						loggedIn={data.loggedIn}
+						user={data.user}
+						member={pool.membership === 'member'}
+						isCreator={data.user?.id === pool.creator.id}
+						{loginHref}
+						form={form?.action === 'pick' && form.betId === bet.id ? form : null}
+					/>
+				{/each}
 			</section>
+
+			{#if data.user?.id === pool.creator.id}
+				<ManagePool
+					name={pool.name}
+					description={pool.description}
+					listed={pool.listed}
+					deadline={pool.deadline}
+					status={pool.status}
+					awaitingResolutionCount={pool.awaiting_resolution_count ?? 0}
+					form={form?.action === 'updatePool' || form?.action === 'closePicking' ? form : null}
+				/>
+				<section
+					class="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6"
+					aria-labelledby="add-bet-heading"
+				>
+					<h2 id="add-bet-heading" class="mb-5 text-xl font-bold tracking-tight text-[var(--text)]">
+						Add a bet
+					</h2>
+					{#if pool.status === 'OPEN'}
+						{#if form?.action === 'addBet' && form.added}
+							<p role="status" class="mb-5 text-sm font-semibold text-[var(--accent)]">Bet added.</p>
+						{/if}
+						<BetForm form={form?.action === 'addBet' ? form : null} />
+					{:else}
+						<p class="text-sm text-[var(--text-muted)]">
+							The pool deadline has passed. Bets cannot be added.
+						</p>
+					{/if}
+				</section>
+			{/if}
 		{/if}
 	{/if}
-{/if}
+</div>

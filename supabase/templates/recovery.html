@@ -1,0 +1,4 @@
+<h2>Reset your password</h2>
+<p>Someone asked to reset the password of the account for {{ .Email }}. If it was you, choose a new password:</p>
+<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Choose a new password</a></p>
+<p>The link works once, for an hour. If you didn't ask for it, ignore this email: your password stays the same.</p>

@@ -67,6 +67,7 @@ frontend PRs. The e2e suite skips them; `SHOWCASE=1` (or `desktop`) runs them in
 ```bash
 SHOWCASE=1 pnpm test:e2e --update-snapshots=all        # writes showcase/*.png (git-ignored)
 SHOWCASE=mobile pnpm test:e2e --update-snapshots=all   # writes showcase/*-mobile.png
+SHOWCASE="desktop mobile" pnpm test:e2e --update-snapshots=all   # both, on one build and one Supabase stack
 ```
 
 Story specs (`e2e/*.story.ts`) hold one test per Done user story with a UI, titled `USn …`.

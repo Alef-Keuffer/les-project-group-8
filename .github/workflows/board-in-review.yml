@@ -1,0 +1,37 @@
+name: Board in review
+
+# scripts/finish-issue.sh pushes the branch, opens the pull request, requests
+# reviewers and sets In review. This catches a pull request that was opened
+# without that command: it requests the people in .github/reviewers.txt, except
+# the author, and sets each issue the body closes to In review. It cannot push.
+# A draft is skipped. Epics are never moved.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+    branches-ignore: [main]
+  # GitHub sometimes starts no run for a PR event, so a sweep covers open PRs.
+  # schedule and workflow_dispatch run only once this file is on main.
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: write
+  organization-projects: write
+
+jobs:
+  review:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Request reviewers and set In review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          bash scripts/request-reviewers.sh
+          bash scripts/set-board-status.sh --status "In review"

@@ -70,7 +70,7 @@ describe('MembershipPanel', () => {
 
 	it('offers no Request to join after the deadline (35.9)', async () => {
 		const screen = await render(MembershipPanel, {
-			pool: poolWith('none', 'LOCKED'),
+			pool: poolWith('none', 'CLOSED'),
 			loggedIn: true,
 			user: bruno,
 			loginHref
@@ -81,7 +81,7 @@ describe('MembershipPanel', () => {
 
 	it('keeps Cancel for a request left pending at the deadline (35.9)', async () => {
 		const screen = await render(MembershipPanel, {
-			pool: poolWith('requested', 'LOCKED'),
+			pool: poolWith('requested', 'CLOSED'),
 			loggedIn: true,
 			user: bruno,
 			loginHref

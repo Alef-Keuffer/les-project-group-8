@@ -75,7 +75,10 @@ test('37.4, 37.5 a former Member sees the join page, their Pick still counts, an
 	await expect(benOnBoard).toBeVisible();
 	const record = (await benOnBoard.getAttribute('href'))!;
 
+	// His own Record leaves the Pool out, and asking for it by hand is refused (ADR 0008).
 	await open(ben.page, record);
+	await expect(ben.page.getByRole('status')).toContainText('You have no Pools to show yet.');
+	await open(ben.page, `${record}?pool=${path.split('/').pop()}`);
 	await expect(ben.page.getByRole('alert')).toHaveText('Pool not found.');
 });
 

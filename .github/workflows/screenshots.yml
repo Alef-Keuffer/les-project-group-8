@@ -2,8 +2,8 @@ name: Screenshots
 
 # Before/after screenshots of every screen a PR changes, in one PR comment edited on each push,
 # in a desktop and in a mobile viewport (screens named `-mobile`), each in a run of its own.
-# The PR's showcase specs (frontend/e2e/*.showcase.ts) run against its base, then against the
-# PR itself: Playwright's toHaveScreenshot compares them. A visual change never fails this
+# The PR's showcase specs (frontend/e2e/*.showcase.ts) capture its base and the PR itself in two
+# parallel jobs; `publish` compares their images pixel by pixel. A visual change never fails this
 # workflow, only a crash of the PR's showcase specs. Not a required check.
 on:
   pull_request:
@@ -17,17 +17,20 @@ concurrency:
 
 # shortcut: a fork PR's token is read-only, so its push and comment fail; use pull_request_target if forks ever open PRs.
 permissions:
-  contents: write # the screenshots branch
-  pull-requests: write # the comment
+  contents: read
 
 jobs:
-  screenshots:
+  capture-base:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # If the base cannot be captured, the comment shows the PR's screens only.
+    continue-on-error: true
+    env:
+      SIDE: base
     defaults:
       run:
         working-directory: frontend
-    steps:
+    steps: &capture
       # Supabase's ports (supabase/config.toml) sit in Linux's ephemeral range (32768-60999): an outbound
       # connection can take one and fail `supabase start` with "address already in use". First step, so no
       # connection holds one yet; working-directory `.` because frontend/ is not checked out yet.
@@ -37,6 +40,16 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SIDE == 'base' && github.event.pull_request.base.sha || '' }}
+
+      # The base's app with the PR's showcase specs and config.
+      - name: Use the PR's showcase specs
+        if: env.SIDE == 'base'
+        run: |
+          git fetch --depth=1 origin ${{ github.sha }}
+          rm -rf e2e
+          git checkout FETCH_HEAD -- e2e playwright.config.ts
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
@@ -62,113 +75,156 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
-
-      # The base's app with the PR's showcase specs and config, in a second worktree.
-      - name: Check out the base
-        run: |
-          git fetch --depth=1 origin ${{ github.event.pull_request.base.sha }}
-          git worktree add "$RUNNER_TEMP/base" FETCH_HEAD
-          rm -rf "$RUNNER_TEMP/base/frontend/e2e"
-          cp -R e2e playwright.config.ts "$RUNNER_TEMP/base/frontend/"
-
-      # Its screens become the expected images. If this fails, the comment shows the PR's only.
-      - name: Capture the base
-        id: base
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/base/frontend
+      - name: Install dependencies
         run: |
           pip install -r ../backend/requirements.txt
           pnpm install --frozen-lockfile
-          pnpm exec playwright install chromium
-          SHOWCASE=desktop pnpm test:e2e --update-snapshots=all
-          SHOWCASE=mobile pnpm test:e2e --update-snapshots=all
 
-      - name: Capture the PR
+      # Chromium is downloaded once per Playwright version (the one in pnpm-lock.yaml); its OS packages, on every run.
+      - name: Get the Playwright version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
         env:
-          BASE_CAPTURED: ${{ steps.base.outcome == 'success' }}
+          CACHED: ${{ steps.chromium.outputs.cache-hit }}
         run: |
-          pip install -r ../backend/requirements.txt
-          if [ "$BASE_CAPTURED" = true ]; then
-            cp -R "$RUNNER_TEMP/base/frontend/showcase" .
+          if [ "$CACHED" = true ]; then
+            pnpm exec playwright install-deps chromium
+          else
+            pnpm exec playwright install --with-deps chromium
           fi
-          # A changed screen fails its test, a new one is written: neither is a crash.
-          # No results.json means Playwright never ran: the error above is the cause.
-          # shortcut: tells a visual change from a crash by Playwright's error text; check it on a Playwright upgrade.
-          for viewport in desktop mobile; do
-            rm -f results.json # a stale one would hide a failed start on this pass
-            PLAYWRIGHT_JSON_OUTPUT_NAME=results.json SHOWCASE=$viewport \
-              pnpm test:e2e --update-snapshots=missing --reporter=list,json || { [ -f results.json ] && node -e '
-                const visual = /pixels \(ratio [\d.]+ of all image pixels\) are different|Expected an image \d+px by \d+px, received/;
-                const errors = (suite) => [
-                  ...(suite.suites ?? []).flatMap(errors),
-                  ...(suite.specs ?? []).flatMap((s) => s.tests.flatMap((t) => t.results.flatMap((r) => r.errors)))
-                ];
-                const report = require("./results.json");
-                const crashes = [...report.errors, ...report.suites.flatMap(errors)].filter((e) => !visual.test(e.message ?? ""));
-                crashes.forEach((e) => console.error(e.message));
-                process.exit(crashes.length ? 1 : 0);
-              '; } || exit 1
-          done
+
+      # Captures only, never compares: a failure here is a crash, not a visual change.
+      - name: Capture
+        run: SHOWCASE="desktop mobile" pnpm test:e2e --update-snapshots=all
+
+      - name: Upload the screens
+        uses: actions/upload-artifact@v4
+        with:
+          name: showcase-${{ env.SIDE }}
+          path: frontend/showcase/
+          if-no-files-found: error
+          retention-days: 7 # so re-running only `publish` still finds them
+
+  # The same steps as capture-base, in parallel; a failure here is a PR crash and fails the workflow.
+  capture-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SIDE: pr
+    defaults:
+      run:
+        working-directory: frontend
+    steps: *capture
+
+  publish:
+    needs: [capture-base, capture-pr]
+    # After a base failure too, but not after a PR crash: there is nothing to publish then.
+    if: ${{ !cancelled() && needs.capture-pr.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the screenshots branch
+      pull-requests: write # the comment
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0 # keep in sync with frontend-ci.yml
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22 # keep in sync with frontend-ci.yml
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies # pngjs, for e2e/screenshot-diff.mjs
+        run: pnpm install --frozen-lockfile
+
+      - name: Download the PR's screens
+        uses: actions/download-artifact@v4
+        with:
+          name: showcase-pr
+          path: ${{ runner.temp }}/pr
+
+      - name: Download the base's screens
+        id: base
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: showcase-base
+          path: ${{ runner.temp }}/base
 
       - name: Publish
         env:
           BASE_CAPTURED: ${{ steps.base.outcome == 'success' }}
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          # For the commit and for the rebase after a push race.
+          # For the commit.
           GIT_AUTHOR_NAME: github-actions[bot]
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
-          out=$RUNNER_TEMP/shots
+          export out=$RUNNER_TEMP/shots
           mkdir -p "$out"
-          # Changed screens: Playwright's expected and actual images, and a row-aligned diff
-          # (e2e/screenshot-diff.mjs), or Playwright's diff image when too few rows match.
-          for actual in $(find test-results -name '*-actual.png'); do
-            name=$(basename "$actual" -actual.png)
-            dir=$(dirname "$actual")
-            # Playwright names these after the screenshot, without the -mobile of its file in showcase/.
-            screen=$name
-            [[ $dir == test-results/mobile/* ]] && screen=$name-mobile
-            # A new screen has an actual but no expected; the loop below publishes it from showcase/.
-            [ -e "$dir/$name-expected.png" ] || continue
-            cp "$dir/$name-expected.png" "$out/$screen-before.png"
-            cp "$actual" "$out/$screen-after.png"
-            node e2e/screenshot-diff.mjs "$out/$screen-before.png" "$out/$screen-after.png" "$out/$screen-diff.png" \
-              || cp "$dir/$name-diff.png" "$out/$screen-diff.png" 2> /dev/null || true
-          done
-          # New screens, or every screen when the base could not be captured.
-          for shot in showcase/*.png; do
-            name=$(basename "$shot" .png)
-            if [ "$BASE_CAPTURED" != true ] || [ ! -e "$RUNNER_TEMP/base/frontend/showcase/$name.png" ]; then
-              cp "$shot" "$out/$name-after.png"
+          # One screen into $out: its after image, and its before and diff images when it changed.
+          screen() {
+            name=$(basename "$1" .png)
+            before=$RUNNER_TEMP/base/$name.png
+            # New screens, or every screen when the base could not be captured.
+            if [ "$BASE_CAPTURED" != true ] || [ ! -e "$before" ]; then
+              cp "$1" "$out/$name-after.png"
+              return
             fi
-          done
+            # A row-aligned diff (e2e/screenshot-diff.mjs), none when too few rows match.
+            node e2e/screenshot-diff.mjs "$before" "$1" "$out/$name-diff.png" && status=0 || status=$?
+            [ "$status" = 3 ] && return # same pixels: unchanged
+            [ "$status" = 1 ] && echo "::warning::screenshot-diff.mjs crashed on $name: no Diff image"
+            cp "$before" "$out/$name-before.png"
+            cp "$1" "$out/$name-after.png"
+          }
+          export -f screen
+          # A screen per core, as each node run uses one; xargs fails the step if any screen's cp does.
+          # shellcheck disable=SC2016 # $1 is the inner bash's argument, from xargs
+          printf '%s\0' "$RUNNER_TEMP"/pr/*.png | xargs -0 -n 1 -P "$(nproc)" bash -ec 'screen "$1"' _
 
           if ls "$out"/*.png > /dev/null 2>&1; then
             # shortcut: pr/<n>/ is overwritten on each push and never pruned; delete the branch if it grows too big.
-            if git fetch origin screenshots; then
+            # The tip only: the branch's history is every PR's old images.
+            if git fetch --depth=1 origin screenshots; then
               git worktree add --detach "$RUNNER_TEMP/branch" FETCH_HEAD
             else
               git worktree add --orphan -b screenshots "$RUNNER_TEMP/branch"
             fi
             cd "$RUNNER_TEMP/branch"
-            rm -rf "pr/$PR"
-            mkdir -p "pr/$PR"
-            cp "$out"/*.png "pr/$PR/"
-            git add -A
-            git diff --cached --quiet || git commit -m "PR #$PR at ${{ github.event.pull_request.head.sha }}"
-            # Another PR's run may have pushed since the fetch.
             for try in 1 2 3; do
+              rm -rf "pr/$PR"
+              mkdir -p "pr/$PR"
+              cp "$out"/*.png "pr/$PR/"
+              git add -A
+              git diff --cached --quiet || git commit -m "PR #$PR at ${{ github.event.pull_request.head.sha }}"
               git push origin HEAD:screenshots && break
               [ "$try" = 3 ] && exit 1
-              git pull --rebase origin screenshots
+              # Another PR's run pushed since the fetch. A shallow clone shares no history with the new tip to
+              # rebase on, so commit again on that tip: this run only ever replaces pr/$PR/.
+              git fetch --depth=1 origin screenshots
+              git reset --hard FETCH_HEAD
             done
             # The commit, not the branch, so older comments keep their images.
             raw=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)/pr/$PR
@@ -176,12 +232,22 @@ jobs:
           fi
 
           img() { if [ -e "$out/$1" ]; then echo "<img src=\"$raw/$1\" width=\"300\">"; else echo "—"; fi; }
+          svelte_changed=0
+          if [ -z "${raw:-}" ]; then
+            svelte_changed=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate \
+              --jq '[.[].filename | select(startswith("frontend/src/") and endswith(".svelte"))] | length')
+          fi
           {
             echo '<!-- screenshots -->'
             echo '### Screenshots'
             echo
             if [ -z "${raw:-}" ]; then
               echo 'No visual changes.'
+              if [ "$svelte_changed" -gt 0 ]; then
+                echo
+                echo '> [!WARNING]'
+                echo '> This PR edits Svelte components (`frontend/src/**/*.svelte`) without changing any showcase screenshot. If the UI change lives inside a folded panel, modal, or interactive state, add a capture to `frontend/e2e/screens.showcase.ts`.'
+              fi
             else
               [ "$BASE_CAPTURED" = true ] || printf 'After only (base could not be captured).\n\n'
               echo '| Screen | Before | After | Diff |'

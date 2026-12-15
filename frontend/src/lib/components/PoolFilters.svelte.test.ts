@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import PoolFilters from './PoolFilters.svelte';
 
@@ -26,5 +26,33 @@ describe('PoolFilters', () => {
 		await expect.element(screen.getByRole('link', { name: 'All' }).first()).toHaveAttribute('href', '/');
 		await expect.element(screen.getByRole('link', { name: 'Created by me' })).toHaveAttribute('href', '/?status=open&role=created');
 		await expect.element(screen.getByRole('link', { name: 'Joined' })).toHaveAttribute('href', '/?status=open&role=joined');
+	});
+
+	it('intercepts status and role clicks when onFilter is provided and disables hover preloading', async () => {
+		const onFilter = vi.fn();
+		const screen = await render(PoolFilters, { query: mine, loggedIn: true, onFilter });
+
+		const statusNav = screen.getByRole('navigation', { name: 'Status' });
+		const roleNav = screen.getByRole('navigation', { name: 'Role' });
+		await expect.element(statusNav).toHaveAttribute('data-sveltekit-preload-data', 'off');
+		await expect.element(roleNav).toHaveAttribute('data-sveltekit-preload-data', 'off');
+
+		await screen.getByRole('link', { name: 'Closed' }).click();
+		expect(onFilter).toHaveBeenCalledWith({ status: 'closed' });
+
+		await screen.getByRole('link', { name: 'Created by me' }).click();
+		expect(onFilter).toHaveBeenCalledWith({ role: 'created' });
+	});
+
+	it('lets modified clicks through to normal browser link behavior', async () => {
+		const onFilter = vi.fn();
+		const screen = await render(PoolFilters, { query: mine, loggedIn: true, onFilter });
+
+		const closedLink = screen.getByRole('link', { name: 'Closed' }).element() as HTMLAnchorElement;
+		const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: true });
+		closedLink.addEventListener('click', (e) => e.preventDefault(), { once: true });
+		closedLink.dispatchEvent(event);
+
+		expect(onFilter).not.toHaveBeenCalled();
 	});
 });

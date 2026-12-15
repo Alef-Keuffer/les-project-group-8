@@ -20,8 +20,8 @@ def pool_repo(user_repo):
 
 
 @pytest.fixture
-def pick_repo(user_repo):
-    return FakePickRepository(user_repo)
+def pick_repo(user_repo, pool_repo):
+    return FakePickRepository(user_repo, pool_repo)
 
 
 @pytest.fixture

@@ -1,5 +1,9 @@
-export type PoolStatus = 'OPEN' | 'LOCKED';
-export type BetStatus = PoolStatus | 'RESOLVED';
+/**
+ * `CLOSED` is past the deadline, including a Pool its Creator closed early (ADR 0009);
+ * `RESOLVED` is a Closed Pool with at least one Bet, all resolved (US54).
+ */
+export type PoolStatus = 'OPEN' | 'CLOSED' | 'RESOLVED';
+export type BetStatus = PoolStatus;
 export type BetPresentation = 'radio' | 'dropdown';
 /** What kind of answer a Bet accepts; presentation only applies to choice Bets. */
 export type AnswerType = 'choice' | 'text';
@@ -7,6 +11,18 @@ export type AnswerType = 'choice' | 'text';
 export interface UserSummary {
 	id: string;
 	name: string;
+}
+
+/** The logged-in User returned by `GET /me` and `PATCH /me`, including personal settings (US53). */
+export interface CurrentUser extends UserSummary {
+	/** Ask for confirmation before saving a Bet Resolution; on by default until turned off. */
+	confirm_before_resolution: boolean;
+}
+
+/** `PATCH /me`: the logged-in User's changes; a field left out keeps its value (US30, US53). */
+export interface UpdateMeInput {
+	name?: string;
+	confirm_before_resolution?: boolean;
 }
 
 export interface LeaderboardEntry {
@@ -23,11 +39,29 @@ export interface RecordPool {
 	name: string;
 }
 
+/** A Pool the User played in, as the Record's Pool picker offers it (US34). */
+export interface PlayedPool extends RecordPool {
+	/** Anyone reads a listed Pool; an unlisted one is here only for its Members. */
+	listed: boolean;
+	/** The viewer also has a Pick here: false when logged out, true on their own Record. */
+	viewer_played: boolean;
+}
+
+/** A User and the Pools they played that the viewer can read; the User is named even with none. */
+export interface PlayedPools {
+	user: UserSummary;
+	pools: PlayedPool[];
+}
+
 export interface UserRecord {
 	user: UserSummary;
 	pools: RecordPool[];
 	wins: number;
 	losses: number;
+	/** Selected Pools that are resolved with every Bet revealed; only these can be Pool wins. */
+	pools_resolved: number;
+	/** Pool wins: the resolved Pools where the User is first on the Leaderboard, alone or tied. */
+	pools_won: number;
 }
 
 export interface Outcome {
@@ -55,6 +89,8 @@ export interface Pool {
 	membership: MembershipStatus;
 	/** The Members, the Creator first, then by name (US38). */
 	members: UserSummary[];
+	/** Closed, unresolved Bets; returned to the Creator only (US54). */
+	awaiting_resolution_count?: number;
 }
 
 /** What a non-Member sees of an unlisted Pool: enough to ask to join it (US37). */
@@ -81,11 +117,13 @@ export interface PoolSummary {
 	listed: boolean;
 	membership: MembershipStatus;
 	bet_count: number;
+	/** Closed, unresolved Bets; returned to the Creator only (US54). */
+	awaiting_resolution_count?: number;
 }
 
 /** Home's list (US39): `mine` is what the User created or joined, `explore` the listed Pools. */
 export type PoolScope = 'mine' | 'explore';
-/** `closed` means past the deadline. */
+/** `closed` means past the deadline, including Resolved Pools (US54). */
 export type PoolStatusFilter = 'all' | 'open' | 'closed';
 /** Only with `mine`: `joined` is a Member's Pools they did not create. */
 export type PoolRoleFilter = 'all' | 'created' | 'joined';
@@ -128,6 +166,8 @@ export interface Bet {
 	answer_type: AnswerType;
 	presentation: BetPresentation;
 	resolution: Resolution | null;
+	/** Creator-only count shared by the Pool view (US51) and the Bet edit response (US50). */
+	pick_count?: number;
 	options: Outcome[];
 	created_at: string;
 }
@@ -138,6 +178,15 @@ export interface CreatePoolInput {
 	deadline: string;
 	/** Defaults to false: a new Pool is unlisted. */
 	listed?: boolean;
+}
+
+/** `PATCH /pools/{id}`: the Creator's changes; a field left out keeps its value (US45, US49). */
+export interface UpdatePoolInput {
+	name?: string;
+	description?: string;
+	listed?: boolean;
+	/** UTC ISO, in the future; refused once the Pool is closed. */
+	deadline?: string;
 }
 
 export type CreateBetInput =

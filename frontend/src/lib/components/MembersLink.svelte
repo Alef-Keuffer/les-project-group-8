@@ -10,9 +10,9 @@
 	href={`/pools/${poolId}/members`}
 	aria-label={label}
 	title="Members"
-	class="relative inline-flex h-8 w-8 items-center justify-center border border-black hover:bg-black hover:text-white"
+	class="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]"
 >
-	<svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+	<svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 		<circle cx="9" cy="7" r="4" />
 		<path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
 		<path d="M16 3.13a4 4 0 0 1 0 7.75M22 21v-2a4 4 0 0 0-3-3.87" />
@@ -20,7 +20,7 @@
 	{#if pending > 0}
 		<span
 			aria-hidden="true"
-			class="absolute -right-2 -top-2 min-w-4 bg-black px-1 text-center font-mono text-[10px] font-bold leading-4 text-white"
+			class="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-[var(--accent)] px-1 text-center font-mono text-[10px] font-bold leading-4 text-[var(--accent-fg)]"
 			>{pending}</span
 		>
 	{/if}

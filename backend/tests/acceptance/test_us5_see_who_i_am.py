@@ -21,9 +21,13 @@ def test_logged_in_user_gets_their_id_and_name(client, user_repo):
     # When I ask who I am
     response = client.get("/api/me", headers=headers)
 
-    # Then I get my own id and name
+    # Then I get my own id, name, and personal settings
     assert response.status_code == 200
-    assert response.get_json() == {"id": ana.id, "name": "Ana"}
+    assert response.get_json() == {
+        "id": ana.id,
+        "name": "Ana",
+        "confirm_before_resolution": True,
+    }
 
 
 def test_request_without_token_is_rejected(client):

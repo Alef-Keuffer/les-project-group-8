@@ -9,7 +9,8 @@ from shared.errors import ConflictError, ValidationError
 
 class PoolStatus(str, Enum):
     OPEN = "OPEN"
-    LOCKED = "LOCKED"
+    CLOSED = "CLOSED"
+    RESOLVED = "RESOLVED"
 
 
 class PicksNotRevealed(ConflictError):
@@ -17,6 +18,13 @@ class PicksNotRevealed(ConflictError):
 
     def __init__(self) -> None:
         super().__init__("Picks are hidden until the pool's deadline.")
+
+
+class PoolClosed(ConflictError):
+    """The deadline was to move, or close now, after it passed: a Closed Pool never reopens (US45)."""
+
+    def __init__(self) -> None:
+        super().__init__("This pool is closed, and a closed pool never reopens.")
 
 
 class PoolState(ABC):
@@ -40,6 +48,10 @@ class PoolState(ABC):
     def require_join(self) -> None:
         """Join requests and their approval happen only before the deadline (US35)."""
 
+    @abstractmethod
+    def require_deadline_change(self) -> None:
+        """The deadline moves, or closes now, only before it passes (US45, ADR 0009)."""
+
 
 class OpenPoolState(PoolState):
     status = PoolStatus.OPEN
@@ -59,9 +71,12 @@ class OpenPoolState(PoolState):
     def require_join(self) -> None:
         pass
 
+    def require_deadline_change(self) -> None:
+        pass
 
-class LockedPoolState(PoolState):
-    status = PoolStatus.LOCKED
+
+class ClosedPoolState(PoolState):
+    status = PoolStatus.CLOSED
 
     def reveal[T](self, picks: Callable[[], T]) -> T:
         return picks()
@@ -78,6 +93,15 @@ class LockedPoolState(PoolState):
     def require_join(self) -> None:
         raise ConflictError("Join requests are closed for this pool.")
 
+    def require_deadline_change(self) -> None:
+        raise PoolClosed()
+
+
+class ResolvedPoolState(ClosedPoolState):
+    """A Closed Pool with at least one Bet, where every Bet has a Resolution (US54)."""
+
+    status = PoolStatus.RESOLVED
+
 
 class BetState(ABC):
     @abstractmethod
@@ -86,12 +110,18 @@ class BetState(ABC):
     @abstractmethod
     def require_resolution(self) -> None: ...
 
+    @abstractmethod
+    def require_deletion(self) -> None: ...
+
 
 class UnresolvedBetState(BetState):
     def require_pick(self) -> None:
         pass
 
     def require_resolution(self) -> None:
+        pass
+
+    def require_deletion(self) -> None:
         pass
 
 
@@ -102,8 +132,12 @@ class ResolvedBetState(BetState):
     def require_resolution(self) -> None:
         raise ConflictError("This bet is already resolved.")
 
+    def require_deletion(self) -> None:
+        raise ConflictError("This bet is already resolved.")
+
 
 OPEN_POOL = OpenPoolState()
-LOCKED_POOL = LockedPoolState()
+CLOSED_POOL = ClosedPoolState()
+RESOLVED_POOL = ResolvedPoolState()
 UNRESOLVED_BET = UnresolvedBetState()
 RESOLVED_BET = ResolvedBetState()

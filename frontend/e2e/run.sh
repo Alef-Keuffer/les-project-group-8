@@ -2,7 +2,8 @@
 # Runs the Playwright specs against a throwaway local Supabase (ADR 0005): a fresh
 # stack, every migration in backend/migrations/ applied in sorted order, and the
 # stack removed on exit. Needs Docker and the Supabase CLI. Extra arguments go to
-# `playwright test`.
+# `playwright test`. SHOWCASE="desktop mobile" runs Playwright once per viewport,
+# each against an empty database, on the same stack and the same build.
 set -euo pipefail
 export LC_ALL=C # sorts 003_ before 003a_, the order the hosted project was migrated in
 cd "$(dirname "$0")/../.."
@@ -22,11 +23,14 @@ supabase start
 
 # psql inside the database container, so the host needs no Postgres client.
 db=supabase_db_$(sed -n 's/^project_id = "\(.*\)"$/\1/p' supabase/config.toml)
-for migration in backend/migrations/*.sql; do
-	echo "Applying $migration"
-	docker exec -i "$db" \
-		psql -q -U postgres -d postgres -v ON_ERROR_STOP=1 < "$migration"
-done
+migrate() {
+	for migration in backend/migrations/*.sql; do
+		echo "Applying $migration"
+		docker exec -i "$db" \
+			psql -q -U postgres -d postgres -v ON_ERROR_STOP=1 < "$migration"
+	done
+}
+migrate
 
 # Prefixed, because the CLI's API_URL is Supabase's while the frontend's is Flask's.
 # Assigned first, so set -e stops here if `supabase status` fails.
@@ -42,4 +46,15 @@ if [ -d backend/.venv ]; then
 fi
 
 cd frontend
-pnpm exec playwright test "$@"
+# Once, for every viewport: playwright.config.ts only previews it.
+pnpm exec vite build
+
+read -ra viewports <<< "${SHOWCASE:-}"
+[ "${#viewports[@]}" -gt 0 ] || viewports=('')
+for i in "${!viewports[@]}"; do
+	if [ "$i" -gt 0 ]; then
+		# An empty database for the next viewport, without restarting the stack.
+		(cd .. && supabase db reset --no-seed && migrate)
+	fi
+	SHOWCASE=${viewports[$i]} pnpm exec playwright test "$@"
+done

@@ -1,4 +1,4 @@
-import { isRedirect, type Cookies } from '@sveltejs/kit';
+import { isActionFailure, isRedirect, type Cookies } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FormerMember, JoinRequest, Pool, PoolPreview, UserSummary } from '#lib/types.ts';
 
@@ -7,6 +7,7 @@ const {
 	listJoinRequests,
 	listFormerMembers,
 	approveJoinRequest,
+	approveAllJoinRequests,
 	rejectJoinRequest,
 	removeMember,
 	deleteFormerMemberPicks,
@@ -28,6 +29,7 @@ const {
 		listJoinRequests: vi.fn(),
 		listFormerMembers: vi.fn(),
 		approveJoinRequest: vi.fn(),
+		approveAllJoinRequests: vi.fn(),
 		rejectJoinRequest: vi.fn(),
 		removeMember: vi.fn(),
 		deleteFormerMemberPicks: vi.fn(),
@@ -42,6 +44,7 @@ vi.mock('#lib/server/api.ts', () => ({
 	listJoinRequests,
 	listFormerMembers,
 	approveJoinRequest,
+	approveAllJoinRequests,
 	rejectJoinRequest,
 	removeMember,
 	deleteFormerMemberPicks
@@ -51,7 +54,7 @@ vi.mock('#lib/server/session.ts', () => ({
 	endSession
 }));
 
-import { load } from './+page.server.ts';
+import { actions, load } from './+page.server.ts';
 
 const creator: UserSummary = { id: 'user-1', name: 'Ana' };
 const member: UserSummary = { id: 'user-2', name: 'Bruno' };
@@ -215,5 +218,60 @@ describe('pools/[id]/members load', () => {
 			manageError: null,
 			loadError: null
 		});
+	});
+});
+
+function approveAllEvent(session: { access_token: string } | null) {
+	const locals = { session } as unknown as App.Locals;
+	const cookies = { getAll: vi.fn(), delete: vi.fn() } as unknown as Cookies;
+	const event = {
+		params: { id: 'pool-1' },
+		url: new URL('https://bets.example/pools/pool-1/members?/approveAll'),
+		locals,
+		cookies
+	} as unknown as Parameters<typeof actions.approveAll>[0];
+	return { locals, cookies, run: () => actions.approveAll(event) };
+}
+
+describe('pools/[id]/members approveAll action', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	it('approves all pending join requests and returns done', async () => {
+		approveAllJoinRequests.mockResolvedValueOnce([]);
+		const { run } = approveAllEvent({ access_token: 'valid-token' });
+
+		const result = await run();
+
+		expect(approveAllJoinRequests).toHaveBeenCalledExactlyOnceWith('pool-1', 'valid-token');
+		expect(result).toEqual({ action: 'approveAll', done: true });
+	});
+
+	it('returns the API refusal status and message after the lock or for a non-creator', async () => {
+		approveAllJoinRequests.mockRejectedValueOnce(new MockApiError('Join requests are closed for this pool.', 409));
+		const { run } = approveAllEvent({ access_token: 'valid-token' });
+
+		const result = await run();
+
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(409);
+			expect(result.data).toEqual({ action: 'approveAll', error: 'Join requests are closed for this pool.' });
+		}
+	});
+
+	it('redirects to login when logged out', async () => {
+		const { run } = approveAllEvent(null);
+		await expectRedirect(run(), '/login?redirectTo=%2Fpools%2Fpool-1%2Fmembers');
+		expect(approveAllJoinRequests).not.toHaveBeenCalled();
+	});
+
+	it('ends the session and redirects to login on 401', async () => {
+		approveAllJoinRequests.mockRejectedValueOnce(new MockApiError('Your session expired.', 401));
+		const { locals, cookies, run } = approveAllEvent({ access_token: 'expired-token' });
+
+		await expectRedirect(run(), '/login?redirectTo=%2Fpools%2Fpool-1%2Fmembers');
+		expect(endSession).toHaveBeenCalledExactlyOnceWith(locals, cookies);
 	});
 });

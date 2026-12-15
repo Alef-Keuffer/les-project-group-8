@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, Pool, PoolQuery, PoolSummary, PoolView, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, CurrentUser, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdateMeInput, UpdatePoolInput, UserRecord } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -123,6 +123,14 @@ export function approveJoinRequest(poolId: string, userId: string, accessToken: 
 	});
 }
 
+/** Approves every pending Join request on a Pool before its Pick lock (US49). */
+export function approveAllJoinRequests(poolId: string, accessToken: string): Promise<Membership[]> {
+	return request<Membership[]>(poolPath(poolId, '/requests/approve'), {
+		method: 'POST',
+		accessToken
+	});
+}
+
 export async function rejectJoinRequest(poolId: string, userId: string, accessToken: string): Promise<void> {
 	await request(poolPath(poolId, `/requests/${encodeURIComponent(userId)}`), { method: 'DELETE', accessToken });
 }
@@ -174,16 +182,24 @@ export function getUserRecord(userId: string, poolIds: string[], accessToken?: s
 	return request<UserRecord>(`/users/${encodeURIComponent(userId)}/record?${query}`, { accessToken });
 }
 
-/** The User the access token belongs to. */
-export function getCurrentUser(accessToken: string): Promise<UserSummary> {
-	return request<UserSummary>('/me', { accessToken });
+/**
+ * The User and the closed Pools they played that the viewer can read, by name: what their Record
+ * page offers (US34). An unlisted Pool shows only to a viewer who is its Member (US37).
+ */
+export function listPlayedPools(userId: string, accessToken?: string): Promise<PlayedPools> {
+	return request<PlayedPools>(`/users/${encodeURIComponent(userId)}/record/pools`, { accessToken });
 }
 
-/** Renames only the token's User; Picks, Records and the Account stay as they are. */
-export function renameCurrentUser(name: string, accessToken: string): Promise<UserSummary> {
-	return request<UserSummary>('/me', {
+/** The User the access token belongs to, including personal settings (US53). */
+export function getCurrentUser(accessToken: string): Promise<CurrentUser> {
+	return request<CurrentUser>('/me', { accessToken });
+}
+
+/** Updates the token's User (display name and/or personal settings); omitted fields stay as they are. */
+export function updateCurrentUser(input: UpdateMeInput, accessToken: string): Promise<CurrentUser> {
+	return request<CurrentUser>('/me', {
 		method: 'PATCH',
-		body: { name },
+		body: input,
 		accessToken
 	});
 }
@@ -200,6 +216,16 @@ export function createPool(
 	});
 }
 
+/** The Creator's changes to a Pool; a field left out keeps its value (US45, US49). */
+export function updatePool(poolId: string, input: UpdatePoolInput, accessToken: string): Promise<Pool> {
+	return request<Pool>(poolPath(poolId, ''), { method: 'PATCH', body: input, accessToken });
+}
+
+/** The Creator closes picking now: the deadline becomes this moment, and the Pool never reopens (ADR 0009). */
+export function closePicking(poolId: string, accessToken: string): Promise<Pool> {
+	return request<Pool>(poolPath(poolId, '/close'), { method: 'POST', accessToken });
+}
+
 export function createBet(
 	poolId: string,
 	input: CreateBetInput,
@@ -210,6 +236,10 @@ export function createBet(
 		body: input,
 		accessToken
 	});
+}
+
+export function deleteBet(betId: string, accessToken: string): Promise<void> {
+	return request<void>(`/bets/${encodeURIComponent(betId)}`, { method: 'DELETE', accessToken });
 }
 
 export function resolveBet(

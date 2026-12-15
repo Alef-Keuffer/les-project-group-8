@@ -11,7 +11,7 @@ from tests.acceptance.steps import create_bet, create_pool, sign_in
 
 @pytest.fixture
 def resolved_bet(client, user_repo, pool_repo):
-    """A resolved Bet in a locked Pool: the Pool's decider picked one Outcome."""
+    """A resolved Bet in a closed Pool: the Pool's decider picked one Outcome."""
     _, headers = sign_in(user_repo)
     pool = create_pool(client, headers)
     bet = create_bet(client, pool["id"], headers)
@@ -71,7 +71,7 @@ def test_a_resolved_bet_stays_resolved(client, resolved_bet):
     # Then the Bet is still resolved with the same winning Outcome
     assert response.status_code == 200
     body = response.get_json()
-    assert body["status"] == "LOCKED"
+    assert body["status"] == "RESOLVED"
     assert body["bets"][0]["resolution"] == {"type": "choice", "winning_outcome_id": winner}
 
 

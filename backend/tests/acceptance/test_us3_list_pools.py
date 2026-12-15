@@ -41,7 +41,7 @@ def test_newest_pool_comes_first(
     assert [pool["name"] for pool in response.get_json()] == ["Second", "First"]
 
 
-def test_pool_past_its_deadline_is_locked(
+def test_pool_past_its_deadline_is_closed(
     client,
     pool_repo,
 ):
@@ -65,5 +65,5 @@ def test_pool_past_its_deadline_is_locked(
     # When I list the pools
     response = client.get("/api/pools")
 
-    # Then its status is LOCKED
-    assert [pool["status"] for pool in response.get_json()] == ["LOCKED"]
+    # Then its status is CLOSED
+    assert [pool["status"] for pool in response.get_json()] == ["CLOSED"]

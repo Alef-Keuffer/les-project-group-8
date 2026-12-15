@@ -1,134 +1,110 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import PoolChooser from '#lib/components/PoolChooser.svelte';
+	import RecordFigures from '#lib/components/RecordFigures.svelte';
+	import RecordFilters from '#lib/components/RecordFilters.svelte';
+	import { secondaryButtonClass } from '#lib/form.ts';
+	import { recordHref } from '#lib/record.ts';
+	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	let pickerOpen = $state(false);
-	let closedPools = $derived(data.pools.filter((pool) => pool.status !== 'OPEN'));
-	// Seed from the URL, then let the effect below resync after each navigation.
-	// svelte-ignore state_referenced_locally
-	let selectedIds = $state<string[]>(
-		data.selectedPoolIds.filter((id) => closedPools.some((pool) => pool.id === id))
-	);
-
-	$effect(() => {
-		selectedIds = data.selectedPoolIds.filter((id) =>
-			closedPools.some((pool) => pool.id === id)
-		);
-	});
-
-	async function showRecord(event: SubmitEvent) {
-		if (!(event.currentTarget instanceof HTMLFormElement)) return;
-		event.preventDefault();
-		const params = new URLSearchParams();
-		for (const id of new FormData(event.currentTarget).getAll('pool')) {
-			params.append('pool', String(id));
-		}
-		const url = new URL(window.location.href);
-		url.search = params.toString();
-		await goto(url, { reset: false });
-	}
+	const poolCount = $derived(data.record?.pools.length ?? 0);
 </script>
 
 <svelte:head>
-	<title>Combined record · LES</title>
+	<title>{pageTitle(data.subject ? `${data.subject.name}'s record` : 'Record')}</title>
 </svelte:head>
 
-<a href="/" class="font-mono text-[10px] uppercase tracking-widest underline">← Back to pools</a>
+<div class="mx-auto max-w-3xl">
+	<a
+		href="/"
+		class="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] transition hover:text-[var(--text)]"
+	>
+		← Back to pools
+	</a>
 
-<h1 class="mt-4 text-3xl font-bold tracking-tight">Combined record</h1>
-
-{#if data.loadError}
-	<p role="alert" class="mt-6 border border-black px-3 py-2 text-sm">
-		Could not load pools: {data.loadError}
-	</p>
-{:else}
-	{#if closedPools.length === 0}
-		<p class="mt-8 border border-dashed border-neutral-400 p-6 text-sm text-neutral-600">
-			No Pools past their deadline yet. A combined record needs at least one closed Pool.
+	{#if data.loadError || !data.subject}
+		<p
+			role="alert"
+			class="mt-6 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]"
+		>
+			Could not load the record: {data.loadError}
 		</p>
 	{:else}
-		{@const selectedCount = selectedIds.length}
-		<form method="GET" class="mt-6" onsubmit={showRecord}>
-			<h2 class="text-xl font-bold">Pools</h2>
-			<p class="mt-1 text-sm text-neutral-700">Choose one or more Pools past their deadline.</p>
-			<div class="mt-4">
-				<div class="flex flex-wrap items-center gap-3">
-					<button
-						type="button"
-						class="flex w-fit cursor-pointer items-center gap-3 border border-black px-3 py-2 text-sm font-bold"
-						aria-expanded={pickerOpen}
-						aria-controls="pool-picker"
-						onclick={() => (pickerOpen = !pickerOpen)}
-					>
-						<span>
-							{selectedCount === 0
-								? 'Select Pools'
-								: `${selectedCount} ${selectedCount === 1 ? 'Pool' : 'Pools'} selected`}
-						</span>
-						<span aria-hidden="true" class="text-xs">▼</span>
-					</button>
-					<button
-						type="button"
-						class="cursor-pointer text-[10px] font-bold uppercase tracking-widest underline"
-						onclick={() => (selectedIds = closedPools.map((pool) => pool.id))}
-					>
-						Select all
-					</button>
-				</div>
-				<div
-					id="pool-picker"
-					class:hidden={!pickerOpen}
-					class="mt-3 max-h-80 space-y-3 overflow-y-auto border border-black p-4"
-				>
-					{#each closedPools as pool (pool.id)}
-						<label class="flex items-center gap-3 text-sm">
-							<input
-								type="checkbox"
-								name="pool"
-								value={pool.id}
-								bind:group={selectedIds}
-							/>
-							<span>{pool.name}</span>
-						</label>
-					{/each}
-				</div>
+		{@const subject = data.subject}
+		<div class="mt-4 flex items-start justify-between gap-4">
+			<div class="min-w-0">
+				<p class="font-mono text-[10px] uppercase tracking-wider text-[var(--text-subtle)]">
+					{data.isOwn ? 'Your record' : 'Record'}
+				</p>
+				<h1 class="mt-1 text-2xl font-bold tracking-tight text-[var(--text)] wrap-anywhere sm:text-3xl">
+					{subject.name}
+				</h1>
 			</div>
-			<button
-				type="submit"
-				class="mt-5 border border-black bg-black px-4 py-2 text-sm font-bold text-white hover:bg-white hover:text-black"
-			>
-				Show record
-			</button>
-		</form>
-	{/if}
-{/if}
+			{#if data.isOwn}
+				<a href="/account" class="shrink-0 {secondaryButtonClass}">Edit account</a>
+			{/if}
+		</div>
 
-{#if data.recordError}
-	<p role="alert" class="mt-8 border border-black px-3 py-2 text-sm">{data.recordError}</p>
-{:else if closedPools.length > 0 && data.selectedPoolIds.length === 0}
-	<p role="status" class="mt-8 border border-dashed border-neutral-400 p-6 text-sm text-neutral-600">
-		Select at least one Pool to see a combined Record.
-	</p>
-{:else if data.record}
-	<section class="mt-8" aria-labelledby="record-heading">
-		<h2 id="record-heading" class="text-xl font-bold">{data.record.user.name}'s record</h2>
-		<table aria-label="Combined record" class="mt-4 w-full border border-black text-left text-sm">
-			<thead class="border-b border-black">
-				<tr>
-					<th scope="col" class="p-3">Wins</th>
-					<th scope="col" class="p-3">Losses</th>
-				</tr>
-			</thead>
-			<tbody>
-				<tr>
-					<td class="p-3">{data.record.wins}</td>
-					<td class="p-3">{data.record.losses}</td>
-				</tr>
-			</tbody>
-		</table>
-		<p class="mt-3 text-sm">
-			Selected pools: {data.record.pools.map((pool) => pool.name).join(', ')}
-		</p>
-	</section>
-{/if}
+		{#if data.filter}
+			<RecordFilters userId={subject.id} filter={data.filter} />
+		{/if}
+
+		{#if data.recordError}
+			<p
+				role="alert"
+				class="mt-6 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]"
+			>
+				{data.recordError}
+			</p>
+		{:else if data.record}
+			<RecordFigures record={data.record} />
+		{:else}
+			<p
+				role="status"
+				class="mt-6 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/50 p-6 text-sm text-[var(--text-muted)]"
+			>
+				{#if data.filter === 'listed'}
+					{subject.name} has no listed Pools to show yet.
+				{:else if data.filter === 'together'}
+					You have not played a Pool with {subject.name} yet.
+				{:else}
+					{data.isOwn ? 'You have' : `${subject.name} has`} no Pools to show yet. A Pool shows here once its
+					deadline has passed, if {data.isOwn ? 'you have' : 'they have'} a pick in it.
+				{/if}
+			</p>
+		{/if}
+
+		{#if data.record || data.narrowed}
+			<section class="mt-8" aria-labelledby="pools-heading">
+				<div class="flex items-baseline justify-between gap-4">
+					<h2 id="pools-heading" class="text-xl font-bold tracking-tight text-[var(--text)]">
+						{data.record ? `Over ${poolCount} ${poolCount === 1 ? 'Pool' : 'Pools'}` : 'Pools'}
+					</h2>
+					{#if data.narrowed}
+						<a
+							href={recordHref(subject.id, data.filter ?? 'all')}
+							class="font-mono text-xs font-semibold text-[var(--accent)] hover:underline">Back to all</a
+						>
+					{/if}
+				</div>
+				{#if data.record}
+					<ul class="mt-3 flex flex-wrap gap-2">
+						{#each data.record.pools as pool (pool.id)}
+							<li>
+								<a
+									href="/pools/{pool.id}"
+									class="block rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-sm text-[var(--text)] transition hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]"
+									>{pool.name}</a
+								>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if data.pools.length > 0}
+					<PoolChooser pools={data.pools} selected={data.selectedPoolIds} filter={data.filter ?? 'all'} />
+				{/if}
+			</section>
+		{/if}
+	{/if}
+</div>

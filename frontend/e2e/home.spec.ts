@@ -36,8 +36,10 @@ async function open(page: Page, path: string): Promise<void> {
 }
 
 async function pick(page: Page, group: string, choice: string): Promise<void> {
-	await page.getByRole('navigation', { name: group }).getByRole('link', { name: choice, exact: true }).click();
-	await waitForHydration(page);
+	const link = page.getByRole('navigation', { name: group }).getByRole('link', { name: choice, exact: true });
+	await link.click();
+	// The choice is marked current once the new list renders; `shown` counts without retrying.
+	await expect(link).toHaveAttribute('aria-current', /^(page|true)$/);
 }
 
 /** Which of `names` the list shows, in their given order. */
@@ -100,4 +102,87 @@ test('39.4 Open, Closed and All filter either tab, and survive a reload', async 
 	await expect(ana.getByRole('heading', { name: names.benListed, level: 2 })).toBeVisible();
 	await expect(ana.getByRole('link', { name: 'Open', exact: true })).toHaveAttribute('aria-current', 'true');
 	expect(await shown(ana, all)).toEqual([names.anaOpen, names.benListed]);
+});
+
+test('status and role chips filter client-side with URL sync and browser history, while tab switches load from server (#521)', async ({ browser }) => {
+	const { ana, names } = await pools(browser);
+	const all = Object.values(names);
+	await open(ana, '/');
+	await expect(ana.getByRole('heading', { name: names.anaOpen, level: 2 })).toBeVisible();
+
+	const statusNav = ana.getByRole('navigation', { name: 'Status' });
+	await expect(statusNav.getByRole('link', { name: 'Open', exact: true })).toContainText('2');
+	await expect(statusNav.getByRole('link', { name: 'Closed', exact: true })).toContainText('1');
+	await expect(statusNav.getByRole('link', { name: 'All', exact: true })).toContainText('3');
+
+	const dataRequests: string[] = [];
+	const onRequest = (req: { url(): string }) => {
+		const url = req.url();
+		if (url.includes('__data.json') || url.includes('/api/pools')) {
+			dataRequests.push(url);
+		}
+	};
+	ana.on('request', onRequest);
+
+	await pick(ana, 'Status', 'Closed');
+	await expect(ana).toHaveURL(/\/\?status=closed$/);
+	expect(await shown(ana, all)).toEqual([names.anaClosed]);
+
+	await pick(ana, 'Role', 'Created by me');
+	await expect(ana).toHaveURL(/\/\?status=closed&role=created$/);
+	await expect(statusNav.getByRole('link', { name: 'Open', exact: true })).toContainText('1');
+	await expect(statusNav.getByRole('link', { name: 'Closed', exact: true })).toContainText('1');
+	await expect(statusNav.getByRole('link', { name: 'All', exact: true })).toContainText('2');
+	expect(await shown(ana, all)).toEqual([names.anaClosed]);
+
+	await pick(ana, 'Status', 'All');
+	await expect(ana).toHaveURL(/\/\?role=created$/);
+	expect(await shown(ana, all)).toEqual([names.anaOpen, names.anaClosed]);
+
+	await pick(ana, 'Role', 'Joined');
+	await expect(ana).toHaveURL(/\/\?role=joined$/);
+	await expect(statusNav.getByRole('link', { name: 'Open', exact: true })).toContainText('1');
+	await expect(statusNav.getByRole('link', { name: 'Closed', exact: true })).toContainText('0');
+	await expect(statusNav.getByRole('link', { name: 'All', exact: true })).toContainText('1');
+	expect(await shown(ana, all)).toEqual([names.benSecret]);
+
+	await pick(ana, 'Status', 'Open');
+	await expect(ana).toHaveURL(/\/\?status=open&role=joined$/);
+	expect(await shown(ana, all)).toEqual([names.benSecret]);
+
+	// Browser back and forward restore previous selections without hitting the server.
+	await ana.goBack();
+	await expect(ana).toHaveURL(/\/\?role=joined$/);
+	await expect(ana.getByRole('navigation', { name: 'Status' }).getByRole('link', { name: 'All', exact: true })).toHaveAttribute('aria-current', 'true');
+	await expect(ana.getByRole('navigation', { name: 'Role' }).getByRole('link', { name: 'Joined', exact: true })).toHaveAttribute('aria-current', 'true');
+	expect(await shown(ana, all)).toEqual([names.benSecret]);
+
+	await ana.goBack();
+	await expect(ana).toHaveURL(/\/\?role=created$/);
+	await expect(ana.getByRole('navigation', { name: 'Role' }).getByRole('link', { name: 'Created by me', exact: true })).toHaveAttribute('aria-current', 'true');
+	expect(await shown(ana, all)).toEqual([names.anaOpen, names.anaClosed]);
+
+	await ana.goForward();
+	await expect(ana).toHaveURL(/\/\?role=joined$/);
+	await expect(ana.getByRole('navigation', { name: 'Role' }).getByRole('link', { name: 'Joined', exact: true })).toHaveAttribute('aria-current', 'true');
+	expect(await shown(ana, all)).toEqual([names.benSecret]);
+
+	expect(dataRequests).toEqual([]);
+
+	// Switching tabs loads the target scope from the server and updates counts and featured Pool.
+	await pick(ana, 'Pool tabs', 'Explore');
+	await expect(ana).toHaveURL(/\/\?tab=explore$/);
+	await expect(ana.getByRole('heading', { name: names.benListed, level: 2 })).toBeVisible();
+	expect(dataRequests.some((url) => url.includes('__data.json'))).toBe(true);
+	await expect(statusNav.getByRole('link', { name: 'Open', exact: true })).toContainText(/\d+/);
+	await expect(ana.getByRole('region', { name: 'Hero' }).getByRole('link', { name: /^Featured pool:/ })).toBeVisible();
+	expect(await shown(ana, all)).toEqual([names.anaOpen, names.benListed]);
+
+	ana.off('request', onRequest);
+
+	// Deep link restores the exact selection on a fresh load.
+	await open(ana, '/?status=closed&role=created');
+	await expect(ana.getByRole('navigation', { name: 'Status' }).getByRole('link', { name: 'Closed', exact: true })).toHaveAttribute('aria-current', 'true');
+	await expect(ana.getByRole('navigation', { name: 'Role' }).getByRole('link', { name: 'Created by me', exact: true })).toHaveAttribute('aria-current', 'true');
+	expect(await shown(ana, all)).toEqual([names.anaClosed]);
 });
