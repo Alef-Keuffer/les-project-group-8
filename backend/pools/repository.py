@@ -1,8 +1,8 @@
-"""Database access for pools, using supabase-py. Rows are mapped to dataclasses by hand."""
+"""Database access for Pools. Reads and existing writes use Supabase's REST API."""
 
 from datetime import datetime
 
-from postgrest.exceptions import APIError
+from shared.db import connect_to_postgres
 
 from .answers import AnswerType, answer_strategy_for
 from .listing import PoolListItem
@@ -34,7 +34,7 @@ _MEMBERSHIP_COLUMNS = "status, created_at, user:users!memberships_user_id_fkey(i
 _POOL_LIST_BASE_COLUMNS = (
     "id, name, description, deadline, created_at, listed,"
     " creator:users!creator_id(id, name),"
-    " bets(count)"
+    " bets(resolved)"
 )
 
 _POOL_LIST_VIEWER_COLUMNS = f"{_POOL_LIST_BASE_COLUMNS}, memberships(status, created_at, user_id)"
@@ -80,7 +80,15 @@ class SupabasePoolRepository:
         return [_to_list_item(row) for row in rows]
 
     def get_pool(self, pool_id: str) -> Pool | None:
-        rows = self._db.table("pools").select(_POOL_COLUMNS).eq("id", pool_id).execute().data
+        rows = (
+            self._db.table("pools")
+            .select(_POOL_COLUMNS)
+            .eq("id", pool_id)
+            .order("created_at", foreign_table="bets")
+            .order("id", foreign_table="bets")
+            .execute()
+            .data
+        )
         return _to_pool(rows[0]) if rows else None
 
     def get_pick_counts(self, pool_id: str, creator_id: str) -> dict[str, int]:
@@ -169,16 +177,27 @@ class SupabasePoolRepository:
 
     def delete_pool(self, pool_id: str, creator_id: str) -> bool:
         """Check for Resolutions and cascade the deletion in one transaction."""
-        try:
-            response = self._db.rpc(
-                "delete_pool_if_unresolved",
-                {"target_pool_id": pool_id, "creator_user_id": creator_id},
-            ).execute()
-        except APIError as err:
-            if err.code == "PT409":
-                raise PoolHasResolvedBet() from err
-            raise
-        return response.data is True
+        with connect_to_postgres() as db:
+            # A new Bet needs a foreign-key lock on its Pool. Hold the Pool first
+            # so the set of Bets cannot grow while we lock and inspect it.
+            pool = db.execute(
+                "SELECT id FROM public.pools WHERE id = %s AND creator_id = %s FOR UPDATE",
+                (pool_id, creator_id),
+            ).fetchone()
+            if pool is None:
+                return False
+
+            # Resolution updates the Bet row. Allow a concurrent update to finish,
+            # then read the current value while holding the lock until we commit.
+            bets = db.execute(
+                "SELECT resolved FROM public.bets WHERE pool_id = %s ORDER BY id FOR UPDATE",
+                (pool_id,),
+            ).fetchall()
+            if any(resolved for (resolved,) in bets):
+                raise PoolHasResolvedBet()
+
+            db.execute("DELETE FROM public.pools WHERE id = %s", (pool_id,))
+            return True
 
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
         """Saves a pending request; None if the User already has a row for this Pool."""
@@ -320,8 +339,9 @@ def _to_pool(row: dict) -> Pool:
 
 
 def _to_list_item(row: dict) -> PoolListItem:
-    # `bets(count)` comes back as [{"count": n}].
-    counts = row.get("bets") or [{"count": 0}]
+    bets = row.get("bets") or []
+    bet_count = len(bets)
+    unresolved_bet_count = sum(1 for bet in bets if not bet["resolved"])
     creator = _to_user(row["creator"])
     pool = Pool(
         id=str(row["id"]),
@@ -335,7 +355,7 @@ def _to_list_item(row: dict) -> PoolListItem:
         listed=row["listed"],
         memberships=tuple(_to_membership(item) for item in row.get("memberships") or []),
     )
-    return PoolListItem(pool=pool, bet_count=counts[0]["count"])
+    return PoolListItem(pool=pool, bet_count=bet_count, unresolved_bet_count=unresolved_bet_count)
 
 
 def _to_membership(row: dict) -> Membership:

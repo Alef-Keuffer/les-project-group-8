@@ -25,6 +25,7 @@
 		deadline,
 		status,
 		canDelete = false,
+		awaitingResolutionCount = 0,
 		form = null
 	}: {
 		name: string;
@@ -33,6 +34,8 @@
 		deadline: string;
 		status: PoolStatus;
 		canDelete?: boolean;
+		/** Closed, unresolved Bets waiting for the Creator's Resolution (US54). */
+		awaitingResolutionCount?: number;
 		form?: ManageForm | null;
 	} = $props();
 
@@ -43,7 +46,6 @@
 	let deleting = $state(false);
 	let deleteButton = $state<HTMLButtonElement>();
 	let cancelDeleteButton = $state<HTMLButtonElement>();
-	const outcome = $derived(form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'deletePool' ? form : null);
 	const edit = $derived(form?.action === 'updatePool' ? form : null);
 
 	// A refusal reloads the Pool, so one closed in the meantime shows as Closed.
@@ -58,13 +60,22 @@
 </script>
 
 <section class="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6" aria-labelledby="manage-heading">
-	<h2 id="manage-heading" class="mb-5 text-xl font-bold tracking-tight text-[var(--text)]">Manage pool</h2>
-	{#if outcome?.error}
+	<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+		<h2 id="manage-heading" class="text-xl font-bold tracking-tight text-[var(--text)]">Manage pool</h2>
+		{#if awaitingResolutionCount > 0}
+			<p
+				class="inline-flex items-center rounded-full border border-[var(--warn-border)] bg-[var(--warn-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--warn)]"
+			>
+				{awaitingResolutionCount} {awaitingResolutionCount === 1 ? 'bet awaits' : 'bets await'} resolution
+			</p>
+		{/if}
+	</div>
+	{#if form?.error}
 		<p
 			role="alert"
 			class="mb-4 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2.5 text-sm text-[var(--danger)]"
 		>
-			{outcome.error}
+			{form.error}
 		</p>
 	{/if}
 	{#if edit?.saved && !editing}

@@ -39,10 +39,15 @@ eval "$(sed 's/^/LOCAL_/' <<< "$status")"
 export SUPABASE_URL=$LOCAL_API_URL
 export SUPABASE_PUBLISHABLE_KEY=$LOCAL_PUBLISHABLE_KEY
 export SUPABASE_KEY=$LOCAL_SECRET_KEY # Flask's
+export DATABASE_URL=$LOCAL_DB_URL # Flask's transaction connection
 
 # Playwright starts Flask with `flask`: use the backend's venv when there is one.
 if [ -d backend/.venv ]; then
 	export PATH="$PWD/backend/.venv/bin:$PATH"
+fi
+
+if [ "${E2E_DB_TESTS:-}" = 1 ]; then
+	(cd backend && python -m pytest -q tests/integration/test_pool_deletion_concurrency.py)
 fi
 
 cd frontend

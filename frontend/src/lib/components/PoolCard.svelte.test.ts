@@ -30,5 +30,36 @@ describe('PoolCard', () => {
 		await expect.element(screen.getByText('Weekend games')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('2 bets')).toBeVisible();
 		await expect.element(screen.getByText('Closed', { exact: true })).toBeVisible();
+		await expect.element(screen.getByText('Needs resolution')).not.toBeInTheDocument();
+	});
+
+	it('shows Needs resolution when awaiting_resolution_count is above zero (54.2)', async () => {
+		const screen = await render(PoolCard, {
+			pool: { ...pool, status: 'CLOSED', bet_count: 2, awaiting_resolution_count: 2 }
+		});
+		await expect.element(screen.getByText('Needs resolution', { exact: true })).toBeVisible();
+	});
+
+	it('includes Needs resolution on a featured Pool card when awaiting_resolution_count is above zero (54.2)', async () => {
+		const screen = await render(PoolCard, {
+			pool: { ...pool, status: 'CLOSED', bet_count: 2, awaiting_resolution_count: 1 },
+			featured: true
+		});
+		await expect.element(screen.getByText('Needs resolution', { exact: true })).toBeInTheDocument();
+	});
+
+	it('hides Needs resolution when awaiting_resolution_count is zero or omitted (54.2)', async () => {
+		const screen = await render(PoolCard, {
+			pool: { ...pool, status: 'CLOSED', bet_count: 2, awaiting_resolution_count: 0 }
+		});
+		await expect.element(screen.getByText('Needs resolution')).not.toBeInTheDocument();
+	});
+
+	it('shows the Resolved badge for a RESOLVED Pool (54.3)', async () => {
+		const screen = await render(PoolCard, {
+			pool: { ...pool, status: 'RESOLVED', bet_count: 2, awaiting_resolution_count: 0 }
+		});
+		await expect.element(screen.getByText('Resolved', { exact: true })).toBeVisible();
+		await expect.element(screen.getByText('Needs resolution')).not.toBeInTheDocument();
 	});
 });

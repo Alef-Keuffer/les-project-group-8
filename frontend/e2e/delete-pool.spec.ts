@@ -115,12 +115,21 @@ test('52.3 cancelling leaves the Pool, its Bets, Outcomes and Picks unchanged', 
 
 test('52.4 one resolved Bet hides Delete pool and Flask refuses deletion with 409', async ({ page, request }) => {
 	// Given a closed Pool with one resolved Bet and one unresolved Bet.
-	const { creator, poolId, betIds, winnerBet, path } = await setupPool({ closed: true });
-	await resolve(winnerBet, 'Home');
+	const { creator, member, poolId, betIds, winnerBet, path } = await setupPool({ closed: true });
+	const resolution = await request.post(`${API_URL}/api${path}/bets/${winnerBet.id}/resolve`, {
+		headers: await apiHeaders(creator.email),
+		data: { winning_outcome_id: winnerBet.outcomes.Home }
+	});
+	expect(resolution.status()).toBe(200);
 	await openAs(page, path, creator.email);
 	await expect(betCard(page, winner).getByText(/winning outcome: Home/)).toBeVisible();
 	await expect(betCard(page, penalties).getByRole('button', { name: 'Resolve bet' })).toBeVisible();
 	const before = await poolRows(poolId, betIds);
+	const recordUrl = `${API_URL}/api/users/${member.id}/record?pool=${poolId}`;
+	const recordBefore = await request.get(recordUrl);
+	expect(recordBefore.status()).toBe(200);
+	const record = await recordBefore.json();
+	expect(record.wins).toBe(1);
 
 	// When the Creator looks for the button and calls DELETE directly.
 	const manage = managePool(page);
@@ -132,6 +141,9 @@ test('52.4 one resolved Bet hides Delete pool and Flask refuses deletion with 40
 	expect(response.status()).toBe(409);
 	expect(await response.json()).toEqual({ error: 'This pool has a resolved bet.' });
 	expect(await poolRows(poolId, betIds)).toEqual(before);
+	const recordAfter = await request.get(recordUrl);
+	expect(recordAfter.status()).toBe(200);
+	expect(await recordAfter.json()).toEqual(record);
 });
 
 test('52.4 a Pool over the embedded Bet limit uses database deletion eligibility', async ({ request }) => {
@@ -148,10 +160,11 @@ test('52.4 a Pool over the embedded Bet limit uses database deletion eligibility
 	const response = await request.get(url, { headers });
 	const deletion = await request.delete(url, { headers });
 
-	// Then the Bet list is capped, eligibility is false and the API refuses deletion.
+	// Then the newest, resolved Bet is outside the capped list, and DELETE still refuses.
 	expect(response.status()).toBe(200);
 	const pool: Pool = await response.json();
 	expect(pool.bets).toHaveLength(1000);
+	expect(pool.bets.some((bet) => bet.id === resolvedBet.id)).toBe(false);
 	expect(pool.can_delete).toBe(false);
 	expect(deletion.status()).toBe(409);
 	expect(await deletion.json()).toEqual({ error: 'This pool has a resolved bet.' });

@@ -52,7 +52,12 @@ class _FakeSupabaseClient:
         return _FakeQuery(name, self.calls, self._responses.get(name, []))
 
 
-def _pool_row(*, memberships: list[dict] | None = None, bet_count: int = 2) -> dict:
+def _pool_row(
+    *,
+    memberships: list[dict] | None = None,
+    bet_count: int = 2,
+    resolved_count: int = 0,
+) -> dict:
     row = {
         "id": "pool-1",
         "name": "World Cup",
@@ -61,7 +66,7 @@ def _pool_row(*, memberships: list[dict] | None = None, bet_count: int = 2) -> d
         "created_at": "2026-12-05T10:00:00+00:00",
         "listed": True,
         "creator": {"id": "user-1", "name": "Ana"},
-        "bets": [{"count": bet_count}],
+        "bets": [{"resolved": True}] * resolved_count + [{"resolved": False}] * (bet_count - resolved_count),
     }
     if memberships is not None:
         row["memberships"] = memberships
@@ -169,11 +174,13 @@ def test_to_list_item_maps_creator_as_decider_and_handles_both_membership_shapes
     row = _pool_row(
         memberships=[{"status": "requested", "created_at": "2026-12-05T11:00:00+00:00", "user_id": "viewer-1"}],
         bet_count=3,
+        resolved_count=1,
     )
 
     item = _to_list_item(row)
 
     assert item.bet_count == 3
+    assert item.unresolved_bet_count == 2
     assert item.pool.creator == UserSummary(id="user-1", name="Ana")
     assert item.pool.decider == item.pool.creator
     assert item.pool.memberships[0].user == UserSummary(id="viewer-1", name="")
