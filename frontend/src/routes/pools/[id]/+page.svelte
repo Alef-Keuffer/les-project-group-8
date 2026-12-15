@@ -1,6 +1,7 @@
 <script lang="ts">
 	import BetCard from '#lib/components/BetCard.svelte';
 	import BetForm from '#lib/components/BetForm.svelte';
+	import EmptyPoolWarning from '#lib/components/EmptyPoolWarning.svelte';
 	import MembersLink from '#lib/components/MembersLink.svelte';
 	import MembershipPanel from '#lib/components/MembershipPanel.svelte';
 	import Leaderboard from '#lib/components/Leaderboard.svelte';
@@ -83,6 +84,11 @@
 					Pool created. Add your first bet below.
 				</p>
 			{/if}
+			<EmptyPoolWarning
+				isCreator={data.user?.id === pool.creator.id}
+				status={pool.status}
+				betCount={pool.bets.length}
+			/>
 			{#if data.pickLoadError}
 				<p
 					role="alert"

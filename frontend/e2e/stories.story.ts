@@ -691,6 +691,44 @@ test('US51 Delete a Bet', async ({ record, browser }) => {
 	await expect(betCard(page, GOALS.statement)).toBeVisible();
 });
 
+test('US53 Confirm before Resolution', async ({ record }) => {
+	const { ana } = people();
+	const page = await record();
+	await signUp(page, ana);
+	const path = await poolWith(page, 'Cup final', [WINNER, GOALS]);
+	await closePool(path);
+	await open(page, path);
+
+	const winnerCard = betCard(page, WINNER.statement);
+	await winnerCard.getByLabel('Winning outcome').selectOption({ label: 'Home' });
+	await winnerCard.getByRole('button', { name: 'Resolve bet' }).click();
+	const winnerConfirm = winnerCard.getByRole('region', { name: 'Confirm resolution' });
+	await expect(winnerConfirm.getByText('Home wins. Resolve?')).toBeVisible();
+	await winnerConfirm.getByRole('button', { name: 'Cancel' }).click();
+	await expect(winnerConfirm).toHaveCount(0);
+
+	await winnerCard.getByRole('button', { name: 'Resolve bet' }).click();
+	await winnerConfirm.getByRole('button', { name: 'Yes' }).click();
+	await expect(winnerCard.getByText('Resolved — winning outcome: Home')).toBeVisible();
+
+	const goalsCard = betCard(page, GOALS.statement);
+	await goalsCard.getByLabel('Winning outcome').selectOption({ label: '2–3' });
+	await goalsCard.getByRole('button', { name: 'Resolve bet' }).click();
+	const goalsConfirm = goalsCard.getByRole('region', { name: 'Confirm resolution' });
+	await expect(goalsConfirm.getByText('2–3 wins. Resolve?')).toBeVisible();
+	await goalsConfirm.getByRole('button', { name: "Don't ask again" }).click();
+	await expect(goalsConfirm).toHaveCount(0);
+
+	await goalsCard.getByRole('button', { name: 'Resolve bet' }).click();
+	await expect(goalsCard.getByText('Resolved — winning outcome: 2–3')).toBeVisible();
+
+	await open(page, '/account');
+	const setting = page.getByLabel('Ask before resolving a Bet');
+	await expect(setting).not.toBeChecked();
+	await setting.check();
+	await expect(page.getByRole('status')).toHaveText('Saved.');
+});
+
 test('US54 Bets awaiting Resolution and Resolved Pools', async ({ record }) => {
 	const { ana } = people();
 	const page = await record();
@@ -722,4 +760,15 @@ test('US54 Bets awaiting Resolution and Resolved Pools', async ({ record }) => {
 	await statusNav.getByRole('link', { name: 'Closed', exact: true }).click();
 	await expect(card.getByText('Resolved', { exact: true })).toBeVisible();
 	await expect(card.getByText('Needs resolution')).toHaveCount(0);
+});
+
+test('US55 Warn about a Pool with no Bets', async ({ record }) => {
+	const page = await record();
+	await signUp(page, people().ana);
+	const path = await createPool(page, 'Weekend derby', 'Saturday’s derby, before kick-off.');
+	await open(page, path);
+	const warning = page.getByText('This pool has no bets yet. Add a bet before sharing it.');
+	await expect(warning).toBeVisible();
+	await addBet(page, WINNER);
+	await expect(warning).toHaveCount(0);
 });

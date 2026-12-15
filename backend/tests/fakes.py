@@ -52,11 +52,22 @@ class FakeUserRepository:
     def get(self, user_id: str) -> User | None:
         return self.users.get(user_id)
 
-    def update_name(self, user_id: str, name: str) -> User | None:
+    def update(
+        self,
+        user_id: str,
+        *,
+        name: str | None = None,
+        confirm_before_resolution: bool | None = None,
+    ) -> User | None:
         user = self.users.get(user_id)
         if user is None:
             return None
-        updated = replace(user, name=name)
+        changes: dict[str, object] = {}
+        if name is not None:
+            changes["name"] = name
+        if confirm_before_resolution is not None:
+            changes["confirm_before_resolution"] = confirm_before_resolution
+        updated = replace(user, **changes)
         self.users[user_id] = updated
         return updated
 

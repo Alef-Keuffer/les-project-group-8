@@ -1,9 +1,9 @@
 import { ApiError, getCurrentUser } from '#lib/server/api.ts';
 import { clearSessionCookies } from '#lib/server/session.ts';
-import type { UserSummary } from '#lib/types.ts';
+import type { CurrentUser } from '#lib/types.ts';
 
 export async function load({ locals, cookies }) {
-	let user: UserSummary | null = null;
+	let user: CurrentUser | null = null;
 
 	if (locals.session) {
 		try {
