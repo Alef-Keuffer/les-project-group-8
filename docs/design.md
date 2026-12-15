@@ -2741,8 +2741,8 @@ These links keep showing the code as reviewed after it changes.
 | 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Not implemented |
 | 6.6 | Feature Envy | `ApiError` checks in the page server | Extract Method, Move Method, Move Field | Implemented |
 | 6.7 | Large Class | `Pool` | Extract Class, Extract Method | Not implemented |
-| 6.8 | Divergent Change | `Pool`, `Bet` payload parsing | Extract Class, Introduce Parameter Object | Implemented |
-| 6.9 | Primitive Obsession | `pool_id`/`bet_id`/`user_id`, `scores` models | Replace Data Value with Object | Implemented |
+| 6.8 | Divergent Change | `Pool`, `Bet` reading request bodies | Extract Class, Move Method | Implemented |
+| 6.9 | Data Clumps | `(user_id, user_name)` in `scores` | Preserve Whole Object | Implemented |
 | 6.10 | Shotgun Surgery | `AnswerType` variants across backend & frontend | Move Method, Replace Conditional with Polymorphism | Not implemented |
 | 6.11 | Duplicate Code | Pool page `actions` error/session handling | Extract Method | Not implemented |
 
@@ -2931,6 +2931,9 @@ deadline assertion and the malformed-id cases in the US18 tests check.
 Partially implemented. Since
 [`7aec7f2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7aec7f26703e77a45e89ac6f8d11939106a5a959),
 `is_uuid` is in `shared/validation.py`, called by `users`, `pools` and `picks`.
+Since [`6698be9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6698be967bb24a23220631bee62978f8c82bc96e),
+`pools` and `picks` call `require_uuid` and `normalize_uuid` next to it,
+which also return the id in its canonical form; `users` still calls `is_uuid`.
 `_utc_iso` still has two copies.
 
 ### 6.4. Long Method — loading the Pool page
@@ -3279,56 +3282,45 @@ still checks 403, 409, then 400 for a value. The only test that changed is
 the case in `test_us18_resolve_only_as_decider.py` where a non-decider sends
 a body that is not a JSON object.
 
-### 6.9. Primitive Obsession — raw `str` IDs and `(user_id, user_name)` pairs
+### 6.9. Data Clumps — `(user_id, user_name)` in `scores`
 
 #### Location and evidence
 
-Entity identifiers (`pool_id`, `bet_id`, `user_id`) are passed across services as
-raw `str` (often untyped), and user summaries are stored as separate primitives
-in `scores`:
-
-- [`PoolService.get_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/service.py#L41-L45)
-  checks `is_uuid(pool_id)` without normalizing, whereas
-  [`PoolService.delete_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/service.py#L72-L75)
-  and [`PickService.delete_former_member_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/service.py#L60-L65)
-  manually call `str(UUID(...))`, and
-  [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/service.py#L110)
-  only calls `str(bet_id)`.
-- In [`scores/models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py),
-  [`Score`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L14-L20),
-  [`PlayedPools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L88-L93),
-  and [`UserRecord`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L97-L106)
-  store `user_id: str` and `user_name: str` as separate fields instead of
-  `UserSummary`
-  ([`pools/models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L48-L57)).
-
-This is [Primitive Obsession](https://refactoring.guru/smells/primitive-obsession).
+Three classes in [`scores/models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py) store the same
+two fields for a User, `user_id: str` and `user_name: str`:
+[`Score`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L14-L20),
+[`PlayedPools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L88-L93)
+and [`UserRecord`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L97-L106).
+[`count_scores`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L35) takes the User of a Pick apart
+to build a Score, `Score(pick.user_id, pick.user.name)`, and the routes put
+the two fields back together as `{"id": …, "name": …}`. This is
+[Data Clumps](https://refactoring.guru/smells/data-clumps): the same group of
+fields appears in several places.
 
 #### Design consequences
 
-Every service method accepting an ID from a URL path must remember to validate
-and normalize the UUID itself; omitting `is_uuid` or `str(UUID(...))` lets
-malformed or non-canonical UUIDs reach PostgREST (producing 500s instead of 404s
-or breaking string equality). Repeating `(user_id, user_name)` in three `scores`
-classes duplicates the user-summary representation already modeled in `pools`.
+A User is shown the same way everywhere, by id and name, but `scores` keeps
+its own copy of that shape. If a User gained a field to show next to the name,
+each of the three classes and the three places in the routes that build the
+JSON would change. Meanwhile [`Pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/models.py#L11-L21) and
+[`FormerMember`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/models.py#L25-L29) already hold the whole `User`.
 
 #### Possible refactoring
 
-Use [Replace Data Value with Object](https://refactoring.guru/replace-data-value-with-object)
-to introduce a validated, normalized UUID identifier type (or boundary parser)
-at route/service entry points, and reuse `UserSummary` (or a shared `UserRef`)
-in `Score`, `PlayedPools`, and `UserRecord`. Risk is low; malformed-ID cases in
-`test_us18_resolve_only_as_decider.py`, `test_us51_delete_bet.py`, and
-`test_us38_manage_members.py` plus `test_us31_leaderboard.py` and
-`test_us32_record_across_pools.py` verify the 404 and JSON output contracts.
+[Preserve Whole Object](https://refactoring.guru/preserve-whole-object):
+`Score`, `PlayedPools` and `UserRecord` hold the `User` instead of its
+two fields, and `count_scores` passes `pick.user` along. `User` rather than
+`UserSummary`, because the Score is built from `Pick.user`, which is a
+`User`; a `UserSummary` would need a conversion for no gain. The cost is
+the one `Pick` already has: `User` also carries
+`confirm_before_resolution`, which these classes never read. The leaderboard
+and Record tests (`test_us31_leaderboard.py`,
+`test_us32_record_across_pools.py`) pin the JSON, which does not change.
 
 #### Implementation status
 
-Implemented. `normalize_uuid` and `require_uuid` in `backend/shared/validation.py`
-centralize UUID validation and canonical normalization for `PoolService.get_pool`,
-`PoolService.delete_bet`, and `PickService.delete_former_member_picks`, and
-`Score`, `PlayedPools`, and `UserRecord` in `backend/scores/models.py` now store
-`user: User` instead of separate `user_id` and `user_name` strings.
+Implemented in
+[`6698be9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6698be967bb24a23220631bee62978f8c82bc96e).
 
 ### 6.10. Shotgun Surgery — adding or changing an `AnswerType` variant
 
