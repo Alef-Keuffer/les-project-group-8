@@ -9,15 +9,21 @@ const ROLES: PoolRoleFilter[] = ['all', 'created', 'joined'];
 const pick = <T extends string>(raw: string | null, allowed: T[], fallback: T): T =>
 	allowed.includes(raw as T) ? (raw as T) : fallback;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** The query home's URL asks for: My Pools by default when logged in, only Explore when logged out. */
 export function homeQuery(params: Pick<URLSearchParams, 'get'>, loggedIn: boolean): PoolQuery {
 	const scope = loggedIn ? pick(params.get('tab'), SCOPES, 'mine') : 'explore';
+	const rawCreator = params.get('creator') ?? '';
+	const creator = UUID.test(rawCreator) ? rawCreator : '';
 	return {
 		scope,
 		status: pick(params.get('status'), STATUSES, 'all'),
 		role: scope === 'mine' ? pick(params.get('role'), ROLES, 'all') : 'all',
 		name: params.get('name') ?? '',
-		regex: params.get('regex') === 'true'
+		regex: params.get('regex') === 'true',
+		creator,
+		creatorName: creator ? (params.get('creatorName') ?? '') : ''
 	};
 }
 
@@ -25,12 +31,20 @@ export function homeQuery(params: Pick<URLSearchParams, 'get'>, loggedIn: boolea
 export function homeHref(query: PoolQuery, change: Partial<PoolQuery>): string {
 	const next = { ...query, ...change };
 	if (change.scope && change.scope !== query.scope) next.role = 'all';
+	if (change.creator !== undefined && change.creator !== query.creator && change.creatorName === undefined) {
+		next.creatorName = '';
+	}
+	if (!next.creator) next.creatorName = '';
 	const params = new URLSearchParams();
 	if (next.scope === 'explore') params.set('tab', 'explore');
 	if (next.status !== 'all') params.set('status', next.status);
 	if (next.scope === 'mine' && next.role !== 'all') params.set('role', next.role);
 	if (next.name) params.set('name', next.name);
 	if (next.regex) params.set('regex', 'true');
+	if (next.creator) {
+		params.set('creator', next.creator);
+		if (next.creatorName) params.set('creatorName', next.creatorName);
+	}
 	return params.size ? `/?${params}` : '/';
 }
 

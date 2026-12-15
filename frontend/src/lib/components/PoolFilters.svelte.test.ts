@@ -2,7 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import PoolFilters from './PoolFilters.svelte';
 
-const mine = { scope: 'mine', status: 'all', role: 'all', name: '', regex: false } as const;
+const mine = {
+	scope: 'mine',
+	status: 'all',
+	role: 'all',
+	name: '',
+	regex: false,
+	creator: '',
+	creatorName: ''
+} as const;
 
 describe('PoolFilters', () => {
 	it('shows both tabs when logged in, My Pools first and current', async () => {
@@ -104,5 +112,39 @@ describe('PoolFilters', () => {
 		await expect
 			.element(screen.getByRole('navigation', { name: 'Pool tabs' }).getByRole('link', { name: 'Explore' }))
 			.toHaveAttribute('href', '/?tab=explore&name=cup&regex=true');
+	});
+
+	it('picks a Creator from the type-ahead and reports the Creator filter change', async () => {
+		const onCreator = vi.fn();
+		const searchUsers = vi.fn(async () => [{ id: 'u-ana', name: 'Ana Silva' }]);
+		const screen = await render(PoolFilters, {
+			query: mine,
+			loggedIn: true,
+			showControls: true,
+			onCreator,
+			searchUsers
+		});
+
+		await screen.getByRole('combobox', { name: 'Created by' }).fill('an');
+		const option = screen.getByRole('option', { name: 'Ana Silva' });
+		await expect.element(option).toBeVisible();
+		await option.click();
+
+		expect(searchUsers).toHaveBeenCalledWith('an');
+		expect(onCreator).toHaveBeenLastCalledWith({ creator: 'u-ana', creatorName: 'Ana Silva' });
+	});
+
+	it('shows the chosen Creator and clears the filter', async () => {
+		const onCreator = vi.fn();
+		const screen = await render(PoolFilters, {
+			query: { ...mine, creator: 'u-ana', creatorName: 'Ana Silva' },
+			loggedIn: true,
+			showControls: true,
+			onCreator
+		});
+
+		await expect.element(screen.getByText('Ana Silva', { exact: true })).toBeVisible();
+		await screen.getByRole('button', { name: 'Clear Created by filter' }).click();
+		expect(onCreator).toHaveBeenCalledWith({ creator: '', creatorName: '' });
 	});
 });

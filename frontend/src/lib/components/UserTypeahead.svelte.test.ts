@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import UserTypeahead from './UserTypeahead.svelte';
+
+const alef = { id: '3f9a1c2d-0000-4000-8000-000000000001', name: 'alef' };
+const alefTwo = { id: '3f9a2c2d-0000-4000-8000-000000000002', name: 'alef' };
+const ana = { id: '9b8c7d6e-0000-4000-8000-000000000003', name: 'Ana' };
+
+describe('UserTypeahead', () => {
+	it('does not search until 2 characters are typed', async () => {
+		const search = vi.fn(async () => [ana]);
+		const screen = await render(UserTypeahead, { label: 'Created by', search, onSelect: vi.fn() });
+
+		await screen.getByRole('combobox', { name: 'Created by' }).fill('a');
+		await expect.element(screen.getByRole('listbox')).not.toBeInTheDocument();
+		expect(search).not.toHaveBeenCalled();
+
+		await screen.getByRole('combobox', { name: 'Created by' }).fill('an');
+		await expect.element(screen.getByRole('option', { name: 'Ana' })).toBeVisible();
+		expect(search).toHaveBeenCalledTimes(1);
+		expect(search).toHaveBeenCalledWith('an');
+	});
+
+	it('shows duplicate names with their shortest id tag, unique names plain, and at most 10 options', async () => {
+		const many = Array.from({ length: 9 }, (_, index) => ({
+			id: `1111111${index}-0000-4000-8000-00000000000${index}`,
+			name: `User ${index}`
+		}));
+		const search = vi.fn(async () => [alef, alefTwo, ana, ...many]);
+		const screen = await render(UserTypeahead, { label: 'Created by', search, onSelect: vi.fn() });
+
+		await screen.getByRole('combobox', { name: 'Created by' }).fill('al');
+
+		await expect.element(screen.getByRole('option', { name: 'alef #3f9a1' })).toBeVisible();
+		await expect.element(screen.getByRole('option', { name: 'alef #3f9a2' })).toBeVisible();
+		await expect.element(screen.getByRole('option', { name: 'Ana' })).toBeVisible();
+		expect(screen.getByRole('option').elements().length).toBe(10);
+	});
+
+	it('picks an option with the keyboard, and Escape closes the list', async () => {
+		const onSelect = vi.fn();
+		const search = vi.fn(async () => [ana, alef]);
+		const screen = await render(UserTypeahead, { label: 'Created by', search, onSelect });
+		const input = screen.getByRole('combobox', { name: 'Created by' });
+
+		await input.fill('a');
+		await input.fill('al');
+		await expect.element(screen.getByRole('option', { name: 'Ana' })).toBeVisible();
+
+		await userEvent.keyboard('{Escape}');
+		await expect.element(screen.getByRole('listbox')).not.toBeInTheDocument();
+
+		await input.fill('an');
+		await expect.element(screen.getByRole('option', { name: 'Ana' })).toBeVisible();
+		await userEvent.keyboard('{ArrowDown}{Enter}');
+
+		expect(onSelect).toHaveBeenCalledWith({ user: ana, label: 'Ana' });
+		await expect.element(screen.getByRole('listbox')).not.toBeInTheDocument();
+	});
+
+	it('selects an option with a click and clears a chosen User', async () => {
+		const onSelect = vi.fn();
+		const search = vi.fn(async () => [alef, alefTwo]);
+		const screen = await render(UserTypeahead, {
+			label: 'Created by',
+			search,
+			selected: alef,
+			onSelect
+		});
+
+		await expect.element(screen.getByText('alef', { exact: true })).toBeVisible();
+		await screen.getByRole('button', { name: 'Clear Created by filter' }).click();
+		expect(onSelect).toHaveBeenLastCalledWith(null);
+
+		await screen.getByRole('combobox', { name: 'Created by' }).fill('al');
+		await screen.getByRole('option', { name: 'alef #3f9a2' }).click();
+		expect(onSelect).toHaveBeenLastCalledWith({ user: alefTwo, label: 'alef #3f9a2' });
+	});
+
+	it('says when no User matches, and shows a search error', async () => {
+		const search = vi
+			.fn()
+			.mockResolvedValueOnce([])
+			.mockRejectedValueOnce(new Error('Could not search users.'));
+		const screen = await render(UserTypeahead, { label: 'Created by', search, onSelect: vi.fn() });
+		const input = screen.getByRole('combobox', { name: 'Created by' });
+
+		await input.fill('zz');
+		await expect.element(screen.getByText('No users found.')).toBeVisible();
+
+		await input.fill('an');
+		await expect.element(screen.getByRole('alert')).toHaveTextContent('Could not search users.');
+	});
+});

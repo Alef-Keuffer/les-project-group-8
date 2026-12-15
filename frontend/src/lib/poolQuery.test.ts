@@ -25,7 +25,7 @@ const makePool = (overrides: Partial<PoolSummary> & { id: string }): PoolSummary
 	...overrides
 });
 
-const defaults = { name: '', regex: false } as const;
+const defaults = { name: '', regex: false, creator: '', creatorName: '' } as const;
 
 describe('homeQuery', () => {
 	it('opens My Pools with every status and role when logged in', () => {
@@ -59,8 +59,33 @@ describe('homeQuery', () => {
 			status: 'all',
 			role: 'all',
 			name: 'cup',
-			regex: true
+			regex: true,
+			creator: '',
+			creatorName: ''
 		});
+	});
+
+	it('reads the Creator filter and its label from the URL, ignoring a malformed id', () => {
+		const id = '3f9a1c2d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+		expect(homeQuery(params(`creator=${id}&creatorName=alef+%233f9a1`), true)).toEqual({
+			scope: 'mine',
+			status: 'all',
+			role: 'all',
+			name: '',
+			regex: false,
+			creator: id,
+			creatorName: 'alef #3f9a1'
+		});
+		expect(homeQuery(params('creator=not-a-uuid&creatorName=Ana'), false)).toEqual({
+			scope: 'explore',
+			status: 'all',
+			role: 'all',
+			name: '',
+			regex: false,
+			creator: '',
+			creatorName: ''
+		});
+		expect(homeQuery(params('creatorName=Ana'), false).creatorName).toBe('');
 	});
 
 	it('falls back to the defaults for values it does not know', () => {
@@ -93,6 +118,15 @@ describe('homeHref', () => {
 	it('drops the role when the tab changes', () => {
 		expect(homeHref(mine, { scope: 'explore' })).toBe('/?tab=explore&status=open');
 		expect(homeHref({ scope: 'explore', status: 'all', role: 'all', ...defaults }, { scope: 'mine' })).toBe('/');
+	});
+
+	it('keeps the Creator filter and its label in every link, and drops both when cleared', () => {
+		const created = { ...mine, creator: 'u-ana', creatorName: 'Ana Silva' } as const;
+		expect(homeHref(created, { status: 'closed' })).toBe(
+			'/?status=closed&role=created&creator=u-ana&creatorName=Ana+Silva'
+		);
+		expect(homeHref(mine, { creator: 'u-ana' })).toBe('/?status=open&role=created&creator=u-ana');
+		expect(homeHref(created, { creator: '', creatorName: '' })).toBe('/?status=open&role=created');
 	});
 });
 
