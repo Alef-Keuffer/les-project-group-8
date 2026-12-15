@@ -3155,10 +3155,8 @@ discussed whether a Large Class at the root of an aggregate can be split
 without splitting the aggregate.
 
 The Pool has to stay the root, but the aggregate does not have to be one
-class. Vernon has the root offer one surface and delegate to the parts inside
-it [1]. In a thread about a team that split a large aggregate into several
-classes without moving its boundary, Greg Young answers that nothing says one
-aggregate is one class, and Rickard Öberg that an aggregate is not a class [2]. So the treatment is
+class: the root can stay the only way in and hand work to parts inside the
+boundary. So the treatment is
 [Extract Class](https://refactoring.guru/extract-class) inside the boundary,
 not a new aggregate:
 
@@ -3193,11 +3191,6 @@ so the callers that only ask, the serializers, `PickService` and
 must not change. Acceptance tests in `test_us35_request_to_join.py`,
 `test_us37_unlisted_pools.py`, `test_us38_manage_members.py`, and
 `test_us49_edit_pool_and_approve_all.py` cover these invariants.
-
-Sources:
-
-1. Vaughn Vernon, *Implementing Domain-Driven Design*, Addison-Wesley, 2013, chapter 10, "Aggregates", [section "Implementation"](https://www.informit.com/articles/article.aspx?p=2020371&seqNum=8): "Using Law of Demeter and Tell, Don't Ask".
-2. [Resizing Event Driven Aggregates](https://groups.google.com/g/dddcqrs/c/AcAX3AmP-KQ), DDD/CQRS Google Group, 2021: the replies by Greg Young and Rickard Öberg.
 
 #### Implementation status
 
@@ -3238,12 +3231,14 @@ anywhere but a route needs a `dict` with the exact wire keys.
 
 #### Possible refactoring
 
-Our sources separate the two checks the same way. Percival and Gregory check a
-message's syntax at the edge and its business rules in the domain model [1].
-Khorikov keeps data from the outside world out of the domain classes [2], and
-warns that moving the rules out of the entity "encourages business logic
-leakage" [3]. King parses the input once, at the boundary, into a type that
-keeps what was checked [4]. So only the shape leaves the Pool:
+Looking online for sources and discussions on where a request body should be
+read, we found a few opinions. Percival and Gregory check a message's syntax
+at the edge and its business rules in the domain model [1]. Khorikov keeps
+data from the outside world out of the domain classes [2], and warns that
+moving the rules out of the entity "encourages business logic leakage" [3].
+Both fit what
+[§5.5](#55-aggregates--deciding-which-objects-must-change-together) already
+says: the rules stay in the root. So only the shape leaves the Pool:
 
 1. [Extract Class](https://refactoring.guru/extract-class): typed inputs,
    `PoolInput`, `BetInput`, `AnswerInput` and `ResolutionInput`, each
@@ -3262,12 +3257,11 @@ before anything else, as `PickService.save_pick` already did, so a request
 that breaks a rule and also sends a body that is not a JSON object gets 400,
 not 403 or 409.
 
-Sources:
+Consulted online:
 
 1. Harry Percival and Bob Gregory, *Architecture Patterns with Python*, O'Reilly, 2020, [Appendix E, "Validation"](https://www.cosmicpython.com/book/appendix_validation.html): sections "Validating at the Edge", "Validating Semantics" and "Validating Pragmatics".
 2. Vladimir Khorikov, [Always valid vs not always valid domain model](https://enterprisecraftsmanship.com/posts/always-valid-vs-not-always-valid-domain-model/), 7 August 2017: section "Summary".
 3. Vladimir Khorikov, [Validation and DDD](https://enterprisecraftsmanship.com/posts/validation-and-ddd/), 13 September 2016: section "Solution 2: checking validity in the application services layer".
-4. Alexis King, [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/), 5 November 2019.
 
 #### Implementation status
 
