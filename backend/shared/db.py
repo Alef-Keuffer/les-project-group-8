@@ -2,11 +2,13 @@
 
 import os
 from collections.abc import Callable
+from typing import Any
 
 from dotenv import load_dotenv
 from flask import Flask, g
-from psycopg import Connection
+from psycopg import Connection, Cursor
 from psycopg.pq import TransactionStatus
+from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 
@@ -26,6 +28,11 @@ def create_connection_pool() -> ConnectionPool:
         check=ConnectionPool.check_connection,
         open=True,
     )
+
+
+def execute(connection: Connection, query: str, params: tuple = ()) -> Cursor[dict[str, Any]]:
+    """Runs `query` on a cursor whose rows are dicts, so repositories read columns by name, not position."""
+    return connection.cursor(row_factory=dict_row).execute(query, params)
 
 
 def use_request_transaction(app: Flask, pool: ConnectionPool) -> Callable[[], Connection]:

@@ -42,10 +42,10 @@ def create_app(
     app = Flask(__name__)
 
     if user_repo is None or pool_repo is None or pick_repo is None:
-        connection = use_request_transaction(app, db_pool or create_connection_pool())
-        user_repo = user_repo or PostgresUserRepository(connection)
-        pool_repo = pool_repo or PostgresPoolRepository(connection)
-        pick_repo = pick_repo or PostgresPickRepository(connection)
+        get_connection = use_request_transaction(app, db_pool or create_connection_pool())
+        user_repo = user_repo or PostgresUserRepository(get_connection)
+        pool_repo = pool_repo or PostgresPoolRepository(get_connection)
+        pick_repo = pick_repo or PostgresPickRepository(get_connection)
     token_verifier = token_verifier or TokenVerifier.from_env()
     if clock is None:
         clock = system_clock
