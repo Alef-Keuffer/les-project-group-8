@@ -2527,7 +2527,8 @@ Smells and refactorings use the names in the
 Evidence for §§6.1–6.3 points to commit
 [`28e3f6d`](https://github.com/MESW-LES-2627/les-project-group-8/tree/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16)
 on `staging`. Evidence for §§6.4–6.5 points to commit
-[`ce99813`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ce99813b30439c65a648cb67e2ef868829033d72).
+[`ce99813`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ce99813b30439c65a648cb67e2ef868829033d72), and for §6.6 to
+[`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3), the Iteration 4 snapshot.
 These links keep showing the code as reviewed after it changes.
 
 | | Smell | Where | Refactoring | Status |
@@ -2537,6 +2538,7 @@ These links keep showing the code as reviewed after it changes.
 | 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Move Method | Partially implemented |
 | 6.4 | Long Method | Pool page `load()` | Extract Method | Implemented |
 | 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Not implemented |
+| 6.6 | Feature Envy | `ApiError` checks in the page server | Extract Method, Move Method, Move Field | Implemented |
 
 ### 6.1. Comments — the deadline rule on `list_all_picks`
 
@@ -2815,3 +2817,68 @@ cover ordering, ties and the empty Leaderboard before the deadline.
 #### Implementation status
 
 Not implemented.
+
+### 6.6. Feature Envy — the routes decide which 403 means an Account has no User
+
+#### Location and evidence
+
+Flask answers 403 both when the token's Account has no User and when a
+business rule refuses the request. Only
+[the message](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/shared/auth.py#L76-L79) tells them
+apart. At `b1216dd`, three places in the page server worked out from an
+`ApiError` whether its Account has no User:
+[`membershipAction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/membership.ts#L41-L43),
+[`submitPoolChange`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L238-L240) and
+[the `pick` action](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L440-L442). Each tests
+`err.status === 403 && err.message === NO_USER`. The copy of Flask's text,
+[`NO_USER`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/membership.ts#L6-L7), lives in `membership.ts`,
+which reads no answer from Flask itself.
+[The account page](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/routes/account/+page.server.ts#L37-L39) and
+[the new-Pool page](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/routes/pools/new/+page.server.ts#L42-L44) answer the
+same question another way: for them every 403 means no User.
+
+This is [Feature Envy](https://refactoring.guru/smells/feature-envy): each
+fragment reads only the `ApiError`'s data, its status and its message, and
+none of the data of the code around it.
+
+#### Design consequences
+
+The page server's knowledge of Flask's answers is meant to sit in the
+facade ([§5.9](#59-facade--one-door-from-the-page-server-to-flask)), but this
+part of it was copied into three places. If Flask rewords the message, each
+copy has to change. A missed one turns the redirect to `/no-user` into a
+form error, and no frontend test covers that redirect, so nothing would
+fail. The two pages with the looser rule also make a reader check which rule
+applies where.
+
+#### Possible refactoring
+
+1. [Extract Method](https://refactoring.guru/extract-method) on the
+   condition, named for its purpose: the Account has no User. The catalog
+   applies it when only part of a method touches another object's data.
+2. [Move Method](https://refactoring.guru/move-method) into `ApiError`, which
+   holds all the data the condition uses, as the getter `noUser`.
+3. [Move Field](https://refactoring.guru/move-field) of `NO_USER` from
+   `membership.ts` to `api.ts`, next to the method that uses it, and stop
+   exporting it.
+4. Replace the condition in the three places with `err.noUser`, and the bare
+   `status === 403` checks in the account and new-Pool pages too.
+
+Preserve the redirect to `/no-user` for an Account without a User, and keep
+every other 403 as a form error. Step 4 changes the rule in the account and
+new-Pool pages without changing what they do:
+[renaming](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/users/service.py#L21-L29) and
+[creating a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L63-L66) raise no
+403 of their own, so their only 403 comes from the login guard. The
+[backend's acceptance tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/acceptance/test_us5_see_who_i_am.py#L72)
+pin Flask's wording. A route test that rejects a call with that 403 and
+expects `/no-user` would cover the frontend side.
+
+#### Implementation status
+
+Implemented in [`942632f`](https://github.com/MESW-LES-2627/les-project-group-8/commit/942632f67ee17e8f918cca09243a3e8632c4b86a).
+[`ApiError.noUser`](https://github.com/MESW-LES-2627/les-project-group-8/blob/942632f67ee17e8f918cca09243a3e8632c4b86a/frontend/src/lib/server/api.ts#L6-L25)
+holds the condition and Flask's text, and
+[`membershipAction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/942632f67ee17e8f918cca09243a3e8632c4b86a/frontend/src/lib/server/membership.ts#L38-L40)
+and the four routes ask it. The route tests still pass, but none covers the
+redirect itself yet.
