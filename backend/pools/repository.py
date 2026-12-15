@@ -55,36 +55,35 @@ class SupabasePoolRepository:
 
     def list_pools(
         self,
-        member_id: str | None = None,
+        mine_of: str | None = None,
         viewer_id: str | None = None,
         search: PoolSearch | None = None,
         creator_id: str | None = None,
+        member_id: str | None = None,
     ) -> list[PoolListItem]:
-        """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools.
+        """Newest first: Explore's listed Pools, or with `mine_of` the Pools that User is a Member of.
 
         A `search` narrows by name in the database, so its statement timeout guards slow patterns (US40).
         A `creator_id` narrows to the Pools that User created (US41).
+        A `member_id` narrows to the Pools that User is a Member of, keeping only Pools the viewer may read (US42).
         """
-        pool_ids: list[str] | None = None
+        pool_ids: set[str] | None = None
+        if mine_of is not None:
+            pool_ids = set(self._member_pool_ids(mine_of))
+            if not pool_ids:
+                return []
         if member_id is not None:
-            pool_ids = [
-                row["pool_id"]
-                for row in self._db.table("memberships")
-                .select("pool_id")
-                .eq("user_id", member_id)
-                .eq("status", MembershipStatus.MEMBER.value)
-                .execute()
-                .data
-            ]
+            member_pool_ids = pool_ids if member_id == mine_of else set(self._member_pool_ids(member_id))
+            pool_ids = member_pool_ids if pool_ids is None else pool_ids & member_pool_ids
             if not pool_ids:
                 return []
 
         columns = _POOL_LIST_BASE_COLUMNS if viewer_id is None else _POOL_LIST_VIEWER_COLUMNS
         query = self._db.table("pools").select(columns)
-        if pool_ids is None:
+        if mine_of is None:
             query = query.eq("listed", True)
-        else:
-            query = query.in_("id", pool_ids)
+        if pool_ids is not None:
+            query = query.in_("id", sorted(pool_ids))
         if viewer_id is not None:
             query = query.eq("memberships.user_id", viewer_id)
         if search is not None:
@@ -101,6 +100,18 @@ class SupabasePoolRepository:
                 raise ValidationError("Invalid search pattern") from err
             raise
         return [_to_list_item(row) for row in rows]
+
+    def _member_pool_ids(self, user_id: str) -> list[str]:
+        """The ids of the Pools `user_id` is a Member of."""
+        return [
+            row["pool_id"]
+            for row in self._db.table("memberships")
+            .select("pool_id")
+            .eq("user_id", user_id)
+            .eq("status", MembershipStatus.MEMBER.value)
+            .execute()
+            .data
+        ]
 
     def get_pool(self, pool_id: str) -> Pool | None:
         rows = self._db.table("pools").select(_POOL_COLUMNS).eq("id", pool_id).execute().data

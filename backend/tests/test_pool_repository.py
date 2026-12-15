@@ -55,14 +55,23 @@ class _FakeQuery:
 
 
 class _FakeSupabaseClient:
-    def __init__(self, responses: dict[str, list[dict]] | None = None, error: APIError | None = None):
+    def __init__(
+        self,
+        responses: dict[str, list[dict]] | None = None,
+        error: APIError | None = None,
+        queues: dict[str, list[list[dict]]] | None = None,
+    ):
         self._responses = responses or {}
         self._error = error
+        self._queues = {name: list(batches) for name, batches in (queues or {}).items()}
         self.calls: list[tuple] = []
 
     def table(self, name: str) -> _FakeQuery:
         self.calls.append(("table", name))
-        return _FakeQuery(name, self.calls, self._responses.get(name, []), self._error)
+        data = self._responses.get(name, [])
+        if self._queues.get(name):
+            data = self._queues[name].pop(0)
+        return _FakeQuery(name, self.calls, data, self._error)
 
 
 def _pool_row(*, memberships: list[dict] | None = None, bet_count: int = 2) -> dict:
@@ -187,7 +196,7 @@ def test_list_pools_mine_filters_by_member_pool_ids_and_viewer_membership():
     )
     repo = SupabasePoolRepository(db)
 
-    items = repo.list_pools(member_id="viewer-1", viewer_id="viewer-1")
+    items = repo.list_pools(mine_of="viewer-1", viewer_id="viewer-1")
 
     assert len(items) == 1
     assert items[0].pool.membership_of("viewer-1") == MembershipStatus.MEMBER
@@ -211,7 +220,7 @@ def test_list_pools_mine_returns_empty_without_querying_pools_when_no_membership
     db = _FakeSupabaseClient({"memberships": []})
     repo = SupabasePoolRepository(db)
 
-    items = repo.list_pools(member_id="viewer-1", viewer_id="viewer-1")
+    items = repo.list_pools(mine_of="viewer-1", viewer_id="viewer-1")
 
     assert items == []
     assert db.calls == [
@@ -221,6 +230,79 @@ def test_list_pools_mine_returns_empty_without_querying_pools_when_no_membership
         ("eq", "memberships", "status", "member"),
         ("execute", "memberships"),
     ]
+
+
+def test_list_pools_member_filter_queries_memberships_and_keeps_explore_listed_only():
+    db = _FakeSupabaseClient({"memberships": [{"pool_id": "pool-1"}], "pools": [_pool_row()]})
+    repo = SupabasePoolRepository(db)
+
+    items = repo.list_pools(member_id="user-2")
+
+    assert len(items) == 1
+    pools_select = next(call for call in db.calls if call[:2] == ("select", "pools"))
+    assert db.calls == [
+        ("table", "memberships"),
+        ("select", "memberships", "pool_id"),
+        ("eq", "memberships", "user_id", "user-2"),
+        ("eq", "memberships", "status", "member"),
+        ("execute", "memberships"),
+        ("table", "pools"),
+        ("select", "pools", pools_select[2]),
+        ("eq", "pools", "listed", True),
+        ("in_", "pools", "id", ["pool-1"]),
+        ("order", "pools", "created_at", True),
+        ("execute", "pools"),
+    ]
+
+
+def test_list_pools_member_filter_returns_empty_without_querying_pools_when_user_has_no_memberships():
+    db = _FakeSupabaseClient({"memberships": []})
+    repo = SupabasePoolRepository(db)
+
+    assert repo.list_pools(member_id="user-2") == []
+    assert db.calls == [
+        ("table", "memberships"),
+        ("select", "memberships", "pool_id"),
+        ("eq", "memberships", "user_id", "user-2"),
+        ("eq", "memberships", "status", "member"),
+        ("execute", "memberships"),
+    ]
+
+
+def test_list_pools_mine_and_member_filter_intersect_their_memberships_without_listed_only():
+    db = _FakeSupabaseClient(
+        queues={
+            "memberships": [
+                [{"pool_id": "pool-1"}, {"pool_id": "pool-2"}],
+                [{"pool_id": "pool-2"}, {"pool_id": "pool-3"}],
+            ]
+        },
+        responses={"pools": [_pool_row()]},
+    )
+    repo = SupabasePoolRepository(db)
+
+    items = repo.list_pools(mine_of="viewer-1", viewer_id="viewer-1", member_id="user-2")
+
+    assert len(items) == 1
+    assert ("in_", "pools", "id", ["pool-2"]) in db.calls
+    assert ("eq", "pools", "listed", True) not in db.calls
+    assert ("eq", "pools", "memberships.user_id", "viewer-1") in db.calls
+
+
+def test_list_pools_mine_with_the_same_member_filter_reads_memberships_once():
+    db = _FakeSupabaseClient(
+        {"memberships": [{"pool_id": "pool-1"}], "pools": [_pool_row()]},
+    )
+    repo = SupabasePoolRepository(db)
+
+    items = repo.list_pools(mine_of="viewer-1", viewer_id="viewer-1", member_id="viewer-1")
+
+    assert len(items) == 1
+    assert [call for call in db.calls if call == ("table", "memberships")] == [
+        ("table", "memberships")
+    ]
+    assert ("in_", "pools", "id", ["pool-1"]) in db.calls
+    assert ("eq", "pools", "listed", True) not in db.calls
 
 
 def test_to_list_item_maps_creator_as_decider_and_handles_both_membership_shapes():

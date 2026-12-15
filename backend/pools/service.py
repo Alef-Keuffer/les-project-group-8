@@ -27,14 +27,15 @@ class PoolService:
         self._clock = clock
 
     def list_pools(self, query: PoolQuery, viewer_id: str | None) -> list[PoolListItem]:
-        """Home's list (US39); it never holds a Pool the viewer may not read."""
+        """Home's list (US39, filtered by Creator in US41 and Member in US42); it never holds a Pool the viewer may not read."""
         if query.scope is Scope.MINE and viewer_id is None:
             raise AuthenticationError()
         items = self._repository.list_pools(
-            member_id=viewer_id if query.scope is Scope.MINE else None,
+            mine_of=viewer_id if query.scope is Scope.MINE else None,
             viewer_id=viewer_id,
             search=query.search,
             creator_id=query.creator,
+            member_id=query.member,
         )
         now = self._clock()
         return [item for item in items if query.matches(item.pool, viewer_id, now)]

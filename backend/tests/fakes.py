@@ -73,14 +73,16 @@ class FakePoolRepository:
 
     def list_pools(
         self,
-        member_id: str | None = None,
+        mine_of: str | None = None,
         viewer_id: str | None = None,
         search: PoolSearch | None = None,
         creator_id: str | None = None,
+        member_id: str | None = None,
     ) -> list[PoolListItem]:
         chosen = [
             pool for pool in reversed(self.pools)
-            if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
+            if (pool.listed if mine_of is None else pool.membership_of(mine_of) == MembershipStatus.MEMBER)
+            and (member_id is None or pool.membership_of(member_id) == MembershipStatus.MEMBER)
             and (search is None or search.matches(pool.name))
             and (creator_id is None or pool.creator.id == creator_id)
         ]
