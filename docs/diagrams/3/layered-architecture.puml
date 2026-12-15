@@ -12,15 +12,17 @@ skinparam rectangle {
   FontColor #182D40
   RoundCorner 9
 }
-skinparam ranksep 44
-skinparam nodesep 52
-rectangle "**Presentation**\nFlask routes, serializers and HTTP error handlers" as H #E7F0F9
+skinparam ranksep 60
+skinparam nodesep 60
+rectangle "**Presentation**\nFlask routes and serializers" as H #E7F0F9
+rectangle "shared.errors\nexceptions and Flask error handlers" as E #E7F0F9
 rectangle "**Application**\nResolutionService · ScoreService\nPoolService · PickService · UserService" as A #E7F0F9
 rectangle "**Infrastructure**\nSupabasePoolRepository\nSupabasePickRepository\nSupabaseUserRepository" as I #F8EBD6
 rectangle "**Domain**\nPool · Bet · Membership · Pick · User\nPoolState · BetState · AnswerStrategy\nScore · LeaderboardEntry · UserRecord" as D #DAF2E9
-H --> A : calls use cases
-H --> D : reads model values
-A --> D : asks for decisions and calculations
-A --> I : loads and saves through repositories
-I --> D : builds model objects from rows
+H -down-> A : imports
+H -down-> D : imports
+A -down-> D : imports
+I -down-> D : imports
+A .right.> I : calls at run time,\ninjected by create_app
+D -[#B03A2E]up-> E : <color:#B03A2E>imports exceptions</color>
 @enduml

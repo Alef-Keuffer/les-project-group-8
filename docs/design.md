@@ -1278,15 +1278,20 @@ could receive a successful response and lose the Pool on restart.
 We wanted to check rules such as “the deadline must be in the future” and
 “the two Outcomes must be distinct” directly, without sending a request
 or configuring a database. We also needed to exercise the real HTTP
-endpoints with predictable data. A test should be able to choose temporary
-storage without giving a misconfigured deployment the same behaviour.
+endpoints with predictable data. Tests needed temporary storage, but a
+deployment without credentials had to fail instead of falling back to it.
 
 #### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied **Layered Architecture** (Eric Evans,
 *Domain-Driven Design Reference*, 2015, Part II, “Layered Architecture”,
-p. 10). The aim is to isolate the business rules from the code that presents
-and stores the model. The [Iteration 0 design decision](https://github.com/MESW-LES-2627/les-project-group-8/blob/7f487adc5fcf94a05b5511294e1d9b578d05eb3f/docs/architecture.md#L98-L116)
+p. 10). Evans asks for three things. The program is partitioned into layers,
+and each layer depends only on the layers below it. The domain model is
+concentrated in one layer, and its objects do not display or store
+themselves or manage application tasks. The domain has no dependency on
+the user interface, the application logic or the infrastructure. He names
+isolation as the key goal. Our four layers are Presentation (what Evans
+calls the user interface), Application, Domain and Infrastructure. The [Iteration 0 design decision](https://github.com/MESW-LES-2627/les-project-group-8/blob/7f487adc5fcf94a05b5511294e1d9b578d05eb3f/docs/architecture.md#L98-L116)
 records why we split the single Flask file and kept one deployment.
 [§3](#3-high-level-architecture) describes the business areas that became
 modules. The layers separate responsibilities *within* those modules.
@@ -1300,6 +1305,23 @@ in dependency direction is visible in the status rule. The
 and returns a `PoolStatus`. It can do that without importing the application,
 knowing the JSON date format or knowing where the Pool came from.
 
+**Where the infrastructure sits.** Because the domain may not depend on the
+infrastructure, the infrastructure cannot be a layer below it. In our code
+it sits above the domain. The
+[repository imports the model](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/repository.py#L5)
+to build Pools, while the
+[model imports only the standard library](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/models.py#L1-L11).
+[`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/service.py#L16-L18)
+receives the repository in its constructor and
+[never imports its module](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/service.py#L1-L7).
+Only [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/app.py#L18-L33)
+chooses the concrete repository
+([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)).
+The domain is therefore the bottom of the import graph. Evans accepts
+related patterns, such as Hexagonal Architecture, to the degree that they
+keep the domain free of other concerns. Ours keeps storage out of the domain
+this way.
+
 **Mapping to the implementation at `b704aaf`.**
 
 The first refactoring separated responsibilities even where two layers
@@ -1308,7 +1330,7 @@ service and the rules for creating a Pool.
 
 | Layer | Concrete implementation | Responsibility | Dependencies on other layers |
 | --- | --- | --- | --- |
-| Presentation | [Pools Blueprint and JSON serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/routes.py#L11-L45), [HTTP error handlers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/shared/errors.py#L15-L30) | Handle requests to list or create Pools and translate results and errors into HTTP responses. | Calls **Application** through `PoolService` and reads **Domain** objects, including `Pool.status(now)`, for the response. |
+| Presentation | [Pools Blueprint and JSON serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/routes.py#L11-L45), [HTTP error handlers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/shared/errors.py#L15-L30) | Handle requests to list or create Pools and translate results and errors into HTTP responses. | Calls **Application** through `PoolService` and reads **Domain** objects for the response. It calls [`pool.status()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/routes.py#L32) with no time, so the Pool [reads the system clock itself](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/models.py#L52-L56). The clock is injected later ([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)). |
 | Application | [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/service.py#L16-L25) | Coordinates listing and creation, supplying the Guest User as Creator. | Calls **Domain** validation before a write and uses the injected **Infrastructure** repository to list and save Pools. |
 | Domain | [`Pool`, `NewPool`, `Outcome`, `UserSummary` and `PoolStatus`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/models.py#L8-L56), [creation rules in `service.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/service.py#L28-L74) | Determines Pool status and requires a future deadline and two distinct Outcomes at creation. | The model classes use only the standard library. The creation rules share a file with **Application** and use [an exception defined alongside **Presentation** handlers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/shared/errors.py#L3-L18). |
 | Infrastructure | [`SupabasePoolRepository` and its row mapper](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/repository.py#L15-L56) | Reads and writes the Pools and Outcomes tables and reconstructs Pools from rows. | Uses **Domain** types as inputs and results, accepting `NewPool` and returning `Pool` objects. |
@@ -1339,14 +1361,13 @@ Iteration 0 we [replaced these tests with acceptance tests](https://github.com/M
 to organise the suite by user story. The ability to call a rule directly
 is independent of the level at which we choose to test a story.
 
-**A configuration mistake became visible at startup.** After the split,
-[`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/app.py#L18-L33) takes a repository supplied by the
-caller or builds the production one. With no credentials, [the Supabase
-client setup](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/shared/db.py#L9-L15) fails immediately. The
-[in-memory implementation](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/tests/fakes.py#L9-L29) lives with the tests.
-The layers let both stores accept a `NewPool` and return a `Pool`. The
-[injection described in §5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)
-lets the caller select the store once for the whole app.
+**Both stores take and return domain objects.** The
+[in-memory implementation](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/tests/fakes.py#L9-L29) moved into the tests.
+It and `SupabasePoolRepository` both accept a `NewPool` and return a `Pool`,
+so the service works with either. Choosing one is the injection described in
+[§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place).
+With no credentials, [the Supabase client setup](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/shared/db.py#L9-L15)
+now fails at startup instead of falling back to memory.
 
 **What became easier to change?** When Pools gained two to ten ordered
 Outcomes ([`938bfea`](https://github.com/MESW-LES-2627/les-project-group-8/commit/938bfeaae0f1e8dd4543e8ca08af5a804f676830)), the change crossed several layers.
@@ -1356,19 +1377,21 @@ stored their positions and sorted them on the way back. The
 [JSON representation](https://github.com/MESW-LES-2627/les-project-group-8/blob/938bfeaae0f1e8dd4543e8ca08af5a804f676830/backend/pools/routes.py#L34-L46) exposed the
 presentation choice. The [POST handler](https://github.com/MESW-LES-2627/les-project-group-8/blob/938bfeaae0f1e8dd4543e8ca08af5a804f676830/backend/pools/routes.py#L25-L29)
 itself stayed unchanged. It still handed the payload to the service and
-returned the resulting Pool.
+returned the resulting Pool. Later features followed the same split. When
+we added deadline changes,
+[`PoolService.update_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L87-L90)
+reused `get_pool` to load the Pool. The [Pool itself](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L214-L222)
+checks whether the change is allowed, so the new handler needed no storage
+or deadline logic.
 
 **Costs and limits.** Following one creation now takes a reader from the
 route through the service and the model to the repository. The first split
 also left much of the business logic in services. As the model grew, the
 services began making decisions about objects they had loaded. The
 [Data Class refactoring in §6.2](#62-data-class--pool-bet-and-leaderboardentry)
-moved those decisions closer to the data. In Iteration 4,
-[`PoolService.create_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L63-L66) coordinates
-the work and [`parse_new_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L369-L380) lives
-with the model. Isolation is still incomplete. The model knows the input
-field names and [imports exceptions](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L8-L10)
-from [a module that also imports Flask](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/shared/errors.py#L1-L30).
+moved those decisions closer to the data. Isolation is still incomplete:
+the [check against Evans at `b1216dd`](#iteration-4--how-the-backend-layers-fit-together)
+shows where the model still depends on the user interface.
 
 **Alternatives.**
 
@@ -1378,12 +1401,19 @@ from [a module that also imports Flask](https://github.com/MESW-LES-2627/les-pro
   left [listing](https://github.com/MESW-LES-2627/les-project-group-8/blob/aaf9b548bcc545cc275b786e205b6d1438ae9f6c/backend/app.py#L162-L176)
   and [creation](https://github.com/MESW-LES-2627/les-project-group-8/blob/aaf9b548bcc545cc275b786e205b6d1438ae9f6c/backend/app.py#L178-L204)
   responsible for choosing a store and handling database calls alongside
-  HTTP requests. Organizing the code by responsibility made later features
-  easier to implement. When we added deadline changes,
-  [`PoolService.update_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L87-L90)
-  reused `get_pool` to load the Pool. The [Pool itself](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L214-L222)
-  checks whether the change is allowed, so the new handler needed no
-  storage or deadline logic.
+  HTTP requests.
+- *Declare the ports, as Hexagonal Architecture does.* Our repositories
+  already depend on the model and reach
+  the services by injection, but the operations they offer are not declared
+  anywhere. [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L25-L27)
+  accepts any object as its repository, and
+  [`FakePoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/fakes.py#L64-L70)
+  matches `SupabasePoolRepository` only because we keep their methods in
+  step. Declaring each port as a `typing.Protocol`, and moving the
+  exceptions to a module without Flask, would make that contract explicit
+  and remove the model's dependency on Flask. It would add a type for each
+  of the three repositories, whose only other implementations are the fakes
+  in the tests.
 - *Move creation into a database function.* The [Iteration 0 SQL function](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/migrations/002_create_pool_fn.sql#L6-L31)
   could insert the Pool and its Outcomes in one transaction. It left
   validation in Python, and the [backend did not call it](https://github.com/MESW-LES-2627/les-project-group-8/blob/7f487adc5fcf94a05b5511294e1d9b578d05eb3f/docs/architecture.md#L133-L136).
@@ -1407,24 +1437,71 @@ own.
 | Layer | Concrete implementation | Responsibility | Dependencies on other layers |
 | --- | --- | --- | --- |
 | Presentation | [Five Flask Blueprints](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/app.py#L59-L64), [JSON serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/serializers.py#L9-L46) and [HTTP error handlers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/shared/errors.py#L27-L35) | Translate HTTP requests into use case calls and format responses for each view. | Calls **Application** services and reads **Domain** values such as Pool status when building responses. |
-| Application | [`UserService`, `PoolService`, `PickService`, `ResolutionService` and `ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/app.py#L47-L51) | Coordinate use cases across modules, including publishing results and building Leaderboards. | Asks the **Domain** for decisions and calculations. Users, Pools and Picks access **Infrastructure** through injected repositories. Resolutions and Scores reuse those services. |
+| Application | [`UserService`, `PoolService`, `PickService`, `ResolutionService` and `ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/app.py#L47-L51) | Coordinate use cases across modules, including publishing results and building Leaderboards. | Asks the **Domain** for decisions and calculations. Users, Pools and Picks call **Infrastructure** at run time through injected repositories, without importing them. Resolutions and Scores reuse those services. |
 | Domain | [`Pool`, `Bet` and `Membership`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L68-L176), [`Pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/models.py#L11-L23), [`User`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/users/models.py#L7-L9), [states](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/states.py#L29-L110), [`AnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/answers.py#L71-L87) and [scoring model](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L14-L97) | Determines who may act, validates answers and results, and calculates scores and ranks. | The model imports no routes, services or repositories. [Model exceptions](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L8-L10) still come from [a module that imports Flask for **Presentation**](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/shared/errors.py#L3-L30). |
 | Infrastructure | [`SupabaseUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/users/repository.py#L10-L23), [`SupabasePoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L48-L76) and [`SupabasePickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L16-L67) | Encapsulate database queries, writes and row mapping for Users, Pools and Picks. | Constructs **Domain** objects from stored data, including [a Pool with its Bets and Memberships](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L274-L290). |
 
-![Backend responsibilities in Iteration 4. Routes call services, services use the domain and repositories, and repositories reconstruct domain objects.](diagrams/3/layered-architecture.svg)
+**Which layer imports which.** The infrastructure still sits above the
+domain. [Only `create_app` imports the repositories](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/app.py#L10-L28),
+to inject them.
 
-*Figure: Main calls and uses of model objects across the backend. The
-arrows show which parts use which others at run time. The shared clock,
-authentication and application setup are omitted.*
-[PlantUML source](diagrams/3/layered-architecture.puml)
+| Layer | Imports | Imports none of |
+| --- | --- | --- |
+| Presentation | [Flask, services, models and serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/routes.py#L3-L19) | repositories |
+| Application | [models, the clock and errors](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L3-L22), and [other services](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/service.py#L3-L13) | routes, repositories |
+| Domain | [other models, errors and input checks](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L3-L30), and [models of other modules](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L3-L10) | routes, services, repositories |
+| Infrastructure | [the models it builds](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L3-L22) | routes, services |
 
-As the application grew, the domain model took on more decisions.
-A Pool now [decides who can submit a Pick or resolve a Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L341-L366).
-Keeping these rules in the model lets us test them directly, without
-starting Flask or connecting to a database. It also lets different views
-share a rule. The [home page and the Pool page](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/serializers.py#L17-L46)
-show different details, yet both call `Pool.status(now)` to determine
-whether the Pool is open.
+Presentation also reads the model directly: the serializers call
+`Pool.status(now)` without going through a service. Evans asks only that
+each layer depend on layers below it, not necessarily the next one, so this
+is allowed.
+
+Evans also asks for loose coupling to the layers above. Apart from the
+Flask dependency described below, no lower layer imports a higher one: it
+reaches upward only through what it is given or what it raises. The model reports a broken rule by raising an exception,
+and the [error handlers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/shared/errors.py#L27-L35)
+that Presentation registers turn it into an HTTP status. When a Pool needs
+Picks, the service passes it a function that loads them.
+[`Pool.reveal`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L184-L189)
+calls [the one from `PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/service.py#L75)
+only after the Pool's deadline, and
+[`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L352-L366)
+calls [the one from `ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/resolutions/service.py#L19-L21)
+to find the text Picks to judge. The model never learns where the Picks
+are stored.
+
+![Backend layers in Iteration 4. Presentation, Application and Infrastructure import the domain; Application calls the repositories at run time through injection; the domain still imports exceptions from a module that imports Flask.](diagrams/3/layered-architecture.svg)
+
+*Figure: Imports between the backend layers at `b1216dd`. Solid arrows
+are imports. The dashed arrow is a call at run time through a repository
+that `create_app` injects. The red arrow is the model's remaining
+dependency on Flask. The shared clock, authentication and application
+setup are omitted.* [PlantUML source](diagrams/3/layered-architecture.puml)
+
+**How far the backend follows Evans at `b1216dd`.**
+
+- *The domain model is in one layer.* At `b704aaf` the creation rules
+  still sat in `service.py`. Now [`parse_new_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L369-L380)
+  lives with the model, and a Pool
+  [decides who can submit a Pick or resolve a Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L341-L366).
+  We can test these rules without creating the Flask app or connecting
+  to a database.
+- *The domain objects do not display or store themselves, or manage
+  application tasks.* The [serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/serializers.py#L17-L46)
+  format them: the home page and the Pool page show different details, yet
+  both call `Pool.status(now)` to decide whether a Pool is open. The
+  [repositories build them from rows](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L274-L290).
+  [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L1)
+  loads a Pool, calls it and saves what it returns.
+- *The domain has no dependency on the user interface.* Only in part. The
+  model reads request payloads itself: [`Bet.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L144-L152)
+  and [`Pool.add_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L191-L196)
+  take the JSON body and check its field names. Its
+  [exceptions](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L8-L10)
+  come from [a module that imports Flask](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/shared/errors.py#L1-L4)
+  to register the HTTP handlers. Renaming a request field changes the
+  model, and importing the model still imports Flask.
 
 ## 6. Code smells and refactorings
 

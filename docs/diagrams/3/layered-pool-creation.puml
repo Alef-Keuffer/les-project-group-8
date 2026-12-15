@@ -16,7 +16,7 @@ skinparam sequence {
 }
 participant "«Presentation»\npools.routes" as H #E7F0F9
 participant "«Application»\nPoolService" as A #E7F0F9
-participant "«Creation rules»\nparse_new_pool" as V #DAF2E9
+participant "«Domain», in service.py\nparse_new_pool" as V #DAF2E9
 participant "«Infrastructure»\nSupabasePoolRepository" as R #F8EBD6
 participant "«Domain»\nPool" as D #DAF2E9
 H -> A : create_pool(payload)
