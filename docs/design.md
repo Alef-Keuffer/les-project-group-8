@@ -1983,13 +1983,12 @@ repositories use the client from `shared/db.py`.*
 #### Iteration 4 — the repositories as the path to Psycopg
 
 On 9 December the team recorded
-[ADR 0012](adr/0012-flask-reaches-postgres-directly.md) after a
-[grilling session on #31](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/assets/iterations/4/grilling-psycopg-migration.md).
+[ADR 0012](adr/0012-flask-reaches-postgres-directly.md).
 The backend will reach Postgres with Psycopg and plain parameterized SQL,
 run each HTTP request in one transaction, and stop using the `supabase`
-library. The session found the library
+library. We identified that the library is
 [used only by `shared/db.py` and the three repositories](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/assets/iterations/4/grilling-psycopg-migration.md#L30-L32),
-so it [split #31 by repository](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/assets/iterations/4/grilling-psycopg-migration.md#L82-L93).
+so we [split #31 by repository](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/assets/iterations/4/grilling-psycopg-migration.md#L82-L93).
 At the time of writing, all five issues are open.
 
 | Step | Issue | What changes |
@@ -2001,8 +2000,7 @@ At the time of writing, all five issues are open.
 | 5 | [#513](https://github.com/MESW-LES-2627/les-project-group-8/issues/513) | The Supabase client and keys leave the backend. |
 
 Each of #510 to #512 requires that the in-memory fakes and the acceptance
-tests stay unchanged and pass
-([Q9](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/assets/iterations/4/grilling-psycopg-migration.md#L67)).
+tests stay unchanged and pass.
 The services call the fakes' methods, so the Psycopg repositories must keep
 each method's name, arguments and results, and the routes, services and
 model need not change. Steps 2 to 4
