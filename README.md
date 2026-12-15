@@ -38,15 +38,38 @@ source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env   # then fill in the values below
 flask run --port 5001  # http://127.0.0.1:5001/api/health
-pytest -v              # acceptance tests, no database needed
+pytest -v              # acceptance tests; database tests skip without DATABASE_URL
 ```
 
 | Variable | Value |
 | -------- | ----- |
 | `SUPABASE_URL` | Project URL (Supabase → Project Settings → API) |
 | `SUPABASE_KEY` | The **secret** key (Supabase → Project Settings → API Keys → Secret keys, `sb_secret_...`). The publishable key is refused by row-level security ([ADR 0003](docs/adr/0003-flask-is-the-only-door-to-app-tables.md)). Never expose it to the frontend or commit it |
+| `DATABASE_URL` | Postgres connection string through Supavisor in **transaction** mode, port 6543 (Supabase → Connect → Transaction pooler). It holds the database password: server-only, like the secret key ([ADR 0012](docs/adr/0012-flask-reaches-postgres-directly.md)) |
 
-The app refuses to start if either variable is missing. Endpoints are described
+The app refuses to start if any variable is missing. During the move to Psycopg
+(#31) Flask uses both: `users` through `DATABASE_URL`, the other tables through
+`SUPABASE_URL` and `SUPABASE_KEY`. On Render, set `DATABASE_URL` in each
+service's Environment tab (`les-backend`, `les-backend-staging`) before the
+first deploy of a backend that uses it, or that service fails to start.
+
+The database tests in `backend/tests/integration` write to the database, so they
+run only against the throwaway local Supabase ([ADR 0005](docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md))
+and refuse any other host. Start it from the repository root, apply the
+migrations as `frontend/e2e/run.sh` does, then point the tests at it:
+
+```bash
+supabase start  # needs supabase/signing_keys.json: see frontend/e2e/run.sh
+for m in $(LC_ALL=C ls backend/migrations/*.sql); do
+  docker exec -i supabase_db_les-project-group-8 psql -q -U postgres -v ON_ERROR_STOP=1 < "$m"
+done
+cd backend
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
+SUPABASE_URL=http://127.0.0.1:54321 \
+SUPABASE_PUBLISHABLE_KEY=<from `supabase status`> pytest -v tests/integration
+```
+
+Backend CI does the same on every run and fails if they are skipped. Endpoints are described
 in [docs/iterations/1/i01.d007.openapi.yaml](docs/iterations/1/i01.d007.openapi.yaml), and tests
 in [docs/iterations/1/i01.d004-testing.md](docs/iterations/1/i01.d004-testing.md).
 
