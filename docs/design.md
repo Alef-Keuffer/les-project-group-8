@@ -2728,7 +2728,7 @@ Evidence for §§6.1–6.3 points to commit
 [`28e3f6d`](https://github.com/MESW-LES-2627/les-project-group-8/tree/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16)
 on `staging`. Evidence for §§6.4–6.5 points to commit
 [`ce99813`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ce99813b30439c65a648cb67e2ef868829033d72), for §6.6 to
-[`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3), the Iteration 4 snapshot, and for §§6.7–6.11 to
+[`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3), the Iteration 4 snapshot, and for §§6.7–6.10 to
 [`06aac94`](https://github.com/MESW-LES-2627/les-project-group-8/tree/06aac943ff024195c0e925039186f85efd2c7dad).
 These links keep showing the code as reviewed after it changes.
 
@@ -2743,8 +2743,7 @@ These links keep showing the code as reviewed after it changes.
 | 6.7 | Large Class | `Pool` | Extract Class, Extract Method | Not implemented |
 | 6.8 | Divergent Change | `Pool`, `Bet` reading request bodies | Extract Class, Move Method | Implemented |
 | 6.9 | Data Clumps | `(user_id, user_name)` in `scores` | Preserve Whole Object | Implemented |
-| 6.10 | Shotgun Surgery | `AnswerType` variants across backend & frontend | Move Method, Replace Conditional with Polymorphism | Not implemented |
-| 6.11 | Duplicate Code | Pool page `actions` error/session handling | Extract Method | Not implemented |
+| 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method | Not implemented |
 
 ### 6.1. Comments — the deadline rule on `list_all_picks`
 
@@ -3322,56 +3321,7 @@ and Record tests (`test_us31_leaderboard.py`,
 Implemented in
 [`6698be9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6698be967bb24a23220631bee62978f8c82bc96e).
 
-### 6.10. Shotgun Surgery — adding or changing an `AnswerType` variant
-
-#### Location and evidence
-
-Although `AnswerStrategy`
-([`pools/answers.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/answers.py#L71-L155))
-encapsulates answer and resolution parsing, adding a new `AnswerType` (such as
-numeric or list-selection Bets from §§2.1–2.2) still requires coordinated edits
-across at least 7 files outside `answers.py`:
-
-- [`parse_new_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L427-L437)
-  (`if answer_type == AnswerType.TEXT:`);
-- [`PoolService.publish_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/service.py#L162-L167)
-  (`if isinstance(resolved.resolution, TextResolution):`);
-- [`bet_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/serializers.py#L101-L115)
-  and `_resolution_to_json` (`isinstance(..., ChoiceResolution)` / `TextResolution`);
-- [`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/repository.py#L342-L347)
-  (`if answer_type == AnswerType.TEXT:`);
-- [`pick_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/routes.py#L62-L63)
-  (`isinstance(pick.answer, ChoiceAnswer)` / `TextAnswer`);
-- [`_answer_columns` and `_to_answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/repository.py#L85-L98);
-- [`validateBet`, `readAnswer`, and `resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L52-L107)
-  and [`BetCard.svelte`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/lib/components/BetCard.svelte#L45-L146).
-
-This is [Shotgun Surgery](https://refactoring.guru/smells/shotgun-surgery).
-
-#### Design consequences
-
-Adding a new Bet answer type forces small, easy-to-miss conditional edits across
-domain parsing, service persistence, repositories, JSON serializers, and
-SvelteKit handlers. Forgetting one branch (e.g., `_answer_columns` or
-`_resolution_to_json`) causes runtime `TypeError`s or silent `None` fields in
-API responses.
-
-#### Possible refactoring
-
-Use [Move Method](https://refactoring.guru/move-method) and
-[Replace Conditional with Polymorphism](https://refactoring.guru/replace-conditional-with-polymorphism)
-to move serialization, DB-column mapping, and resolution-persistence dispatch
-onto `AnswerStrategy` (or a per-`AnswerType` codec registry), while keeping
-`pools` independent of `picks` by having `Answer` / `Resolution` objects expose
-generic column/JSON dictionaries. Acceptance tests in
-`test_us26_multiple_choice.py`, `test_us28_open_ended.py`, and
-`test_us33_resolve_open_ended.py` verify both existing answer types.
-
-#### Implementation status
-
-Not implemented.
-
-### 6.11. Duplicate Code — repeated action session and error handling on the Pool page
+### 6.10. Duplicate Code — repeated action session and error handling on the Pool page
 
 #### Location and evidence
 
