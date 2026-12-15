@@ -2733,8 +2733,8 @@ These links keep showing the code as reviewed after it changes.
 | 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Not implemented |
 | 6.6 | Feature Envy | `ApiError` checks in the page server | Extract Method, Move Method, Move Field | Implemented |
 | 6.7 | Large Class | `Pool` | Extract Class, Extract Method | Not implemented |
-| 6.8 | Divergent Change | `Pool`, `Bet` payload parsing | Extract Class, Introduce Parameter Object | Not implemented |
-| 6.9 | Primitive Obsession | `pool_id`/`bet_id`/`user_id`, `scores` models | Replace Data Value with Object | Not implemented |
+| 6.8 | Divergent Change | `Pool`, `Bet` payload parsing | Extract Class, Introduce Parameter Object | Implemented |
+| 6.9 | Primitive Obsession | `pool_id`/`bet_id`/`user_id`, `scores` models | Replace Data Value with Object | Implemented |
 | 6.10 | Shotgun Surgery | `AnswerType` variants across backend & frontend | Move Method, Replace Conditional with Polymorphism | Not implemented |
 | 6.11 | Duplicate Code | Pool page `actions` error/session handling | Extract Method | Not implemented |
 
@@ -3181,7 +3181,13 @@ must still run before body validation where 403 takes precedence.
 
 #### Implementation status
 
-Not implemented.
+Implemented. JSON payload parsing (`parse_new_pool`, `parse_new_bet`,
+`parse_pool_changes`, `parse_resolution_input`) now lives in
+`backend/pools/requests.py`. `Pool.add_bet`, `Pool.apply_changes`, `Pool.resolve`,
+and `Bet.resolve` accept typed command objects (`NewBet`, `PoolChanges`,
+`ResolutionInput`) and no longer import `require_json_object` or `accept_only`,
+while `PoolService` and `ResolutionService` preserve the existing status-code
+precedence.
 
 ### 6.9. Primitive Obsession — raw `str` IDs and `(user_id, user_name)` pairs
 
@@ -3228,7 +3234,11 @@ in `Score`, `PlayedPools`, and `UserRecord`. Risk is low; malformed-ID cases in
 
 #### Implementation status
 
-Not implemented.
+Implemented. `normalize_uuid` and `require_uuid` in `backend/shared/validation.py`
+centralize UUID validation and canonical normalization for `PoolService.get_pool`,
+`PoolService.delete_bet`, and `PickService.delete_former_member_picks`, and
+`Score`, `PlayedPools`, and `UserRecord` in `backend/scores/models.py` now store
+`user: User` instead of separate `user_id` and `user_name` strings.
 
 ### 6.10. Shotgun Surgery — adding or changing an `AnswerType` variant
 
