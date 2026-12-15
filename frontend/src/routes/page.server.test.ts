@@ -84,7 +84,7 @@ describe('home load', () => {
 
 		expect(listPools).toHaveBeenCalledTimes(1);
 		expect(listPools).toHaveBeenCalledWith(
-			{ scope: 'mine', name: '', regex: false, creator: '' },
+			{ scope: 'mine', name: '', regex: false, creator: '', member: '' },
 			'tok'
 		);
 		expect(result.pools).toEqual(samplePools);
@@ -98,13 +98,13 @@ describe('home load', () => {
 		const loggedOut = await loadHome('?status=closed', null);
 
 		expect(listPools).toHaveBeenCalledTimes(1);
-		expect(listPools).toHaveBeenLastCalledWith({ scope: 'explore', name: '', regex: false, creator: '' }, undefined);
+		expect(listPools).toHaveBeenLastCalledWith({ scope: 'explore', name: '', regex: false, creator: '', member: '' }, undefined);
 		expect(loggedOut.hasUser).toBe(false);
 
 		vi.clearAllMocks();
 		const exploreTab = await loadHome('?tab=explore&status=open', { access_token: 'tok' });
 		expect(listPools).toHaveBeenCalledTimes(1);
-		expect(listPools).toHaveBeenLastCalledWith({ scope: 'explore', name: '', regex: false, creator: '' }, 'tok');
+		expect(listPools).toHaveBeenLastCalledWith({ scope: 'explore', name: '', regex: false, creator: '', member: '' }, 'tok');
 		expect(exploreTab.hasUser).toBe(true);
 	});
 
@@ -112,7 +112,7 @@ describe('home load', () => {
 		const result = await loadHome('?name=%5Eworld&regex=true', { access_token: 'tok' });
 
 		expect(listPools).toHaveBeenCalledWith(
-			{ scope: 'mine', name: '^world', regex: true, creator: '' },
+			{ scope: 'mine', name: '^world', regex: true, creator: '', member: '' },
 			'tok'
 		);
 		expect(result.pools).toEqual(samplePools);
@@ -124,7 +124,29 @@ describe('home load', () => {
 		await loadHome(`?creator=${creator}&creatorName=Ana`, { access_token: 'tok' });
 
 		expect(listPools).toHaveBeenCalledWith(
-			{ scope: 'mine', name: '', regex: false, creator },
+			{ scope: 'mine', name: '', regex: false, creator, member: '' },
+			'tok'
+		);
+	});
+
+	it('passes a valid Member filter to the list request, alongside the Creator filter', async () => {
+		const creator = '3f9a1c2d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+		const member = '9b8c7d6e-1f2a-4b3c-9d8e-7f6a5b4c3d2e';
+		await loadHome(`?creator=${creator}&creatorName=Ana&member=${member}&memberName=Ben`, {
+			access_token: 'tok'
+		});
+
+		expect(listPools).toHaveBeenCalledWith(
+			{ scope: 'mine', name: '', regex: false, creator, member },
+			'tok'
+		);
+	});
+
+	it('ignores a malformed Member id in the URL', async () => {
+		await loadHome('?member=not-a-uuid&memberName=Ben', { access_token: 'tok' });
+
+		expect(listPools).toHaveBeenCalledWith(
+			{ scope: 'mine', name: '', regex: false, creator: '', member: '' },
 			'tok'
 		);
 	});

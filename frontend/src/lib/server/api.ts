@@ -82,7 +82,7 @@ async function request<T>(
 	return data as T;
 }
 
-/** Home's list (US39, searched by name in US40, filtered by Creator in US41); `mine` needs the User's token. */
+/** Home's list (US39, searched by name in US40, filtered by Creator in US41 and Member in US42); `mine` needs the User's token. */
 export function listPools(query: Partial<PoolQuery> = {}, accessToken?: string): Promise<PoolSummary[]> {
 	const params = new URLSearchParams();
 	if (query.scope) params.set('scope', query.scope);
@@ -91,6 +91,7 @@ export function listPools(query: Partial<PoolQuery> = {}, accessToken?: string):
 	if (query.name) params.set('name', query.name);
 	if (query.regex) params.set('regex', 'true');
 	if (query.creator) params.set('creator', query.creator);
+	if (query.member) params.set('member', query.member);
 	const search = params.size ? `?${params}` : '';
 	return request<PoolSummary[]>(`/pools${search}`, { accessToken });
 }

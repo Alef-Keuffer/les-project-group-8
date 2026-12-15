@@ -11,11 +11,16 @@ const pick = <T extends string>(raw: string | null, allowed: T[], fallback: T): 
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function userFilter(params: Pick<URLSearchParams, 'get'>, name: string): string {
+	const raw = params.get(name) ?? '';
+	return UUID.test(raw) ? raw : '';
+}
+
 /** The query home's URL asks for: My Pools by default when logged in, only Explore when logged out. */
 export function homeQuery(params: Pick<URLSearchParams, 'get'>, loggedIn: boolean): PoolQuery {
 	const scope = loggedIn ? pick(params.get('tab'), SCOPES, 'mine') : 'explore';
-	const rawCreator = params.get('creator') ?? '';
-	const creator = UUID.test(rawCreator) ? rawCreator : '';
+	const creator = userFilter(params, 'creator');
+	const member = userFilter(params, 'member');
 	return {
 		scope,
 		status: pick(params.get('status'), STATUSES, 'all'),
@@ -23,7 +28,9 @@ export function homeQuery(params: Pick<URLSearchParams, 'get'>, loggedIn: boolea
 		name: params.get('name') ?? '',
 		regex: params.get('regex') === 'true',
 		creator,
-		creatorName: creator ? (params.get('creatorName') ?? '') : ''
+		creatorName: creator ? (params.get('creatorName') ?? '') : '',
+		member,
+		memberName: member ? (params.get('memberName') ?? '') : ''
 	};
 }
 
@@ -35,6 +42,10 @@ export function homeHref(query: PoolQuery, change: Partial<PoolQuery>): string {
 		next.creatorName = '';
 	}
 	if (!next.creator) next.creatorName = '';
+	if (change.member !== undefined && change.member !== query.member && change.memberName === undefined) {
+		next.memberName = '';
+	}
+	if (!next.member) next.memberName = '';
 	const params = new URLSearchParams();
 	if (next.scope === 'explore') params.set('tab', 'explore');
 	if (next.status !== 'all') params.set('status', next.status);
@@ -44,6 +55,10 @@ export function homeHref(query: PoolQuery, change: Partial<PoolQuery>): string {
 	if (next.creator) {
 		params.set('creator', next.creator);
 		if (next.creatorName) params.set('creatorName', next.creatorName);
+	}
+	if (next.member) {
+		params.set('member', next.member);
+		if (next.memberName) params.set('memberName', next.memberName);
 	}
 	return params.size ? `/?${params}` : '/';
 }

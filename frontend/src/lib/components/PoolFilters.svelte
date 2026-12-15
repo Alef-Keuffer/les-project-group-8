@@ -23,6 +23,7 @@
 		onFilter,
 		onSearch,
 		onCreator,
+		onMember,
 		searchUsers = defaultSearchUsers,
 		name = '',
 		regex = false,
@@ -39,6 +40,8 @@
 		onSearch?: (change: Partial<PoolQuery>) => void;
 		/** Called when a Creator is picked or cleared; the list reloads with the filter (US41). */
 		onCreator?: (change: Partial<PoolQuery>) => void;
+		/** Called when a Member is picked or cleared; the list reloads with the filter (US42). */
+		onMember?: (change: Partial<PoolQuery>) => void;
 		searchUsers?: (name: string) => Promise<UserSummary[]>;
 		name?: string;
 		regex?: boolean;
@@ -51,6 +54,14 @@
 			picked
 				? { creator: picked.user.id, creatorName: picked.label }
 				: { creator: '', creatorName: '' }
+		);
+	}
+
+	function handleMemberSelect(picked: LabeledUser | null) {
+		onMember?.(
+			picked
+				? { member: picked.user.id, memberName: picked.label }
+				: { member: '', memberName: '' }
 		);
 	}
 
@@ -110,7 +121,7 @@
 	</nav>
 {/if}
 
-<div class="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+<div class="mt-6 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
 	<div class="flex flex-wrap items-center gap-3">
 		<nav
 			aria-label="Status"
@@ -170,7 +181,7 @@
 
 	{#if showControls}
 		<div class="flex flex-col gap-2.5">
-			<div class="flex flex-col gap-2.5 sm:flex-row sm:items-start">
+			<div class="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-start">
 				<div class="flex flex-1 flex-col gap-1 sm:w-64 sm:flex-none">
 					<div class="relative">
 						<svg
@@ -207,6 +218,15 @@
 					label="Created by"
 					selected={query.creator ? { id: query.creator, name: query.creatorName || query.creator } : null}
 					onSelect={handleCreatorSelect}
+					search={searchUsers}
+				/>
+
+				<UserTypeahead
+					id="pools-member"
+					label="Member"
+					filterLabel="Filter Member Users"
+					selected={query.member ? { id: query.member, name: query.memberName || query.member } : null}
+					onSelect={handleMemberSelect}
 					search={searchUsers}
 				/>
 
