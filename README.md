@@ -43,15 +43,13 @@ pytest -v              # acceptance tests; database tests skip without DATABASE_
 
 | Variable | Value |
 | -------- | ----- |
-| `SUPABASE_URL` | Project URL (Supabase → Project Settings → API) |
-| `SUPABASE_KEY` | The **secret** key (Supabase → Project Settings → API Keys → Secret keys, `sb_secret_...`). The publishable key is refused by row-level security ([ADR 0003](docs/adr/0003-flask-is-the-only-door-to-app-tables.md)). Never expose it to the frontend or commit it |
-| `DATABASE_URL` | Postgres connection string through Supavisor in **transaction** mode, port 6543 (Supabase → Connect → Transaction pooler). It holds the database password: server-only, like the secret key ([ADR 0012](docs/adr/0012-flask-reaches-postgres-directly.md)) |
+| `JWKS_URL` | The public keys that sign Supabase access tokens: the project URL (Supabase → Project Settings → API) followed by `/auth/v1/.well-known/jwks.json` ([ADR 0001](docs/adr/0001-verify-supabase-tokens-locally.md)). Locally: `http://127.0.0.1:54321/auth/v1/.well-known/jwks.json` |
+| `DATABASE_URL` | Postgres connection string through Supavisor in **transaction** mode, port 6543 (Supabase → Connect → Transaction pooler). It holds the database password: server-only, never exposed to the frontend or committed ([ADR 0012](docs/adr/0012-flask-reaches-postgres-directly.md)) |
 
-The app refuses to start if any variable is missing. During the move to Psycopg
-(#31) Flask uses both: `users` through `DATABASE_URL`, the other tables through
-`SUPABASE_URL` and `SUPABASE_KEY`. On Render, set `DATABASE_URL` in each
-service's Environment tab (`les-backend`, `les-backend-staging`) before the
-first deploy of a backend that uses it, or that service fails to start.
+The app refuses to start if either variable is missing. Flask reads and writes
+every table through `DATABASE_URL` with Psycopg and does not use the `supabase`
+library, so it needs no Supabase API key. On Render, set both in each service's
+Environment tab (`les-backend`, `les-backend-staging`).
 
 The database tests in `backend/tests/integration` write to the database, so they
 run only against the throwaway local Supabase ([ADR 0005](docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md))
@@ -68,6 +66,10 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
 SUPABASE_URL=http://127.0.0.1:54321 \
 SUPABASE_PUBLISHABLE_KEY=<from `supabase status`> pytest -v tests/integration
 ```
+
+`SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are for `test_rls_back_door.py`
+only, which knocks on Supabase's REST API with the `supabase` library
+(installed by `requirements-dev.txt`). Flask never reads them.
 
 Backend CI does the same on every run and fails if they are skipped. Endpoints are described
 in [docs/iterations/1/i01.d007.openapi.yaml](docs/iterations/1/i01.d007.openapi.yaml), and tests
@@ -178,7 +180,7 @@ frontend/
 └── vite.config.ts          # Uses @sveltejs/adapter-cloudflare
 backend/
 ├── app.py                  # create_app(): wires modules together
-├── shared/                 # Supabase client, errors, input checks
+├── shared/                 # token verifier, Postgres pool, errors, input checks
 ├── users/                  # models, service, repository, routes
 ├── pools/                  # models, service, repository, routes
 ├── picks/                  # models, service, repository, routes

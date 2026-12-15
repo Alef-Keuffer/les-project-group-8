@@ -203,7 +203,8 @@ tables.
 - **scores**: Records and Leaderboards, calculated through pools, picks and
   users. It owns no table.
 - **shared**: what every module uses: the token verifier and login guard, the
-  Supabase client, the clock and the error handlers.
+  Postgres connection pool and per-request transaction, the clock and the error
+  handlers.
 
 [`create_app()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/app.py#L42-L58)
 builds each module's service, hands it the services it depends on, and
@@ -212,8 +213,9 @@ registers each module's routes
 
 **External systems.** Supabase Auth holds Accounts and issues access tokens.
 When it creates an Account, a database trigger creates the Account's User.
-PostgreSQL holds the application's tables, and Flask reaches them through
-Supabase's Data API. Supabase Auth is to send its emails through a team Gmail
+PostgreSQL holds the application's tables, and Flask reaches them directly
+with Psycopg through Supabase's connection pooler, Supavisor
+([ADR 0012](adr/0012-flask-reaches-postgres-directly.md)). Supabase Auth is to send its emails through a team Gmail
 account ([ADR 0010](adr/0010-confirm-email-through-a-team-gmail-account.md)),
 which is not implemented yet, so the diagram leaves it out.
 
@@ -226,8 +228,9 @@ which is not implemented yet, so the diagram leaves it out.
 - **Flask is the only door to the application tables**
   ([ADR 0003](adr/0003-flask-is-the-only-door-to-app-tables.md)). Row-level
   security with no policies refuses every direct request made with Supabase's
-  public key, so nobody can skip Flask's checks; Flask connects with the secret
-  key.
+  public key, so nobody can skip Flask's checks; Flask connects to Postgres
+  directly as the table owner, which bypasses RLS
+  ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md)).
 - **Tokens are checked locally**
   ([ADR 0001](adr/0001-verify-supabase-tokens-locally.md)). Both servers check
   a token's signature with Supabase's cached public signing keys instead of
@@ -521,7 +524,7 @@ run the same lines for every Bet, whichever strategy it holds.
 ```mermaid
 classDiagram
     direction LR
-    class SupabasePoolRepository {
+    class PostgresPoolRepository {
         <<Client>>
         +get_pool(pool_id) Pool
     }
@@ -561,7 +564,7 @@ classDiagram
         +parse_answer(payload, bet) TextAnswer
         +parse_resolution(payload, bet, pick_ids) TextResolution
     }
-    SupabasePoolRepository ..> Bet : chooses, with answer_strategy_for(answer_type)
+    PostgresPoolRepository ..> Bet : chooses, with answer_strategy_for(answer_type)
     PickService ..> Pool : answer(bet_id, payload, by)
     ResolutionService ..> Pool : resolve(bet_id, payload, by, pick_ids)
     Pool ..> Bet : uses, with parse_answer and resolve
@@ -846,7 +849,7 @@ runs:
 
 | Collaborator | In production | In the tests |
 | --- | --- | --- |
-| Storage of Users, Pools and Picks | Supabase repositories | in-memory fakes |
+| Storage of Users, Pools and Picks | Postgres repositories | in-memory fakes |
 | Access-token check | Supabase's published keys | one test key |
 | The current time | the system clock | a time the test sets |
 
@@ -868,7 +871,7 @@ knowing which one it got.
 - **Configuration**, once per app, in
   [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L31-L65), the function Gunicorn calls to start
   the backend. It takes the repositories, verifier and clock it is given, or
-  builds the Supabase ones, the verifier for the published keys and the system
+  builds the Postgres ones, the verifier for the published keys and the system
   clock ([lines 38–45](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L38-L45)). Then it builds the services,
   guards and blueprints and hands each its collaborators
   ([lines 47–63](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L47-L63)).
@@ -876,14 +879,14 @@ knowing which one it got.
   `self._clock()`, a route calls its service, a guard calls
   `verifier.user_id(token)`. None of them knows which implementation it holds.
 
-No module but `app.py` imports a Supabase repository, and only `create_app`
+No module but `app.py` imports a Postgres repository, and only `create_app`
 calls the code that reads the environment. The domain receives the time as an
 argument: the services pass `now=self._clock()` to the Pool
 ([`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/models.py#L269-L278)), which holds no clock.
 
 Fowler's assembler injects an implementation of a Java interface [1]. Our
 repositories implement no declared interface, since Python has no `interface`
-construct: a fake fits where a Supabase repository does by having the same
+construct: a fake fits where a Postgres repository does by having the same
 methods, as is usual in Python.
 
 **Mapping to the implementation.**
@@ -892,10 +895,10 @@ methods, as is usual in Python.
 | --- | --- | --- |
 | Composition Root, the assembler [1], [2] | [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L31-L65) | Builds the whole graph by hand [3]. The tests build their own app through it, passing other parts ([`client` fixture](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/tests/conftest.py#L32-L42)), which Flask's application factory is meant for [5]. |
 | Constructor Injection [1] | Services: [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/users/service.py#L12-L13), [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/service.py#L13-L15), [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/picks/service.py#L18-L21), [`ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/resolutions/service.py#L11-L14), [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/scores/service.py#L16-L19) | Each receives the collaborators it uses: its repository, if it has one, and the services it calls. `PoolService`, `PickService` and `ResolutionService` also receive the clock. |
-| Constructor Injection [1] | Repositories: [`SupabaseUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/users/repository.py#L7-L8), [`SupabasePoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/repository.py#L47-L48), [`SupabasePickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/picks/repository.py#L14-L15) | Each receives the Supabase client that [`get_supabase_client`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/db.py#L9-L15) builds from the environment. |
+| Constructor Injection [1] | Repositories: [`PostgresUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/users/repository.py#L19-L20), [`PostgresPoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/pools/repository.py#L46-L47), [`PostgresPickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/picks/repository.py#L18-L19) | Each receives the getter for the request's connection, which [`use_request_transaction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/shared/db.py#L42) returns for the pool that [`create_connection_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/shared/db.py#L24) builds from `DATABASE_URL` ([`create_app`, lines 44–48](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/app.py#L44-L48)). |
 | Constructor Injection [1] | [`TokenVerifier`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L30-L31) | Receives the function that finds a token's signing key: from the published keys ([`for_jwks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L38-L43)) or one test key ([`for_public_key`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L33-L36)). |
 | Constructor Injection [1], in a factory function | [`create_pools_blueprint`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/routes.py#L22-L24) and the other `create_*_blueprint`, [`create_login_guard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L69), [`create_viewer_guard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L87) | Each receives its collaborators once, from `create_app`, and builds a Blueprint or a guard that keeps them in a closure. Fowler's forms are written for classes; we treat these factories as constructors, since they play that role. |
-| Dependencies with two implementations | [`Clock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/clock.py#L6): [`system_clock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/clock.py#L9-L10) or [`FakeClock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/tests/fakes.py#L32-L39). Repositories: `Supabase*Repository` or `Fake*Repository` | The code that uses them sees only the calls it makes. |
+| Dependencies with two implementations | [`Clock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/clock.py#L6): [`system_clock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/clock.py#L9-L10) or [`FakeClock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/tests/fakes.py#L32-L39). Repositories: `Postgres*Repository` or `Fake*Repository` | The code that uses them sees only the calls it makes. |
 
 **Illustration:**
 
@@ -916,8 +919,8 @@ classDiagram
     class PickService {
         +PickService(repository, pools, clock)
     }
-    class SupabasePoolRepository {
-        +SupabasePoolRepository(client)
+    class PostgresPoolRepository {
+        +PostgresPoolRepository(connection)
     }
     class FakePoolRepository
     class Clock {
@@ -934,7 +937,7 @@ classDiagram
     create_app ..> PoolService : builds, injects repository and clock
     create_app ..> PickService : builds, injects repository, PoolService and clock
     PickService --> PoolService : pools
-    PoolService --> SupabasePoolRepository : repository, in production
+    PoolService --> PostgresPoolRepository : repository, in production
     PoolService --> FakePoolRepository : repository, in tests
     PoolService --> Clock : clock
     Clock <|.. system_clock : in production

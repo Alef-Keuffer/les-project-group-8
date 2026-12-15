@@ -92,8 +92,9 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
-      # tests/integration reach the local stack through DATABASE_URL, SUPABASE_URL and the publishable
-      # key set above. Under CI (set by GitHub) they fail instead of skipping when any is missing.
+      # tests/integration reach the local stack through DATABASE_URL; the RLS back-door test also needs
+      # SUPABASE_URL and the publishable key set above (Flask reads neither: ADR 0012). Under CI (set by
+      # GitHub) they fail instead of skipping when any is missing.
       - name: Run tests
         run: pytest -v --cov --cov-report=html
 
