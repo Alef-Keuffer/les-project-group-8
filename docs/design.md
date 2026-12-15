@@ -833,6 +833,17 @@ strategy; `Pool` and the services only use the Bet.*
   Same classes, but the code that used the strategy also chose it, and the Bet
   was plain data. [§6.2](#62-data-class--pool-bet-and-leaderboardentry) moved
   the choice to where the Bet is built.
+- *A subclass of Bet per answer type*, as the domain model draws it
+  ([§2.2](#22-domain-model)): a `ChoiceBet` and a `TextBet`, each with its
+  own `parse_answer` and `resolve`. The repository would still choose one per
+  row, as it now chooses the strategy, so nothing gets simpler. And the
+  subclasses would only be worth it if each also saved and showed itself, so
+  that a new type touched one class and no branch outside it. That is the
+  responsibility [§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)
+  gives to the repositories and the serializers, not to the domain. With the
+  layers kept apart, a new type still edits each layer, so subclasses would
+  move only the parsing, which the strategy already holds, and make the
+  answer type part of what a Bet is instead of something it holds.
 
 #### Iteration 4 — the same strategies under a new deadline rule
 
