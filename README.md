@@ -79,6 +79,9 @@ The E8 migration (`backend/migrations/20261205140000_memberships.sql`) adds
 It can be applied before the backend that uses them: existing Pools stay listed,
 and every Creator and every User with a Pick becomes a Member.
 
+Apply `backend/migrations/20261215133000_update_bet.sql` before deploying US50.
+It adds the service-role function that edits a Bet and its Outcomes in one transaction.
+
 ## Deploying the frontend
 
 The frontend uses `@sveltejs/adapter-cloudflare`. Log in to Cloudflare once, then

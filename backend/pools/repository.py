@@ -271,84 +271,20 @@ class SupabasePoolRepository:
         )
         return _to_bet(row)
 
-    def _bet_has_picks(self, bet_id: str) -> bool:
-        rows = self._db.table("picks").select("id").eq("bet_id", bet_id).limit(1).execute().data
-        return bool(rows)
-
     def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
-        """Save `changes` to an open, unresolved Bet; return None if it no longer accepts them (US50)."""
-        open_pool = (
-            self._db.table("pools")
-            .select("id")
-            .eq("id", pool_id)
-            .gt("deadline", now.isoformat())
-            .execute()
-            .data
-        )
-        if not open_pool:
-            return None
-        if changes.changes_structure and self._bet_has_picks(bet_id):
-            return None
-        previous_outcomes: list[dict] = []
-        if changes.options is not None:
-            previous_outcomes = (
-                self._db.table("outcomes")
-                .select("label, position")
-                .eq("bet_id", bet_id)
-                .order("position")
-                .execute()
-                .data
-            )
-            # Re-check right before deleting Outcomes so ON DELETE CASCADE never drops a concurrent Pick.
-            if self._bet_has_picks(bet_id):
-                return None
-            self._db.table("outcomes").delete().eq("bet_id", bet_id).execute()
-            if changes.options:
-                try:
-                    self._db.table("outcomes").insert(
-                        [
-                            {"bet_id": bet_id, "label": label, "position": position}
-                            for position, label in enumerate(changes.options)
-                        ]
-                    ).execute()
-                except Exception:
-                    # Restore the previous Outcomes if the insert fails (same cleanup pattern as create_bet/#31).
-                    if previous_outcomes:
-                        self._db.table("outcomes").insert(
-                            [
-                                {"bet_id": bet_id, "label": row["label"], "position": row["position"]}
-                                for row in previous_outcomes
-                            ]
-                        ).execute()
-                    raise
-        values: dict[str, object] = {}
+        """Save the Bet and its Outcomes together, or report a stale edit."""
+        values = {}
         if changes.statement is not None:
             values["statement"] = changes.statement
         if changes.answer_type is not None:
             values["answer_type"] = changes.answer_type.value
         if changes.presentation is not None:
             values["presentation"] = changes.presentation.value
-        if values:
-            updated = (
-                self._db.table("bets")
-                .update(values)
-                .eq("pool_id", pool_id)
-                .eq("id", bet_id)
-                .eq("resolved", False)
-                .execute()
-                .data
-            )
-            if not updated:
-                return None
-        row = (
-            self._db.table("bets")
-            .select(_BET_COLUMNS)
-            .eq("id", bet_id)
-            .single()
-            .execute()
-            .data
-        )
-        return _to_bet(row)
+        if changes.options is not None:
+            values["options"] = list(changes.options)
+        params = {"p_pool_id": pool_id, "p_bet_id": bet_id, "p_now": now.isoformat(), "p_changes": values}
+        rows = self._db.rpc("update_bet", params).execute().data
+        return _to_bet(rows[0]["saved"]) if rows else None
 
 
 def _to_pool(row: dict) -> Pool:

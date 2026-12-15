@@ -68,6 +68,10 @@ class _FakeSupabaseClient:
         self._responses = responses or {}
         self.calls: list[tuple] = []
 
+    def rpc(self, name: str, params: dict) -> _FakeQuery:
+        self.calls.append(("rpc", name, params))
+        return _FakeQuery(name, self.calls, self._responses[name])
+
     def table(self, name: str) -> _FakeQuery:
         self.calls.append(("table", name))
         return _FakeQuery(name, self.calls, self._responses.get(name, []))
@@ -316,32 +320,24 @@ def test_get_pool_for_bet_loads_owner_pool():
     assert pool.bets[0].id == "bet-1"
 
 
-def test_update_bet_returns_none_when_pool_closed_in_meantime():
-    db = _FakeSupabaseClient({"pools": []})
+def test_update_bet_reports_rejected_write_and_omits_unchanged_fields():
+    db = _FakeSupabaseClient({"update_bet": []})
     repo = SupabasePoolRepository(db)
     now = datetime(2030, 6, 1, 13, 0, tzinfo=timezone.utc)
 
     assert repo.update_bet("pool-1", "bet-1", BetChanges(statement="Late"), now) is None
+    assert db.calls[0][2]["p_changes"] == {"statement": "Late"}
 
 
-def test_update_bet_returns_none_when_picks_arrived_before_structural_change():
-    db = _FakeSupabaseClient({"pools": [{"id": "pool-1"}], "picks": [{"id": "pick-1"}]})
-    repo = SupabasePoolRepository(db)
-    now = datetime(2030, 5, 1, 12, 0, tzinfo=timezone.utc)
+def test_update_bet_sends_empty_options_to_clear_outcomes_for_text():
+    db = _FakeSupabaseClient({"update_bet": []})
+    changes = BetChanges(answer_type=AnswerType.TEXT, options=())
+    SupabasePoolRepository(db).update_bet("pool-1", "bet-1", changes, datetime.now(timezone.utc))
+    assert db.calls[0][2]["p_changes"] == {"answer_type": "text", "options": []}
 
-    assert repo.update_bet("pool-1", "bet-1", BetChanges(options=("A", "B")), now) is None
 
-
-def test_update_bet_replaces_outcomes_when_structural_change_succeeds():
-    updated_row = _bet_row(statement="Updated?")
-    db = _FakeSupabaseClient(
-        {
-            "pools": [{"id": "pool-1"}],
-            "picks": [],
-            "bets": [updated_row],
-            "outcomes": [],
-        }
-    )
+def test_update_bet_saves_fields_and_outcomes_in_one_call():
+    db = _FakeSupabaseClient({"update_bet": [{"saved": _bet_row(statement="Updated?")}]})
     repo = SupabasePoolRepository(db)
     now = datetime(2030, 5, 1, 12, 0, tzinfo=timezone.utc)
 
@@ -358,12 +354,17 @@ def test_update_bet_replaces_outcomes_when_structural_change_succeeds():
     )
 
     assert saved.statement == "Updated?"
-    assert ("delete", "outcomes") in db.calls
-    assert (
-        "insert",
-        "outcomes",
-        [
-            {"bet_id": "bet-1", "label": "Home", "position": 0},
-            {"bet_id": "bet-1", "label": "Away", "position": 1},
-        ],
-    ) in db.calls
+    assert db.calls == [
+        ("rpc", "update_bet", {
+            "p_pool_id": "pool-1",
+            "p_bet_id": "bet-1",
+            "p_now": now.isoformat(),
+            "p_changes": {
+                "statement": "Updated?",
+                "answer_type": "choice",
+                "options": ["Home", "Away"],
+                "presentation": "dropdown",
+            },
+        }),
+        ("execute", "update_bet"),
+    ]
