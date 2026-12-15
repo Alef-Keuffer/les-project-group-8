@@ -64,7 +64,7 @@ jobs:
           cache-dependency-path: backend/requirements.txt
 
       - name: Install backend dependencies
-        run: pip install -r ../backend/requirements-dev.txt
+        run: pip install -r ../backend/requirements.txt
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -105,8 +105,6 @@ jobs:
 
       - name: Run e2e tests
         run: pnpm test:e2e
-        env:
-          E2E_DB_TESTS: "1"
 
       - name: Upload report
         if: failure()

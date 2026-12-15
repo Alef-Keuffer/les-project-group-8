@@ -1,6 +1,5 @@
 flask
 gunicorn
 supabase
-psycopg[binary]>=3.2
 python-dotenv
 PyJWT[crypto]>=2.15

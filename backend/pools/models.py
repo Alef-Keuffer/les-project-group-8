@@ -26,7 +26,6 @@ from .states import (
     RESOLVED_POOL,
     UNRESOLVED_BET,
     BetState,
-    PoolHasResolvedBet,
     PoolState,
     PoolStatus,
 )
@@ -166,6 +165,12 @@ class Pool:
     bets: tuple[Bet, ...] = ()
     listed: bool = False
     memberships: tuple[Membership, ...] = ()
+    # The detail query checks the full Bet set even when its embedded list is capped.
+    resolved_bet_exists: bool = False
+
+    @property
+    def can_delete(self) -> bool:
+        return not self.resolved_bet_exists and all(bet.state.can_delete for bet in self.bets)
 
     def is_past_deadline(self, now: datetime) -> bool:
         return now >= self.deadline
@@ -216,8 +221,8 @@ class Pool:
     def require_deletion(self, by: User) -> None:
         if by.id != self.creator.id:
             raise ForbiddenError("Only the pool's creator can delete the pool.")
-        if any(bet.resolution is not None for bet in self.bets):
-            raise PoolHasResolvedBet()
+        if not self.can_delete:
+            raise ConflictError("This pool has a resolved bet.")
 
     def changes_from(self, payload, by: User, now: datetime) -> PoolChanges:
         """Return what `by` changes in this Pool from `payload`, for the repository to save (US45, US49).

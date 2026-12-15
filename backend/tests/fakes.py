@@ -28,7 +28,6 @@ from pools.models import (
     UserSummary,
     oldest_first,
 )
-from pools.states import PoolHasResolvedBet
 from users.models import User
 
 
@@ -113,10 +112,6 @@ class FakePoolRepository:
             return {}
         return {bet.id: sum(pick.bet_id == bet.id for pick in self.picks.values()) for bet in pool.bets}
 
-    def has_resolved_bet(self, pool_id: str) -> bool:
-        pool = self.get_pool(pool_id)
-        return pool is not None and any(bet.resolution is not None for bet in pool.bets)
-
     def get_pool_for_bet(self, bet_id: str) -> Pool | None:
         for pool in self.pools:
             bet = pool.find_bet(bet_id)
@@ -181,10 +176,8 @@ class FakePoolRepository:
 
     def delete_pool(self, pool_id: str, creator_id: str) -> bool:
         pool = next((pool for pool in self.pools if pool.id == pool_id and pool.creator.id == creator_id), None)
-        if pool is None:
+        if pool is None or not pool.can_delete:
             return False
-        if any(bet.resolution is not None for bet in pool.bets):
-            raise PoolHasResolvedBet()
         bet_ids = {bet.id for bet in pool.bets}
         for key in [key for key in self.picks if key[0] in bet_ids]:
             del self.picks[key]

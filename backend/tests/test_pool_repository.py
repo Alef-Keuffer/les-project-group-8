@@ -37,6 +37,10 @@ class _FakeQuery:
         self._calls.append(("order", self._table, column, desc))
         return self
 
+    def limit(self, size: int, *, foreign_table: str):
+        self._calls.append(("limit", self._table, size, foreign_table))
+        return self
+
     def execute(self):
         self._calls.append(("execute", self._table))
         return SimpleNamespace(data=self._data)
@@ -211,6 +215,28 @@ def test_update_pool_details_without_deadline_skips_deadline_guard():
     assert not any(call[0] == "gt" for call in db.calls)
     update_call = next(call for call in db.calls if call[0] == "update")
     assert update_call == ("update", "pools", {"name": "New Name", "description": "", "listed": False})
+
+
+def test_pool_deletion_eligibility_includes_a_resolution_outside_the_bet_list():
+    row = _pool_row(memberships=[], bet_count=0)
+    row["decider"] = row["creator"]
+    row["resolved_bets"] = [{"id": "resolved-bet"}]
+    client = _FakeSupabaseClient({"pools": [row]})
+
+    pool = SupabasePoolRepository(client).get_pool("pool-1")
+
+    assert pool is not None
+    assert not pool.bets
+    assert not pool.can_delete
+    assert ("eq", "pools", "resolved_bets.resolved", True) in client.calls
+    assert ("limit", "pools", 1, "resolved_bets") in client.calls
+
+
+def test_pool_deletion_makes_no_write_until_the_atomic_repository_is_available():
+    client = _FakeSupabaseClient()
+
+    assert SupabasePoolRepository(client).delete_pool("pool-1", "user-1") is None
+    assert client.calls == []
 
 
 def test_update_pool_with_deadline_guards_against_closed_pool():

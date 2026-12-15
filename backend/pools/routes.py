@@ -50,8 +50,7 @@ def create_pools_blueprint(
 
     def _pool_response(pool: Pool, viewer_id: str | None):
         counts = service.pick_counts_for_creator(pool, viewer_id)
-        can_delete = service.deletion_eligibility_for_creator(pool, viewer_id)
-        return jsonify(pool_view_to_json(pool, clock(), viewer_id, pick_counts=counts, can_delete=can_delete))
+        return jsonify(pool_view_to_json(pool, clock(), viewer_id, pick_counts=counts))
 
     @blueprint.post("/pools")
     @login_required
@@ -68,7 +67,8 @@ def create_pools_blueprint(
     @blueprint.delete("/pools/<pool_id>")
     @login_required
     def delete_pool(pool_id, current_user: User):
-        service.delete_pool(pool_id, creator=current_user)
+        if not service.delete_pool(pool_id, creator=current_user):
+            return jsonify(error="Pool deletion is temporarily unavailable."), 503
         return "", 204
 
     @blueprint.post("/pools/<pool_id>/close")

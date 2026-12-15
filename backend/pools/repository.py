@@ -2,8 +2,6 @@
 
 from datetime import datetime
 
-from shared.db import connect_to_postgres
-
 from .answers import AnswerType, answer_strategy_for
 from .listing import PoolListItem
 from .models import (
@@ -22,7 +20,6 @@ from .models import (
     UserSummary,
     oldest_first,
 )
-from .states import PoolHasResolvedBet
 
 _BET_COLUMNS = (
     "id, pool_id, statement, winning_outcome_id, created_at, presentation, answer_type, resolved, text_judgements,"
@@ -46,6 +43,7 @@ _POOL_FIELDS = (
 )
 
 _POOL_COLUMNS = f"{_POOL_FIELDS}, bets({_BET_COLUMNS}), memberships({_MEMBERSHIP_COLUMNS})"
+_POOL_DETAIL_COLUMNS = f"{_POOL_COLUMNS}, resolved_bets:bets(id)"
 
 
 class SupabasePoolRepository:
@@ -80,16 +78,18 @@ class SupabasePoolRepository:
         return [_to_list_item(row) for row in rows]
 
     def get_pool(self, pool_id: str) -> Pool | None:
-        rows = (
-            self._db.table("pools")
-            .select(_POOL_COLUMNS)
-            .eq("id", pool_id)
-            .order("created_at", foreign_table="bets")
-            .order("id", foreign_table="bets")
-            .execute()
-            .data
-        )
+        rows = self._pool_detail_query(pool_id).execute().data
         return _to_pool(rows[0]) if rows else None
+
+    def _pool_detail_query(self, pool_id: str):
+        # Filter the separate embed before the REST row cap is applied.
+        return (
+            self._db.table("pools")
+            .select(_POOL_DETAIL_COLUMNS)
+            .eq("id", pool_id)
+            .eq("resolved_bets.resolved", True)
+            .limit(1, foreign_table="resolved_bets")
+        )
 
     def get_pick_counts(self, pool_id: str, creator_id: str) -> dict[str, int]:
         """Return aggregate Pick counts for the Creator's Pool."""
@@ -102,19 +102,6 @@ class SupabasePoolRepository:
             .data
         )
         return {str(bet["id"]): bet["picks"][0]["count"] for bet in rows[0]["bets"]} if rows else {}
-
-    def has_resolved_bet(self, pool_id: str) -> bool:
-        """Check all Bets independently of the row limit on the Pool's embedded Bets."""
-        rows = (
-            self._db.table("bets")
-            .select("id")
-            .eq("pool_id", pool_id)
-            .eq("resolved", True)
-            .limit(1)
-            .execute()
-            .data
-        )
-        return bool(rows)
 
     def get_pool_for_bet(self, bet_id: str) -> Pool | None:
         """Return the owning Pool with only the requested Bet loaded."""
@@ -144,14 +131,7 @@ class SupabasePoolRepository:
             "listed": new_pool.listed,
         }).execute().data[0]["id"]
 
-        row = (
-            self._db.table("pools")
-            .select(_POOL_COLUMNS)
-            .eq("id", pool_id)
-            .single()
-            .execute()
-            .data
-        )
+        row = self._pool_detail_query(pool_id).single().execute().data
         return _to_pool(row)
 
     def update_pool(self, pool_id: str, changes: PoolChanges, now: datetime) -> Pool | None:
@@ -172,32 +152,13 @@ class SupabasePoolRepository:
         query = self._db.table("pools").update(values).eq("id", pool_id)
         if "deadline" in values:
             query = query.gt("deadline", now.isoformat())
-        rows = query.select(_POOL_COLUMNS).execute().data
-        return _to_pool(rows[0]) if rows else None
+        rows = query.select("id").execute().data
+        return self.get_pool(pool_id) if rows else None
 
-    def delete_pool(self, pool_id: str, creator_id: str) -> bool:
-        """Check for Resolutions and cascade the deletion in one transaction."""
-        with connect_to_postgres() as db:
-            # A new Bet needs a foreign-key lock on its Pool. Hold the Pool first
-            # so the set of Bets cannot grow while we lock and inspect it.
-            pool = db.execute(
-                "SELECT id FROM public.pools WHERE id = %s AND creator_id = %s FOR UPDATE",
-                (pool_id, creator_id),
-            ).fetchone()
-            if pool is None:
-                return False
-
-            # Resolution updates the Bet row. Allow a concurrent update to finish,
-            # then read the current value while holding the lock until we commit.
-            bets = db.execute(
-                "SELECT resolved FROM public.bets WHERE pool_id = %s ORDER BY id FOR UPDATE",
-                (pool_id,),
-            ).fetchall()
-            if any(resolved for (resolved,) in bets):
-                raise PoolHasResolvedBet()
-
-            db.execute("DELETE FROM public.pools WHERE id = %s", (pool_id,))
-            return True
+    def delete_pool(self, pool_id: str, creator_id: str) -> bool | None:
+        """Return None until #512 can check Resolutions and delete in a single transaction."""
+        # A separate PostgREST delete can cascade over a Bet resolved after the read.
+        return None
 
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
         """Saves a pending request; None if the User already has a row for this Pool."""
@@ -335,6 +296,7 @@ def _to_pool(row: dict) -> Pool:
         bets=tuple(bets),
         listed=row["listed"],
         memberships=tuple(_to_membership(item) for item in row.get("memberships") or []),
+        resolved_bet_exists=bool(row.get("resolved_bets")),
     )
 
 

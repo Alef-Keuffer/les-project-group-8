@@ -12,7 +12,6 @@ def pool_to_json(
     viewer_id: str | None = None,
     *,
     pick_counts: dict[str, int] | None = None,
-    can_delete: bool | None = None,
 ) -> dict:
     """The full Pool, with `viewer_id`'s membership; None means logged out."""
     counts = pick_counts if pick_counts is not None and viewer_id == pool.creator.id else {}
@@ -30,9 +29,9 @@ def pool_to_json(
         "listed": pool.listed,
         "membership": pool.membership_of(viewer_id).value,
         "members": [_user_to_json(user) for user in pool.members()],
-        **({"can_delete": can_delete} if can_delete is not None and viewer_id == pool.creator.id else {}),
     }
     if viewer_id is not None and viewer_id == pool.creator.id:
+        data["can_delete"] = pool.can_delete
         data["awaiting_resolution_count"] = pool.awaiting_resolution_count(now)
     return data
 
@@ -62,11 +61,10 @@ def pool_view_to_json(
     viewer_id: str | None = None,
     *,
     pick_counts: dict[str, int] | None = None,
-    can_delete: bool | None = None,
 ) -> dict:
     """The full Pool for a viewer who can read it, and its preview for anyone else (US37)."""
     if pool.readable_by(viewer_id):
-        return pool_to_json(pool, now, viewer_id, pick_counts=pick_counts, can_delete=can_delete)
+        return pool_to_json(pool, now, viewer_id, pick_counts=pick_counts)
     return {
         "view": "preview",
         "id": pool.id,

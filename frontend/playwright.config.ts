@@ -1,5 +1,4 @@
 import { defineConfig, devices } from '@playwright/test';
-import { API_PORT, API_URL } from './e2e/servers.ts';
 
 // e2e/run.sh starts a throwaway local Supabase and exports its URL and keys (ADR 0005).
 // Without them, `vite preview` falls back to wrangler.jsonc's vars: the shared hosted project.
@@ -7,7 +6,8 @@ if (!process.env.SUPABASE_URL?.startsWith('http://127.0.0.1:')) {
 	throw new Error('Run the e2e tests with `pnpm test:e2e`, which starts a local Supabase.');
 }
 
-// Separate from Vite's development port (5173).
+// Not the dev ports (5001, 5173), so a running dev server is never reused.
+const API_PORT = 5002;
 const PORT = 4173;
 
 // SHOWCASE=1 (or desktop) runs the showcase specs instead: screenshots of each screen for the PR visual
@@ -56,7 +56,7 @@ export default defineConfig({
 		{
 			command: `flask --app app run --port ${API_PORT}`,
 			cwd: '../backend',
-			url: `${API_URL}/api/health`
+			url: `http://127.0.0.1:${API_PORT}/api/health`
 		},
 		{
 			// Vite directly, not `pnpm preview`: pnpm puts scripts in their own process group,
@@ -64,7 +64,7 @@ export default defineConfig({
 			// e2e/run.sh builds once before it, for every viewport.
 			command: `vite preview --port ${PORT} --strictPort`,
 			url: `http://localhost:${PORT}`,
-			env: { API_URL },
+			env: { API_URL: `http://127.0.0.1:${API_PORT}` },
 			timeout: 120_000
 		}
 	]

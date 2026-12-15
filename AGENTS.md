@@ -20,6 +20,10 @@ Every PR gets one kind label from a workflow; the triage labels and `epic` never
 
 Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
 
+### Backend architecture
+
+Before changing backend code, read the [dependency rules](docs/architecture.md#dependency-rules) and follow the nearest sibling feature.
+
 ### Visual captures
 
 A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`. A PR that adds or changes any user-facing route, panel, modal, or collapsed/interactive UI state adds or updates its capture in `frontend/e2e/screens.showcase.ts` so the PR's screenshot diff shows the change (guarding newly introduced triggers with `if (await locator.count())` so the base capture still passes).

@@ -376,6 +376,14 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "This pool has a resolved bet."
+        '503':
+          description: Pool deletion is unavailable until an atomic check and write can preserve concurrent Resolutions (#512).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Pool deletion is temporarily unavailable."
 
   /pools/{pool_id}/close:
     post:

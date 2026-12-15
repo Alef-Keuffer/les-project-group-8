@@ -49,11 +49,6 @@ class PoolService:
             return {}
         return self._repository.get_pick_counts(pool.id, viewer_id)
 
-    def deletion_eligibility_for_creator(self, pool: Pool, viewer_id: str | None) -> bool | None:
-        if viewer_id != pool.creator.id:
-            return None
-        return not self._repository.has_resolved_bet(pool.id)
-
     def read_pools(self, pool_ids: set[str], viewer_id: str | None) -> list[Pool]:
         """The Pools among `pool_ids` the viewer may read; the rest are left out, as if unknown (US37)."""
         return [pool for pool in self._repository.get_pools(pool_ids) if pool.readable_by(viewer_id)]
@@ -70,11 +65,14 @@ class PoolService:
         new_pool = parse_new_pool(payload, creator=UserSummary.of(creator), now=self._clock())
         return self._repository.create_pool(new_pool)
 
-    def delete_pool(self, pool_id: str, creator: User) -> None:
+    def delete_pool(self, pool_id: str, creator: User) -> bool:
         pool = self.get_pool(pool_id)
         pool.require_deletion(by=creator)
-        if not self._repository.delete_pool(pool.id, creator.id):
-            raise NotFoundError("Pool not found.")
+        deleted = self._repository.delete_pool(pool.id, creator.id)
+        if deleted is False:
+            self.get_pool(pool.id).require_deletion(by=creator)
+            raise ConflictError("This pool changed while it was being deleted. Try again.")
+        return deleted is True
 
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
         pool = self.get_pool(pool_id)
