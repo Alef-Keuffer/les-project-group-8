@@ -18,9 +18,9 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.13"
-      - key: SUPABASE_URL
+      - key: DATABASE_URL # Supavisor transaction mode, port 6543 (ADR 0012)
         sync: false # prompted on first Blueprint sync; set in the dashboard
-      - key: SUPABASE_KEY
+      - key: JWKS_URL # <project URL>/auth/v1/.well-known/jwks.json (ADR 0001)
         sync: false
 
   - type: web
@@ -37,7 +37,7 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.13"
-      - key: SUPABASE_URL
+      - key: DATABASE_URL # Supavisor transaction mode, port 6543 (ADR 0012)
         sync: false
-      - key: SUPABASE_KEY
+      - key: JWKS_URL # <project URL>/auth/v1/.well-known/jwks.json (ADR 0001)
         sync: false

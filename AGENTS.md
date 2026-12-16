@@ -24,6 +24,10 @@ Before implementing a change or fixing review comments, read [GLOSSARY.md](GLOSS
 
 Follow [ADR 0012](docs/adr/0012-flask-reaches-postgres-directly.md) and the [migration plan](docs/architecture.md#2-moving-from-supabase-py-to-psycopg). Use the repository's injected database client. Do not add RPCs for application logic or open a separate connection inside a repository method. If correctness requires a transaction the repository cannot yet provide, flag the dependency on #31.
 
+### Backend architecture
+
+Before changing backend code, read the [dependency rules](docs/architecture.md#dependency-rules) and follow the nearest sibling feature.
+
 ### Visual captures
 
 A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`. A PR that adds or changes any user-facing route, panel, modal, or collapsed/interactive UI state adds or updates its capture in `frontend/e2e/screens.showcase.ts` so the PR's screenshot diff shows the change (guarding newly introduced triggers with `if (await locator.count())` so the base capture still passes).

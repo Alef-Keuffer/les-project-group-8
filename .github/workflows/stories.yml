@@ -10,6 +10,7 @@ on:
       - "frontend/**"
       - "backend/**"
       - "supabase/**"
+      - "scripts/local-supabase.sh"
       - ".github/workflows/stories.yml"
   workflow_dispatch:
 
