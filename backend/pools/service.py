@@ -1,11 +1,10 @@
 """Pool use cases: load from the repository, call the Pool, save what it returns."""
 
 from datetime import datetime
-from uuid import UUID
 
 from shared.clock import Clock
 from shared.errors import AuthenticationError, ConflictError, NotFoundError
-from shared.validation import is_uuid
+from shared.validation import require_uuid
 from users.models import User
 
 from .listing import PoolListItem, PoolQuery, Scope
@@ -17,8 +16,9 @@ from .models import (
     PoolChanges,
     TextResolution,
     UserSummary,
-    parse_new_pool,
+    new_pool,
 )
+from .requests import parse_bet_changes, parse_new_bet, parse_new_pool, parse_pool_changes
 from .states import PoolClosed
 
 
@@ -39,7 +39,7 @@ class PoolService:
         return [item for item in items if query.matches(item.pool, viewer_id, now)]
 
     def get_pool(self, pool_id) -> Pool:
-        pool = self._repository.get_pool(str(pool_id)) if is_uuid(pool_id) else None
+        pool = self._repository.get_pool(require_uuid(pool_id, "Pool not found."))
         if pool is None:
             raise NotFoundError("Pool not found.")
         return pool
@@ -62,38 +62,41 @@ class PoolService:
 
     def create_pool(self, payload, creator: User) -> Pool:
         """`creator` is the logged-in User; they also become the decider."""
-        new_pool = parse_new_pool(payload, creator=UserSummary.of(creator), now=self._clock())
-        return self._repository.create_pool(new_pool)
+        fields = parse_new_pool(payload)
+        return self._repository.create_pool(new_pool(fields, creator=UserSummary.of(creator), now=self._clock()))
 
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
+        fields = parse_new_bet(payload)
         pool = self.get_pool(pool_id)
-        return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator, now=self._clock()))
+        return self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=self._clock()))
 
     def update_bet(self, bet_id, payload, editor: User) -> Bet:
         """Edit a Bet while it is open (US50); with Picks only statement and presentation change."""
-        if not is_uuid(bet_id):
-            raise NotFoundError("Bet not found.")
-        bet_id = str(UUID(bet_id))
-        pool = self._repository.get_pool_for_bet(bet_id)
-        if pool is None:
-            raise NotFoundError("Bet not found.")
-        now = self._clock()
-        pick_count = self.pick_counts_for_creator(pool, editor.id).get(bet_id, 0)
-        changes = pool.bet_changes_from(bet_id, payload, by=editor, now=now, has_picks=pick_count > 0)
+        fields = parse_bet_changes(payload)
+        bet_id = require_uuid(bet_id, "Bet not found.")
+        pool, now = self._pool_for_bet(bet_id), self._clock()
+        changes = pool.bet_changes_from(bet_id, fields, by=editor, now=now, has_picks=self._has_picks(pool, bet_id))
         saved = self._repository.update_bet(pool.id, bet_id, changes, now)
         if saved is None:
-            current_pool = self._repository.get_pool_for_bet(bet_id)
-            if current_pool is None:
-                raise NotFoundError("Bet not found.")
-            current_picks = self.pick_counts_for_creator(current_pool, editor.id).get(bet_id, 0)
-            current_pool.bet_changes_from(bet_id, payload, by=editor, now=self._clock(), has_picks=current_picks > 0)
+            # A Pick, a Resolution or the deadline came after the Pool was read: say which.
+            current_pool = self._pool_for_bet(bet_id)
+            current_pool.bet_changes_from(
+                bet_id, fields, by=editor, now=self._clock(), has_picks=self._has_picks(current_pool, bet_id)
+            )
             raise ConflictError("This bet changed while it was being edited. Try again.")
         return saved
 
-    def delete_bet(self, bet_id: str, creator: User) -> None:
-        if not is_uuid(bet_id):
+    def _pool_for_bet(self, bet_id: str) -> Pool:
+        pool = self._repository.get_pool_for_bet(bet_id)
+        if pool is None:
             raise NotFoundError("Bet not found.")
-        bet_id = str(UUID(bet_id))
+        return pool
+
+    def _has_picks(self, pool: Pool, bet_id: str) -> bool:
+        return self._repository.get_pick_counts(pool.id, pool.creator.id).get(bet_id, 0) > 0
+
+    def delete_bet(self, bet_id: str, creator: User) -> None:
+        bet_id = require_uuid(bet_id, "Bet not found.")
         pool = self._repository.get_pool_for_bet(bet_id)
         if pool is None:
             raise NotFoundError("Bet not found.")
@@ -107,8 +110,9 @@ class PoolService:
 
     def update_pool(self, pool_id, payload, editor: User) -> Pool:
         """Edit Pool (US45, US49): name, description and listed at any time; deadline while open."""
+        fields = parse_pool_changes(payload)
         pool, now = self.get_pool(pool_id), self._clock()
-        return self._save(pool, pool.changes_from(payload, by=editor, now=now), now)
+        return self._save(pool, pool.changes_from(fields, by=editor, now=now), now)
 
     def close_picking(self, pool_id, creator: User) -> Pool:
         """Close picking now (US45): the deadline becomes `now`, so the Pool is Closed."""

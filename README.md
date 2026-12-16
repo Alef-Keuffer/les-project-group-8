@@ -38,16 +38,39 @@ source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env   # then fill in the values below
 flask run --port 5001  # http://127.0.0.1:5001/api/health
-pytest -v              # acceptance tests, no database needed
+pytest -v              # acceptance tests; database tests skip without DATABASE_URL
 ```
 
 | Variable | Value |
 | -------- | ----- |
-| `SUPABASE_URL` | Project URL (Supabase → Project Settings → API) |
-| `DATABASE_URL` | Server-only Postgres connection string for Bet edits. Use the same Supabase project’s transaction pooler (port 6543) or local `DB_URL` from `supabase status -o env`. |
-| `SUPABASE_KEY` | The **secret** key (Supabase → Project Settings → API Keys → Secret keys, `sb_secret_...`). The publishable key is refused by row-level security ([ADR 0003](docs/adr/0003-flask-is-the-only-door-to-app-tables.md)). Never expose it to the frontend or commit it |
+| `JWKS_URL` | The public keys that sign Supabase access tokens: the project URL (Supabase → Project Settings → API) followed by `/auth/v1/.well-known/jwks.json` ([ADR 0001](docs/adr/0001-verify-supabase-tokens-locally.md)). Locally: `http://127.0.0.1:54321/auth/v1/.well-known/jwks.json` |
+| `DATABASE_URL` | Postgres connection string through Supavisor in **transaction** mode, port 6543 (Supabase → Connect → Transaction pooler). It holds the database password: server-only, never exposed to the frontend or committed ([ADR 0012](docs/adr/0012-flask-reaches-postgres-directly.md)) |
 
-Startup requires `SUPABASE_URL` and `SUPABASE_KEY`. Bet edits also require `DATABASE_URL`. Endpoints are described
+The app refuses to start if either variable is missing. Flask reads and writes
+every table through `DATABASE_URL` with Psycopg and does not use the `supabase`
+library, so it needs no Supabase API key. On Render, set both in each service's
+Environment tab (`les-backend`, `les-backend-staging`).
+
+The database tests in `backend/tests/integration` write to the database, so they
+run only against the throwaway local Supabase ([ADR 0005](docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md))
+and refuse any other host. `scripts/local-supabase.sh` starts and migrates it,
+as for the e2e specs and in Backend CI. From the repository root:
+
+```bash
+scripts/local-supabase.sh start                          # a fresh stack, every migration applied
+set -a; eval "$(scripts/local-supabase.sh env)"; set +a  # DATABASE_URL, JWKS_URL, SUPABASE_* of the stack
+(cd backend && pytest -v tests/integration)
+supabase stop --no-backup                                # when you are done
+```
+
+The exported values win over `backend/.env`, so a `flask run` from the same
+shell also uses the local stack.
+
+`SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are for `test_rls_back_door.py`
+only, which knocks on Supabase's REST API with the `supabase` library
+(installed by `requirements-dev.txt`). Flask never reads them.
+
+Backend CI does the same on every run and fails if they are skipped. Endpoints are described
 in [docs/iterations/1/i01.d007.openapi.yaml](docs/iterations/1/i01.d007.openapi.yaml), and tests
 in [docs/iterations/1/i01.d004-testing.md](docs/iterations/1/i01.d004-testing.md).
 
@@ -79,9 +102,6 @@ The E8 migration (`backend/migrations/20261205140000_memberships.sql`) adds
 `memberships` and `pools.listed` ([ADR 0011](docs/adr/0011-every-join-needs-the-creators-approval.md)).
 It can be applied before the backend that uses them: existing Pools stay listed,
 and every Creator and every User with a Pick becomes a Member.
-
-Set `DATABASE_URL` on both Render services before deploying US50. Flask edits a Bet
-and its Outcomes in one Psycopg transaction ([ADR 0012](docs/adr/0012-flask-reaches-postgres-directly.md)).
 
 ## Deploying the frontend
 
@@ -159,7 +179,7 @@ frontend/
 └── vite.config.ts          # Uses @sveltejs/adapter-cloudflare
 backend/
 ├── app.py                  # create_app(): wires modules together
-├── shared/                 # Supabase client, errors, input checks
+├── shared/                 # token verifier, Postgres pool, errors, input checks
 ├── users/                  # models, service, repository, routes
 ├── pools/                  # models, service, repository, routes
 ├── picks/                  # models, service, repository, routes

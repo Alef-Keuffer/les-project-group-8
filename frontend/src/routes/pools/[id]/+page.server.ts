@@ -20,7 +20,7 @@ import {
 	updateCurrentUser,
 	updatePool
 } from '#lib/server/api.ts';
-import { membershipAction, NO_USER } from '#lib/server/membership.ts';
+import { membershipAction } from '#lib/server/membership.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
 import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
 
@@ -270,7 +270,7 @@ async function submitPoolChange<Fields extends { action: string }>(
 			await endSession(locals, cookies);
 			redirect(303, loginPath(back));
 		}
-		if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
+		if (err instanceof ApiError && err.noUser) {
 			redirect(303, '/no-user');
 		}
 		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
@@ -545,7 +545,7 @@ export const actions = {
 				await endSession(locals, cookies);
 				redirect(303, loginPath(url));
 			}
-			if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
+			if (err instanceof ApiError && err.noUser) {
 				redirect(303, '/no-user');
 			}
 			// Another 403 means the User is not a Member (US35): explain it on the Bet.

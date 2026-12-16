@@ -1,22 +1,27 @@
-"""Pools, Bets and their Outcomes, with the rules and input parsing that need only their data."""
+"""Pools, Bets and their Outcomes, with the rules that need only their data.
+
+The Pool takes typed values; `requests` reads them from the JSON body (§6.8 of design.md).
+"""
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
+from datetime import datetime
 from enum import Enum
 
 from shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
-from shared.validation import accept_only, require_json_object, required_text
+from shared.validation import valid_text
 from users.models import User
 
 # ChoiceResolution and TextResolution are also imported from here by other modules.
 from .answers import (
     CHOICE_ANSWER,
     Answer,
+    AnswerInput,
     AnswerStrategy,
     AnswerType,
     ChoiceResolution,
     Resolution,
+    ResolutionInput,
     TextResolution,
 )
 from .states import (
@@ -37,6 +42,7 @@ MAX_STATEMENT_LENGTH = 500
 MIN_OPTIONS = 2
 MAX_OPTIONS = 10
 MAX_OPTION_LENGTH = 100
+OPTIONS_RULE = f"A bet must have between {MIN_OPTIONS} and {MAX_OPTIONS} unique, non-empty options."
 
 
 class BetPresentation(str, Enum):
@@ -87,6 +93,16 @@ class Outcome:
 
 
 @dataclass(frozen=True)
+class PoolInput:
+    """A Pool's fields as a request sends them, checked only for type; None when left out."""
+
+    name: str | None = None
+    description: str | None = None
+    deadline: datetime | None = None
+    listed: bool | None = None
+
+
+@dataclass(frozen=True)
 class NewPool:
     """A validated pool that has not been saved yet."""
 
@@ -113,11 +129,36 @@ class PoolChanges:
 
 
 @dataclass(frozen=True)
+class BetInput:
+    """A new Bet as a request sends it, checked only for type; None when left out."""
+
+    statement: str
+    answer_type: AnswerType = AnswerType.CHOICE
+    options: tuple[str, ...] | None = None
+    presentation: BetPresentation | None = None
+
+
+@dataclass(frozen=True)
 class NewBet:
     statement: str
     options: tuple[str, ...]
     presentation: BetPresentation = BetPresentation.RADIO
     answer_type: AnswerType = AnswerType.CHOICE
+
+
+@dataclass(frozen=True)
+class BetChangesInput:
+    """A Bet's changes as a request sends them, checked only for type; None when left out (US50)."""
+
+    statement: str | None = None
+    answer_type: AnswerType | None = None
+    options: tuple[str, ...] | None = None
+    presentation: BetPresentation | None = None
+
+    @property
+    def changes_structure(self) -> bool:
+        """Whether it sends Outcomes or an answer type, which a Bet with Picks refuses, even unchanged."""
+        return self.answer_type is not None or self.options is not None
 
 
 @dataclass(frozen=True)
@@ -131,7 +172,7 @@ class BetChanges:
 
     @property
     def changes_structure(self) -> bool:
-        """Whether this change alters the Bet's Outcomes or answer type, which is refused once it has Picks."""
+        """Whether it changes the Bet's Outcomes or answer type, saved only while the Bet has no Picks."""
         return self.answer_type is not None or self.options is not None
 
 
@@ -150,23 +191,21 @@ class Bet:
     def answer_type(self) -> AnswerType:
         return self.answer_strategy.answer_type
 
-    def parse_answer(self, payload: dict) -> Answer:
-        """Read this Bet's answer from `payload`, or raise ValidationError."""
-        return self.answer_strategy.parse_answer(payload, self)
+    def parse_answer(self, fields: AnswerInput) -> Answer:
+        """Read this Bet's answer from `fields`, or raise ValidationError."""
+        return self.answer_strategy.parse_answer(fields, self)
 
     @property
     def state(self) -> BetState:
         return UNRESOLVED_BET if self.resolution is None else RESOLVED_BET
 
-    def resolve(self, payload, pick_ids: Callable[[], set[str]]) -> None:
-        """Set this Bet's Resolution from `payload`, or raise ValidationError and leave it unresolved.
+    def resolve(self, fields: ResolutionInput, pick_ids: Callable[[], set[str]]) -> "Bet":
+        """Return a copy of this Bet resolved by `fields`, or raise ValidationError; this Bet is unchanged.
 
         `pick_ids` returns the ids of the text Picks to judge. Only the text
-        strategy calls it, after the payload is checked.
+        strategy calls it, after the fields are checked.
         """
-        payload = require_json_object(payload)
-        accept_only(payload, "winning_outcome_id", "judgements")
-        self.resolution = self.answer_strategy.parse_resolution(payload, self, pick_ids)
+        return replace(self, resolution=self.answer_strategy.parse_resolution(fields, self, pick_ids))
 
 
 @dataclass
@@ -213,35 +252,31 @@ class Pool:
         """
         return self.state(now).reveal(picks)
 
-    def add_bet(self, payload, by: User, now: datetime) -> NewBet:
-        """Return the Bet that `by` adds from `payload`, for the repository to save."""
+    def add_bet(self, fields: BetInput, by: User, now: datetime) -> NewBet:
+        """Return the Bet that `by` adds from `fields`, for the repository to save."""
         if by.id != self.creator.id:
             raise ForbiddenError("Only the pool's creator can add bets.")
         self.state(now).require_bet_creation()
-        return parse_new_bet(payload)
+        return new_bet(fields)
 
     def bet_changes_from(
-        self, bet_id: str, payload, by: User, now: datetime, *, has_picks: bool = False
+        self, bet_id: str, fields: BetChangesInput, by: User, now: datetime, has_picks: bool
     ) -> BetChanges:
-        """Return what `by` changes in one of this Pool's Bets from `payload` (US50).
+        """Return what `by` changes in one of this Pool's Bets from `fields`, for the repository to save (US50).
 
-        The checks run in this order so status codes stay predictable: 404, 403,
-        400 for the body shape, 409 for a closed Bet or a Bet with Picks, then
-        400 for field values.
+        The checks run in this order because it decides the status code of a
+        request that breaks several rules: 404, 403, 409, then 400 for a value.
+        The body's shape was checked before, when it was read.
         """
         bet = self.find_bet(bet_id)
         if bet is None:
             raise NotFoundError("Bet not found.")
         self._require_editor(by)
-        payload = require_json_object(payload)
-        accept_only(payload, "statement", "answer_type", "options", "presentation")
-        if not payload:
-            raise ValidationError("Send at least one field to change.")
         self.state(now).require_bet_edit()
         bet.state.require_edit()
-        if has_picks and ("answer_type" in payload or "options" in payload):
+        if has_picks and fields.changes_structure:
             raise BetHasPicks()
-        return _parse_bet_changes(payload, current_type=bet.answer_type)
+        return _bet_changes(fields, current_type=bet.answer_type)
 
     def require_bet_deletion(self, bet_id: str, by: User) -> None:
         if by.id != self.creator.id:
@@ -251,27 +286,23 @@ class Pool:
             raise NotFoundError("Bet not found.")
         bet.state.require_deletion()
 
-    def changes_from(self, payload, by: User, now: datetime) -> PoolChanges:
-        """Return what `by` changes in this Pool from `payload`, for the repository to save (US45, US49).
+    def changes_from(self, fields: PoolInput, by: User, now: datetime) -> PoolChanges:
+        """Return what `by` changes in this Pool from `fields`, for the repository to save (US45, US49).
 
         The checks run in this order because it decides the status code of a
-        request that breaks several rules: 403, 400 for the body, 409, then 400
-        for a value. Only a change to the deadline meets a Closed Pool, which
-        never reopens (ADR 0009).
+        request that breaks several rules: 403, 409, then 400 for a value. The
+        body's shape was checked before, when it was read. Only a change to the
+        deadline meets a Closed Pool, which never reopens (ADR 0009).
         """
         self._require_editor(by)
-        payload = require_json_object(payload)
-        accept_only(payload, "name", "description", "listed", "deadline")
-        if not payload:
-            raise ValidationError("Send at least one field to change.")
         deadline = None
-        if "deadline" in payload:
+        if fields.deadline is not None:
             self.state(now).require_deadline_change()
-            deadline = _future_deadline(payload["deadline"], now)
+            deadline = _future_deadline(fields.deadline, now)
         return PoolChanges(
-            name=required_text(payload, "name", MAX_NAME_LENGTH) if "name" in payload else None,
-            description=_description(payload["description"]) if "description" in payload else None,
-            listed=_listed(payload["listed"]) if "listed" in payload else None,
+            name=valid_text(fields.name, "name", MAX_NAME_LENGTH) if fields.name is not None else None,
+            description=_description(fields.description) if fields.description is not None else None,
+            listed=fields.listed,
             deadline=deadline,
         )
 
@@ -386,8 +417,8 @@ class Pool:
         if self.membership_of(by.id) != MembershipStatus.MEMBER:
             raise NotFoundError("You are not a member of this pool.")
 
-    def answer(self, bet_id: str, payload: dict, by: User, now: datetime) -> Answer:
-        """Return `by`'s answer in `payload` to one of this Pool's Bets, for the repository to save."""
+    def answer(self, bet_id: str, fields: AnswerInput, by: User, now: datetime) -> Answer:
+        """Return `by`'s answer in `fields` to one of this Pool's Bets, for the repository to save."""
         if self.membership_of(by.id) != MembershipStatus.MEMBER:
             raise ForbiddenError("Only members of this pool can make picks.")
         bet = self.find_bet(bet_id)
@@ -395,10 +426,12 @@ class Pool:
             raise ValidationError("Field 'bet_id' must be the id of a bet in this pool.")
         self.state(now).require_pick()
         bet.state.require_pick()
-        return bet.parse_answer(payload)
+        return bet.parse_answer(fields)
 
-    def resolve(self, bet_id: str, payload, by: User, pick_ids: Callable[[], set[str]], now: datetime) -> Bet:
-        """Resolve the Bet that `by` names from `payload` and return it, for the repository to save.
+    def resolve(
+        self, bet_id: str, fields: ResolutionInput, by: User, pick_ids: Callable[[], set[str]], now: datetime
+    ) -> Bet:
+        """Return the Bet that `by` resolves from `fields`, for the repository to save; this Pool is unchanged.
 
         The checks run in this order because it decides the status code of a
         request that breaks several rules: 404, 403, 409, then 400.
@@ -410,141 +443,80 @@ class Pool:
             raise ForbiddenError("Only the pool's decider can resolve its bets.")
         bet.state.require_resolution()
         self.state(now).require_resolution()
-        bet.resolve(payload, pick_ids)
-        return bet
+        return bet.resolve(fields, pick_ids)
 
 
-def parse_new_pool(payload, creator: UserSummary, now: datetime) -> NewPool:
-    payload = require_json_object(payload)
-    # The creator and decider come from the token, and Bets are added separately.
-    accept_only(payload, "name", "description", "deadline", "listed")
+def new_pool(fields: PoolInput, creator: UserSummary, now: datetime) -> NewPool:
+    """The Pool that `creator` creates from `fields`; they also become its decider."""
     return NewPool(
-        name=required_text(payload, "name", MAX_NAME_LENGTH),
-        description=_description(payload.get("description", "")),
-        deadline=_future_deadline(payload.get("deadline"), now),
+        name=valid_text(fields.name, "name", MAX_NAME_LENGTH),
+        description=_description(fields.description or ""),
+        deadline=_future_deadline(fields.deadline, now),
         creator=creator,
         decider=creator,
-        listed=_listed(payload.get("listed", False)),
+        listed=bool(fields.listed),
     )
 
 
-def _listed(raw) -> bool:
-    """New Pools are unlisted unless the Creator says otherwise (ADR 0011)."""
-    if not isinstance(raw, bool):
-        raise ValidationError("Field 'listed' must be true or false.")
-    return raw
-
-
-def _description(raw) -> str:
-    if not isinstance(raw, str):
-        raise ValidationError("Field 'description' must be a string.")
+def _description(raw: str) -> str:
     description = raw.strip()
     if len(description) > MAX_DESCRIPTION_LENGTH:
         raise ValidationError(f"Field 'description' must be at most {MAX_DESCRIPTION_LENGTH} characters.")
     return description
 
 
-def _future_deadline(raw, now: datetime) -> datetime:
-    if not isinstance(raw, str):
+def _future_deadline(deadline: datetime | None, now: datetime) -> datetime:
+    if deadline is None:
         raise ValidationError("Field 'deadline' must be an ISO-8601 string.")
-    try:
-        deadline = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-    except ValueError:
-        raise ValidationError("Field 'deadline' is not a valid ISO-8601 timestamp.")
-    if deadline.tzinfo is None:
-        deadline = deadline.replace(tzinfo=timezone.utc)
     if deadline <= now:
         raise ValidationError("Field 'deadline' must be in the future.")
-    return deadline.astimezone(timezone.utc)
+    return deadline
 
 
-def parse_new_bet(payload) -> NewBet:
-    payload = require_json_object(payload)
-    accept_only(payload, "statement", "options", "presentation", "answer_type")
-    statement = required_text(payload, "statement", MAX_STATEMENT_LENGTH)
-    answer_type = _answer_type(payload.get("answer_type"))
-    options, presentation = _parse_answer_fields(payload, target_type=answer_type, require_choice_defaults=True)
-    return NewBet(
-        statement=statement,
-        options=options if options is not None else (),
-        presentation=presentation if presentation is not None else BetPresentation.RADIO,
-        answer_type=answer_type,
-    )
+def new_bet(fields: BetInput) -> NewBet:
+    statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
+    options, presentation = _answer_fields(fields.answer_type, fields.options, fields.presentation)
+    return NewBet(statement=statement, options=options, presentation=presentation, answer_type=fields.answer_type)
 
 
-def _parse_bet_changes(payload: dict, *, current_type: AnswerType) -> BetChanges:
-    statement = required_text(payload, "statement", MAX_STATEMENT_LENGTH) if "statement" in payload else None
-    answer_type = _answer_type_value(payload["answer_type"]) if "answer_type" in payload else None
-    target_type = answer_type if answer_type is not None else current_type
-    switching_type = target_type != current_type
-    options, presentation = _parse_answer_fields(
-        payload, target_type=target_type, require_choice_defaults=switching_type
-    )
-    return BetChanges(
-        statement=statement,
-        answer_type=answer_type,
-        options=options,
-        presentation=presentation,
-    )
-
-
-def _parse_answer_fields(
-    payload: dict, *, target_type: AnswerType, require_choice_defaults: bool
-) -> tuple[tuple[str, ...] | None, BetPresentation | None]:
-    """Validate options and presentation for a target answer type (create or edit)."""
-    if target_type == AnswerType.TEXT:
-        for field in ("options", "presentation"):
-            if field in payload:
-                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
-        if require_choice_defaults:
-            return (), BetPresentation.RADIO
-        return None, None
-    options = _options(payload.get("options")) if ("options" in payload or require_choice_defaults) else None
-    if "presentation" in payload:
-        presentation: BetPresentation | None = _presentation_value(payload["presentation"])
-    elif require_choice_defaults:
-        presentation = BetPresentation.RADIO
+def _bet_changes(fields: BetChangesInput, current_type: AnswerType) -> BetChanges:
+    """The changes in `fields` to a Bet of `current_type`, checked with the rules of a new Bet (US50)."""
+    statement = None
+    if fields.statement is not None:
+        statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
+    answer_type = fields.answer_type or current_type
+    if answer_type != current_type:
+        # A new answer type takes its Outcomes and presentation as a new Bet of that type would.
+        options, presentation = _answer_fields(answer_type, fields.options, fields.presentation)
+    elif answer_type == AnswerType.TEXT:
+        _answer_fields(answer_type, fields.options, fields.presentation)
+        options, presentation = None, None
     else:
-        presentation = None
-    return options, presentation
-
-
-
-def _options(raw) -> tuple[str, ...]:
-    error = ValidationError(
-        f"A bet must have between {MIN_OPTIONS} and {MAX_OPTIONS} unique, non-empty options."
+        options = _options(fields.options) if fields.options is not None else None
+        presentation = fields.presentation
+    return BetChanges(
+        statement=statement, answer_type=fields.answer_type, options=options, presentation=presentation
     )
-    if not isinstance(raw, list) or not MIN_OPTIONS <= len(raw) <= MAX_OPTIONS:
-        raise error
-    if not all(isinstance(option, str) and option.strip() for option in raw):
-        raise error
+
+
+def _answer_fields(
+    answer_type: AnswerType, options: tuple[str, ...] | None, presentation: BetPresentation | None
+) -> tuple[tuple[str, ...], BetPresentation]:
+    """The Outcomes and presentation of a Bet of `answer_type`; a text Bet takes neither."""
+    if answer_type == AnswerType.TEXT:
+        for field, value in (("options", options), ("presentation", presentation)):
+            if value is not None:
+                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
+        return (), BetPresentation.RADIO
+    return _options(options), presentation or BetPresentation.RADIO
+
+
+def _options(raw: tuple[str, ...] | None) -> tuple[str, ...]:
+    if raw is None or not MIN_OPTIONS <= len(raw) <= MAX_OPTIONS or not all(option.strip() for option in raw):
+        raise ValidationError(OPTIONS_RULE)
     options = tuple(option.strip() for option in raw)
     if any(len(option) > MAX_OPTION_LENGTH for option in options):
         raise ValidationError(f"Each option must be at most {MAX_OPTION_LENGTH} characters.")
     if len({option.casefold() for option in options}) != len(options):
-        raise error
+        raise ValidationError(OPTIONS_RULE)
     return options
-
-
-def _answer_type(raw) -> AnswerType:
-    if raw is None:
-        return AnswerType.CHOICE
-    return _answer_type_value(raw)
-
-
-def _answer_type_value(raw) -> AnswerType:
-    if not isinstance(raw, str) or raw.lower() not in {item.value for item in AnswerType}:
-        raise ValidationError("Field 'answer_type' must be 'choice' or 'text'.")
-    return AnswerType(raw.lower())
-
-
-def _presentation(raw) -> BetPresentation:
-    if raw is None:
-        return BetPresentation.RADIO
-    return _presentation_value(raw)
-
-
-def _presentation_value(raw) -> BetPresentation:
-    if not isinstance(raw, str) or raw.lower() not in {item.value for item in BetPresentation}:
-        raise ValidationError("Field 'presentation' must be 'radio' or 'dropdown'.")
-    return BetPresentation(raw.lower())

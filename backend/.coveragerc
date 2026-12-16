@@ -6,6 +6,3 @@ source = .
 omit =
     tests/*
     .venv/*
-    # Supabase repositories and client factory: covered by e2e.
-    */repository.py
-    shared/db.py
