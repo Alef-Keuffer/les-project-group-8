@@ -4,10 +4,6 @@ status: accepted
 
 # Flask reaches Postgres directly, with plain SQL
 
-The [migration plan](../architecture.md#2-moving-from-supabase-py-to-psycopg)
-describes how feature work proceeds while [#31](https://github.com/MESW-LES-2627/les-project-group-8/issues/31)
-moves repositories to this design.
-
 The backend talks to the Supabase-hosted Postgres over a direct connection
 with Psycopg, through Supavisor in transaction mode (`DATABASE_URL`, port
 6543), instead of through Supabase's REST API with the Python `supabase`
@@ -41,6 +37,11 @@ role, which bypasses RLS, instead of using the secret API key.
 - Repositories use the database dependency injected by the application.
   Opening a connection inside a method would put its writes outside the
   request's transaction.
+- One transaction does not stop a concurrent request from committing between a
+  check and the write that relies on it. Close such a race in the repository,
+  with a conditional `UPDATE` or `DELETE ... WHERE` the checked state still
+  holds, or a `SELECT ... FOR UPDATE` on the row both requests touch, instead
+  of repeating the check or undoing a write after a failure.
 - `DATABASE_URL` holds the database password. Like the secret key before it,
   it lives only in server environments (Render, local `backend/.env`), never in
   the frontend or in git.
