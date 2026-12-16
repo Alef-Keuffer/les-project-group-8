@@ -11,6 +11,8 @@ from tests.acceptance.steps import create_pool, join, sign_in
 POOL_SUMMARY_KEYS = {
     "id", "name", "description", "deadline", "status", "creator", "listed", "membership", "bet_count",
 }
+# Only the Creator sees how many Bets await resolution (US54).
+CREATOR_POOL_SUMMARY_KEYS = POOL_SUMMARY_KEYS | {"awaiting_resolution_count"}
 
 
 def names(client, params, headers=None):
@@ -123,7 +125,7 @@ def test_member_filter_items_have_the_documented_pool_summary_shape(client, pool
 
     assert response.status_code == 200
     [item] = response.get_json()
-    assert set(item) == POOL_SUMMARY_KEYS
+    assert set(item) == CREATOR_POOL_SUMMARY_KEYS
     assert item["name"] == "Ana open"
     assert item["description"] == "Predictions for the final."
     assert item["status"] == "OPEN"
@@ -131,6 +133,7 @@ def test_member_filter_items_have_the_documented_pool_summary_shape(client, pool
     assert item["listed"] is True
     assert item["membership"] == "member"
     assert item["bet_count"] == 0
+    assert item["awaiting_resolution_count"] == 0
 
 
 def test_member_filter_requires_a_user_id_and_ignores_a_blank_one(client, pools):
