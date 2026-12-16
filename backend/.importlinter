@@ -1,0 +1,67 @@
+[importlinter]
+root_packages =
+    users
+    pools
+    picks
+    resolutions
+    scores
+    shared
+# Lets a contract name a third-party package, e.g. supabase below.
+include_external_packages = True
+
+[importlinter:contract:layers]
+name = Dependencies flow from routes to services to repositories
+type = layers
+# Services can collaborate across modules.
+layers =
+    users.routes : pools.routes : picks.routes : resolutions.routes : scores.routes
+    users.service : pools.service : picks.service : resolutions.service : scores.service
+    users.repository : pools.repository : picks.repository
+
+[importlinter:contract:repository-access]
+name = Routes and other modules must go through services
+type = forbidden
+# A package may import its own repository. Its routes may not.
+source_modules =
+    *
+    *.routes
+forbidden_modules =
+    *.repository
+allow_indirect_imports = true
+
+[importlinter:contract:repository-states]
+name = Repositories must not import domain states directly
+type = forbidden
+source_modules =
+    *.repository
+forbidden_modules =
+    *.states
+# Repositories map rows to models, which use states.
+allow_indirect_imports = true
+
+[importlinter:contract:shared]
+name = Shared code must not depend on business modules
+type = forbidden
+source_modules =
+    shared
+# Named, not *: include_external_packages would make * forbid third-party packages too.
+forbidden_modules =
+    users
+    pools
+    picks
+    resolutions
+    scores
+
+[importlinter:contract:no-supabase]
+name = The backend reaches Postgres directly, not through the supabase library
+type = forbidden
+# ADR 0012: only tests/integration/test_rls_back_door.py uses it (requirements-dev.txt).
+source_modules =
+    users
+    pools
+    picks
+    resolutions
+    scores
+    shared
+forbidden_modules =
+    supabase

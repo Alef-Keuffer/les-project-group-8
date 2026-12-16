@@ -13,7 +13,7 @@ backend/
 ├── app.py             # create_app(): builds everything and registers the routes
 ├── shared/            # code every module uses
 │   ├── auth.py        # token verifier and @login_required guard (see "Who is calling")
-│   ├── db.py          # Supabase client (refuses to start without credentials)
+│   ├── db.py          # Psycopg connection pool and one transaction per request (refuses to start without DATABASE_URL)
 │   ├── errors.py      # ValidationError -> 400, AuthenticationError -> 401, ForbiddenError -> 403,
 │   │                  # NotFoundError -> 404, ConflictError -> 409, anything else -> 500
 │   └── validation.py  # small input checks: JSON object, required text
@@ -46,7 +46,7 @@ backend/
 | :--- | :--- | :--- |
 | `routes.py` | HTTP only: read the request, call the service, turn the result into JSON | Flask, its own service and models; `users.models.User` as the guard's `current_user` |
 | `service.py` | Use cases: load from the repository, call the models, save the result; checks that need another module's data | its own repository, other modules' services; `users.models.User` when a User is passed in (the pool's creator, or its decider for a resolution) |
-| `repository.py` | Database access with `supabase-py`. Rows are turned into dataclasses by hand | Supabase, its own models |
+| `repository.py` | Database access with SQL through Psycopg, on the request's connection. Rows are turned into dataclasses by hand | Postgres, its own models |
 | `models.py` | Dataclasses (`User`, `Pool`, `Bet`, `Outcome`, `Pick`...) and the rules that need only their data: in `pools`, parsing a new Pool or Bet, and `Pool.add_bet`, `Pool.answer` and `Pool.resolve` | Python standard library, `shared` errors and validation, `users.models.User` |
 
 ```mermaid
@@ -95,7 +95,20 @@ flowchart LR
 2. **Cross-module business behavior goes through services.** The login guard loads the current User through `UserService.get_user()` and hands it to the pool route, which passes it to `PoolService` as the creator; pools never import `users.repository`. The pool repository's read projection joins `users` to obtain creator/decider summaries. That is response mapping, not cross-module service logic.
 3. **`shared/` depends on no module.** Modules depend on `shared/`, never the other way around.
 4. **`app.py` wires application-wide services and repositories.** Services receive their repository (and other services) through the constructor. Routes and services can still construct request-scoped model objects. Constructor injection lets tests swap the database for a fake.
+5. **Repositories hold no business rules.** They map rows and persist changes.
+   They never raise domain errors or import from services or `states.py`.
+   The model decides whether a change is allowed. When a concurrent write could
+   invalidate that decision, the repository adds a condition to the update and
+   returns `None` if no row matches. The service then raises the domain error.
+   For example, `_write_resolution()` requires `resolved = false`, and
+   [`update_pool()` (US45)](https://github.com/MESW-LES-2627/les-project-group-8/blob/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0/backend/pools/repository.py)
+   requires `deadline > now` when changing the deadline.
 
+Run `lint-imports` from `backend/` after installing `requirements-dev.txt`.
+Backend CI runs the same [Import Linter contracts](../backend/.importlinter)
+for layer direction, repository access, direct imports of states and isolation
+of `shared/`. Models can still use states. Reviewers check for business rules
+that introduce no new imports.
 
 ## Request flow: creating a pool
 
@@ -105,14 +118,15 @@ sequenceDiagram
   participant Routes as pools/routes.py
   participant Service as pools/service.py
   participant Repo as pools/repository.py
-  participant DB as Supabase
+  participant DB as Postgres
 
   Client->>Routes: POST /api/pools {name, ...} (Authorization: Bearer token)
   Note over Routes: @login_required yields current_user (or 401/403, see "Who is calling")
   Routes->>Service: create_pool(payload, creator=current_user)
-  Service->>Service: parse_new_pool() refuses other fields (400) and validates the rest -> NewPool, creator = decider = current_user
+  Service->>Service: requests.parse_new_pool() checks the body's shape (400) -> PoolInput
+  Service->>Service: models.new_pool() checks the rules (400) -> NewPool, creator = decider = current_user
   Service->>Repo: create_pool(new_pool)
-  Repo->>DB: insert empty pool, select pool
+  Repo->>DB: INSERT pool RETURNING id, then SELECT it
   DB-->>Repo: row
   Repo-->>Service: Pool
   Service-->>Routes: Pool
@@ -141,7 +155,7 @@ same `PATCH`.
 
 A logged-in Account's Supabase access token reaches Flask as `Authorization: Bearer <token>`. `shared/auth.py` has three parts:
 
-- **`TokenVerifier`** checks the token locally (ADR 0001): ES256 signature against a trusted key, `exp` not passed, `aud == "authenticated"`. It returns the token's `sub`, which is the User's id. In production `TokenVerifier.from_env()` trusts the key set at `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`; PyJWT's `PyJWKClient` fetches it on first use and caches it (refreshed at most every 5 minutes), so requests don't call Supabase. A token with an unknown `kid` (Supabase rotated its key) refetches the set, at most once every 30 seconds. If Supabase can't be reached when the set must be fetched, the request fails with a 500, not a 401: it is our failure, not the caller's.
+- **`TokenVerifier`** checks the token locally (ADR 0001): ES256 signature against a trusted key, `exp` not passed, `aud == "authenticated"`. It returns the token's `sub`, which is the User's id. In production `TokenVerifier.from_env()` trusts the key set at `JWKS_URL` (the project URL followed by `/auth/v1/.well-known/jwks.json`); PyJWT's `PyJWKClient` fetches it on first use and caches it (refreshed at most every 5 minutes), so requests don't call Supabase. A token with an unknown `kid` (Supabase rotated its key) refetches the set, at most once every 30 seconds. If Supabase can't be reached when the set must be fetched, the request fails with a 500, not a 401: it is our failure, not the caller's.
 - **`create_login_guard(verifier, load_user)`** builds the `@login_required` decorator. It reads the bearer token, verifies it, loads the User through `UserService.get_user()` and calls the route with `current_user=<User>`. `app.py` builds it once and hands it to any blueprint that needs it, so any route can be guarded: it covers `GET` and `PATCH /api/me`, Pool/Bet creation, Bet resolution and both Pick endpoints.
 - **`create_viewer_guard(verifier, load_user)`** builds `@viewer_optional` for reads anyone may make, `GET /api/pools`, `GET /api/pools/{id}`, a Pool's Leaderboard and a User's Record: the route runs with `viewer=<User>`, or `viewer=None` when no token is sent or its Account has no User, so the Pool can say whether the viewer is a Member ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)). `Pool.readable_by(viewer_id)` decides who reads an unlisted Pool (US37): its Members only. Anyone else gets its preview from `GET /api/pools/{id}`, and `PoolService.read_pool()` makes it unknown (404) to every other read. A token that is sent but fails verification is still a 401.
 
@@ -232,7 +246,7 @@ so a client cannot impersonate another User by changing an id.
 | Layered modules (modular monolith) | `users/`, `pools/` | Each business area can grow on its own without a distributed system |
 | Repository | `*/repository.py` | Services don't know how or where data is stored |
 | Manual row mapping (Data Mapper idea, no ORM) | `_to_pool()` in `pools/repository.py` | The class forbids ORMs; mapping by hand keeps the SQL/table shape out of the models |
-| Dependency injection (by constructor) | `create_app()` in `app.py` | Tests pass fake repositories and a clock they set, and production passes Supabase ones and the system clock. No framework needed |
+| Dependency injection (by constructor) | `create_app()` in `app.py` | Tests pass fake repositories and a clock they set, and production passes Postgres ones and the system clock. No framework needed |
 | Application factory | `create_app()` | Each test gets a fresh app; Gunicorn calls `app:create_app()` |
 | Test double (fake) | `tests/fakes.py` | Acceptance tests run without a database (see [testing](iterations/1/i01.d004-testing.md)) |
 
@@ -244,16 +258,17 @@ so a client cannot impersonate another User by changing an id.
 - **Why:** a flat "all routes in one file" layout mixed HTTP, rules and SQL in the same functions. Microservices would add network calls and deployments between closely related business areas.
 - **Cost:** module boundaries are a convention (rule 2 above), not enforced by the language. We keep them in code review.
 
-### 2. Keep `supabase-py` instead of raw SQL with `psycopg`
+### 2. Raw SQL with `psycopg` instead of `supabase-py`
 
-- **Chosen:** `supabase-py`, which calls Supabase's REST API. It is a query builder, not an ORM: there are no mapped classes, no lazy loading, and no automatic saving.
-- **Why:** it was already set up on Render and needs no new secret.
-- **Cost:** the direct table requests execute separately. If an Outcomes insert fails, `create_bet` attempts to delete only the new Bet, preserving its Pool and existing Bets. A crash or failed deletion can still leave incomplete data. Transactions remain in #31.
+- **Chosen:** SQL through Psycopg on a direct Postgres connection ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md)). Like `supabase-py` before it, this is no ORM: there are no mapped classes, no lazy loading, and no automatic saving.
+- **Why:** `supabase-py` sent each table request on its own, so a Bet whose Outcomes failed to save could be left behind. Now each request runs in one transaction, committed before a response under 400 and rolled back otherwise, and the backend no longer depends on the `supabase` library (only the RLS back-door test does, from `requirements-dev.txt`; an import-linter contract keeps it out of the backend packages).
+- **Cost:** a new secret, `DATABASE_URL`, holds the database password, and Supavisor's transaction mode forbids server-side prepared statements (`prepare_threshold=None`).
 
 ## Adding a module
 
 1. Create a package for the business responsibility with models, a service and
-   routes. Add a repository only if it owns persisted data.
+   routes. Add a repository only if it owns persisted data. Register the package
+   and its layers in [the import checks](../backend/.importlinter).
 2. Pass repositories and collaborating services through the constructor;
    cross-module behavior goes through services rather than direct table access.
 3. Build the service in `create_app()` and register its blueprint.
@@ -304,7 +319,12 @@ same JSON as the pool routes.
 ## Not done yet (on purpose)
 
 - **Rounds.** A future design decision; #29 introduces no Round table.
-- **Transactions.** Deferred to #31. The #29 migration removes the unused `002_create_pool_fn.sql` function if installed. Without one, a Pick save that passed the deadline check just before it can still land after the Decider's free-text Resolution was validated; that Pick then counts as neither a win nor a loss.
+- **Transactions.** Deferred to #31. The #29 migration removes the unused `002_create_pool_fn.sql` function if installed. Separate reads and writes can leave two races.
+  - A Pick that passed the deadline check can arrive after the Decider's free-text Resolution was validated. That Pick counts as neither a win nor a loss.
+  - When editing a Bet (US50), the Pool decides from the loaded Pick count whether
+    the Creator may replace Outcomes. A conditional update on the Bet alone cannot
+    protect Picks in another table. If a Member saves a Pick after the check but
+    before the old Outcome is deleted, `ON DELETE CASCADE` can delete that Pick.
 
 
 ## Database access: Flask is the only door
@@ -313,12 +333,12 @@ Row-level security is **on** for `users`, `pools`, `bets`, `outcomes`, `picks` a
 
 **The database keeps the Members** ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)): `memberships` holds one row per Pool and User, a pending Join request (`requested`) or a Member (`member`). An `AFTER INSERT` trigger on `pools` makes the Creator a Member, so Flask's Pool insert needs no second write, and a `BEFORE UPDATE OR DELETE` trigger on `memberships` refuses to remove or demote the Creator while the Pool exists (deleting the Pool still cascades). `pools.listed` defaults to false: a new Pool is unlisted.
 
-**Home's list reads the Members too** (US39): `GET /api/pools?scope=mine` first reads the viewer's `member` rows in `memberships`, then those Pools; `scope=explore` (the default) reads `listed` Pools. The list selects `bets(count)` instead of the Bets themselves. `pools/listing.py` parses `scope`, `status` and `role` and filters status and role on the domain `Pool`, so "closed" stays the Pool's own rule (past the deadline). Search and the Creator and Member filters (US40–US42) will move this query to Psycopg (grilling Q53, Q55).
+**Home's list reads the Members too** (US39): `GET /api/pools?scope=mine` first reads the viewer's `member` rows in `memberships`, then those Pools; `scope=explore` (the default) reads `listed` Pools. One query counts each Pool's Bets instead of loading them. `pools/listing.py` parses `scope`, `status` and `role` and filters status and role on the domain `Pool`, so "closed" stays the Pool's own rule (past the deadline). Search and the Creator and Member filters (US40–US42) can extend that query (grilling Q53, Q55).
 
-Flask connects with the **secret** key (`SUPABASE_KEY`), which bypasses RLS, and enforces who may do what in its services. So:
+Flask connects to Postgres directly as the owner role, which bypasses RLS, and enforces who may do what in its services ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md)): every table goes through `DATABASE_URL` (Supavisor transaction mode, `prepare_threshold=None`), one Psycopg pool per worker, and one transaction per request that Flask commits before a response under 400 and rolls back otherwise (`backend/shared/db.py`), so a write spanning several rows (a Bet and its Outcomes, a removed Member and their Picks) is saved whole or not at all. So:
 
 - RLS with no policies is deliberate, not an unfinished setup. Don't add permissive policies and don't point Flask at the publishable key: either reopens the back door.
-- The secret key only lives in server environments (both Render services, local `backend/.env`), never in the frontend or in git.
+- `DATABASE_URL` only lives in server environments (both Render services, local `backend/.env`), never in the frontend or in git.
 - A new table needs `ALTER TABLE <name> ENABLE ROW LEVEL SECURITY;` in its migration, or it is open to anyone with the publishable key.
 
-**Known limitation:** one Supabase project serves local development, staging and production. They share the same tables and the same secret key, so a local `backend/.env` can read and write production data, and a leaked key exposes every environment. Separate projects per environment would fix this; it is not worth the setup for the demo.
+**Known limitation:** one Supabase project serves local development, staging and production. They share the same tables and the same database password, so a local `backend/.env` can read and write production data, and a leaked `DATABASE_URL` exposes every environment. Separate projects per environment would fix this; it is not worth the setup for the demo.

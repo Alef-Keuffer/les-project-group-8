@@ -1,0 +1,49 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam defaultTextAlignment center
+skinparam ArrowColor #344B60
+skinparam ArrowFontColor #344B60
+skinparam ArrowFontSize 12
+skinparam rectangle {
+  BorderColor #486076
+  FontColor #182D40
+  RoundCorner 9
+}
+skinparam frame {
+  BorderColor #758899
+  FontColor #182D40
+}
+skinparam note {
+  BorderColor #8D9AA5
+  BackgroundColor #F4F6F8
+  FontColor #182D40
+}
+skinparam nodesep 25
+skinparam ranksep 120
+left to right direction
+
+frame "Iteration 0 board" {
+  rectangle "Pool" as P0 #FFF6C7
+  rectangle "Bet" as B0 #FFF6C7
+  rectangle "Resolution" as R0 #FFF6C7
+  rectangle "Membership" as M0 #FFF6C7
+  rectangle "Pick" as K0 #FFF6C7
+  rectangle "User" as U0 #FFF6C7
+}
+
+frame "b1216dd: three aggregates" {
+  rectangle "**Pool aggregate**\n\n**Pool** (root)\nBet · Outcome · Resolution\nMembership" as PA #DAF2E9
+  rectangle "**Pick aggregate**\n\n**Pick** (root)" as KA #DAF2E9
+  rectangle "**User aggregate**\n\n**User** (root)" as UA #DAF2E9
+}
+
+P0 --> PA : b704aaf\n(Iteration 0)
+B0 --> PA : ADR 0004, dc58c9a\n(Iteration 1)
+R0 --> PA : in the Pool since Iteration 0;\nin its Bet since dc58c9a
+M0 --> PA : ADR 0011, e84297e\n(Iteration 4)
+K0 --> KA : af2fe78 (Iteration 1);\nstays apart, ADR 0008
+U0 --> UA : users module,\n#14 (Iteration 0)
+@enduml

@@ -1,5 +1,5 @@
 """The production TokenVerifier, built from the environment, against a local key-set server that counts fetches:
-it builds one key-set client and caches Supabase's published keys (ADR 0001). The client's own refetch
+it builds one key-set client from JWKS_URL and caches Supabase's published keys (ADR 0001). The client's own refetch
 and cooldown are PyJWT's behaviour, so they are not tested here."""
 
 import json
@@ -71,7 +71,7 @@ def no_dotenv(monkeypatch):
 
 
 def test_key_set_is_fetched_once_for_many_tokens(key_set, no_dotenv, monkeypatch):
-    monkeypatch.setenv("SUPABASE_URL", key_set.url + "/")
+    monkeypatch.setenv("JWKS_URL", key_set.url + JWKS_PATH)
     verifier = TokenVerifier.from_env()
 
     for _ in range(3):
@@ -80,7 +80,7 @@ def test_key_set_is_fetched_once_for_many_tokens(key_set, no_dotenv, monkeypatch
 
 
 def test_an_unreachable_key_set_is_not_blamed_on_the_caller(key_set, no_dotenv, monkeypatch):
-    monkeypatch.setenv("SUPABASE_URL", key_set.url)
+    monkeypatch.setenv("JWKS_URL", key_set.url + JWKS_PATH)
     verifier = TokenVerifier.from_env()
     key_set.close()
 
@@ -88,7 +88,8 @@ def test_an_unreachable_key_set_is_not_blamed_on_the_caller(key_set, no_dotenv, 
         verifier.user_id(_token("old"))
 
 
-def test_building_the_verifier_without_supabase_url_fails_clearly(no_dotenv, monkeypatch):
-    monkeypatch.delenv("SUPABASE_URL", raising=False)
-    with pytest.raises(RuntimeError, match="SUPABASE_URL must be set"):
+def test_building_the_verifier_without_jwks_url_fails_clearly(no_dotenv, monkeypatch):
+    monkeypatch.delenv("JWKS_URL", raising=False)
+    monkeypatch.setenv("SUPABASE_URL", "http://127.0.0.1:54321")  # retired: no longer a fallback
+    with pytest.raises(RuntimeError, match="JWKS_URL must be set"):
         TokenVerifier.from_env()

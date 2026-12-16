@@ -2,15 +2,27 @@
 
 import uuid
 
-from .errors import ValidationError
+from .errors import NotFoundError, ValidationError
+
+
+def normalize_uuid(value) -> str | None:
+    """Return the canonical lowercase UUID string, or None when `value` is not a UUID."""
+    try:
+        return str(uuid.UUID(str(value)))
+    except ValueError:
+        return None
+
+
+def require_uuid(value, missing: str) -> str:
+    """Return the canonical lowercase UUID string, or raise NotFoundError(missing)."""
+    normalized = normalize_uuid(value)
+    if normalized is None:
+        raise NotFoundError(missing)
+    return normalized
 
 
 def is_uuid(value) -> bool:
-    try:
-        uuid.UUID(str(value))
-        return True
-    except ValueError:
-        return False
+    return normalize_uuid(value) is not None
 
 
 def require_json_object(payload) -> dict:
@@ -27,7 +39,11 @@ def accept_only(payload: dict, *fields: str) -> None:
 
 
 def required_text(payload: dict, field: str, max_length: int) -> str:
-    value = payload.get(field)
+    return valid_text(payload.get(field), field, max_length)
+
+
+def valid_text(value, field: str, max_length: int) -> str:
+    """Return `value` trimmed, or raise ValidationError naming `field`."""
     if not isinstance(value, str) or not value.strip():
         raise ValidationError(f"Field '{field}' cannot be empty.")
     value = value.strip()
