@@ -30,7 +30,6 @@ from .states import (
     RESOLVED_BET,
     RESOLVED_POOL,
     UNRESOLVED_BET,
-    BetHasPicks,
     BetState,
     PoolState,
     PoolStatus,
@@ -144,6 +143,16 @@ class NewBet:
     options: tuple[str, ...]
     presentation: BetPresentation = BetPresentation.RADIO
     answer_type: AnswerType = AnswerType.CHOICE
+
+
+class BetHasPicks(ConflictError):
+    """A Bet's Outcomes and answer type cannot change once it has Picks (US50).
+
+    A flag for now: when US46 adds the Pick lock, this becomes a Bet state's rule (ADR 0009).
+    """
+
+    def __init__(self) -> None:
+        super().__init__("Outcomes and answer type cannot be changed once a bet has picks.")
 
 
 @dataclass(frozen=True)
@@ -266,14 +275,14 @@ class Pool:
 
         The checks run in this order because it decides the status code of a
         request that breaks several rules: 404, 403, 409, then 400 for a value.
-        The body's shape was checked before, when it was read.
+        The body's shape was checked before, when it was read. A resolved Bet
+        needs no check of its own: only a Closed Pool has one, and it refuses first.
         """
         bet = self.find_bet(bet_id)
         if bet is None:
             raise NotFoundError("Bet not found.")
         self._require_editor(by)
         self.state(now).require_bet_edit()
-        bet.state.require_edit()
         if has_picks and fields.changes_structure:
             raise BetHasPicks()
         return _bet_changes(fields, current_type=bet.answer_type)

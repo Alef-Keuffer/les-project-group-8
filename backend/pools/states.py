@@ -34,13 +34,6 @@ class BetClosed(ConflictError):
         super().__init__("Closed bets cannot be edited.")
 
 
-class BetHasPicks(ConflictError):
-    """A Bet's Outcomes and answer type cannot change once it has Picks (US50)."""
-
-    def __init__(self) -> None:
-        super().__init__("Outcomes and answer type cannot be changed once a bet has picks.")
-
-
 class PoolState(ABC):
     @property
     @abstractmethod
@@ -135,10 +128,6 @@ class BetState(ABC):
     def require_resolution(self) -> None: ...
 
     @abstractmethod
-    def require_edit(self) -> None:
-        """A resolved Bet cannot be edited (US50)."""
-
-    @abstractmethod
     def require_deletion(self) -> None: ...
 
 
@@ -147,9 +136,6 @@ class UnresolvedBetState(BetState):
         pass
 
     def require_resolution(self) -> None:
-        pass
-
-    def require_edit(self) -> None:
         pass
 
     def require_deletion(self) -> None:
@@ -162,9 +148,6 @@ class ResolvedBetState(BetState):
 
     def require_resolution(self) -> None:
         raise ConflictError("This bet is already resolved.")
-
-    def require_edit(self) -> None:
-        raise ConflictError("Resolved bets cannot be edited.")
 
     def require_deletion(self) -> None:
         raise ConflictError("This bet is already resolved.")
