@@ -833,6 +833,17 @@ strategy; `Pool` and the services only use the Bet.*
   Same classes, but the code that used the strategy also chose it, and the Bet
   was plain data. [§6.2](#62-data-class--pool-bet-and-leaderboardentry) moved
   the choice to where the Bet is built.
+- *A subclass of Bet per answer type*, as the domain model draws it
+  ([§2.2](#22-domain-model)): a `ChoiceBet` and a `TextBet`, each with its
+  own `parse_answer` and `resolve`. The repository would still choose one per
+  row, as it now chooses the strategy, so nothing gets simpler. And the
+  subclasses would only be worth it if each also saved and showed itself, so
+  that a new type touched one class and no branch outside it. That is the
+  responsibility [§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)
+  gives to the repositories and the serializers, not to the domain. With the
+  layers kept apart, a new type still edits each layer, so subclasses would
+  move only the parsing, which the strategy already holds, and make the
+  answer type part of what a Bet is instead of something it holds.
 
 #### Iteration 4 — the same strategies under a new deadline rule
 
@@ -1613,7 +1624,7 @@ placed it. Template, outside the MVP, is left out.*
 
 | Element of the pattern | Concrete implementation | What it does here |
 | --- | --- | --- |
-| Aggregate root | [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L155-L366) | Services load it whole before changing any of its Bets, Outcomes, Resolutions or Memberships, and save what its methods return. The repository [reads it whole](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L39-L45) in [one query](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L79-L81) and [builds it](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L274-L290). |
+| Aggregate root | [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L155-L366) | Services load it whole before changing any of its Bets, Outcomes, Resolutions or Memberships, and save what its methods return. The repository [reads it whole](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L39-L45) in [one query](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L79-L81) and [builds it](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L274-L290). Only the home list builds a Pool without its Bets and Decider, to read it ([§6.7](#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests)). |
 | Entity inside the boundary | [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L121-L152) | Has its own id. Resolving it returns a resolved copy for the repository to save ([`409466d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/409466d8a3169cd5a6f7b57be460ef7094e9d975)); at `b1216dd` it changed in place. It is found through [`Pool.find_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L181-L182). Only `Pool.answer` and `Pool.resolve` call [`parse_answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L136-L138) and [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L144-L152). |
 | Value objects inside the boundary | [`Outcome`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L81-L84), [`Membership`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L67-L73), [`UserSummary`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L47-L56), [`ChoiceResolution` and `TextResolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/answers.py#L54-L68) | Frozen, so a change replaces them: approving a Join request [returns a new `Membership`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L317-L322). |
 | Invariants enforced by the root | The root's methods, such as [`add_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L191-L196), [`answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L341-L350) and [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L352-L366) | Each checks who acts and what the Pool allows now, then returns what the repository saves. The next table lists them. |
@@ -1699,10 +1710,13 @@ by identity to another aggregate. Each repository loads and saves one root.*
   and bringing Memberships in took
   [a new table, two triggers and a backfill](https://github.com/MESW-LES-2627/les-project-group-8/blob/9ed1e4e137775fedf3f382026c1ee348e8cc6567/backend/migrations/20261205140000_memberships.sql#L9-L71).
   Both changes had an ADR.
-- *Every rule goes through one class.* The root takes every rule about
-  Bets, Members, the deadline and Resolutions, so
+- *Every rule goes through the root, and the root is one class.* The root
+  takes every rule about Bets, Members, the deadline and Resolutions, so
   [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L155-L366) has 29 methods,
-  25 of them public, and each Iteration 4 story below changed it. State
+  25 of them public, and each Iteration 4 story below changed it. US54
+  ([`3c76b57`](https://github.com/MESW-LES-2627/les-project-group-8/commit/3c76b5731b00b88f077b954e470ca0e4ae09bfef))
+  brought it to 30. The pattern needs one root, not one class:
+  [§6.7](#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests) names the class a Large Class. State
   ([§5.2](#52-state--what-a-pool-and-a-bet-allow-in-each-phase)) and Strategy
   ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type))
   keep it smaller: the Pool asks its state whether an action is allowed, and
@@ -1731,6 +1745,11 @@ decide, and only the Pick aggregate is written.*
   fail or wait. Removing a Member would also delete their Picks with the
   Membership, which [ADR 0008](adr/0008-picks-outlive-membership.md) rejects
   so that leaving cannot erase a User's losses.
+- *Split the root inside the boundary.* We considered this later, on
+  15 December 2026, when the group found the Pool to be a Large Class while
+  reviewing the code smells ([§6.7](#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests)). The Membership rules would move
+  into a part the Pool holds, with no repository of its own, so the boundary
+  and the transactions stay as they are. It is not implemented.
 
 #### Iteration 4 — how the aggregates hold up
 
@@ -2720,7 +2739,7 @@ Evidence for §§6.1–6.3 points to commit
 [`28e3f6d`](https://github.com/MESW-LES-2627/les-project-group-8/tree/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16)
 on `staging`. Evidence for §§6.4–6.5 points to commit
 [`ce99813`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ce99813b30439c65a648cb67e2ef868829033d72), for §6.6 to
-[`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3), the Iteration 4 snapshot, and for §§6.7–6.11 to
+[`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3), the Iteration 4 snapshot, and for §§6.7–6.10 to
 [`06aac94`](https://github.com/MESW-LES-2627/les-project-group-8/tree/06aac943ff024195c0e925039186f85efd2c7dad).
 These links keep showing the code as reviewed after it changes.
 
@@ -2733,10 +2752,9 @@ These links keep showing the code as reviewed after it changes.
 | 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Not implemented |
 | 6.6 | Feature Envy | `ApiError` checks in the page server | Extract Method, Move Method, Move Field | Implemented |
 | 6.7 | Large Class | `Pool` | Extract Class, Extract Method | Not implemented |
-| 6.8 | Divergent Change | `Pool`, `Bet` payload parsing | Extract Class, Introduce Parameter Object | Implemented |
-| 6.9 | Primitive Obsession | `pool_id`/`bet_id`/`user_id`, `scores` models | Replace Data Value with Object | Implemented |
-| 6.10 | Shotgun Surgery | `AnswerType` variants across backend & frontend | Move Method, Replace Conditional with Polymorphism | Not implemented |
-| 6.11 | Duplicate Code | Pool page `actions` error/session handling | Extract Method | Not implemented |
+| 6.8 | Divergent Change | `Pool`, `Bet` reading request bodies | Extract Class, Move Method | Implemented |
+| 6.9 | Data Clumps | `(user_id, user_name)` in `scores` | Preserve Whole Object | Implemented |
+| 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method, Move Method | Not implemented |
 
 ### 6.1. Comments — the deadline rule on `list_all_picks`
 
@@ -2923,6 +2941,9 @@ deadline assertion and the malformed-id cases in the US18 tests check.
 Partially implemented. Since
 [`7aec7f2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7aec7f26703e77a45e89ac6f8d11939106a5a959),
 `is_uuid` is in `shared/validation.py`, called by `users`, `pools` and `picks`.
+Since [`6698be9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6698be967bb24a23220631bee62978f8c82bc96e),
+`pools` and `picks` call `require_uuid` and `normalize_uuid` next to it,
+which also return the id in its canonical form; `users` still calls `is_uuid`.
 `_utc_iso` still has two copies.
 
 ### 6.4. Long Method — loading the Pool page
@@ -3083,14 +3104,21 @@ Implemented in [`942632f`](https://github.com/MESW-LES-2627/les-project-group-8/
 holds the condition and Flask's text, and
 [`membershipAction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/942632f67ee17e8f918cca09243a3e8632c4b86a/frontend/src/lib/server/membership.ts#L38-L40)
 and the four routes ask it. The route tests still pass, but none covers the
-redirect itself yet.
+redirect itself yet. A later action, `disableResolveConfirm`
+([`872917c`](https://github.com/MESW-LES-2627/les-project-group-8/commit/872917cb9aaf4facbd3b5dd109796ed9b09716ee), US53),
+checks a bare 403 again; [§6.10](#610-duplicate-code--repeated-action-session-and-error-handling-on-the-pool-page)
+lists it among the copies that drifted.
 
 ### 6.7. Large Class — `Pool` handles lifecycle, bets, membership, and join requests
 
 #### Location and evidence
 
 [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L156-L376)
-has 10 fields and 24 methods (220 lines) spanning four distinct responsibilities:
+has 10 fields and 30 methods (220 lines).
+[§5.5](#55-aggregates--deciding-which-objects-must-change-together) counted
+29 at `b1216dd`; US54 added `awaiting_resolution_count`
+([`3c76b57`](https://github.com/MESW-LES-2627/les-project-group-8/commit/3c76b5731b00b88f077b954e470ca0e4ae09bfef)).
+The methods span four distinct responsibilities:
 
 1. Lifecycle, status, and editing (`is_past_deadline`, `is_resolved`, `state`, `status`, `awaiting_resolution_count`, `reveal`, `changes_from`, `close_picking`, `_require_editor`);
 2. Bet authoring, picking, and resolution (`find_bet`, `add_bet`, `require_bet_deletion`, `answer`, `resolve`);
@@ -3110,6 +3138,23 @@ constructs a dummy `Pool` with `decider=creator` and empty `bets=()` just so
 can reuse `is_past_deadline` and `membership_of`. This is
 [Large Class](https://refactoring.guru/smells/large-class).
 
+**How the class grew.** The smell came from fixing another one, and most of
+all from the Memberships:
+
+| When | What changed | Methods of `Pool` |
+| :- | :- | :- |
+| 2 December, [`28e3f6d`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/models.py#L104-L123) | The Data Class of [§6.2](#62-data-class--pool-bet-and-leaderboardentry): `state`, `status`, `find_bet`. | 3 |
+| 3 December, [`c19396f`](https://github.com/MESW-LES-2627/les-project-group-8/commit/c19396f7c2e0615b50e1194b9576b63c568adafd), [`4d1524d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/4d1524d31e288f06cdbbd2c5e8dd40ef27047590) | §6.2's refactoring moves the services' rules into the Pool: `add_bet`, `answer`, `resolve`, and `reveal` from [§6.1](#61-comments--the-deadline-rule-on-list_all_picks). | 7 |
+| 5 December, [`e84297e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e84297e710221708e20f71795a305be90e2506c3) | Memberships join the Pool aggregate (US35, [ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)): requesting to join, cancelling, approving, rejecting and leaving. | 17 |
+| 5 December, [`97ba625`](https://github.com/MESW-LES-2627/les-project-group-8/commit/97ba6259a28bd5f10c6a0444dc860df1f616029b), [`8ad4506`](https://github.com/MESW-LES-2627/les-project-group-8/commit/8ad450679ee8b0f8bc7a67b7eac3fa2010603c87), [`641e8e7`](https://github.com/MESW-LES-2627/les-project-group-8/commit/641e8e7dc01807aa525f54616e0385e1d6b815f5) | US37 `readable_by`, US38 managing Members, and `is_past_deadline`. | 23 |
+| 7–10 December, [`39cf2e9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/39cf2e9ff87528e77314807d9dc150f20098b13f), [`feb47a5`](https://github.com/MESW-LES-2627/les-project-group-8/commit/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0), [`aef8e3e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/aef8e3ee7f49f319e86abaa7e66d2a947dddec13), [`5ee8ec2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/5ee8ec25f2cc52ac5d0408e5a88e7187f3e7d77b), [`3c76b57`](https://github.com/MESW-LES-2627/les-project-group-8/commit/3c76b5731b00b88f077b954e470ca0e4ae09bfef) | US34 `is_resolved`, US45 moving the deadline, US49 `approve_all`, US51 `require_bet_deletion`, US54 `awaiting_resolution_count`. | 30 |
+
+When §6.2 was fixed there were no Memberships yet. That refactoring gave the
+Pool four methods; the Membership rules gave it 16 of today's 30 (US35, US37,
+US38 and `approve_all` from US49). They went into the root because they are
+rules of the Pool aggregate ([§5.5](#55-aggregates--deciding-which-objects-must-change-together)),
+and nothing divided them inside it.
+
 #### Design consequences
 
 Every change to join requests, member management, bet lifecycle, or pool settings
@@ -3119,17 +3164,47 @@ hides that `decider` and `bets` are unpopulated there—calling `is_resolved` or
 
 #### Possible refactoring
 
-Use [Extract Class](https://refactoring.guru/extract-class) to move the
-membership and join-request state and methods (`memberships`, `membership_of`,
-`readable_by`, `members`, `is_former_member`, `request_join`, `cancel_request`,
-`pending_requests`, `approve`, `approve_all`, `reject`, `remove`, `leave`) into
-a dedicated `PoolRoster` class, and
-[Extract Method](https://refactoring.guru/extract-method) to unify the
-creator-check guard. `Pool` keeps a `roster` attribute, and `PoolListItem` can
-hold `PoolRoster` directly without fabricating a `Pool` with dummy `decider` and
-`bets`. Trade-off: `Pool` remains the aggregate root, so delegation or direct
-`pool.roster` calls must preserve existing error order (403 vs 404 vs 409).
-Acceptance tests in `test_us35_request_to_join.py`,
+We reached this proposal on 15 December 2026, when the group found this smell
+while reviewing these sections
+([#553](https://github.com/MESW-LES-2627/les-project-group-8/pull/553)) and
+discussed whether a Large Class at the root of an aggregate can be split
+without splitting the aggregate.
+
+The Pool has to stay the root, but the aggregate does not have to be one
+class: the root can stay the only way in and hand work to parts inside the
+boundary. So the treatment is
+[Extract Class](https://refactoring.guru/extract-class) inside the boundary,
+not a new aggregate:
+
+1. Extract Class of the Membership rules into a value object, `Memberships`,
+   holding the Creator and the Pool's `Membership` values. It takes the queries
+   `membership_of`, `members` and `is_former_member`, and the private helpers
+   `_membership`, `_pending_request` and `_require_creator`. Like the Pool's,
+   its methods return values or raise and change nothing
+   ([§5.10](#510-side-effect-free-functions--the-pool-decides-the-repository-writes)).
+2. The decisions stay in `Pool` as its surface, each asking `Memberships`:
+   `request_join`, `approve` and `approve_all` also check `state(now)`,
+   `answer` the Bet and the state, and `readable_by` reads `listed`.
+   `cancel_request`, `pending_requests`, `reject`, `remove` and `leave` stay
+   too, so every rule is still checked through the root.
+3. [Extract Method](https://refactoring.guru/extract-method) to unify the
+   creator-check guard.
+
+The boundary and the transactions do not change. The Pool repository builds
+`Memberships` from the rows it already reads, so there is no new repository.
+Making Membership an aggregate of its own is the alternative §5.5 rejects:
+joining, picking and reading an unlisted Pool depend on the Pool's deadline,
+Creator or `listed`, so each of those rules would cross aggregates and move
+back into the services, as before §6.2.
+
+Two smells wait on either side of the cut. Moving a decision that needs the
+Pool's state into `Memberships` would make it
+[Feature Envy](https://refactoring.guru/smells/feature-envy) of the Pool, so
+step 2 keeps those in the root. Keeping the three queries on `Pool` as
+one-line forwards would add a [Middle Man](https://refactoring.guru/smells/middle-man),
+so the callers that only ask, the serializers, `PickService` and
+`ScoreService`, ask `pool.memberships`. The error order (403 vs 404 vs 409)
+must not change. Acceptance tests in `test_us35_request_to_join.py`,
 `test_us37_unlisted_pools.py`, `test_us38_manage_members.py`, and
 `test_us49_edit_pool_and_approve_all.py` cover these invariants.
 
@@ -3141,193 +3216,177 @@ Not implemented.
 
 #### Location and evidence
 
-Domain methods on `Pool` and `Bet` in
-[`pools/models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py)
-accept untyped HTTP `payload` arguments and run JSON-shape validation
-(`require_json_object`, `accept_only`, string field keys):
+The Pool, its Bets and their answer strategies take the request's JSON body
+as a `dict` and read it themselves, in
+[`pools/models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py) and
+[`pools/answers.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/answers.py):
 
 - [`Pool.add_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L200-L205)
-  delegates to [`parse_new_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L422-L437);
-- [`Pool.changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L215-L237)
+  hands the body to [`parse_new_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L421-L437), and
+  [`parse_new_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L377-L387) reads a new Pool's;
+- [`Pool.changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L215-L238)
   calls `require_json_object(payload)` and `accept_only(payload, "name", "description", "listed", "deadline")`;
 - [`Bet.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L145-L153)
-  calls `require_json_object(payload)` and `accept_only(payload, "winning_outcome_id", "judgements")`, and
-  [`AnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/answers.py#L90-L137)
-  inspects raw `dict` keys.
+  calls `require_json_object(payload)` and `accept_only(payload, "winning_outcome_id", "judgements")`;
+- [`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L350-L359) takes `payload: dict`, and
+  [`AnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/answers.py#L71-L137)
+  reads its keys.
 
 This is [Divergent Change](https://refactoring.guru/smells/divergent-change):
-`pools/models.py` changes both when domain rules change and when HTTP JSON field
-names or transport formats change.
+`pools/models.py` changes when a rule of the Pool changes and also when the
+API renames a field or changes the shape of a body.
+[§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)
+already says so: "Renaming a request field changes the model".
 
 #### Design consequences
 
-Domain entities are coupled to HTTP JSON shapes and untyped `dict` payloads.
-Calling `Pool.add_bet` or `Pool.resolve` from non-HTTP code or unit tests
-requires building raw JSON dictionaries with exact wire keys, and renaming an
-API field forces edits inside the domain model.
+Each method mixes two kinds of check: the body's shape (a JSON object, the
+fields an endpoint reads, the type of each) and the rules of the Pool (who
+acts, what its state allows, a deadline in the future). Calling the Pool from
+anywhere but a route needs a `dict` with the exact wire keys.
 
 #### Possible refactoring
 
-Use [Extract Class](https://refactoring.guru/extract-class) and
-[Introduce Parameter Object](https://refactoring.guru/introduce-parameter-object)
-to move JSON parsing (`parse_new_pool`, `parse_new_bet`, `parse_pool_changes`,
-`parse_resolution_command`) into a dedicated request-parsing module at the
-HTTP/service boundary that produces typed command dataclasses (`NewBet`,
-`PoolChanges`, resolution commands). Risk: acceptance tests
-(`test_us45_change_deadline.py`, `test_us49_edit_pool_and_approve_all.py`,
-`test_us17_resolve_bet.py`, `test_us18_resolve_only_as_decider.py`) pin the
-status-code precedence (403 before 400 before 409), so authorization checks
-must still run before body validation where 403 takes precedence.
+Looking online for sources and discussions on where a request body should be
+read, we found a few opinions. Percival and Gregory check a message's syntax
+at the edge and its business rules in the domain model [1]. Khorikov keeps
+data from the outside world out of the domain classes [2], and warns that
+moving the rules out of the entity "encourages business logic leakage" [3].
+Both fit what
+[§5.5](#55-aggregates--deciding-which-objects-must-change-together) already
+says: the rules stay in the root. So only the shape leaves the Pool:
+
+1. [Extract Class](https://refactoring.guru/extract-class): typed inputs,
+   `PoolInput`, `BetInput`, `AnswerInput` and `ResolutionInput`, each
+   holding a body's fields once their JSON types are checked.
+2. [Move Method](https://refactoring.guru/move-method): reading the body
+   moves to `pools/requests.py`, which the services call before loading the
+   Pool.
+3. The Pool, the Bet and the strategies take these inputs, never a `dict`,
+   and keep every rule, in the same order as before. Which field an answer
+   must have still depends on the Bet's answer type
+   ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
+   so the strategy refuses the other field, as before.
+
+The cost is the order of the status codes. The body's shape is now checked
+before anything else, as `PickService.save_pick` already did, so a request
+that breaks a rule and also sends a body that is not a JSON object gets 400,
+not 403 or 409.
+
+Consulted online:
+
+1. Harry Percival and Bob Gregory, *Architecture Patterns with Python*, O'Reilly, 2020, [Appendix E, "Validation"](https://www.cosmicpython.com/book/appendix_validation.html): sections "Validating at the Edge", "Validating Semantics" and "Validating Pragmatics".
+2. Vladimir Khorikov, [Always valid vs not always valid domain model](https://enterprisecraftsmanship.com/posts/always-valid-vs-not-always-valid-domain-model/), 7 August 2017: section "Summary".
+3. Vladimir Khorikov, [Validation and DDD](https://enterprisecraftsmanship.com/posts/validation-and-ddd/), 13 September 2016: section "Solution 2: checking validity in the application services layer".
 
 #### Implementation status
 
-Implemented. JSON payload parsing (`parse_new_pool`, `parse_new_bet`,
-`parse_pool_changes`, `parse_resolution_input`) now lives in
-`backend/pools/requests.py`. `Pool.add_bet`, `Pool.apply_changes`, `Pool.resolve`,
-and `Bet.resolve` accept typed command objects (`NewBet`, `PoolChanges`,
-`ResolutionInput`) and no longer import `require_json_object` or `accept_only`,
-while `PoolService` and `ResolutionService` preserve the existing status-code
-precedence.
+Implemented in
+[`685d5a6`](https://github.com/MESW-LES-2627/les-project-group-8/commit/685d5a68e3d18f372e953a119b15c6b80d84d502).
+A first attempt in [#553](https://github.com/MESW-LES-2627/les-project-group-8/pull/553)
+([`6698be9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6698be967bb24a23220631bee62978f8c82bc96e))
+also moved the deadline and options rules into the parsing module and the
+order of the checks into the services, which brings back the
+[§6.2](#62-data-class--pool-bet-and-leaderboardentry) smell; that part was
+reverted. [`pools/requests.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/685d5a68e3d18f372e953a119b15c6b80d84d502/backend/pools/requests.py)
+reads each body, and
+[`Pool.changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/685d5a68e3d18f372e953a119b15c6b80d84d502/backend/pools/models.py)
+still checks 403, 409, then 400 for a value. The only test that changed is
+the case in `test_us18_resolve_only_as_decider.py` where a non-decider sends
+a body that is not a JSON object.
 
-### 6.9. Primitive Obsession — raw `str` IDs and `(user_id, user_name)` pairs
+### 6.9. Data Clumps — `(user_id, user_name)` in `scores`
 
 #### Location and evidence
 
-Entity identifiers (`pool_id`, `bet_id`, `user_id`) are passed across services as
-raw `str` (often untyped), and user summaries are stored as separate primitives
-in `scores`:
-
-- [`PoolService.get_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/service.py#L41-L45)
-  checks `is_uuid(pool_id)` without normalizing, whereas
-  [`PoolService.delete_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/service.py#L72-L75)
-  and [`PickService.delete_former_member_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/service.py#L60-L65)
-  manually call `str(UUID(...))`, and
-  [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/service.py#L110)
-  only calls `str(bet_id)`.
-- In [`scores/models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py),
-  [`Score`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L14-L20),
-  [`PlayedPools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L88-L93),
-  and [`UserRecord`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L97-L106)
-  store `user_id: str` and `user_name: str` as separate fields instead of
-  `UserSummary`
-  ([`pools/models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L48-L57)).
-
-This is [Primitive Obsession](https://refactoring.guru/smells/primitive-obsession).
+Three classes in [`scores/models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py) store the same
+two fields for a User, `user_id: str` and `user_name: str`:
+[`Score`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L14-L20),
+[`PlayedPools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L88-L93)
+and [`UserRecord`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L97-L106).
+[`count_scores`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py#L35) takes the User of a Pick apart
+to build a Score, `Score(pick.user_id, pick.user.name)`, and the routes put
+the two fields back together as `{"id": …, "name": …}`. This is
+[Data Clumps](https://refactoring.guru/smells/data-clumps): the same group of
+fields appears in several places.
 
 #### Design consequences
 
-Every service method accepting an ID from a URL path must remember to validate
-and normalize the UUID itself; omitting `is_uuid` or `str(UUID(...))` lets
-malformed or non-canonical UUIDs reach PostgREST (producing 500s instead of 404s
-or breaking string equality). Repeating `(user_id, user_name)` in three `scores`
-classes duplicates the user-summary representation already modeled in `pools`.
+A User is shown the same way everywhere, by id and name, but `scores` keeps
+its own copy of that shape. If a User gained a field to show next to the name,
+each of the three classes and the three places in the routes that build the
+JSON would change. Meanwhile [`Pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/models.py#L11-L21) and
+[`FormerMember`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/models.py#L25-L29) already hold the whole `User`.
 
 #### Possible refactoring
 
-Use [Replace Data Value with Object](https://refactoring.guru/replace-data-value-with-object)
-to introduce a validated, normalized UUID identifier type (or boundary parser)
-at route/service entry points, and reuse `UserSummary` (or a shared `UserRef`)
-in `Score`, `PlayedPools`, and `UserRecord`. Risk is low; malformed-ID cases in
-`test_us18_resolve_only_as_decider.py`, `test_us51_delete_bet.py`, and
-`test_us38_manage_members.py` plus `test_us31_leaderboard.py` and
-`test_us32_record_across_pools.py` verify the 404 and JSON output contracts.
+[Preserve Whole Object](https://refactoring.guru/preserve-whole-object):
+`Score`, `PlayedPools` and `UserRecord` hold the `User` instead of its
+two fields, and `count_scores` passes `pick.user` along. `User` rather than
+`UserSummary`, because the Score is built from `Pick.user`, which is a
+`User`; a `UserSummary` would need a conversion for no gain. The cost is
+the one `Pick` already has: `User` also carries
+`confirm_before_resolution`, which these classes never read. The leaderboard
+and Record tests (`test_us31_leaderboard.py`,
+`test_us32_record_across_pools.py`) pin the JSON, which does not change.
 
 #### Implementation status
 
-Implemented. `normalize_uuid` and `require_uuid` in `backend/shared/validation.py`
-centralize UUID validation and canonical normalization for `PoolService.get_pool`,
-`PoolService.delete_bet`, and `PickService.delete_former_member_picks`, and
-`Score`, `PlayedPools`, and `UserRecord` in `backend/scores/models.py` now store
-`user: User` instead of separate `user_id` and `user_name` strings.
+Implemented in
+[`6698be9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6698be967bb24a23220631bee62978f8c82bc96e).
 
-### 6.10. Shotgun Surgery — adding or changing an `AnswerType` variant
+### 6.10. Duplicate Code — repeated action session and error handling on the Pool page
 
 #### Location and evidence
 
-Although `AnswerStrategy`
-([`pools/answers.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/answers.py#L71-L155))
-encapsulates answer and resolution parsing, adding a new `AnswerType` (such as
-numeric or list-selection Bets from §§2.1–2.2) still requires coordinated edits
-across at least 7 files outside `answers.py`:
+The Pool page has ten form actions in
+[`pools/[id]/+page.server.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L265-L497).
+Each calls the API and handles its errors the same way: a 401 ends the
+session and sends the visitor to log in, an Account without a User goes to
+`/no-user`, and the expected statuses become form errors, with 502 for the
+rest. That handling is written six times, in two files:
 
-- [`parse_new_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L427-L437)
-  (`if answer_type == AnswerType.TEXT:`);
-- [`PoolService.publish_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/service.py#L162-L167)
-  (`if isinstance(resolved.resolution, TextResolution):`);
-- [`bet_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/serializers.py#L101-L115)
-  and `_resolution_to_json` (`isinstance(..., ChoiceResolution)` / `TextResolution`);
-- [`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/repository.py#L342-L347)
-  (`if answer_type == AnswerType.TEXT:`);
-- [`pick_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/routes.py#L62-L63)
-  (`isinstance(pick.answer, ChoiceAnswer)` / `TextAnswer`);
-- [`_answer_columns` and `_to_answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/repository.py#L85-L98);
-- [`validateBet`, `readAnswer`, and `resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L52-L107)
-  and [`BetCard.svelte`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/lib/components/BetCard.svelte#L45-L146).
+- [`membershipAction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/lib/server/membership.ts#L33-L43), for `join`, `cancelRequest` and
+  `leave`, and [`submitPoolChange`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L234-L247), for `updatePool`,
+  `closePicking` and `deleteBet`. The two `catch` blocks are the same
+  line for line.
+- Four actions repeat it inline, and each copy has drifted:
+  - [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L328-L339) never sends an Account without a User to `/no-user`;
+  - [`disableResolveConfirm`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L353-L367) sends any 403 to `/no-user`,
+    the check that [§6.6](#66-feature-envy--the-routes-decide-which-403-means-an-account-has-no-user)
+    moved into `ApiError.noUser`; it came later, with
+    [`872917c`](https://github.com/MESW-LES-2627/les-project-group-8/commit/872917cb9aaf4facbd3b5dd109796ed9b09716ee) (US53);
+  - [`addBet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L408-L426) does not check `noUser` either, and its list
+    of expected statuses leaves out 409, so a refusal because the Pool is
+    closed comes back as 502;
+  - [`pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L463-L476) turns 400, 403 and 404 into 400, on purpose, to
+    show the message on the Bet.
 
-This is [Shotgun Surgery](https://refactoring.guru/smells/shotgun-surgery).
-
-#### Design consequences
-
-Adding a new Bet answer type forces small, easy-to-miss conditional edits across
-domain parsing, service persistence, repositories, JSON serializers, and
-SvelteKit handlers. Forgetting one branch (e.g., `_answer_columns` or
-`_resolution_to_json`) causes runtime `TypeError`s or silent `None` fields in
-API responses.
-
-#### Possible refactoring
-
-Use [Move Method](https://refactoring.guru/move-method) and
-[Replace Conditional with Polymorphism](https://refactoring.guru/replace-conditional-with-polymorphism)
-to move serialization, DB-column mapping, and resolution-persistence dispatch
-onto `AnswerStrategy` (or a per-`AnswerType` codec registry), while keeping
-`pools` independent of `picks` by having `Answer` / `Resolution` objects expose
-generic column/JSON dictionaries. Acceptance tests in
-`test_us26_multiple_choice.py`, `test_us28_open_ended.py`, and
-`test_us33_resolve_open_ended.py` verify both existing answer types.
-
-#### Implementation status
-
-Not implemented.
-
-### 6.11. Duplicate Code — repeated action session and error handling on the Pool page
-
-#### Location and evidence
-
-In [`pools/[id]/+page.server.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L223-L497),
-[`submitPoolChange`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L223-L248)
-already centralizes session checks, `401 -> endSession + redirect`,
-`403 err.noUser -> redirect('/no-user')`, and `ApiError` status mapping for six
-actions (`join`, `cancelRequest`, `leave`, `updatePool`, `closePicking`,
-`deleteBet`). However, four other actions in the same file duplicate that
-`try/catch` block inline:
-
-- [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L297-L343)
-  omits the `err.noUser -> redirect('/no-user')` check;
-- [`disableResolveConfirm`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L345-L370)
-  redirects *any* `403` to `/no-user` and treats only `400` as a client error;
-- [`addBet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L372-L429)
-  omits `err.noUser` and `409`;
-- [`pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L431-L497)
-  collapses `400`, `403`, and `404` into HTTP `400`.
+`resolve`, `addBet` and `pick` also send a logged-out visitor back to the
+action's URL after logging in (`loginPath(url)`), while `membershipAction`
+[sends them back to the page](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/lib/server/membership.ts#L19).
 
 This is [Duplicate Code](https://refactoring.guru/smells/duplicate-code).
 
 #### Design consequences
 
-Session-expiry and `noUser` handling have already drifted across actions in the
-same file: an account without a User profile submitting `resolve` or `addBet`
-sees a generic form error instead of being redirected to `/no-user`, and any
-future change to cookie cleanup or auth redirects must be updated in five
-places.
+The copies have already drifted, and the drift is visible: an Account without
+a User who resolves a Bet or adds one sees an error on the form instead of the
+`/no-user` page, and a Creator adding a Bet to a closed Pool gets a 502. A
+change to how a session ends or where a visitor returns must be made in six
+places. The same 401 handling is also in the `account`, `pools/new` and
+`pools/[id]/members` actions, outside this smell.
 
 #### Possible refactoring
 
-Use [Extract Method](https://refactoring.guru/extract-method) to generalize
-`submitPoolChange` (parameterizing client-error status codes, `noUser` handling,
-and redirect target) so all ten actions share one session and `ApiError`
-handler. Trade-off: `pick`'s intentional `403/404 -> 400` mapping and `addBet`'s
-`403` behavior must be preserved via options, which can be verified with unit
-tests on `actions` alongside `frontend/e2e/` pool tests.
+[Extract Method](https://refactoring.guru/extract-method) and
+[Move Method](https://refactoring.guru/move-method): one function in
+`lib/server`, generalizing `membershipAction`, that every action calls with
+its API call, its form fields and its fallback message. Two options keep the
+differences that are wanted: how `pick` maps statuses, and the page to come
+back to. `submitPoolChange` and the four inline copies go. The
+`frontend/e2e/` Pool tests cover the actions, and unit tests of the function
+would cover each status.
 
 #### Implementation status
 

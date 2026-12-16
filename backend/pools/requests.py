@@ -1,118 +1,105 @@
-"""Parse HTTP JSON request bodies into typed commands for the pools domain."""
+"""Read a request's JSON body into the typed values the Pool takes (§6.8 of design.md).
 
-from collections.abc import Callable
+Only the shape is checked here: a JSON object, the fields an endpoint reads,
+and the JSON type of each field. What a value must be, such as a deadline in
+the future or a name of at most 120 characters, is a rule of the Pool, its
+Bets or their answer strategies, and they check it.
+"""
+
 from datetime import datetime, timezone
 
 from shared.errors import ValidationError
-from shared.validation import accept_only, require_json_object, required_text
+from shared.validation import accept_only, require_json_object
 
-from .answers import (
-    UNSET,
-    AnswerType,
-    ResolutionInput,
-)
-from .models import (
-    MAX_DESCRIPTION_LENGTH,
-    MAX_NAME_LENGTH,
-    MAX_OPTION_LENGTH,
-    MAX_OPTIONS,
-    MAX_STATEMENT_LENGTH,
-    MIN_OPTIONS,
-    BetPresentation,
-    NewBet,
-    NewPool,
-    PoolChanges,
-    UserSummary,
-)
+from .answers import AnswerInput, AnswerType, ResolutionInput
+from .models import OPTIONS_RULE, BetInput, BetPresentation, PoolInput
 
 
-def parse_new_pool(payload, creator: UserSummary, now: datetime) -> NewPool:
+def parse_new_pool(payload) -> PoolInput:
     payload = require_json_object(payload)
     # The creator and decider come from the token, and Bets are added separately.
     accept_only(payload, "name", "description", "deadline", "listed")
-    return NewPool(
-        name=required_text(payload, "name", MAX_NAME_LENGTH),
-        description=_description(payload.get("description", "")),
-        deadline=_future_deadline(payload.get("deadline"), now),
-        creator=creator,
-        decider=creator,
-        listed=_listed(payload.get("listed", False)),
+    return PoolInput(
+        name=_text(payload.get("name"), "name"),
+        description=_string(payload.get("description", ""), "description"),
+        deadline=_timestamp(payload.get("deadline")),
+        # New Pools are unlisted unless the Creator says otherwise (ADR 0011).
+        listed=_boolean(payload.get("listed", False), "listed"),
     )
 
 
-def parse_pool_changes(
-    payload,
-    now: datetime,
-    *,
-    before_deadline: Callable[[], None] | None = None,
-) -> PoolChanges:
-    """Parse an edit-Pool JSON payload into `PoolChanges`.
-
-    `before_deadline` runs only when `"deadline"` is present, before its value is
-    parsed, so a closed Pool reports 409 before a malformed deadline reports 400.
-    """
+def parse_pool_changes(payload) -> PoolInput:
+    """A field left out keeps its value."""
     payload = require_json_object(payload)
     accept_only(payload, "name", "description", "listed", "deadline")
     if not payload:
         raise ValidationError("Send at least one field to change.")
-    deadline = None
-    if "deadline" in payload:
-        if before_deadline is not None:
-            before_deadline()
-        deadline = _future_deadline(payload["deadline"], now)
-    return PoolChanges(
-        name=required_text(payload, "name", MAX_NAME_LENGTH) if "name" in payload else None,
-        description=_description(payload["description"]) if "description" in payload else None,
-        listed=_listed(payload["listed"]) if "listed" in payload else None,
-        deadline=deadline,
+    return PoolInput(
+        name=_text(payload["name"], "name") if "name" in payload else None,
+        description=_string(payload["description"], "description") if "description" in payload else None,
+        deadline=_timestamp(payload["deadline"]) if "deadline" in payload else None,
+        listed=_boolean(payload["listed"], "listed") if "listed" in payload else None,
     )
 
 
-def parse_new_bet(payload) -> NewBet:
+def parse_new_bet(payload) -> BetInput:
     payload = require_json_object(payload)
     accept_only(payload, "statement", "options", "presentation", "answer_type")
-    statement = required_text(payload, "statement", MAX_STATEMENT_LENGTH)
-    answer_type = _answer_type(payload.get("answer_type"))
-    if answer_type == AnswerType.TEXT:
-        for field in ("options", "presentation"):
-            if field in payload:
-                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
-        return NewBet(statement=statement, options=(), answer_type=answer_type)
-    return NewBet(
-        statement=statement,
-        options=_options(payload.get("options")),
-        presentation=_presentation(payload.get("presentation")),
-        answer_type=answer_type,
+    return BetInput(
+        statement=_text(payload.get("statement"), "statement"),
+        answer_type=_choice(payload.get("answer_type"), AnswerType, "answer_type") or AnswerType.CHOICE,
+        options=_options(payload["options"]) if "options" in payload else None,
+        presentation=_choice(payload["presentation"], BetPresentation, "presentation")
+        if "presentation" in payload
+        else None,
     )
 
 
-def parse_resolution_input(payload) -> ResolutionInput:
-    """Parse a Bet resolution JSON payload into a typed `ResolutionInput`."""
+def parse_answer(payload) -> AnswerInput:
+    # The participant is the logged-in User, so a `user_id` is refused too.
+    payload = require_json_object(payload)
+    accept_only(payload, "outcome_id", "answer_text")
+    return AnswerInput(
+        outcome_id=_outcome_id(payload["outcome_id"], "outcome_id") if "outcome_id" in payload else None,
+        answer_text=_text(payload["answer_text"], "answer_text") if "answer_text" in payload else None,
+    )
+
+
+def parse_resolution(payload) -> ResolutionInput:
     payload = require_json_object(payload)
     accept_only(payload, "winning_outcome_id", "judgements")
+    judgements = payload.get("judgements")
+    if "judgements" in payload and (
+        not isinstance(judgements, dict) or not all(isinstance(value, bool) for value in judgements.values())
+    ):
+        raise ValidationError("Field 'judgements' must map Pick IDs to booleans.")
     return ResolutionInput(
-        winning_outcome_id=payload["winning_outcome_id"] if "winning_outcome_id" in payload else UNSET,
-        judgements=payload["judgements"] if "judgements" in payload else UNSET,
+        winning_outcome_id=_outcome_id(payload["winning_outcome_id"], "winning_outcome_id")
+        if "winning_outcome_id" in payload
+        else None,
+        judgements=judgements,
     )
 
 
-def _listed(raw) -> bool:
-    """New Pools are unlisted unless the Creator says otherwise (ADR 0011)."""
-    if not isinstance(raw, bool):
-        raise ValidationError("Field 'listed' must be true or false.")
+def _text(raw, field: str) -> str:
+    if not isinstance(raw, str):
+        raise ValidationError(f"Field '{field}' cannot be empty.")
     return raw
 
 
-def _description(raw) -> str:
+def _string(raw, field: str) -> str:
     if not isinstance(raw, str):
-        raise ValidationError("Field 'description' must be a string.")
-    description = raw.strip()
-    if len(description) > MAX_DESCRIPTION_LENGTH:
-        raise ValidationError(f"Field 'description' must be at most {MAX_DESCRIPTION_LENGTH} characters.")
-    return description
+        raise ValidationError(f"Field '{field}' must be a string.")
+    return raw
 
 
-def _future_deadline(raw, now: datetime) -> datetime:
+def _boolean(raw, field: str) -> bool:
+    if not isinstance(raw, bool):
+        raise ValidationError(f"Field '{field}' must be true or false.")
+    return raw
+
+
+def _timestamp(raw) -> datetime:
     if not isinstance(raw, str):
         raise ValidationError("Field 'deadline' must be an ISO-8601 string.")
     try:
@@ -121,38 +108,27 @@ def _future_deadline(raw, now: datetime) -> datetime:
         raise ValidationError("Field 'deadline' is not a valid ISO-8601 timestamp.")
     if deadline.tzinfo is None:
         deadline = deadline.replace(tzinfo=timezone.utc)
-    if deadline <= now:
-        raise ValidationError("Field 'deadline' must be in the future.")
     return deadline.astimezone(timezone.utc)
 
 
+def _choice(raw, kind: type[AnswerType] | type[BetPresentation], field: str):
+    if raw is None:
+        return None
+    values = [item.value for item in kind]
+    if not isinstance(raw, str) or raw.lower() not in values:
+        allowed = " or ".join(f"'{value}'" for value in values)
+        raise ValidationError(f"Field '{field}' must be {allowed}.")
+    return kind(raw.lower())
+
+
 def _options(raw) -> tuple[str, ...]:
-    error = ValidationError(
-        f"A bet must have between {MIN_OPTIONS} and {MAX_OPTIONS} unique, non-empty options."
-    )
-    if not isinstance(raw, list) or not MIN_OPTIONS <= len(raw) <= MAX_OPTIONS:
-        raise error
-    if not all(isinstance(option, str) and option.strip() for option in raw):
-        raise error
-    options = tuple(option.strip() for option in raw)
-    if any(len(option) > MAX_OPTION_LENGTH for option in options):
-        raise ValidationError(f"Each option must be at most {MAX_OPTION_LENGTH} characters.")
-    if len({option.casefold() for option in options}) != len(options):
-        raise error
-    return options
+    """The Bet checks how many there are and what each says."""
+    if not isinstance(raw, list) or not all(isinstance(option, str) for option in raw):
+        raise ValidationError(OPTIONS_RULE)
+    return tuple(raw)
 
 
-def _answer_type(raw) -> AnswerType:
-    if raw is None:
-        return AnswerType.CHOICE
-    if not isinstance(raw, str) or raw.lower() not in {item.value for item in AnswerType}:
-        raise ValidationError("Field 'answer_type' must be 'choice' or 'text'.")
-    return AnswerType(raw.lower())
-
-
-def _presentation(raw) -> BetPresentation:
-    if raw is None:
-        return BetPresentation.RADIO
-    if not isinstance(raw, str) or raw.lower() not in {item.value for item in BetPresentation}:
-        raise ValidationError("Field 'presentation' must be 'radio' or 'dropdown'.")
-    return BetPresentation(raw.lower())
+def _outcome_id(raw, field: str) -> str:
+    if not isinstance(raw, str):
+        raise ValidationError(f"Field '{field}' must be one of the bet's options.")
+    return raw

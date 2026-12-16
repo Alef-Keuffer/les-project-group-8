@@ -16,7 +16,7 @@ from enum import Enum
 from typing import TYPE_CHECKING
 
 from shared.errors import ValidationError
-from shared.validation import required_text
+from shared.validation import valid_text
 
 if TYPE_CHECKING:
     from .models import Bet
@@ -24,15 +24,23 @@ if TYPE_CHECKING:
 MAX_TEXT_ANSWER_LENGTH = 500
 
 _ANSWER_FIELDS = ("outcome_id", "answer_text")
-UNSET = object()
+_RESOLUTION_FIELDS = ("winning_outcome_id", "judgements")
+
+
+@dataclass(frozen=True)
+class AnswerInput:
+    """A Pick's answer as a request sends it, checked only for type; None when left out."""
+
+    outcome_id: str | None = None
+    answer_text: str | None = None
 
 
 @dataclass(frozen=True)
 class ResolutionInput:
-    """Typed resolution command parsed from the HTTP payload."""
+    """A Resolution as a request sends it, checked only for type; None when left out."""
 
-    winning_outcome_id: object = UNSET
-    judgements: object = UNSET
+    winning_outcome_id: str | None = None
+    judgements: dict[str, bool] | None = None
 
 
 class AnswerType(str, Enum):
@@ -82,14 +90,14 @@ class AnswerStrategy(ABC):
     answer_type: AnswerType
 
     @abstractmethod
-    def parse_answer(self, payload: dict, bet: Bet) -> Answer:
-        """Return the Pick's answer in `payload` for `bet`, or raise ValidationError."""
+    def parse_answer(self, fields: AnswerInput, bet: Bet) -> Answer:
+        """Return the Pick's answer in `fields` for `bet`, or raise ValidationError."""
 
     @abstractmethod
     def parse_resolution(
-        self, data: ResolutionInput, bet: Bet, pick_ids: Callable[[], set[str]]
+        self, fields: ResolutionInput, bet: Bet, pick_ids: Callable[[], set[str]]
     ) -> Resolution:
-        """Return the Resolution in `data` for `bet`, or raise ValidationError.
+        """Return the Resolution in `fields` for `bet`, or raise ValidationError.
 
         `pick_ids` returns the ids of the Picks to judge, for a type whose Resolution judges each Pick.
         """
@@ -100,9 +108,9 @@ class ChoiceAnswerStrategy(AnswerStrategy):
 
     answer_type = AnswerType.CHOICE
 
-    def parse_answer(self, payload: dict, bet: Bet) -> ChoiceAnswer:
-        _refuse_other_fields(payload, _ANSWER_FIELDS, "outcome_id", "a multiple-choice bet")
-        outcome_id = payload.get("outcome_id")
+    def parse_answer(self, fields: AnswerInput, bet: Bet) -> ChoiceAnswer:
+        _refuse_other_fields(fields, _ANSWER_FIELDS, "outcome_id", "a multiple-choice bet")
+        outcome_id = fields.outcome_id
         if not isinstance(outcome_id, str) or outcome_id not in {
             option.id for option in bet.options
         }:
@@ -110,11 +118,10 @@ class ChoiceAnswerStrategy(AnswerStrategy):
         return ChoiceAnswer(outcome_id)
 
     def parse_resolution(
-        self, data: ResolutionInput, bet: Bet, pick_ids: Callable[[], set[str]]
+        self, fields: ResolutionInput, bet: Bet, pick_ids: Callable[[], set[str]]
     ) -> ChoiceResolution:
-        if data.judgements is not UNSET:
-            raise ValidationError("Field 'judgements' is not accepted for a multiple-choice bet.")
-        outcome_id = None if data.winning_outcome_id is UNSET else data.winning_outcome_id
+        _refuse_other_fields(fields, _RESOLUTION_FIELDS, "winning_outcome_id", "a multiple-choice bet")
+        outcome_id = fields.winning_outcome_id
         if not isinstance(outcome_id, str) or not any(option.id == outcome_id for option in bet.options):
             raise ValidationError("Field 'winning_outcome_id' must be one of the bet's options.")
         return ChoiceResolution(outcome_id)
@@ -129,19 +136,18 @@ class TextAnswerStrategy(AnswerStrategy):
 
     answer_type = AnswerType.TEXT
 
-    def parse_answer(self, payload: dict, bet: Bet) -> TextAnswer:
-        _refuse_other_fields(payload, _ANSWER_FIELDS, "answer_text", "a text bet")
-        return TextAnswer(required_text(payload, "answer_text", MAX_TEXT_ANSWER_LENGTH))
+    def parse_answer(self, fields: AnswerInput, bet: Bet) -> TextAnswer:
+        _refuse_other_fields(fields, _ANSWER_FIELDS, "answer_text", "a text bet")
+        return TextAnswer(valid_text(fields.answer_text, "answer_text", MAX_TEXT_ANSWER_LENGTH))
 
     def parse_resolution(
-        self, data: ResolutionInput, bet: Bet, pick_ids: Callable[[], set[str]]
+        self, fields: ResolutionInput, bet: Bet, pick_ids: Callable[[], set[str]]
     ) -> TextResolution:
-        if data.winning_outcome_id is not UNSET:
-            raise ValidationError("Field 'winning_outcome_id' is not accepted for a text bet.")
-        judgements = None if data.judgements is UNSET else data.judgements
-        if not isinstance(judgements, dict) or not all(isinstance(value, bool) for value in judgements.values()):
+        _refuse_other_fields(fields, _RESOLUTION_FIELDS, "judgements", "a text bet")
+        judgements = fields.judgements
+        if judgements is None:
             raise ValidationError("Field 'judgements' must map Pick IDs to booleans.")
-        # Called only now, once the payload is valid.
+        # Called only now, once the fields are valid.
         if judgements.keys() != pick_ids():
             raise ValidationError("Classify every answer to this bet.")
         return TextResolution(judgements)
@@ -165,7 +171,9 @@ def answer_strategy_for(answer_type: AnswerType) -> AnswerStrategy:
     return _STRATEGIES[answer_type]
 
 
-def _refuse_other_fields(payload: dict, fields: tuple[str, ...], expected: str, bet_kind: str) -> None:
-    for field in fields:
-        if field != expected and field in payload:
+def _refuse_other_fields(
+    fields: AnswerInput | ResolutionInput, names: tuple[str, ...], expected: str, bet_kind: str
+) -> None:
+    for field in names:
+        if field != expected and getattr(fields, field) is not None:
             raise ValidationError(f"Field '{field}' is not accepted for {bet_kind}.")
