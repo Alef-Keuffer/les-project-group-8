@@ -348,9 +348,9 @@ def test_list_pools_member_filter_keeps_explore_listed_only(repo, observer, make
 
 def test_list_pools_mine_and_member_filter_intersect_without_listed_only(repo, observer, make_account, ana):
     bruno = make_account("Bruno")
-    only_ana = make_pool(observer, ana)
+    make_pool(observer, ana)
     both = make_pool(observer, ana)
-    only_bruno = make_pool(observer, bruno)
+    make_pool(observer, bruno)
     add_member(observer, both, bruno)  # each Creator is already a Member of their own Pools
 
     items = repo.list_pools(mine_of=ana, viewer_id=ana, member_id=bruno)
