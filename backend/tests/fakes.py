@@ -331,7 +331,12 @@ class FakePickRepository:
         bet_id: str,
         user_id: str,
         answer: Answer,
-    ) -> Pick:
+        now: datetime,
+    ) -> Pick | None:
+        # Like the real INSERT, nothing is saved once the Pool's lock (or, with none, its deadline) passed.
+        pool = next((pool for pool in self._pools.pools if any(bet.id == bet_id for bet in pool.bets)), None)
+        if pool is None or now >= (pool.lock_at or pool.deadline):
+            return None
         key = (bet_id, user_id)
         existing = self.picks.get(key)
         pick = (

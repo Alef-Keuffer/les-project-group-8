@@ -340,6 +340,34 @@ def test_pool_closed_while_locking_stays_closed(client, pool_of_ana, pool_repo, 
     assert stored_pool(client, pool, ana)["status"] == "CLOSED"
 
 
+def test_pick_saved_while_another_request_locks_picks_is_refused(
+    client, pool_of_ana, pool_repo, pick_repo, now, monkeypatch
+):
+    # 46.4 Given an open Pool that the Creator locks between the Member's read and the Pick's write
+    pool, ana, (bruno, bruno_headers) = pool_of_ana
+    join(client, pool, ana, bruno, bruno_headers)
+    bet = create_bet(client, pool["id"], ana)
+    create_or_replace = pick_repo.create_or_replace
+
+    def locked_first(bet_id, user_id, answer, at):
+        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=at, require_unlocked=True), at)
+        return create_or_replace(bet_id, user_id, answer, at)
+
+    monkeypatch.setattr(pick_repo, "create_or_replace", locked_first)
+
+    # When the Member saves a Pick
+    response = client.post(
+        f"/api/pools/{pool['id']}/bets/{bet['id']}/picks",
+        json=pick_payload(bet["options"][0]["id"]),
+        headers=bruno_headers,
+    )
+
+    # Then the API refuses it as locked and saves nothing
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "Picks are locked for this pool."}
+    assert pick_repo.picks == {}
+
+
 def test_pool_already_locked_while_locking_returns_409_and_keeps_original_lock(
     client, pool_of_ana, pool_repo, now, monkeypatch
 ):

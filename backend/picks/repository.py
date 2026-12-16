@@ -3,6 +3,7 @@
 `get_connection` returns the request's connection; Flask commits or rolls back its transaction."""
 
 from collections.abc import Callable
+from datetime import datetime
 
 from psycopg import Connection
 
@@ -59,19 +60,26 @@ class PostgresPickRepository:
             "DELETE FROM picks WHERE bet_id = ANY(%s::uuid[]) AND user_id = %s", (list(bet_ids), user_id)
         ).rowcount
 
-    def create_or_replace(self, bet_id: str, user_id: str, answer: Answer) -> Pick:
+    def create_or_replace(self, bet_id: str, user_id: str, answer: Answer, now: datetime) -> Pick | None:
+        """Saves the User's Pick on the Bet, or returns None if its Pool's Picks locked by `now` (US46).
+
+        The lock is checked in the INSERT itself, on the Pool row locked FOR SHARE, so a Pool locked
+        or closed after the service read it never takes the Pick. An empty lock means the deadline.
+        """
         outcome_id, answer_text = _answer_columns(answer)
         row = execute(
             self._get_connection(),
             "WITH p AS ("
-            " INSERT INTO picks (bet_id, user_id, outcome_id, answer_text) VALUES (%s, %s, %s, %s)"
+            " INSERT INTO picks (bet_id, user_id, outcome_id, answer_text)"
+            " SELECT b.id, %s, %s, %s FROM bets b JOIN pools pl ON pl.id = b.pool_id"
+            " WHERE b.id = %s AND %s < COALESCE(pl.lock_at, pl.deadline) FOR SHARE OF pl"
             " ON CONFLICT (bet_id, user_id) DO UPDATE"
             " SET outcome_id = EXCLUDED.outcome_id, answer_text = EXCLUDED.answer_text"
             " RETURNING *)"
             f" SELECT {_PICK_COLUMNS} FROM p JOIN users u ON u.id = p.user_id",
-            (bet_id, user_id, outcome_id, answer_text),
+            (user_id, outcome_id, answer_text, bet_id, now),
         ).fetchone()
-        return _to_pick(row)
+        return _to_pick(row) if row else None
 
 
 def _to_pick(row: dict) -> Pick:
