@@ -117,12 +117,15 @@ def test_unlisted_pool_the_user_is_a_member_of_but_the_viewer_is_not_never_appea
 
 
 def test_member_filter_items_have_the_documented_pool_summary_shape(client, pools):
+    # Given Ana is signed in and Bruno is a Member of Ana open
     ana, ana_headers, bruno, _ = pools
 
+    # When she filters by Bruno and searches for Ana open
     response = client.get(
         "/api/pools", query_string={"member": bruno.id, "name": "Ana open"}, headers=ana_headers
     )
 
+    # Then the one item has the documented Pool summary shape, with her Creator-only count
     assert response.status_code == 200
     [item] = response.get_json()
     assert set(item) == CREATOR_POOL_SUMMARY_KEYS
@@ -137,12 +140,15 @@ def test_member_filter_items_have_the_documented_pool_summary_shape(client, pool
 
 
 def test_member_filter_requires_a_user_id_and_ignores_a_blank_one(client, pools):
+    # Given Ana is signed in and Bruno is a Member of some Pools
     _, ana_headers, bruno, _ = pools
 
+    # When she filters by another spelling of Bruno's id, Then the same Pools come back.
     # Other spellings of the same id (upper case, urn:uuid:) pick the same Member, as for the Creator.
     for spelling in (bruno.id.upper(), f"urn:uuid:{bruno.id}"):
         assert names(client, {"member": spelling}, ana_headers) == ["Bruno open", "Ana closed", "Ana open"]
 
+    # When the member is not a user id, Then the request is rejected.
     bad = client.get("/api/pools", query_string={"member": "someone"}, headers=ana_headers)
     assert (bad.status_code, bad.get_json()) == (
         400,
