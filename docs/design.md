@@ -2754,7 +2754,7 @@ These links keep showing the code as reviewed after it changes.
 | 6.7 | Large Class | `Pool` | Extract Class, Extract Method | Not implemented |
 | 6.8 | Divergent Change | `Pool`, `Bet` reading request bodies | Extract Class, Move Method | Implemented |
 | 6.9 | Data Clumps | `(user_id, user_name)` in `scores` | Preserve Whole Object | Implemented |
-| 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method | Not implemented |
+| 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method, Move Method | Not implemented |
 
 ### 6.1. Comments — the deadline rule on `list_all_picks`
 
@@ -3336,41 +3336,54 @@ Implemented in
 
 #### Location and evidence
 
-In [`pools/[id]/+page.server.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L223-L497),
-[`submitPoolChange`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L223-L248)
-already centralizes session checks, `401 -> endSession + redirect`,
-`403 err.noUser -> redirect('/no-user')`, and `ApiError` status mapping for six
-actions (`join`, `cancelRequest`, `leave`, `updatePool`, `closePicking`,
-`deleteBet`). However, four other actions in the same file duplicate that
-`try/catch` block inline:
+The Pool page has ten form actions in
+[`pools/[id]/+page.server.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L265-L497).
+Each calls the API and handles its errors the same way: a 401 ends the
+session and sends the visitor to log in, an Account without a User goes to
+`/no-user`, and the expected statuses become form errors, with 502 for the
+rest. That handling is written six times, in two files:
 
-- [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L297-L343)
-  omits the `err.noUser -> redirect('/no-user')` check;
-- [`disableResolveConfirm`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L345-L370)
-  redirects *any* `403` to `/no-user` and treats only `400` as a client error;
-- [`addBet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L372-L429)
-  omits `err.noUser` and `409`;
-- [`pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L431-L497)
-  collapses `400`, `403`, and `404` into HTTP `400`.
+- [`membershipAction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/lib/server/membership.ts#L33-L43), for `join`, `cancelRequest` and
+  `leave`, and [`submitPoolChange`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L234-L247), for `updatePool`,
+  `closePicking` and `deleteBet`. The two `catch` blocks are the same
+  line for line.
+- Four actions repeat it inline, and each copy has drifted:
+  - [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L328-L339) never sends an Account without a User to `/no-user`;
+  - [`disableResolveConfirm`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L353-L367) sends any 403 to `/no-user`,
+    the check that [§6.6](#66-feature-envy--the-routes-decide-which-403-means-an-account-has-no-user)
+    moved into `ApiError.noUser`; it came later, with
+    [`872917c`](https://github.com/MESW-LES-2627/les-project-group-8/commit/872917cb9aaf4facbd3b5dd109796ed9b09716ee) (US53);
+  - [`addBet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L408-L426) does not check `noUser` either, and its list
+    of expected statuses leaves out 409, so a refusal because the Pool is
+    closed comes back as 502;
+  - [`pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L463-L476) turns 400, 403 and 404 into 400, on purpose, to
+    show the message on the Bet.
+
+`resolve`, `addBet` and `pick` also send a logged-out visitor back to the
+action's URL after logging in (`loginPath(url)`), while `membershipAction`
+[sends them back to the page](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/lib/server/membership.ts#L19).
 
 This is [Duplicate Code](https://refactoring.guru/smells/duplicate-code).
 
 #### Design consequences
 
-Session-expiry and `noUser` handling have already drifted across actions in the
-same file: an account without a User profile submitting `resolve` or `addBet`
-sees a generic form error instead of being redirected to `/no-user`, and any
-future change to cookie cleanup or auth redirects must be updated in five
-places.
+The copies have already drifted, and the drift is visible: an Account without
+a User who resolves a Bet or adds one sees an error on the form instead of the
+`/no-user` page, and a Creator adding a Bet to a closed Pool gets a 502. A
+change to how a session ends or where a visitor returns must be made in six
+places. The same 401 handling is also in the `account`, `pools/new` and
+`pools/[id]/members` actions, outside this smell.
 
 #### Possible refactoring
 
-Use [Extract Method](https://refactoring.guru/extract-method) to generalize
-`submitPoolChange` (parameterizing client-error status codes, `noUser` handling,
-and redirect target) so all ten actions share one session and `ApiError`
-handler. Trade-off: `pick`'s intentional `403/404 -> 400` mapping and `addBet`'s
-`403` behavior must be preserved via options, which can be verified with unit
-tests on `actions` alongside `frontend/e2e/` pool tests.
+[Extract Method](https://refactoring.guru/extract-method) and
+[Move Method](https://refactoring.guru/move-method): one function in
+`lib/server`, generalizing `membershipAction`, that every action calls with
+its API call, its form fields and its fallback message. Two options keep the
+differences that are wanted: how `pick` maps statuses, and the page to come
+back to. `submitPoolChange` and the four inline copies go. The
+`frontend/e2e/` Pool tests cover the actions, and unit tests of the function
+would cover each status.
 
 #### Implementation status
 
