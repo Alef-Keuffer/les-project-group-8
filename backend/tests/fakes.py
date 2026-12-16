@@ -11,10 +11,11 @@ from dataclasses import replace
 from datetime import datetime, timezone
 
 from picks.models import Pick
-from pools.answers import Answer, TextAnswer, answer_strategy_for
+from pools.answers import Answer, AnswerType, ChoiceAnswer, TextAnswer, answer_strategy_for
 from pools.listing import PoolListItem
 from pools.models import (
     Bet,
+    BetChanges,
     ChoiceResolution,
     Membership,
     MembershipStatus,
@@ -245,6 +246,25 @@ class FakePoolRepository:
                 return copy(bet)
         raise AssertionError("Cannot seed a bet without its pool.")
 
+    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
+        pool = next((pool for pool in self.pools if pool.id == pool_id), None)
+        if pool is None or pool.deadline <= now:
+            return None
+        bet = pool.find_bet(bet_id)
+        if bet is None or bet.resolution is not None:
+            return None
+        if changes.changes_structure and any(pick.bet_id == bet_id for pick in self.picks.values()):
+            return None
+        if changes.statement is not None:
+            bet.statement = changes.statement
+        if changes.answer_type is not None:
+            bet.answer_strategy = answer_strategy_for(changes.answer_type)
+        if changes.presentation is not None:
+            bet.presentation = changes.presentation
+        if changes.options is not None:
+            bet.options = tuple(Outcome(id=str(uuid.uuid4()), label=label) for label in changes.options)
+        return copy(bet)
+
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, ChoiceResolution(winning_outcome_id))
 
@@ -321,7 +341,11 @@ class FakePickRepository:
         bet_id: str,
         user_id: str,
         answer: Answer,
-    ) -> Pick:
+    ) -> Pick | None:
+        bet = next((bet for pool in self._pools.pools for bet in pool.bets if bet.id == bet_id), None)
+        # Like the real write, which checks the Bet again: an edit or Resolution may have come first.
+        if bet is None or bet.resolution is not None or not _fits(bet, answer):
+            return None
         key = (bet_id, user_id)
         existing = self.picks.get(key)
         pick = (
@@ -338,3 +362,12 @@ class FakePickRepository:
         )
         self.picks[key] = pick
         return pick
+
+
+def _fits(bet: Bet, answer: Answer) -> bool:
+    match answer:
+        case ChoiceAnswer(outcome_id):
+            return bet.answer_type == AnswerType.CHOICE and any(option.id == outcome_id for option in bet.options)
+        case TextAnswer():
+            return bet.answer_type == AnswerType.TEXT
+    return False

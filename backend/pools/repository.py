@@ -16,6 +16,7 @@ from .answers import AnswerType, answer_strategy_for
 from .listing import PoolListItem
 from .models import (
     Bet,
+    BetChanges,
     BetPresentation,
     ChoiceResolution,
     Membership,
@@ -256,6 +257,52 @@ class PostgresPoolRepository:
         )
         row = execute(
             self._get_connection(), f"SELECT {_BET_COLUMNS} FROM bets b WHERE b.id = %s", (bet_id,)
+        ).fetchone()
+        return _to_bet(row)
+
+    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
+        """Save the fields `changes` sets and return the Bet, or None if it no longer accepts them (US50).
+
+        Saved only while the Pool's deadline is still after `now` and the Bet is
+        unresolved; Outcomes and answer type only while the Bet has no Picks.
+        """
+        connection = self._get_connection()
+        # Locking the Bet waits for a Pick being saved, whose foreign key holds a key-share lock on the row,
+        # and keeps new ones out until the request ends. Locking the Pool keeps its deadline as checked.
+        locked = execute(
+            connection,
+            "SELECT b.id FROM bets b JOIN pools p ON p.id = b.pool_id"
+            " WHERE b.id = %s AND b.pool_id = %s AND NOT b.resolved AND p.deadline > %s"
+            " FOR UPDATE OF b FOR SHARE OF p",
+            (bet_id, pool_id, now),
+        ).fetchone()
+        if locked is None:
+            return None
+        # A statement of its own, so it sees a Pick committed while the lock was awaited.
+        if changes.changes_structure and execute(
+            connection, "SELECT EXISTS (SELECT 1 FROM picks WHERE bet_id = %s) AS picked", (bet_id,)
+        ).fetchone()["picked"]:
+            return None
+        if changes.options is not None:
+            # No Pick points at them, so deleting them cascades to none. A text Bet gets no Outcomes.
+            execute(connection, "DELETE FROM outcomes WHERE bet_id = %s", (bet_id,))
+            execute(
+                connection,
+                "INSERT INTO outcomes (bet_id, label, position)"
+                " SELECT %s, label, ord - 1 FROM unnest(%s::text[]) WITH ORDINALITY AS o(label, ord)",
+                (bet_id, list(changes.options)),
+            )
+        row = execute(
+            connection,
+            "WITH b AS (UPDATE bets SET statement = coalesce(%s, statement),"
+            " answer_type = coalesce(%s, answer_type), presentation = coalesce(%s, presentation)"
+            f" WHERE id = %s RETURNING *) SELECT {_BET_COLUMNS} FROM b",
+            (
+                changes.statement,
+                changes.answer_type.value if changes.answer_type is not None else None,
+                changes.presentation.value if changes.presentation is not None else None,
+                bet_id,
+            ),
         ).fetchone()
         return _to_bet(row)
 
