@@ -1,49 +1,17 @@
 """PostgresPickRepository against the local Supabase Postgres (ADR 0012). Writes are checked
 from a separate connection, so a test only passes once the repository's change is committed."""
 
-import psycopg
 import pytest
 
 from picks.repository import PostgresPickRepository
 from pools.answers import ChoiceAnswer, TextAnswer
+from tests.integration.conftest import make_bet, make_pool
 from users.models import User
-
-
-@pytest.fixture
-def conn(database_url, make_account):
-    # Closed (rolled back) before make_account's cleanup, which would wait on its uncommitted Picks.
-    with psycopg.connect(database_url, prepare_threshold=None) as conn:
-        yield conn
 
 
 @pytest.fixture
 def repo(conn):
     return PostgresPickRepository(lambda: conn)
-
-
-def make_pool(observer, creator_id: str) -> str:
-    """A Pool created by `creator_id`; deleting the creator's Account deletes it."""
-    return str(observer.execute(
-        "INSERT INTO pools (name, deadline, creator_id, decider_id) VALUES ('Cup', now() + interval '1 day', %s, %s)"
-        " RETURNING id",
-        (creator_id, creator_id),
-    ).fetchone()[0])
-
-
-def make_bet(observer, pool_id: str, *, options: int = 2, answer_type: str = "choice") -> tuple[str, list[str]]:
-    """A Bet in the Pool and its Outcome ids."""
-    bet_id = str(observer.execute(
-        "INSERT INTO bets (pool_id, statement, answer_type) VALUES (%s, 'Who wins?', %s) RETURNING id",
-        (pool_id, answer_type),
-    ).fetchone()[0])
-    outcome_ids = [
-        str(observer.execute(
-            "INSERT INTO outcomes (bet_id, label, position) VALUES (%s, %s, %s) RETURNING id",
-            (bet_id, f"Option {position}", position),
-        ).fetchone()[0])
-        for position in range(options)
-    ]
-    return bet_id, outcome_ids
 
 
 def saved_answers(observer, bet_id: str) -> set[tuple]:
@@ -52,11 +20,6 @@ def saved_answers(observer, bet_id: str) -> set[tuple]:
         "SELECT user_id::text, outcome_id::text, answer_text FROM picks WHERE bet_id = %s", (bet_id,)
     ).fetchall()
     return set(rows)
-
-
-@pytest.fixture
-def ana(make_account):
-    return make_account("Ana")
 
 
 @pytest.fixture

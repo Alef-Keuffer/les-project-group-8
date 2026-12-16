@@ -3,18 +3,11 @@ from a separate connection, so a test only passes once the repository's change i
 
 import uuid
 
-import psycopg
 import pytest
 
 from tests.integration.conftest import saved_user
 from users.models import User
 from users.repository import PostgresUserRepository
-
-
-@pytest.fixture
-def conn(database_url):
-    with psycopg.connect(database_url, prepare_threshold=None) as conn:
-        yield conn
 
 
 @pytest.fixture

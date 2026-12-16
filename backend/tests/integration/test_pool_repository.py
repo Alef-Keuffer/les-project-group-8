@@ -3,7 +3,6 @@ from a separate connection, so a test only passes once the repository's change i
 
 from datetime import datetime, timedelta, timezone
 
-import psycopg
 import pytest
 
 from pools.answers import AnswerType
@@ -17,25 +16,14 @@ from pools.models import (
     UserSummary,
 )
 from pools.repository import PostgresPoolRepository
+from tests.integration.conftest import make_bet, make_pool
 
 LATER = datetime.now(timezone.utc) + timedelta(days=30)
 
 
 @pytest.fixture
-def conn(database_url, make_account):
-    # Closed (rolled back) before make_account's cleanup, which would wait on its uncommitted rows.
-    with psycopg.connect(database_url, prepare_threshold=None) as conn:
-        yield conn
-
-
-@pytest.fixture
 def repo(conn):
     return PostgresPoolRepository(lambda: conn)
-
-
-@pytest.fixture
-def ana(make_account):
-    return make_account("Ana")
 
 
 def new_pool(creator_id: str, *, decider_id: str | None = None, listed: bool = False, deadline=LATER) -> NewPool:
@@ -61,34 +49,6 @@ def test_create_pool_saves_it_with_its_creator_as_member_and_its_decider(repo, c
     assert pool.bets == ()
     assert repo.get_pool(pool.id) == pool
     assert observer.execute("SELECT name FROM pools WHERE id = %s", (pool.id,)).fetchone() == ("World Cup",)
-
-
-def make_pool(observer, creator_id: str, *, listed: bool = False, deadline: str = "now() + interval '1 day'",
-              created_at: str = "now()") -> str:
-    """A Pool created by `creator_id`, committed; deleting the creator's Account deletes it."""
-    return str(observer.execute(
-        "INSERT INTO pools (name, deadline, creator_id, decider_id, listed, created_at)"
-        f" VALUES ('Cup', {deadline}, %s, %s, %s, {created_at}) RETURNING id",
-        (creator_id, creator_id, listed),
-    ).fetchone()[0])
-
-
-def make_bet(observer, pool_id: str, *, options: int = 2, answer_type: str = "choice",
-             created_at: str = "now()") -> tuple[str, list[str]]:
-    """A committed Bet in the Pool and its Outcome ids."""
-    bet_id = str(observer.execute(
-        f"INSERT INTO bets (pool_id, statement, answer_type, created_at) VALUES (%s, 'Who wins?', %s, {created_at})"
-        " RETURNING id",
-        (pool_id, answer_type),
-    ).fetchone()[0])
-    outcome_ids = [
-        str(observer.execute(
-            "INSERT INTO outcomes (bet_id, label, position) VALUES (%s, %s, %s) RETURNING id",
-            (bet_id, f"Option {position}", position),
-        ).fetchone()[0])
-        for position in range(options)
-    ]
-    return bet_id, outcome_ids
 
 
 def add_member(observer, pool_id: str, user_id: str, status: str = "member", created_at: str = "now()") -> None:
