@@ -139,8 +139,8 @@ if [ "$count" -gt 0 ]; then
 fi
 
 if [ -z "$pr" ]; then
-  gh pr create --repo "$REPO" --base "$base" --head "$branch" --title "$title" --body "$body" >/dev/null
-  pr=$(gh pr view "$branch" --repo "$REPO" --json number --jq .number)
+  url=$(gh pr create --repo "$REPO" --base "$base" --head "$branch" --title "$title" --body "$body")
+  pr=${url##*/}
   echo "Opened #$pr into $base."
 else
   existing=$(jq -r '.body // ""' <<<"$pr_json")
