@@ -55,7 +55,7 @@ fi
 
 pr=""
 pr_json=""
-if pr_json=$(gh pr view "$branch" --repo "$REPO" --json number,baseRefName,body 2>/dev/null); then
+if pr_json=$(gh pr view "$branch" --repo "$REPO" --json number,baseRefName,body,state 2>/dev/null) && [ "$(jq -r .state <<<"$pr_json")" = OPEN ]; then
   pr=$(jq -r .number <<<"$pr_json")
 fi
 
