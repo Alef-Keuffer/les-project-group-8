@@ -242,8 +242,9 @@ paths:
         '400':
           description: >
             A query parameter has a value it doesn't take, role comes without
-            scope mine, a regex pattern is invalid, the name search is longer
-            than 100 characters, or creator is not a User id.
+            scope mine, a regex pattern is invalid, the name search runs past its
+            time limit, the name search is longer than 100 characters, or creator
+            is not a User id.
           content:
             application/json:
               schema:

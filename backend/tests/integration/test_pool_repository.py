@@ -3,6 +3,7 @@ from a separate connection, so a test only passes once the repository's change i
 
 from datetime import datetime, timedelta, timezone
 
+import psycopg
 import pytest
 
 from pools.answers import AnswerType
@@ -16,6 +17,7 @@ from pools.models import (
     PoolChanges,
     UserSummary,
 )
+from pools import repository
 from pools.repository import PostgresPoolRepository
 from tests.integration.conftest import make_bet, make_pool
 
@@ -347,6 +349,15 @@ def test_list_pools_bounds_a_search_with_a_statement_timeout_until_the_transacti
 
     conn.rollback()
     assert conn.execute("SHOW statement_timeout").fetchone()[0] == unbounded
+
+
+def test_list_pools_a_search_past_its_statement_timeout_returns_none(repo, database_url, monkeypatch):
+    # The timeout also counts time spent waiting on a lock, so a held lock makes the search outlive it.
+    monkeypatch.setattr(repository, "_SEARCH_STATEMENT_TIMEOUT", "200ms")
+    with psycopg.connect(database_url) as holder:
+        holder.execute("LOCK TABLE pools IN ACCESS EXCLUSIVE MODE")
+
+        assert repo.list_pools(search=PoolSearch("cup")) is None
 
 
 def test_update_pool_without_a_deadline_saves_even_after_the_deadline(repo, conn, observer, ana):
