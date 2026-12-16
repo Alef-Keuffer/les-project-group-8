@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, CurrentUser, ResolveBetInput, CreateBetInput, CreatePoolInput, DeletePoolResponse, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdateMeInput, UpdatePoolInput, UserRecord } from '#lib/types.ts';
+import type { Bet, CurrentUser, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdateMeInput, UpdatePoolInput, UserRecord } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -229,8 +229,8 @@ export function updatePool(poolId: string, input: UpdatePoolInput, accessToken: 
 	return request<Pool>(poolPath(poolId, ''), { method: 'PATCH', body: input, accessToken });
 }
 
-export async function deletePool(poolId: string, accessToken: string): Promise<DeletePoolResponse> {
-	await request(poolPath(poolId, ''), { method: 'DELETE', accessToken });
+export function deletePool(poolId: string, accessToken: string): Promise<void> {
+	return request<void>(poolPath(poolId, ''), { method: 'DELETE', accessToken });
 }
 
 /** The Creator closes picking now: the deadline becomes this moment, and the Pool never reopens (ADR 0009). */
