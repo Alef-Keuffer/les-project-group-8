@@ -144,7 +144,8 @@ def test_a_failed_commit_answers_500_instead_of_success(app, observer):
     client = app.test_client()
     duplicated, accepted = new_id(), new_id()
 
-    assert client.post(f"/duplicate/{duplicated}").status_code == 500
+    failed = client.post(f"/duplicate/{duplicated}")
+    assert (failed.status_code, failed.get_json()) == (500, {"error": "Internal server error."})
     assert client.post(f"/ok/{accepted}").status_code == 201
 
     assert not committed(observer, duplicated)
