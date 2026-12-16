@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { logIn, signUp, waitForHydration } from './account.ts';
+import { logIn, waitForHydration } from './account.ts';
 import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, join, pick, pinJoinRequestTime, resolve, resolveText, SCORER, WINNER } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // Fixed names, fixed deadlines, a frozen browser clock and one zone: two runs of the same code
 // give identical images. Server-generated timestamps rendered in the UI (such as Join requests'
@@ -26,7 +27,7 @@ async function pickAs(
 ): Promise<void> {
 	const context = await browser.newContext();
 	const page = await context.newPage();
-	await signUp(page, account);
+	await logInAsNewUser(page, account);
 	await join(page, path);
 	await pick(page, winner, goals);
 	await answerText(page, SCORER, scorer);
@@ -80,7 +81,7 @@ test('every screen', async ({ page, browser }) => {
 	await screen(page, '/reset-password', 'reset-password.png');
 	await screen(page, '/auth/confirm?type=recovery', 'auth-confirm-expired.png');
 	await screen(page, '/no-user', 'no-user.png');
-	await signUp(page, ANA);
+	await logInAsNewUser(page, ANA);
 	await screen(page, '/account', 'account.png');
 	await screen(page, '/pools/new', 'new-pool.png');
 

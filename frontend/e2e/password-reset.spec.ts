@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { editSession, PASSWORD, signUp, waitForHydration } from './account.ts';
+import { editSession, PASSWORD, waitForHydration } from './account.ts';
 import { emailCount, linkInEmail } from './mail.ts';
+import { logInAsNewUser } from './seed.ts';
 
 const NEW_PASSWORD = 'new-password-456';
 const SENT = 'If an Account exists for that address, we sent a link.';
@@ -20,7 +21,7 @@ async function requestReset(page: Page, email: string): Promise<string> {
 
 /** A signed-up Account whose browser is logged out again, as someone who forgot the password. */
 async function forgetfulAccount(page: Page) {
-	const account = await signUp(page);
+	const account = await logInAsNewUser(page);
 	await logOutButton(page).click();
 	await expect(logOutButton(page)).toBeHidden();
 	return account;
@@ -163,7 +164,7 @@ test('57.8 without a reset link there is no form', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
 	await expect(page.getByLabel('New password')).toBeHidden();
 
-	await signUp(page); // logged in the ordinary way
+	await logInAsNewUser(page); // logged in the ordinary way
 	await page.goto('/reset-password');
 	await expect(page.getByText('You can only choose a new password by opening a reset link')).toBeVisible();
 	await expect(page.getByLabel('New password')).toBeHidden();

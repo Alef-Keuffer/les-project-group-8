@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import { addTextBet, answerText, closePool, join, resolveText } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // Every spec here runs in Asia/Kolkata (non-UTC), so deadline checks verify local time display.
 test.use({ timezoneId: 'Asia/Kolkata' });
@@ -51,7 +52,7 @@ async function savePick(page: Page, statement: string, label: string): Promise<v
 test('a new Pool is created empty and its page shows its name, description and deadline', async ({
 	page
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const { name } = await createPool(page, 'Weekend football');
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
@@ -64,7 +65,7 @@ test('a new Pool is created empty and its page shows its name, description and d
 test('the creator saves Picks on a radio and a dropdown Bet, then changes one after a reload', async ({
 	page
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	await createPool(page);
 	await addBet(page, RADIO);
 	await addBet(page, DROPDOWN);
@@ -90,7 +91,7 @@ test('before the deadline, another User sees neither the creator\'s Picks nor th
 	page,
 	browser
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const { path } = await createPool(page);
 	await addBet(page, RADIO);
 	await radio(page, 'Home').check();
@@ -98,7 +99,7 @@ test('before the deadline, another User sees neither the creator\'s Picks nor th
 
 	const context = await browser.newContext();
 	const other = await context.newPage();
-	const { name: otherName } = await signUp(other);
+	const { name: otherName } = await logInAsNewUser(other);
 	await join(other, path);
 	await expect(betCard(other, RADIO.statement)).toBeVisible();
 	await expect(radio(other, 'Home')).not.toBeChecked();
@@ -122,7 +123,7 @@ test('before the deadline, another User sees neither the creator\'s Picks nor th
 test('a dropdown Bet lists its Outcomes in order in a labelled dropdown with none selected (27.2)', async ({
 	page
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	await createPool(page);
 	await addBet(page, DROPDOWN);
 
@@ -134,7 +135,7 @@ test('the creator adds a free-text Bet, answers it, and changes the answer after
 	page
 }) => {
 	const statement = 'Who scores first?';
-	await signUp(page);
+	await logInAsNewUser(page);
 	await createPool(page);
 	await page.getByLabel('Bet statement').fill(statement);
 	await page.getByLabel('Free text').check();
@@ -162,14 +163,14 @@ test('the Decider resolves answered and empty text Bets and signed-in Users see 
 }) => {
 	const statement = 'Who scores the winner?';
 	const emptyStatement = 'Who makes the final pass?';
-	const ana = await signUp(page);
+	const ana = await logInAsNewUser(page);
 	const { path } = await createPool(page);
 	await addTextBet(page, statement);
 	await answerText(page, statement, 'Porto');
 	await addTextBet(page, emptyStatement);
 
 	const participant = await browser.newPage();
-	const bruno = await signUp(participant);
+	const bruno = await logInAsNewUser(participant);
 	await join(participant, path);
 	await answerText(participant, statement, 'Benfica');
 

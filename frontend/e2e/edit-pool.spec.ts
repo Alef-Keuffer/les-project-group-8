@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, join, pickOutcome, WINNER } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // US49: Edit a Pool's name, description and Listed, and approve all Join requests.
 test.use({ timezoneId: 'Asia/Kolkata' });
@@ -10,7 +11,7 @@ const UNLISTED_NOTE = 'This pool is unlisted. Only its members can see its bets 
 
 async function person(browser: Browser): Promise<{ page: Page; name: string; email: string }> {
 	const page = await (await browser.newContext()).newPage();
-	return { page, ...(await signUp(page)) };
+	return { page, ...(await logInAsNewUser(page)) };
 }
 
 async function open(page: Page, path: string): Promise<void> {
@@ -23,7 +24,7 @@ async function creatorsPool(
 	page: Page,
 	{ listed = true, description = 'Original description.' }: { listed?: boolean; description?: string } = {}
 ): Promise<{ path: string; name: string }> {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const name = `Derby ${crypto.randomUUID().slice(0, 8)}`;
 	const path = await createPool(page, name, description, { listed });
 	return { path, name };
@@ -148,7 +149,7 @@ test('49.1 the Creator changes name, description and Listed on an open or Closed
 });
 
 test('49.2 an invalid name or description shows the create form’s errors', async ({ page }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	await open(page, '/pools/new');
 	await page.getByLabel('Deadline').fill('2030-06-15T12:30');
 	await submitInvalidPoolValues(page, 'Create pool');

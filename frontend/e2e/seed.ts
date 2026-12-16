@@ -1,5 +1,6 @@
+import type { Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
-import { PASSWORD, newAccount } from './account.ts';
+import { logIn, newAccount, PASSWORD } from './account.ts';
 
 // Until Resolution has a UI (#73), setup writes Users, passed deadlines, Picks and winning Outcomes
 // straight to the database; the browser only reads. playwright.config.ts refuses a non-local
@@ -18,13 +19,25 @@ async function write<T>(query: PromiseLike<{ data: T | null; error: unknown }>):
 	return data!;
 }
 
-/** Creates a User through Supabase Auth; the sign-up trigger adds the User row. */
-export async function seedUser(): Promise<{ id: string; email: string; name: string }> {
-	const { email, name } = newAccount();
+/** Creates a confirmed User through Supabase Auth; the sign-up trigger adds the User row. */
+export async function seedUser(account = newAccount()): Promise<{ id: string; email: string; name: string }> {
+	const { email, name } = account;
 	const { user } = await write<{ user: { id: string } | null }>(
 		db.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { name } })
 	);
 	return { id: user!.id, email, name };
+}
+
+/** Creates a User (a fresh one by default) and logs the browser in as them, on `/`. */
+export async function logInAsNewUser(
+	page: Page,
+	account = newAccount()
+): Promise<{ id: string; email: string; name: string }> {
+	const user = await seedUser(account);
+	await page.goto('/login');
+	await logIn(page, user.email);
+	await page.waitForURL('/');
+	return user;
 }
 
 /**
