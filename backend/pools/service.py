@@ -3,7 +3,7 @@
 from datetime import datetime
 
 from shared.clock import Clock
-from shared.errors import AuthenticationError, ConflictError, NotFoundError
+from shared.errors import AuthenticationError, ConflictError, NotFoundError, ValidationError
 from shared.validation import require_uuid
 from users.models import User
 
@@ -36,6 +36,8 @@ class PoolService:
             viewer_id=viewer_id,
             search=query.search,
         )
+        if items is None:
+            raise ValidationError("Invalid search pattern")
         now = self._clock()
         return [item for item in items if query.matches(item.pool, viewer_id, now)]
 

@@ -78,8 +78,6 @@ describe('PoolFilters', () => {
 			query: { ...mine, name: '(', regex: true },
 			loggedIn: true,
 			showControls: true,
-			name: '(',
-			regex: true,
 			searchError: 'Invalid search pattern'
 		});
 

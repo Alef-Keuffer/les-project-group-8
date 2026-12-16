@@ -12,7 +12,6 @@ from psycopg.errors import InvalidRegularExpression
 from psycopg.types.json import Jsonb
 
 from shared.db import execute
-from shared.errors import ValidationError
 
 from .answers import AnswerType, answer_strategy_for
 from .listing import PoolListItem, PoolSearch
@@ -59,11 +58,13 @@ class PostgresPoolRepository:
         member_id: str | None = None,
         viewer_id: str | None = None,
         search: PoolSearch | None = None,
-    ) -> list[PoolListItem]:
+    ) -> list[PoolListItem] | None:
         """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools.
 
         Each Pool's Decider is left as its Creator, and its memberships hold only the viewer's row.
-        A `search` narrows by name in the database, so its statement timeout guards slow patterns (US40)."""
+        A `search` narrows by name in the database, so its statement timeout guards slow patterns (US40).
+        Returns None when Postgres refuses the search pattern.
+        """
         if member_id is None:
             chosen, params = "p.listed", ()
         else:
@@ -88,10 +89,10 @@ class PostgresPoolRepository:
                 " GROUP BY p.id, c.id, v.pool_id, v.user_id ORDER BY p.created_at DESC, p.id",
                 (viewer_id, *params, *search_params),
             ).fetchall()
-        except InvalidRegularExpression as err:
-            # Postgres rejects a regex Python's re accepts, e.g. one with an inline flag.
+        except InvalidRegularExpression:
+            # Postgres rejects a regex Python's re accepts, e.g. one with a named group.
             if search is not None and search.regex:
-                raise ValidationError("Invalid search pattern") from err
+                return None
             raise
         return [_to_list_item(row, viewer_id) for row in rows]
 

@@ -17,7 +17,6 @@ from pools.models import (
     UserSummary,
 )
 from pools.repository import PostgresPoolRepository
-from shared.errors import ValidationError
 from tests.integration.conftest import make_bet, make_pool
 
 LATER = datetime.now(timezone.utc) + timedelta(days=30)
@@ -298,9 +297,8 @@ def test_list_pools_search_excludes_unlisted_pools_for_a_logged_out_viewer(repo,
     assert found == {listed}
 
 
-def test_list_pools_a_pattern_postgres_rejects_raises_validation_error(repo):
-    with pytest.raises(ValidationError, match="^Invalid search pattern$"):
-        repo.list_pools(search=PoolSearch("(", regex=True))
+def test_list_pools_a_pattern_postgres_rejects_returns_none(repo):
+    assert repo.list_pools(search=PoolSearch("(", regex=True)) is None
 
 
 def test_update_pool_without_a_deadline_saves_even_after_the_deadline(repo, conn, observer, ana):

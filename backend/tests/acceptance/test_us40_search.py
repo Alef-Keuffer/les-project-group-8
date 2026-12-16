@@ -114,14 +114,29 @@ def test_search_longer_than_100_characters_is_refused(client, pools):
 
 
 def test_a_bad_regex_flag_is_refused(client, pools):
+    # Given a search with regex set to something other than true or false
     _, headers, _, _ = pools
 
+    # When the list is requested
     response = client.get("/api/pools", query_string={"name": "cup", "regex": "yes"}, headers=headers)
 
+    # Then it is refused with 400
     assert (response.status_code, response.get_json()) == (
         400,
         {"error": "Query parameter 'regex' must be 'true' or 'false'."},
     )
+
+
+def test_a_pattern_the_database_rejects_is_refused_with_400(client, pools, pool_repo, monkeypatch):
+    # Given Postgres rejects the pattern
+    _, headers, _, _ = pools
+    monkeypatch.setattr(pool_repo, "list_pools", lambda **_: None)
+
+    # When the list is requested with that regex
+    response = client.get("/api/pools", query_string={"name": "(?P<x>cup)", "regex": "true"}, headers=headers)
+
+    # Then the service refuses it with 400
+    assert (response.status_code, response.get_json()) == (400, {"error": "Invalid search pattern"})
 
 
 def test_unreadable_pools_never_appear_in_the_results(client, pools):

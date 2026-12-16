@@ -145,8 +145,6 @@
 		{counts}
 		onFilter={handleFilter}
 		onSearch={handleSearch}
-		name={activeQuery.name}
-		regex={activeQuery.regex}
 		searchError={data.searchError}
 		bind:sort
 	/>
