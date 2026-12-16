@@ -14,8 +14,7 @@ from users.models import User
 class Score:
     """One User's wins and losses over the resolved Bets of one Pool."""
 
-    user_id: str
-    user_name: str
+    user: User
     wins: int = 0
     losses: int = 0
 
@@ -32,7 +31,7 @@ def count_scores(pool: Pool, picks: Iterable[Pick]) -> dict[str, Score]:
     resolutions = {bet.id: bet.resolution for bet in pool.bets}
     scores: dict[str, Score] = {}
     for pick in picks:
-        score = scores.get(pick.user_id, Score(pick.user_id, pick.user.name))
+        score = scores.get(pick.user_id, Score(pick.user))
         scores[pick.user_id] = score.counting(_is_correct(pick, resolutions[pick.bet_id]))
     return scores
 
@@ -54,7 +53,7 @@ class LeaderboardEntry:
 
 def leaderboard(scores: Iterable[Score]) -> list[LeaderboardEntry]:
     """Order by wins descending and losses ascending; equal Scores share a rank (1, 2, 2, 4)."""
-    ordered = sorted(scores, key=lambda score: (-score.wins, score.losses, score.user_id))
+    ordered = sorted(scores, key=lambda score: (-score.wins, score.losses, score.user.id))
     entries: list[LeaderboardEntry] = []
     for position, score in enumerate(ordered, start=1):
         tied = entries and _same_result(entries[-1].score, score)
@@ -88,8 +87,7 @@ class PlayedPool:
 class PlayedPools:
     """A User and their played Pools; the User is named even when there are none to show."""
 
-    user_id: str
-    user_name: str
+    user: User
     pools: tuple[PlayedPool, ...]
 
 
@@ -97,8 +95,7 @@ class PlayedPools:
 class UserRecord:
     """A User's wins and losses over the resolved Bets in the selected Pools, and their Pool wins there."""
 
-    user_id: str
-    user_name: str
+    user: User
     pools: tuple[RecordPool, ...]
     wins: int
     losses: int
@@ -110,8 +107,7 @@ class UserRecord:
         scores = [scores[user.id] for _, scores in scores_by_pool if user.id in scores]
         resolved = [scores for pool, scores in scores_by_pool if pool.is_resolved(now)]
         return cls(
-            user_id=user.id,
-            user_name=user.name,
+            user=user,
             pools=tuple(RecordPool(id=pool.id, name=pool.name) for pool, _ in scores_by_pool),
             wins=sum(score.wins for score in scores),
             losses=sum(score.losses for score in scores),
@@ -122,4 +118,4 @@ class UserRecord:
 
 def _is_first(user_id: str, scores: dict[str, Score]) -> bool:
     """A Pool win: the User is first on the Pool's Leaderboard, alone or tied."""
-    return any(entry.rank == 1 and entry.score.user_id == user_id for entry in leaderboard(scores.values()))
+    return any(entry.rank == 1 and entry.score.user.id == user_id for entry in leaderboard(scores.values()))

@@ -32,10 +32,7 @@ def pool_with_decider(client, user_repo, pool_repo):
 
 
 @pytest.mark.parametrize("role", ["creator", "participant"])
-@pytest.mark.parametrize("valid_payload", [True, False], ids=["valid-payload", "non-object"])
-def test_non_decider_is_forbidden_and_bet_unchanged(
-    client, pool_repo, pool_with_decider, role, valid_payload,
-):
+def test_non_decider_is_forbidden_and_bet_unchanged(client, pool_repo, pool_with_decider, role):
     # Given a Bet in a pool where someone else is the decider
     pool, bet, headers = pool_with_decider
     before = tuple(pool_repo.pools)
@@ -43,7 +40,7 @@ def test_non_decider_is_forbidden_and_bet_unchanged(
     # When I try to resolve it
     response = client.post(
         f"/api/pools/{pool['id']}/bets/{bet['id']}/resolve",
-        json={"winning_outcome_id": bet["options"][0]["id"]} if valid_payload else [],
+        json={"winning_outcome_id": bet["options"][0]["id"]},
         headers=headers[role],
     )
 

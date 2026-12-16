@@ -1,0 +1,28 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam defaultTextAlignment center
+skinparam ArrowColor #344B60
+skinparam ArrowFontColor #344B60
+skinparam ArrowFontSize 13
+skinparam rectangle {
+  BorderColor #486076
+  FontColor #182D40
+  RoundCorner 9
+}
+skinparam ranksep 60
+skinparam nodesep 60
+rectangle "**Presentation**\nFlask routes and serializers" as H #E7F0F9
+rectangle "shared.errors\nexceptions and Flask error handlers" as E #E7F0F9
+rectangle "**Application**\nResolutionService · ScoreService\nPoolService · PickService · UserService" as A #E7F0F9
+rectangle "**Infrastructure**\nSupabasePoolRepository\nSupabasePickRepository\nSupabaseUserRepository" as I #F8EBD6
+rectangle "**Domain**\nPool · Bet · Membership · Pick · User\nPoolState · BetState · AnswerStrategy\nScore · LeaderboardEntry · UserRecord" as D #DAF2E9
+H -down-> A : imports
+H -down-> D : imports
+A -down-> D : imports
+I -down-> D : imports
+A .right.> I : calls at run time,\ninjected by create_app
+D -[#B03A2E]up-> E : <color:#B03A2E>imports exceptions</color>
+@enduml

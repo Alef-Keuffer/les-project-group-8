@@ -1,0 +1,107 @@
+@startuml
+set separator none
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #344B60
+skinparam ArrowFontColor #344B60
+skinparam ArrowFontSize 12
+skinparam class {
+  BorderColor #486076
+  FontColor #182D40
+  BackgroundColor #DAF2E9
+  StereotypeFontColor #486076
+}
+skinparam package {
+  BorderColor #758899
+  FontColor #182D40
+}
+skinparam note {
+  BorderColor #8D9AA5
+  BackgroundColor #FFFFFF
+  FontColor #182D40
+}
+skinparam nodesep 35
+skinparam ranksep 55
+hide empty members
+hide circle
+
+class Pool <<entity>> #F4F6F8 {
+  id · name · deadline
+  --
+  approve(user_id, by, now) : Membership
+  changes_from(payload, by, now) : PoolChanges
+  add_bet(payload, by, now) : NewBet
+}
+class Bet <<entity>> #F4F6F8 {
+  id · statement
+}
+class Pick <<entity>> #F4F6F8 {
+  id · bet_id · user_id
+}
+
+package "Held by the entities" <<Rectangle>> {
+  class UserSummary <<value>> {
+    id · name
+    --
+    of(user) : UserSummary
+  }
+  class Membership <<value>> {
+    user : UserSummary
+    status : MembershipStatus
+    created_at
+  }
+  class Outcome <<value>> {
+    id · label
+  }
+  class "ChoiceResolution or TextResolution" as Resolution <<value>> {
+    winning_outcome_id, or judgements by Pick id
+  }
+  class "ChoiceAnswer or TextAnswer" as Answer <<value>> {
+    outcome_id, or text
+  }
+}
+
+package "Returned by the root for the repository to save" <<Rectangle>> {
+  class NewBet <<value>> {
+    statement · options · answer_type
+  }
+  class PoolChanges <<value>> {
+    name · description · listed · deadline
+    None keeps the current value
+  }
+}
+
+package "Calculated when read" <<Rectangle>> {
+  class Score <<value>> {
+    user_id · user_name · wins · losses
+    --
+    counting(correct) : Score
+  }
+  class LeaderboardEntry <<value>> {
+    score : Score
+    rank · former_member
+  }
+}
+
+Pool *-- "2" UserSummary : creator,\ndecider
+Pool *-- "0..*" Membership : memberships
+Membership --> UserSummary : user
+Pool *-- "0..*" Bet : bets
+Bet *-- "0..10" Outcome : options
+Bet *-- "0..1" Resolution : resolution
+Pick *-- "1" Answer : answer
+
+Pool ..> NewBet
+Pool ..> PoolChanges
+LeaderboardEntry --> Score
+Score ..> Pick : counted from
+Score ..> Resolution : counted from
+
+note bottom of Answer
+  A choice Pick is correct when
+  its answer == ChoiceAnswer(winning_outcome_id)
+end note
+@enduml

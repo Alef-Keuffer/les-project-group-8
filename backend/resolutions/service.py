@@ -2,6 +2,7 @@
 
 from picks.service import PickService
 from pools.models import Bet
+from pools.requests import parse_resolution
 from pools.service import PoolService
 from shared.clock import Clock
 from users.models import User
@@ -14,9 +15,10 @@ class ResolutionService:
         self._clock = clock
 
     def resolve_bet(self, pool_id: str, bet_id: str, payload, user: User) -> Bet:
+        fields = parse_resolution(payload)
         pool = self._pools.read_pool(pool_id, user.id)
         bet_id = str(bet_id)
         resolved = pool.resolve(
-            bet_id, payload, by=user, pick_ids=lambda: self._picks.pick_ids_to_judge(bet_id), now=self._clock()
+            bet_id, fields, by=user, pick_ids=lambda: self._picks.pick_ids_to_judge(bet_id), now=self._clock()
         )
         return self._pools.publish_resolution(resolved)
