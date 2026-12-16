@@ -290,6 +290,15 @@ def test_removing_a_member_whose_picks_fail_to_delete_keeps_both_and_the_next_re
     assert observer.execute("SELECT user_id::text FROM picks WHERE bet_id = %s", (bet["id"],)).fetchall() == [(bruno,)]
 
 
+def test_a_search_pattern_postgres_refuses_answers_400_and_the_next_request_succeeds(live_client):
+    # Given the database refuses a regex partway through the request's transaction
+    refused = live_client.get("/api/pools", query_string={"name": "(", "regex": "true"})
+
+    # Then it answers 400, and the aborted transaction does not keep the pool's only connection
+    assert (refused.status_code, refused.get_json()) == (400, {"error": "Invalid search pattern"})
+    assert live_client.get("/api/pools", query_string={"name": "cup"}).status_code == 200
+
+
 def test_health_and_rejected_tokens_check_out_no_connection(real_client, pool, make_account):
     user_id = make_account("Ana")
     before = checkouts(pool)

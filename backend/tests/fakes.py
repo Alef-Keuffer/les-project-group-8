@@ -5,6 +5,7 @@ objects it stores: like the real one, which builds new objects from the rows, it
 returns copies, and only its own methods change what it stores.
 """
 
+import re
 import uuid
 from copy import copy
 from dataclasses import replace
@@ -83,12 +84,15 @@ class FakePoolRepository:
         member_id: str | None = None,
         viewer_id: str | None = None,
         search: PoolSearch | None = None,
-    ) -> list[PoolListItem]:
-        chosen = [
-            pool for pool in reversed(self.pools)
-            if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
-            and (search is None or search.matches(pool.name))
-        ]
+    ) -> list[PoolListItem] | None:
+        try:
+            chosen = [
+                pool for pool in reversed(self.pools)
+                if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
+                and (search is None or search.matches(pool.name))
+            ]
+        except re.error:
+            return None  # like Postgres refusing the pattern
         return [
             PoolListItem(
                 self._list_pool(pool, viewer_id),

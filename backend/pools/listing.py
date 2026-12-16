@@ -61,7 +61,9 @@ class PoolSearch:
     regex: bool = False
 
     def matches(self, name: str) -> bool:
-        """Whether `name` matches; the database applies the same rule for a real read."""
+        """Whether `name` matches, for the in-memory fake; the real read matches in Postgres.
+
+        Python's re stands in for the POSIX dialect, so it raises re.error where Postgres would refuse."""
         if self.regex:
             return re.search(self.text, name, re.IGNORECASE) is not None
         return self.text.casefold() in name.casefold()
@@ -113,11 +115,7 @@ def _search(args: Mapping[str, str]) -> PoolSearch | None:
     text = raw.strip()
     if not text:
         return None
-    if regex:
-        try:
-            re.compile(text)
-        except re.error:
-            raise ValidationError("Invalid search pattern")
+    # A regex's validity is Postgres's to judge (POSIX ARE, not Python's re); the service maps a refusal to 400.
     return PoolSearch(text, regex)
 
 

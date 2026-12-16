@@ -297,6 +297,16 @@ def test_list_pools_search_excludes_unlisted_pools_for_a_logged_out_viewer(repo,
     assert found == {listed}
 
 
+def test_list_pools_regex_search_uses_the_postgres_dialect(repo, observer, ana):
+    world_cup = make_named_pool(observer, ana, "World Cup")
+    cupcake = make_named_pool(observer, ana, "Cupcake")
+    ids = {world_cup, cupcake}
+
+    found = {item.pool.id for item in repo.list_pools(search=PoolSearch(r"\mcup\M", regex=True)) if item.pool.id in ids}
+
+    assert found == {world_cup}
+
+
 def test_list_pools_a_pattern_postgres_rejects_returns_none(repo):
     assert repo.list_pools(search=PoolSearch("(", regex=True)) is None
 
