@@ -130,7 +130,7 @@ paths:
             minLength: 2
       responses:
         '200':
-          description: Up to 10 matching Users, as id and name.
+          description: Up to 10 matching Users, as id and name, ordered by name ignoring case.
           content:
             application/json:
               schema:
@@ -252,8 +252,9 @@ paths:
         '400':
           description: >
             A query parameter has a value it doesn't take, role comes without
-            scope mine, a regex pattern is invalid, the name search is longer
-            than 100 characters, or creator or member is not a User id.
+            scope mine, a regex pattern is invalid, the name search runs past its
+            time limit, the name search is longer than 100 characters, or creator
+            or member is not a User id.
           content:
             application/json:
               schema:

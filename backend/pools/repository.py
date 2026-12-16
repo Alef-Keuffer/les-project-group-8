@@ -8,7 +8,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from psycopg import Connection
-from psycopg.errors import InvalidRegularExpression
+from psycopg.errors import InvalidRegularExpression, QueryCanceled
 from psycopg.types.json import Jsonb
 
 from shared.db import execute
@@ -74,7 +74,7 @@ class PostgresPoolRepository:
         A `creator_id` narrows to the Pools that User created (US41).
         A `member_id` narrows to the Pools that User is a Member of; it never widens the scope, so an
         unlisted Pool still needs `mine_of` to be a Member of it (US42).
-        Returns None when Postgres refuses the search pattern.
+        Returns None when Postgres refuses the search pattern or the search outlives its timeout.
         """
         if mine_of is None:
             chosen, params = "p.listed", ()
@@ -111,6 +111,11 @@ class PostgresPoolRepository:
         except InvalidRegularExpression:
             # Postgres alone judges a regex (POSIX ARE); the service answers its refusal with 400.
             if search is not None and search.regex:
+                return None
+            raise
+        except QueryCanceled:
+            # Only a search sets the timeout; the service answers it with 400, like a refused pattern (US40).
+            if search is not None:
                 return None
             raise
         return [_to_list_item(row, viewer_id) for row in rows]

@@ -88,12 +88,12 @@ def test_search_by_name_treats_wildcard_and_regex_characters_literally(repo, mak
     assert [user.id for user in found] == [literal]
 
 
-def test_search_by_name_orders_by_name_then_id_and_caps_at_the_limit(repo, make_account):
+def test_search_by_name_orders_by_name_ignoring_case_then_id_and_caps_at_the_limit(repo, make_account):
     token = uuid.uuid4().hex[:12]
     twins = sorted(make_account(f"{token} Alef") for _ in range(2))
-    beta = make_account(f"{token} Beta")
-    make_account(f"{token} Gama")
+    ana = make_account(f"{token} ana")
+    make_account(f"{token} Beta")
 
     found = repo.search_by_name(token, limit=3)
 
-    assert [user.id for user in found] == [*twins, beta]
+    assert [user.id for user in found] == [*twins, ana]
