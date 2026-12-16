@@ -1,0 +1,8 @@
+# US40 search checked against the Psycopg repositories, regex validity left to Postgres
+
+- **Who:** João Cerqueira.
+- **Tools:** Claude Code desktop (Claude Opus 5.5) with workflow subagents.
+- **Outcome:** Review of [PR #540](https://github.com/MESW-LES-2627/les-project-group-8/pull/540) after the Psycopg migration ([PR #552](https://github.com/MESW-LES-2627/les-project-group-8/pull/552)), and one fix: a regex search is judged by Postgres, not by Python's `re` ([`listing.py`](../../../../backend/pools/listing.py), [`fakes.py`](../../../../backend/tests/fakes.py), [`architecture.md`](../../../architecture.md)).
+- **Delegated:** Read the PR, its four Tasks, the review and its four threads. Checked that the branch already holds `staging` with the migration, so no merge was needed, and that the search extends the single `list_pools` query with a parameterised `~*`, with no Supabase client, RPC or extra connection. Found that the Python pre-check refused valid POSIX patterns such as `\m` (start of a word) with 400. Wrote the failing unit test first, removed the pre-check, made the fake return `None` where its `re` stand-in cannot compile the pattern, and added an integration test for the Postgres dialect and a live request test: a refused regex answers 400 and the request's connection is released.
+- **What we decided ourselves, and why:** Port each PR to the Psycopg repositories: every request is one transaction since ADR 0012, so the search belongs in the repository's SQL.
+- **How we checked:** Full backend suite against the local Supabase (`CI=true pytest`: 433 passed), `lint-imports` (5 contracts kept) and `ruff check --select F` on the changed files.
