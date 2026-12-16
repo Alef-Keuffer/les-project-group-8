@@ -18,8 +18,8 @@ FORGERY_KEY = ec.generate_private_key(ec.SECP256R1())
 
 # The required fields of the OpenAPI `Pool` schema; the Creator also gets `awaiting_resolution_count` (US54).
 POOL_KEYS = {
-    "view", "id", "name", "description", "deadline", "status", "creator", "decider",
-    "bets", "created_at", "listed", "membership", "members",
+    "view", "id", "name", "description", "deadline", "pick_visibility", "reveal_at",
+    "status", "creator", "decider", "bets", "created_at", "listed", "membership", "members",
 }
 CREATOR_POOL_KEYS = POOL_KEYS | {"awaiting_resolution_count"}
 

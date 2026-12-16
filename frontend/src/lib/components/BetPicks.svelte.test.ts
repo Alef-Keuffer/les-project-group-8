@@ -14,6 +14,7 @@ const bet: Bet = {
 	answer_type: 'choice',
 	presentation: 'radio',
 	resolution: { type: 'choice', winning_outcome_id: 'o1' },
+	revealed: true,
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' }
@@ -22,13 +23,13 @@ const bet: Bet = {
 };
 
 function pick(id: string, name: string, outcome_id: string, bet_id = 'b1'): Pick {
-	return { id, bet_id, user_id: id, user: { id, name }, outcome_id, answer_text: null, created_at: '', former_member: false };
+	return { id, bet_id, user_id: id, user: { id, name }, outcome_id, answer_text: null, created_at: '', former_member: false, results_at_reveal: false };
 }
 
 const textBet: Bet = { ...bet, answer_type: 'text', options: [], resolution: null };
 
 function answer(id: string, name: string, answer_text: string): Pick {
-	return { id, bet_id: 'b1', user_id: id, user: { id, name }, outcome_id: null, answer_text, created_at: '', former_member: false };
+	return { id, bet_id: 'b1', user_id: id, user: { id, name }, outcome_id: null, answer_text, created_at: '', former_member: false, results_at_reveal: false };
 }
 
 const heading = { name: "Everyone's picks" };
@@ -99,12 +100,26 @@ describe('BetPicks', () => {
 	});
 
 	it.each([
-		['the Pool is open', () => (page.data.pool = { status: 'OPEN' })],
-		['nobody is logged in', () => (page.data.user = null)],
-		['the Picks failed to load', () => (page.data.pickLoadError = 'down')]
-	])('shows nothing when %s', async (_, setUp) => {
+		['the Pool is open and the Bet is not revealed', () => (page.data.pool = { status: 'OPEN' }), { ...bet, revealed: false }],
+		['nobody is logged in', () => (page.data.user = null), bet],
+		['the Picks failed to load', () => (page.data.pickLoadError = 'down'), bet]
+	])('shows nothing when %s', async (_, setUp, shownBet) => {
 		setUp();
-		const screen = await render(BetPicks, { bet });
+		const screen = await render(BetPicks, { bet: shownBet });
 		await expect.element(screen.getByRole('heading', heading)).not.toBeInTheDocument();
+	});
+
+	it('shows everyone’s picks at once when Pick visibility is always, even while open (48.2)', async () => {
+		page.data.pool = { status: 'OPEN' };
+		page.data.user = { id: 'a', name: 'Ana' };
+		const screen = await render(BetPicks, { bet: { ...bet, revealed: true } });
+		await expect.element(screen.getByRole('heading', heading)).toBeVisible();
+	});
+
+	it('shows everyone’s picks to the Creator on a closed, unrevealed Bet (48.7)', async () => {
+		page.data.pool = { status: 'CLOSED', creator: { id: 'a', name: 'Ana' } };
+		page.data.user = { id: 'a', name: 'Ana' };
+		const screen = await render(BetPicks, { bet: { ...bet, revealed: false, resolution: null } });
+		await expect.element(screen.getByRole('heading', heading)).toBeVisible();
 	});
 });

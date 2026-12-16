@@ -9,9 +9,22 @@
 	const isText = $derived(bet.answer_type === 'text');
 	const winningOutcomeId = $derived(getWinningOutcomeId(bet));
 	const picks = $derived((page.data.picks ?? []).filter((pick: Pick) => pick.bet_id === bet.id));
+	const isCreator = $derived(
+		Boolean(page.data.pool && page.data.user && page.data.pool.creator?.id === page.data.user.id)
+	);
+	const closed = $derived(Boolean(page.data.pool && page.data.pool.status !== 'OPEN'));
+	// US48: everyone's Picks show once the Bet is revealed, or to the Creator once it is closed.
+	const showPicks = $derived(
+		Boolean(
+			page.data.pool &&
+				page.data.user &&
+				!page.data.pickLoadError &&
+				(bet.revealed || (isCreator && closed))
+		)
+	);
 </script>
 
-{#if page.data.pool && page.data.pool.status !== 'OPEN' && page.data.user && !page.data.pickLoadError}
+{#if showPicks}
 	<section class="mt-5 border-t border-[var(--border)] pt-4" aria-labelledby={`picks-${bet.id}`}>
 		<h4 id={`picks-${bet.id}`} class="text-sm font-semibold text-[var(--text)]">
 			{isText ? "Everyone's answers" : "Everyone's picks"}

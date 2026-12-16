@@ -3,9 +3,10 @@
 	import { enhanceReloadOnFailure } from '#lib/components/enhance.ts';
 	import { labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
 	import type { PoolFormState } from '#lib/pool.ts';
-	import type { PoolStatus } from '#lib/types.ts';
+	import type { PickVisibility, PoolStatus } from '#lib/types.ts';
 	import DeadlineInput from './DeadlineInput.svelte';
 	import LocalTime from './LocalTime.svelte';
+	import PickVisibilityInput from './PickVisibilityInput.svelte';
 	import PoolDescriptionInput from './PoolDescriptionInput.svelte';
 	import PoolListedInput from './PoolListedInput.svelte';
 	import PoolNameInput from './PoolNameInput.svelte';
@@ -15,31 +16,42 @@
 		saved?: boolean;
 	};
 
-	// The Creator's controls (US45, US49): Edit pool, folded until wanted, and Close picking now, behind a
-	// confirm step. Name, description and Listed can change after the deadline; a Closed Pool's deadline only shows.
+	// The Creator's controls (US45, US48, US49): Edit pool, folded until wanted; Close picking now
+	// and Reveal now, each behind a confirm step. Name, description and Listed can change after the
+	// deadline; a Closed Pool's deadline only shows.
 	let {
 		name,
 		description,
 		listed,
 		deadline,
+		pickVisibility = 'at_bet_deadline',
+		revealAt = null,
 		status,
 		awaitingResolutionCount = 0,
+		hasUnrevealedClosedBets = false,
 		form = null
 	}: {
 		name: string;
 		description: string;
 		listed: boolean;
 		deadline: string;
+		pickVisibility?: PickVisibility;
+		revealAt?: string | null;
 		status: PoolStatus;
 		/** Closed, unresolved Bets waiting for the Creator's Resolution (US54). */
 		awaitingResolutionCount?: number;
+		/** Closed Bets whose Picks and result still wait for their reveal (US48). */
+		hasUnrevealedClosedBets?: boolean;
 		form?: ManageForm | null;
 	} = $props();
 
 	let editing = $state(false);
 	let confirming = $state(false);
+	let revealing = $state(false);
 	let submitting = $state(false);
-	const outcome = $derived(form?.action === 'updatePool' || form?.action === 'closePicking' ? form : null);
+	const outcome = $derived(
+		form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'revealNow' ? form : null
+	);
 	const edit = $derived(form?.action === 'updatePool' ? form : null);
 
 	// A refusal reloads the Pool, so one closed in the meantime shows as Closed.
@@ -80,6 +92,9 @@
 		{#if status === 'OPEN' && !confirming}
 			<button type="button" class={secondaryButtonClass} onclick={() => (confirming = true)}>Close picking now</button>
 		{/if}
+		{#if hasUnrevealedClosedBets && !revealing}
+			<button type="button" class={secondaryButtonClass} onclick={() => (revealing = true)}>Reveal now</button>
+		{/if}
 	</div>
 
 	{#if status === 'OPEN' && confirming}
@@ -98,6 +113,24 @@
 		</form>
 	{/if}
 
+	{#if hasUnrevealedClosedBets && revealing}
+		<form
+			method="POST"
+			action="?/revealNow"
+			use:enhance={submit(() => (revealing = false))}
+			class="mt-4 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm"
+			aria-label="Reveal now?"
+		>
+			<p class="text-[var(--text)]">
+				Every closed bet's picks and results become public now. Open bets still reveal at their deadline.
+			</p>
+			<span class="flex gap-2">
+				<button type="submit" disabled={submitting} class={secondaryButtonClass}>Confirm reveal</button>
+				<button type="button" class={secondaryButtonClass} onclick={() => (revealing = false)}>Cancel</button>
+			</span>
+		</form>
+	{/if}
+
 	{#if editing}
 		<div id="edit-pool" class="mt-5">
 			<form method="POST" action="?/updatePool" use:enhance={submit(() => (editing = false))} class="space-y-5">
@@ -112,7 +145,7 @@
 					/>
 				</div>
 
-				<!-- One field per block: US46 and US48 add theirs here. A Closed Pool keeps its deadline read-only (ADR 0009). -->
+				<!-- One field per block: US46 adds its lock time here. A Closed Pool keeps its deadline read-only (ADR 0009). -->
 				<div>
 					{#if status === 'OPEN'}
 						<DeadlineInput value={edit?.values?.deadline ?? deadline} error={edit?.fields?.deadline} />
@@ -122,6 +155,13 @@
 						<p class="mt-1 text-xs text-[var(--text-muted)]">A closed pool never reopens.</p>
 					{/if}
 				</div>
+
+				<PickVisibilityInput
+					value={edit?.values?.pick_visibility ?? pickVisibility}
+					revealAt={edit?.values?.reveal_at ?? revealAt ?? ''}
+					error={edit?.fields?.pick_visibility}
+					revealError={edit?.fields?.reveal_at}
+				/>
 
 				<PoolListedInput checked={edit?.values?.listed ?? listed} />
 

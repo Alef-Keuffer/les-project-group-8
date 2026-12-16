@@ -65,6 +65,8 @@ const fullPool: Pool = {
 	name: 'Champions League Final',
 	description: '',
 	deadline: '2030-06-15T12:30:00Z',
+	pick_visibility: 'at_bet_deadline',
+	reveal_at: null,
 	status: 'OPEN',
 	creator,
 	decider: creator,

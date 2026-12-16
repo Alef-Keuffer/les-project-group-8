@@ -16,6 +16,7 @@ const bet: Bet = {
 	answer_type: 'choice',
 	presentation: 'radio',
 	resolution: null,
+	revealed: false,
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' }
@@ -23,7 +24,7 @@ const bet: Bet = {
 	created_at: ''
 };
 const user = { id: 'u1', name: 'Ana' };
-const pick: Pick = { id: 'k1', bet_id: 'b1', user_id: 'u1', user, outcome_id: 'o2', answer_text: null, created_at: '', former_member: false };
+const pick: Pick = { id: 'k1', bet_id: 'b1', user_id: 'u1', user, outcome_id: 'o2', answer_text: null, created_at: '', former_member: false, results_at_reveal: false };
 const textBet: Bet = { ...bet, answer_type: 'text', options: [] };
 const answer: Pick = { ...pick, outcome_id: null, answer_text: 'Ronaldo' };
 const base = { bet, poolStatus: 'OPEN' as const, loggedIn: true, user, loginHref: '/login?next=/pools/p1' };
@@ -197,6 +198,21 @@ describe('BetCard', () => {
 				bet: { ...bet, resolution: { type: 'choice', winning_outcome_id: 'o1' } }
 			});
 			await expect.element(screen.getByText('Awaiting resolution')).not.toBeInTheDocument();
+		});
+
+		it('tells a Member their resolved Pick waits for the reveal (48.8)', async () => {
+			const screen = await render(BetCard, {
+				...closed,
+				pick: { ...pick, results_at_reveal: true },
+				bet: { ...bet, revealed: false }
+			});
+			await expect.element(screen.getByText('Resolved: results at the reveal')).toBeVisible();
+			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();
+		});
+
+		it('does not show the reveal message when the result is already public', async () => {
+			const screen = await render(BetCard, { ...closed, pick });
+			await expect.element(screen.getByText('Resolved: results at the reveal')).not.toBeInTheDocument();
 		});
 	});
 });

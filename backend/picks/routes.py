@@ -63,6 +63,7 @@ def pick_to_json(pick: Pick) -> dict:
         "answer_text": pick.answer.text if isinstance(pick.answer, TextAnswer) else None,
         "created_at": _utc_iso(pick.created_at),
         "former_member": pick.former_member,
+        "results_at_reveal": pick.results_at_reveal,
     }
     if pick.is_correct is not None:
         result["is_correct"] = pick.is_correct

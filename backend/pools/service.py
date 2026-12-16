@@ -65,10 +65,11 @@ class PoolService:
         fields = parse_new_pool(payload)
         return self._repository.create_pool(new_pool(fields, creator=UserSummary.of(creator), now=self._clock()))
 
-    def create_bet(self, pool_id, payload, creator: User) -> Bet:
+    def create_bet(self, pool_id, payload, creator: User) -> tuple[Pool, Bet]:
         fields = parse_new_bet(payload)
         pool = self.get_pool(pool_id)
-        return self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=self._clock()))
+        bet = self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=self._clock()))
+        return pool, bet
 
     def delete_bet(self, bet_id: str, creator: User) -> None:
         bet_id = require_uuid(bet_id, "Bet not found.")
@@ -93,6 +94,11 @@ class PoolService:
         """Close picking now (US45): the deadline becomes `now`, so the Pool is Closed."""
         pool, now = self.get_pool(pool_id), self._clock()
         return self._save(pool, pool.close_picking(by=creator, now=now), now)
+
+    def reveal_now(self, pool_id, creator: User) -> Pool:
+        """Reveal now (US48): closed Bets reveal at once, open ones at their deadline."""
+        pool, now = self.get_pool(pool_id), self._clock()
+        return self._save(pool, pool.reveal_now(by=creator, now=now), now)
 
     def _save(self, pool: Pool, changes: PoolChanges, now: datetime) -> Pool:
         # The deadline may pass, or another request close the Pool, after it was read.

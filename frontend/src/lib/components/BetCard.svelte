@@ -192,6 +192,11 @@
 			<p class="mt-3 text-sm text-[var(--text-muted)] wrap-anywhere">
 				Your {noun}: <strong class="text-[var(--text)]">{picked}</strong>
 			</p>
+			{#if pick?.results_at_reveal}
+				<p class="mt-1.5 text-sm font-semibold text-[var(--accent)]" role="status">
+					Resolved: results at the reveal
+				</p>
+			{/if}
 		{:else if status === 'OPEN' && !member}
 			<p class="mt-3 text-sm text-[var(--text-muted)]">Join this pool to save your {noun}.</p>
 		{:else}

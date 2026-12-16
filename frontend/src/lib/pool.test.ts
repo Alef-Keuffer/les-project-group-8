@@ -44,6 +44,52 @@ describe('validatePool', () => {
 		expect(Object.keys(validatePool({ name: '', description: 'd'.repeat(501), deadline: '' }).errors))
 			.toEqual(['name', 'description', 'deadline']);
 	});
+
+	it('takes each Pick visibility and normalizes a set reveal time to ISO (48.1)', () => {
+		expect(validatePool({ ...valid, listed: false, pick_visibility: 'always' }).input).toEqual({
+			...valid,
+			listed: false,
+			deadline: '2026-12-01T18:00:00.000Z',
+			pick_visibility: 'always'
+		});
+		const revealAt = '2026-12-01T18:00:00+01:00';
+		expect(
+			validatePool({
+				...valid,
+				listed: false,
+				pick_visibility: 'at_reveal_time',
+				reveal_at: revealAt
+			}).input
+		).toEqual({
+			...valid,
+			listed: false,
+			deadline: '2026-12-01T18:00:00.000Z',
+			pick_visibility: 'at_reveal_time',
+			reveal_at: '2026-12-01T17:00:00.000Z'
+		});
+	});
+
+	it.each([
+		[{ pick_visibility: 'sometimes' }, { pick_visibility: 'Choose a pick visibility.' }],
+		[
+			{ pick_visibility: 'at_reveal_time' },
+			{ reveal_at: 'Choose a reveal time.' }
+		],
+		[
+			{ pick_visibility: 'at_reveal_time', reveal_at: 'soon' },
+			{ reveal_at: 'Reveal time is not a valid date.' }
+		],
+		[
+			{ pick_visibility: 'at_reveal_time', reveal_at: '2026-12-01T18:00' },
+			{ reveal_at: 'Reveal time must include a time zone.' }
+		],
+		[
+			{ pick_visibility: 'at_reveal_time', reveal_at: '2026-11-19T12:00:00Z' },
+			{ reveal_at: 'Reveal time must be in the future.' }
+		]
+	])('rejects invalid Pick visibility or reveal time %j', (change, errors) => {
+		expect(validatePool({ ...valid, listed: false, ...change })).toEqual({ errors });
+	});
 });
 
 describe('validatePoolUpdate', () => {
@@ -80,6 +126,42 @@ describe('validatePoolUpdate', () => {
 	])('rejects %j with the create form errors', (change, errors) => {
 		expect(validatePoolUpdate({ name: 'World Cup', description: '', listed: false, ...change })).toEqual({ errors });
 	});
+
+	it('sends Pick visibility and reveal time when the form has them (48.1)', () => {
+		expect(
+			validatePoolUpdate({
+				name: 'World Cup',
+				description: '',
+				listed: false,
+				pick_visibility: 'at_reveal_time',
+				reveal_at: '2026-12-01T18:00:00+01:00'
+			}).input
+		).toEqual({
+			name: 'World Cup',
+			description: '',
+			listed: false,
+			pick_visibility: 'at_reveal_time',
+			reveal_at: '2026-12-01T17:00:00.000Z'
+		});
+	});
+
+	it('accepts a past reveal time unchanged on edit, leaving the future check to the API (48.6)', () => {
+		expect(
+			validatePoolUpdate({
+				name: 'World Cup',
+				description: '',
+				listed: false,
+				pick_visibility: 'at_reveal_time',
+				reveal_at: '2026-11-01T12:00:00Z'
+			}).input
+		).toEqual({
+			name: 'World Cup',
+			description: '',
+			listed: false,
+			pick_visibility: 'at_reveal_time',
+			reveal_at: '2026-11-01T12:00:00.000Z'
+		});
+	});
 });
 
 describe('readPoolForm', () => {
@@ -113,6 +195,22 @@ describe('readPoolForm', () => {
 			description: '',
 			listed: true,
 			deadline: '2026-12-01T18:00:00Z'
+		});
+	});
+
+	it('reads Pick visibility and reveal time when present', () => {
+		const form = new FormData();
+		form.set('name', 'Derby');
+		form.set('description', '');
+		form.set('pick_visibility', 'at_reveal_time');
+		form.set('reveal_at', '2030-06-08T20:00:00.000Z');
+
+		expect(readPoolForm(form)).toEqual({
+			name: 'Derby',
+			description: '',
+			listed: false,
+			pick_visibility: 'at_reveal_time',
+			reveal_at: '2030-06-08T20:00:00.000Z'
 		});
 	});
 });

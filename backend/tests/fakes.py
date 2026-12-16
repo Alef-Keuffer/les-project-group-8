@@ -153,6 +153,8 @@ class FakePoolRepository:
             decider=new_pool.decider,
             created_at=datetime.now(timezone.utc),
             listed=new_pool.listed,
+            pick_visibility=new_pool.pick_visibility,
+            reveal_at=new_pool.reveal_at,
             # The database trigger makes the Creator a Member (ADR 0011).
             memberships=(Membership(new_pool.creator, MembershipStatus.MEMBER, datetime.now(timezone.utc)),),
         )
@@ -172,6 +174,10 @@ class FakePoolRepository:
             pool.listed = changes.listed
         if changes.deadline is not None:
             pool.deadline = changes.deadline
+        if changes.pick_visibility is not None:
+            pool.pick_visibility = changes.pick_visibility
+        if changes.set_reveal_at:
+            pool.reveal_at = changes.reveal_at
         return self.get_pool(pool_id)
 
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:

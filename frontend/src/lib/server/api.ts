@@ -234,6 +234,11 @@ export function closePicking(poolId: string, accessToken: string): Promise<Pool>
 	return request<Pool>(poolPath(poolId, '/close'), { method: 'POST', accessToken });
 }
 
+/** The Creator reveals now: closed Bets reveal at once, open ones at their deadline (US48). */
+export function revealNow(poolId: string, accessToken: string): Promise<Pool> {
+	return request<Pool>(poolPath(poolId, '/reveal'), { method: 'POST', accessToken });
+}
+
 export function createBet(
 	poolId: string,
 	input: CreateBetInput,

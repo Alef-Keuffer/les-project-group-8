@@ -22,13 +22,51 @@ describe('ManagePool', () => {
 		await expect.element(screen.getByLabelText('Name')).not.toBeInTheDocument();
 		await expect.element(screen.getByLabelText('Description (optional)')).not.toBeInTheDocument();
 		await expect.element(screen.getByLabelText('Deadline')).not.toBeInTheDocument();
+		await expect.element(screen.getByLabelText('Pick visibility')).not.toBeInTheDocument();
 		await expect.element(screen.getByLabelText('Listed')).not.toBeInTheDocument();
 
 		await screen.getByRole('button', { name: 'Edit pool' }).click();
 		await expect.element(screen.getByLabelText('Name')).toHaveValue('Weekend derby');
 		await expect.element(screen.getByLabelText('Description (optional)')).toHaveValue('Match picks');
 		await expect.element(screen.getByLabelText('Deadline')).toHaveValue(toLocalInput(deadline));
+		await expect.element(screen.getByLabelText('Pick visibility')).toHaveValue('at_bet_deadline');
 		await expect.element(screen.getByLabelText('Listed')).toBeChecked();
+	});
+
+	it('offers current Pick visibility and reveal time in its own block (48.1)', async () => {
+		const revealAt = '2031-01-01T12:00:00.000Z';
+		const screen = await render(ManagePool, {
+			...openPool,
+			pickVisibility: 'at_reveal_time',
+			revealAt
+		});
+		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		await expect.element(screen.getByLabelText('Pick visibility')).toHaveValue('at_reveal_time');
+		await expect.element(screen.getByLabelText('Reveal time')).toHaveValue(toLocalInput(revealAt));
+	});
+
+	it('reveals now only through the confirm step, which Cancel leaves (48.5)', async () => {
+		const screen = await render(ManagePool, {
+			...openPool,
+			status: 'CLOSED',
+			hasUnrevealedClosedBets: true
+		});
+		await screen.getByRole('button', { name: 'Reveal now' }).click();
+		const confirm = screen.getByRole('form', { name: 'Reveal now?' });
+		await expect.element(screen.getByText(/Every closed bet's picks and results become public now/)).toBeVisible();
+		await confirm.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(confirm).not.toBeInTheDocument();
+
+		await screen.getByRole('button', { name: 'Reveal now' }).click();
+		await confirm.getByRole('button', { name: 'Confirm reveal' }).click();
+		await expect.element(confirm.getByRole('button', { name: 'Confirm reveal' })).toBeDisabled();
+		await finishSubmit('success');
+		await expect.element(confirm).not.toBeInTheDocument();
+	});
+
+	it('does not offer Reveal now when no closed Bet is unrevealed', async () => {
+		const screen = await render(ManagePool, openPool);
+		await expect.element(screen.getByRole('button', { name: 'Reveal now' })).not.toBeInTheDocument();
 	});
 
 	it('disables Save while saving, then folds Edit pool and says it saved (45.1)', async () => {

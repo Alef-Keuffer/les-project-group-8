@@ -23,7 +23,11 @@ export async function createPool(
 	page: Page,
 	name: string,
 	description: string,
-	{ listed = true }: { listed?: boolean } = {}
+	{
+		listed = true,
+		pickVisibility,
+		revealAt
+	}: { listed?: boolean; pickVisibility?: string; revealAt?: string } = {}
 ): Promise<string> {
 	await page.goto('/pools/new');
 	await waitForHydration(page);
@@ -33,6 +37,10 @@ export async function createPool(
 	if (await listedBox.count()) await listedBox.setChecked(listed);
 	// shortcut: the server judges deadlines by its real clock, so the open Pool closes in 2030; move it on before then.
 	await page.getByLabel('Deadline').fill('2030-06-15T12:30');
+	const visibility = page.getByLabel('Pick visibility');
+	if (pickVisibility && (await visibility.count())) await visibility.selectOption(pickVisibility);
+	const revealInput = page.getByLabel('Reveal time');
+	if (revealAt && (await revealInput.count())) await revealInput.fill(revealAt);
 	await page.getByRole('button', { name: 'Create pool' }).click();
 	await page.waitForURL(/\/pools\/[^/?]+\?created/);
 	return new URL(page.url()).pathname;
@@ -138,6 +146,15 @@ export async function closePool(path: string): Promise<void> {
 	const { error } = await db
 		.from('pools')
 		.update({ deadline: '2026-05-31T12:00:00Z' })
+		.eq('id', path.split('/').pop()!);
+	if (error) throw error;
+}
+
+/** Moves a Pool's reveal moment to `iso` (US48), for example into the past to reveal it. */
+export async function setRevealAt(path: string, iso: string): Promise<void> {
+	const { error } = await db
+		.from('pools')
+		.update({ reveal_at: iso })
 		.eq('id', path.split('/').pop()!);
 	if (error) throw error;
 }

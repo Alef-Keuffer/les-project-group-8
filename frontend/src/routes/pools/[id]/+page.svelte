@@ -9,6 +9,7 @@
 	import ManagePool from '#lib/components/ManagePool.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { isClosingSoon } from '#lib/format.ts';
+	import { pickVisibilitySummary } from '#lib/pool.ts';
 	import { recordHref } from '#lib/record.ts';
 	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
@@ -62,6 +63,13 @@
 			{/if}
 			<div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-[var(--border)] pt-4">
 				<p class="font-mono text-xs text-[var(--text-muted)]">Deadline <LocalTime iso={pool.deadline} /></p>
+				{#if pool.view === 'full'}
+					<p class="font-mono text-xs text-[var(--text-muted)]">
+						Picks show {pickVisibilitySummary(pool.pick_visibility)}{#if pool.pick_visibility ===
+							'at_reveal_time' && pool.reveal_at}
+							· Reveal <LocalTime iso={pool.reveal_at} />{/if}
+					</p>
+				{/if}
 				<p class="text-xs text-[var(--text-subtle)]">
 					By <a href={recordHref(pool.creator.id)} class="hover:underline">{pool.creator.name}</a>
 				</p>
@@ -151,9 +159,14 @@
 					description={pool.description}
 					listed={pool.listed}
 					deadline={pool.deadline}
+					pickVisibility={pool.pick_visibility}
+					revealAt={pool.reveal_at}
 					status={pool.status}
 					awaitingResolutionCount={pool.awaiting_resolution_count ?? 0}
-					form={form?.action === 'updatePool' || form?.action === 'closePicking' ? form : null}
+					hasUnrevealedClosedBets={pool.status !== 'OPEN' && pool.bets.some((bet) => !bet.revealed)}
+					form={form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'revealNow'
+						? form
+						: null}
 				/>
 				<section
 					class="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6"

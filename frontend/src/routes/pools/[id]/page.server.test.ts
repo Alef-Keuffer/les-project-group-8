@@ -7,6 +7,7 @@ import {
 	getPool,
 	listJoinRequests,
 	listPicks,
+	revealNow,
 	updateCurrentUser,
 	updatePool
 } from '#lib/server/api.ts';
@@ -20,6 +21,7 @@ vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	getPool: vi.fn(),
 	listJoinRequests: vi.fn(),
 	listPicks: vi.fn(),
+	revealNow: vi.fn(),
 	updateCurrentUser: vi.fn(),
 	updatePool: vi.fn()
 }));
@@ -40,6 +42,8 @@ const preview: PoolPreview = {
 const fullPool: Pool = {
 	...preview,
 	view: 'full',
+	pick_visibility: 'at_bet_deadline',
+	reveal_at: null,
 	decider: creator,
 	bets: [],
 	created_at: '2026-01-01T00:00:00Z',
@@ -227,6 +231,75 @@ describe('Pool page updatePool action', () => {
 			session.access_token
 		);
 		expect(result).toEqual({ action: 'updatePool', saved: true });
+	});
+
+	it('sends Pick visibility and normalizes a set reveal time (48.1)', async () => {
+		vi.mocked(updatePool).mockResolvedValueOnce(fullPool);
+		const { event } = poolActionEvent({
+			name: 'Derby',
+			description: '',
+			pick_visibility: 'at_reveal_time',
+			reveal_at: '2030-06-08T20:00:00+01:00'
+		});
+		const result = await actions.updatePool(event);
+		expect(updatePool).toHaveBeenCalledWith(
+			fullPool.id,
+			{
+				name: 'Derby',
+				description: '',
+				listed: false,
+				pick_visibility: 'at_reveal_time',
+				reveal_at: '2030-06-08T19:00:00.000Z'
+			},
+			session.access_token
+		);
+		expect(result).toEqual({ action: 'updatePool', saved: true });
+	});
+
+	it('refuses a set reveal time that is missing before calling the API (48.1)', async () => {
+		const { event } = poolActionEvent({
+			name: 'Derby',
+			description: '',
+			pick_visibility: 'at_reveal_time'
+		});
+		const result = await actions.updatePool(event);
+		expect(updatePool).not.toHaveBeenCalled();
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(400);
+			expect(result.data).toEqual({
+				action: 'updatePool',
+				error: 'Please fix the errors below.',
+				fields: { reveal_at: 'Choose a reveal time.' },
+				values: {
+					name: 'Derby',
+					description: '',
+					listed: false,
+					pick_visibility: 'at_reveal_time'
+				}
+			});
+		}
+	});
+
+	it('reveals now through the API (48.5)', async () => {
+		vi.mocked(revealNow).mockResolvedValueOnce(fullPool);
+		const { event } = poolActionEvent({}, session, 'revealNow');
+		await expect(actions.revealNow(event)).resolves.toEqual({ action: 'revealNow', saved: true });
+		expect(revealNow).toHaveBeenCalledExactlyOnceWith(fullPool.id, session.access_token);
+	});
+
+	it('returns the API refusal when Reveal now is not allowed', async () => {
+		vi.mocked(revealNow).mockRejectedValueOnce(new ApiError("Only the pool's creator can edit the pool.", 403));
+		const { event } = poolActionEvent({}, session, 'revealNow');
+		const result = await actions.revealNow(event);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(403);
+			expect(result.data).toEqual({
+				action: 'revealNow',
+				error: "Only the pool's creator can edit the pool."
+			});
+		}
 	});
 
 	it('rejects invalid name and description with create form errors without calling the API', async () => {

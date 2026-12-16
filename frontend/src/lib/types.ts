@@ -5,6 +5,8 @@
 export type PoolStatus = 'OPEN' | 'CLOSED' | 'RESOLVED';
 export type BetStatus = PoolStatus;
 export type BetPresentation = 'radio' | 'dropdown';
+/** When a Pool's readers see everyone's Picks and a Bet's Resolution (US48, ADR 0009). */
+export type PickVisibility = 'always' | 'at_bet_deadline' | 'at_pool_deadline' | 'at_reveal_time';
 /** What kind of answer a Bet accepts; presentation only applies to choice Bets. */
 export type AnswerType = 'choice' | 'text';
 
@@ -79,6 +81,10 @@ export interface Pool {
 	name: string;
 	description: string;
 	deadline: string;
+	/** When the Pool reveals Picks and results; defaults to at_bet_deadline (US48). */
+	pick_visibility: PickVisibility;
+	/** Set only when pick_visibility is at_reveal_time. */
+	reveal_at: string | null;
 	status: PoolStatus;
 	creator: UserSummary;
 	decider: UserSummary;
@@ -166,6 +172,8 @@ export interface Bet {
 	answer_type: AnswerType;
 	presentation: BetPresentation;
 	resolution: Resolution | null;
+	/** Whether this Bet's Picks and result are public to readers (US48). */
+	revealed: boolean;
 	/** Creator-only count shared by the Pool view (US51) and the Bet edit response (US50). */
 	pick_count?: number;
 	options: Outcome[];
@@ -178,15 +186,21 @@ export interface CreatePoolInput {
 	deadline: string;
 	/** Defaults to false: a new Pool is unlisted. */
 	listed?: boolean;
+	/** Defaults to at_bet_deadline. */
+	pick_visibility?: PickVisibility;
+	/** UTC ISO, in the future; required when pick_visibility is at_reveal_time (US48). */
+	reveal_at?: string | null;
 }
 
-/** `PATCH /pools/{id}`: the Creator's changes; a field left out keeps its value (US45, US49). */
+/** `PATCH /pools/{id}`: the Creator's changes; a field left out keeps its value (US45, US49, US48). */
 export interface UpdatePoolInput {
 	name?: string;
 	description?: string;
 	listed?: boolean;
 	/** UTC ISO, in the future; refused once the Pool is closed. */
 	deadline?: string;
+	pick_visibility?: PickVisibility;
+	reveal_at?: string | null;
 }
 
 export type CreateBetInput =
@@ -211,4 +225,6 @@ export interface Pick {
 	created_at: string;
 	/** The Pick's User is no longer a Member of its Pool (US38). */
 	former_member: boolean;
+	/** The Bet is resolved but its result stays hidden until the reveal (US48). */
+	results_at_reveal: boolean;
 }

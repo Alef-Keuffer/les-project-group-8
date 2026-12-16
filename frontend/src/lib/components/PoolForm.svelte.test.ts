@@ -24,9 +24,40 @@ describe('PoolForm', () => {
 		const screen = await render(PoolForm);
 		await expect.element(screen.getByLabelText('Name')).toHaveValue('');
 		await expect.element(screen.getByLabelText('Deadline')).toHaveValue(inLocalInput(24 * HOUR));
+		await expect.element(screen.getByLabelText('Pick visibility')).toHaveValue('at_bet_deadline');
+		await expect.element(screen.getByLabelText('Reveal time')).not.toBeInTheDocument();
 		await expect.element(screen.getByLabelText('Listed')).not.toBeChecked(); // 37.1
 		await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
 		await expect.element(screen.getByRole('button', { name: 'Create pool' })).toBeEnabled();
+	});
+
+	it('offers all four Pick visibilities and shows the reveal time only for a set time (48.1)', async () => {
+		const screen = await render(PoolForm);
+		const visibility = screen.getByLabelText('Pick visibility');
+		const options = Array.from((visibility.element() as HTMLSelectElement).options);
+		expect(options.map((option) => [option.value, option.textContent])).toEqual([
+			['always', 'Always'],
+			['at_bet_deadline', "At the bet's deadline"],
+			['at_pool_deadline', "At the pool's deadline"],
+			['at_reveal_time', 'At a set reveal time']
+		]);
+		await expect.element(screen.getByLabelText('Reveal time')).not.toBeInTheDocument();
+		await visibility.selectOptions('at_reveal_time');
+		await expect.element(screen.getByLabelText('Reveal time')).toBeVisible();
+	});
+
+	it('posts the reveal time as UTC ISO when Pick visibility is at a set reveal time (48.1)', async () => {
+		const screen = await render(PoolForm);
+		await screen.getByLabelText('Pick visibility').selectOptions('at_reveal_time');
+		const reveal = screen.getByLabelText('Reveal time');
+		await reveal.fill('2030-01-01T12:00');
+		const formData = new FormData((reveal.element() as HTMLInputElement).form!);
+		expect(formData.get('pick_visibility')).toBe('at_reveal_time');
+		expect(formData.get('reveal_at')).toBe(new Date('2030-01-01T12:00').toISOString());
+
+		await screen.getByLabelText('Pick visibility').selectOptions('always');
+		await expect.element(screen.getByLabelText('Reveal time')).not.toBeInTheDocument();
+		expect(new FormData((screen.getByLabelText('Deadline').element() as HTMLInputElement).form!).has('reveal_at')).toBe(false);
 	});
 
 	it.each([

@@ -15,6 +15,7 @@ import {
 	listPicks,
 	requestToJoin,
 	resolveBet,
+	revealNow as revealPoolNow,
 	savePick,
 	updateCurrentUser,
 	updatePool
@@ -248,7 +249,7 @@ async function submitPoolChange<Fields extends { action: string }>(
 }
 
 async function changePool(
-	action: 'updatePool' | 'closePicking',
+	action: 'updatePool' | 'closePicking' | 'revealNow',
 	event: PoolEvent,
 	call: (accessToken: string) => Promise<unknown>,
 	values?: PoolFormValues
@@ -281,6 +282,8 @@ export const actions = {
 	},
 
 	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
+
+	revealNow: (event) => changePool('revealNow', event, (token) => revealPoolNow(event.params.id, token)),
 
 	deleteBet: async (event) => {
 		requirePoolSession(event);

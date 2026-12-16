@@ -1,0 +1,77 @@
+<script lang="ts">
+	import { localInputToIso, toLocalInput } from '#lib/format.ts';
+	import { errorClass, inputClass, labelClass } from '#lib/form.ts';
+	import { PICK_VISIBILITIES, pickVisibilityLabel } from '#lib/pool.ts';
+
+	// Pick visibility and its optional reveal time (US48), for the create and Edit Pool forms.
+	let {
+		value = 'at_bet_deadline',
+		revealAt = '',
+		error,
+		revealError
+	}: {
+		value?: string;
+		revealAt?: string;
+		error?: string;
+		revealError?: string;
+	} = $props();
+
+	// svelte-ignore state_referenced_locally -- the prop is synced below after a failed submission.
+	let selected = $state(value);
+	let revealInput: HTMLInputElement | undefined = $state();
+
+	// A failed submission restores the chosen values.
+	$effect(() => {
+		selected = value;
+	});
+
+	// The reveal input holds a local time; post it as UTC ISO, read in the User's zone.
+	$effect(() => {
+		const formElement = revealInput?.form;
+		if (!formElement) {
+			return;
+		}
+		const postRevealAsUtc = (event: FormDataEvent) => {
+			if (!event.formData.has('reveal_at')) return;
+			const iso = localInputToIso(String(event.formData.get('reveal_at')));
+			if (iso) event.formData.set('reveal_at', iso);
+			else event.formData.delete('reveal_at');
+		};
+		formElement.addEventListener('formdata', postRevealAsUtc);
+		return () => formElement.removeEventListener('formdata', postRevealAsUtc);
+	});
+</script>
+
+<div class="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-4">
+	<label for="pick_visibility" class={labelClass}>Pick visibility</label>
+	<select id="pick_visibility" name="pick_visibility" bind:value={selected} class={inputClass}>
+		{#each PICK_VISIBILITIES as option (option)}
+			<option value={option}>{pickVisibilityLabel(option)}</option>
+		{/each}
+	</select>
+	<p class="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
+		When everyone else sees Picks and results. Your own Pick is always shown to you.
+	</p>
+	{#if error}
+		<p class={errorClass}>{error}</p>
+	{/if}
+
+	{#if selected === 'at_reveal_time'}
+		<div class="mt-4">
+			<label for="reveal_at" class={labelClass}>Reveal time</label>
+			<input
+				id="reveal_at"
+				name="reveal_at"
+				type="datetime-local"
+				required
+				bind:this={revealInput}
+				value={toLocalInput(revealAt)}
+				class={inputClass}
+				aria-invalid={revealError ? 'true' : undefined}
+			/>
+			{#if revealError}
+				<p class={errorClass}>{revealError}</p>
+			{/if}
+		</div>
+	{/if}
+</div>

@@ -12,6 +12,7 @@ from pools.models import (
     MembershipStatus,
     NewBet,
     NewPool,
+    PickVisibility,
     PoolChanges,
     UserSummary,
 )
@@ -26,7 +27,15 @@ def repo(conn):
     return PostgresPoolRepository(lambda: conn)
 
 
-def new_pool(creator_id: str, *, decider_id: str | None = None, listed: bool = False, deadline=LATER) -> NewPool:
+def new_pool(
+    creator_id: str,
+    *,
+    decider_id: str | None = None,
+    listed: bool = False,
+    deadline=LATER,
+    pick_visibility: PickVisibility = PickVisibility.AT_BET_DEADLINE,
+    reveal_at: datetime | None = None,
+) -> NewPool:
     return NewPool(
         name="World Cup",
         description="Group stage",
@@ -34,6 +43,8 @@ def new_pool(creator_id: str, *, decider_id: str | None = None, listed: bool = F
         creator=UserSummary(creator_id, ""),
         decider=UserSummary(decider_id or creator_id, ""),
         listed=listed,
+        pick_visibility=pick_visibility,
+        reveal_at=reveal_at,
     )
 
 
@@ -278,6 +289,33 @@ def test_update_pool_saves_a_new_deadline_only_while_the_stored_one_is_after_now
     assert opened.deadline == LATER
     assert refused is None
     assert observer.execute("SELECT name FROM pools WHERE id = %s", (closed_id,)).fetchone() == ("Cup",)
+
+
+def test_pick_visibility_defaults_for_pools_made_before_it_and_saves_on_create_and_update(
+    repo, conn, observer, make_account, ana
+):
+    legacy_id = make_pool(observer, ana)
+    legacy = repo.get_pool(legacy_id)
+    assert (legacy.pick_visibility, legacy.reveal_at) == (PickVisibility.AT_BET_DEADLINE, None)
+
+    timed = repo.create_pool(new_pool(
+        ana, pick_visibility=PickVisibility.AT_REVEAL_TIME, reveal_at=LATER
+    ))
+    conn.commit()
+    assert (timed.pick_visibility, timed.reveal_at) == (PickVisibility.AT_REVEAL_TIME, LATER)
+    assert observer.execute(
+        "SELECT pick_visibility, reveal_at FROM pools WHERE id = %s", (timed.id,)
+    ).fetchone() == ("at_reveal_time", LATER)
+
+    now = datetime.now(timezone.utc)
+    always = repo.update_pool(
+        timed.id, PoolChanges(pick_visibility=PickVisibility.ALWAYS, reveal_at=None, set_reveal_at=True), now
+    )
+    conn.commit()
+    assert (always.pick_visibility, always.reveal_at) == (PickVisibility.ALWAYS, None)
+    assert observer.execute(
+        "SELECT pick_visibility, reveal_at FROM pools WHERE id = %s", (timed.id,)
+    ).fetchone() == ("always", None)
 
 
 def test_update_pool_with_no_changes_returns_the_pool_as_it_is(repo, observer, ana):

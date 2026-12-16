@@ -147,6 +147,22 @@ test('every screen', async ({ page, browser }) => {
 	await screen(page, closed, 'pool-closed.png');
 	await captureEditPool(page, 'edit-pool-closed.png');
 	await expect.soft(page.getByRole('region', { name: 'Leaderboard' })).toHaveScreenshot('leaderboard.png');
+
+	// US48: the Reveal now confirm step on a closed, unrevealed Pool. Skipped against the base app.
+	const hidden = await createPool(page, 'Hidden results', 'Revealed early by the Creator.', {
+		pickVisibility: 'at_reveal_time',
+		revealAt: '2030-06-15T13:30'
+	});
+	await addBet(page, WINNER);
+	await closePool(hidden);
+	await page.goto(hidden);
+	await waitForHydration(page);
+	const revealButton = page.getByRole('region', { name: 'Manage pool' }).getByRole('button', { name: 'Reveal now' });
+	if (await revealButton.count()) {
+		await revealButton.click();
+		await expect.soft(page.getByRole('form', { name: 'Reveal now?' })).toHaveScreenshot('reveal-now-confirmation.png');
+		await page.getByRole('form', { name: 'Reveal now?' }).getByRole('button', { name: 'Cancel' }).click();
+	}
 	// Skipped against the base app, which has no combined-record page yet.
 	const anaRecord = page
 		.getByRole('region', { name: 'Leaderboard' })

@@ -23,6 +23,7 @@ from .models import (
     NewBet,
     NewPool,
     Outcome,
+    PickVisibility,
     Pool,
     PoolChanges,
     Resolution,
@@ -41,7 +42,8 @@ _BET_COLUMNS = (
 
 # Read from `p` (pools) joined to `c` (its Creator's users row).
 _POOL_COLUMNS = (
-    "p.id, p.name, p.description, p.deadline, p.created_at, p.listed, c.id AS creator_id, c.name AS creator_name"
+    "p.id, p.name, p.description, p.deadline, p.created_at, p.listed, p.pick_visibility, p.reveal_at,"
+    " c.id AS creator_id, c.name AS creator_name"
 )
 
 # Read from `m` (memberships, or rows returned by a write) joined to `u` (users).
@@ -140,8 +142,9 @@ class PostgresPoolRepository:
     def create_pool(self, new_pool: NewPool) -> Pool:
         pool_id = execute(
             self._get_connection(),
-            "INSERT INTO pools (name, description, deadline, creator_id, decider_id, listed)"
-            " VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+            "INSERT INTO pools"
+            " (name, description, deadline, creator_id, decider_id, listed, pick_visibility, reveal_at)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
             (
                 new_pool.name,
                 new_pool.description,
@@ -149,6 +152,8 @@ class PostgresPoolRepository:
                 new_pool.creator.id,
                 new_pool.decider.id,
                 new_pool.listed,
+                new_pool.pick_visibility.value,
+                new_pool.reveal_at,
             ),
         ).fetchone()["id"]
         return self.get_pool(pool_id)
@@ -159,7 +164,7 @@ class PostgresPoolRepository:
         A new deadline is saved only while the stored one is still after `now`,
         so a Pool closed after it was read is never reopened (US45).
         """
-        values = {
+        assignments: dict[str, object] = {
             column: value
             for column, value in (
                 ("name", changes.name),
@@ -169,14 +174,18 @@ class PostgresPoolRepository:
             )
             if value is not None
         }
-        if not values:
+        if changes.pick_visibility is not None:
+            assignments["pick_visibility"] = changes.pick_visibility.value
+        if changes.set_reveal_at:
+            assignments["reveal_at"] = changes.reveal_at
+        if not assignments:
             # Nothing to save, as in the fake: the Pool as it is, or None if there is none.
             return self.get_pool(pool_id)
-        guard, guard_params = (" AND deadline > %s", (now,)) if "deadline" in values else ("", ())
+        guard, guard_params = (" AND deadline > %s", (now,)) if "deadline" in assignments else ("", ())
         updated = execute(
             self._get_connection(),
-            f"UPDATE pools SET {', '.join(f'{column} = %s' for column in values)} WHERE id = %s{guard}",
-            (*values.values(), pool_id, *guard_params),
+            f"UPDATE pools SET {', '.join(f'{column} = %s' for column in assignments)} WHERE id = %s{guard}",
+            (*assignments.values(), pool_id, *guard_params),
         ).rowcount
         return self.get_pool(pool_id) if updated else None
 
@@ -283,6 +292,8 @@ def _to_pool(
         bets=bets,
         listed=row["listed"],
         memberships=memberships,
+        pick_visibility=PickVisibility(row["pick_visibility"]),
+        reveal_at=row["reveal_at"],
     )
 
 
