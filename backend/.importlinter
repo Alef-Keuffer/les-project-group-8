@@ -1,0 +1,46 @@
+[importlinter]
+root_packages =
+    users
+    pools
+    picks
+    resolutions
+    scores
+    shared
+
+[importlinter:contract:layers]
+name = Dependencies flow from routes to services to repositories
+type = layers
+# Services can collaborate across modules.
+layers =
+    users.routes : pools.routes : picks.routes : resolutions.routes : scores.routes
+    users.service : pools.service : picks.service : resolutions.service : scores.service
+    users.repository : pools.repository : picks.repository
+
+[importlinter:contract:repository-access]
+name = Routes and other modules must go through services
+type = forbidden
+# A package may import its own repository. Its routes may not.
+source_modules =
+    *
+    *.routes
+forbidden_modules =
+    *.repository
+allow_indirect_imports = true
+
+[importlinter:contract:repository-states]
+name = Repositories must not import domain states directly
+type = forbidden
+source_modules =
+    *.repository
+forbidden_modules =
+    *.states
+# Repositories map rows to models, which use states.
+allow_indirect_imports = true
+
+[importlinter:contract:shared]
+name = Shared code must not depend on business modules
+type = forbidden
+source_modules =
+    shared
+forbidden_modules =
+    *

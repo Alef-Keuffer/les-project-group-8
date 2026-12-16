@@ -63,6 +63,10 @@ jobs:
           SUPABASE_URL: https://xtaralttpdpluhkffryk.supabase.co
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_ziQkPqpJg3OdkQiIHtJfTQ_tuKv3e0F
 
+      - name: Check backend dependency rules
+        if: ${{ !cancelled() }}
+        run: lint-imports
+
       - name: Coverage summary
         if: ${{ !cancelled() }}
         run: |

@@ -27,7 +27,7 @@ class ScoreService:
         except PicksNotRevealed:
             return []  # AC 31.6: empty while the Pool is open
         return [
-            replace(entry, former_member=pool.is_former_member(entry.score.user_id))
+            replace(entry, former_member=pool.is_former_member(entry.score.user.id))
             for entry in leaderboard(scores.values())
         ]
 
@@ -51,8 +51,7 @@ class ScoreService:
         viewer_played = self._viewer_pool_ids(user.id, played, viewer_id)
         pools = [pool for pool in self._pools.read_pools(played, viewer_id) if pool.is_past_deadline(now)]
         return PlayedPools(
-            user_id=user.id,
-            user_name=user.name,
+            user=user,
             pools=tuple(
                 PlayedPool(id=pool.id, name=pool.name, listed=pool.listed, viewer_played=pool.id in viewer_played)
                 for pool in sorted(pools, key=lambda pool: (pool.name.casefold(), pool.id))

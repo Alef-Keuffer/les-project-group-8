@@ -1,14 +1,14 @@
 """Business rules for picks."""
 
 from dataclasses import replace
-import uuid
 
 from pools.models import Pool, TextResolution
+from pools.requests import parse_answer
 from pools.service import PoolService
 from pools.states import PicksNotRevealed
 from shared.clock import Clock
 from shared.errors import NotFoundError, ValidationError
-from shared.validation import accept_only, is_uuid, require_json_object
+from shared.validation import normalize_uuid
 from users.models import User
 
 from .models import FormerMember, Pick
@@ -57,12 +57,10 @@ class PickService:
         """The Creator deletes a former Member's Picks, at any time, even after Resolutions (US38)."""
         pool = self._pools.get_pool(pool_id)
         pool.require_member_manager(creator)
-        raw_user_id = str(user_id)
+        normalized_user_id = normalize_uuid(user_id)
         deleted = 0
-        if pool.bets and is_uuid(raw_user_id):
-            normalized_user_id = str(uuid.UUID(raw_user_id))
-            if pool.is_former_member(normalized_user_id):
-                deleted = self._repository.delete_user_picks(_bet_ids(pool), normalized_user_id)
+        if pool.bets and normalized_user_id is not None and pool.is_former_member(normalized_user_id):
+            deleted = self._repository.delete_user_picks(_bet_ids(pool), normalized_user_id)
         if not deleted:
             raise NotFoundError("Former member not found.")
 
@@ -98,9 +96,7 @@ class PickService:
         return pick_ids
 
     def save_pick(self, pool_id, bet_id, payload, user: User) -> Pick:
-        # The participant is the logged-in User, so a `user_id` is refused too.
-        payload = require_json_object(payload)
-        accept_only(payload, "outcome_id", "answer_text")
+        fields = parse_answer(payload)
 
         try:
             pool = self._pools.get_pool(pool_id)
@@ -109,7 +105,7 @@ class PickService:
 
         bet_id = str(bet_id)
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
-        answer = pool.answer(bet_id, payload, by=user, now=self._clock())
+        answer = pool.answer(bet_id, fields, by=user, now=self._clock())
         return self._repository.create_or_replace(bet_id, user.id, answer)
 
 

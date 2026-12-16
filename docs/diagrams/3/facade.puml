@@ -1,0 +1,87 @@
+@startuml
+set separator none
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #344B60
+skinparam ArrowFontColor #344B60
+skinparam ArrowFontSize 12
+skinparam class {
+  BorderColor #486076
+  FontColor #182D40
+  BackgroundColor #F4F6F8
+  StereotypeFontColor #486076
+}
+skinparam package {
+  BorderColor #758899
+  FontColor #182D40
+}
+skinparam note {
+  BorderColor #8D9AA5
+  BackgroundColor #FFFFFF
+  FontColor #182D40
+}
+skinparam nodesep 40
+skinparam ranksep 55
+hide empty members
+hide circle
+
+package "Clients: the page server" <<Rectangle>> {
+  class "pools/[id]/+page.server.ts" as PoolPage <<client>> #E7F0F9 {
+    load()
+    {method} actions: join, savePick, resolve…
+  }
+  class "membership.ts" as Membership <<client>> #E7F0F9 {
+    membershipAction(action, event, returnTo, call)
+  }
+  class "six more route files" as OtherRoutes <<client>> #E7F0F9
+}
+
+package "Facade" <<Rectangle>> {
+  class "lib/server/api.ts" as Api <<facade module>> #BFE6D3 {
+    + listPools(query, accessToken?)
+    + getPool(poolId, accessToken?)
+    + requestToJoin(poolId, accessToken)
+    + savePick(poolId, betId, answer, accessToken)
+    {method} + … 21 more operations
+    - request<T>(path, options)
+    - apiBase()
+    - poolPath(poolId, rest)
+  }
+  class ApiError #BFE6D3 {
+    status
+  }
+}
+
+package "Complex subsystem" <<Rectangle>> {
+  class "Flask REST API under /api" as Flask <<external>> #F8EBD6 {
+    GET /pools
+    POST /pools/{id}/requests
+    POST /pools/{id}/bets/{betId}/picks
+    … one route per operation
+  }
+  class "Web platform" as Platform <<external>> #F8EBD6 {
+    fetch · Headers
+    AbortSignal · URLSearchParams
+  }
+}
+
+class "Four route test files" as Tests <<test>> {
+  vi.mock('#lib/server/api.ts')
+}
+
+PoolPage --> Api : calls operations
+Membership ..> ApiError : catches
+OtherRoutes --> Api
+Api ..> ApiError : throws
+Api --> Platform : fetch with JSON,\nbearer token, 15 s limit
+Platform --> Flask : HTTP
+Tests ..> Api : replace its operations
+
+note bottom of Flask
+  Neither Flask nor fetch
+  knows the facade exists.
+end note
+@enduml

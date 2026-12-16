@@ -1,0 +1,49 @@
+@startuml
+hide footbox
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam sequence {
+  ArrowColor #344B60
+  LifeLineBorderColor #8D9AA5
+  ParticipantBorderColor #486076
+  ParticipantFontColor #182D40
+  BoxBorderColor #758899
+  BoxFontColor #182D40
+}
+skinparam note {
+  BorderColor #8D9AA5
+  BackgroundColor #F4F6F8
+  FontColor #182D40
+}
+participant "«Application»\nPickService" as S #E7F0F9
+participant "«Application»\nPoolService" as PS #E7F0F9
+box "Pool aggregate and its repository" #F7FBF9
+  participant "«Infrastructure»\nSupabasePoolRepository" as PR #F8EBD6
+  participant "«Domain»\nPool (root)" as P #BFE6D3
+  participant "«Domain»\nBet" as B #DAF2E9
+end box
+box "Pick aggregate and its repository" #F5F8FC
+  participant "«Infrastructure»\nSupabasePickRepository" as KR #F8EBD6
+end box
+
+S -> PS : get_pool(pool_id)
+PS -> PR : get_pool(pool_id)
+PR -> PR : one query: the Pool, its Bets\nwith their Outcomes, its Memberships
+PR --> PS : Pool
+PS --> S : Pool
+S -> P : answer(bet_id, payload, by=user, now)
+P -> P : membership_of(user) is MEMBER\nfind_bet(bet_id)\nstate(now).require_pick()
+P -> B : state.require_pick()
+P -> B : parse_answer(payload)
+B --> P : Answer
+P --> S : Answer
+S -> KR : create_or_replace(bet_id, user.id, answer)
+KR -> KR : upsert on (bet_id, user_id)
+KR --> S : Pick
+note over P, KR
+  The Pool decides; the write changes only the Pick aggregate.
+  The upsert does not repeat the Pool's checks.
+end note
+@enduml

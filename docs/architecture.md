@@ -95,7 +95,20 @@ flowchart LR
 2. **Cross-module business behavior goes through services.** The login guard loads the current User through `UserService.get_user()` and hands it to the pool route, which passes it to `PoolService` as the creator; pools never import `users.repository`. The pool repository's read projection joins `users` to obtain creator/decider summaries. That is response mapping, not cross-module service logic.
 3. **`shared/` depends on no module.** Modules depend on `shared/`, never the other way around.
 4. **`app.py` wires application-wide services and repositories.** Services receive their repository (and other services) through the constructor. Routes and services can still construct request-scoped model objects. Constructor injection lets tests swap the database for a fake.
+5. **Repositories hold no business rules.** They map rows and persist changes.
+   They never raise domain errors or import from services or `states.py`.
+   The model decides whether a change is allowed. When a concurrent write could
+   invalidate that decision, the repository adds a condition to the update and
+   returns `None` if no row matches. The service then raises the domain error.
+   For example, `_write_resolution()` requires `resolved = false`, and
+   [`update_pool()` (US45)](https://github.com/MESW-LES-2627/les-project-group-8/blob/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0/backend/pools/repository.py)
+   requires `deadline > now` when changing the deadline.
 
+Run `lint-imports` from `backend/` after installing `requirements-dev.txt`.
+Backend CI runs the same [Import Linter contracts](../backend/.importlinter)
+for layer direction, repository access, direct imports of states and isolation
+of `shared/`. Models can still use states. Reviewers check for business rules
+that introduce no new imports.
 
 ## Request flow: creating a pool
 
@@ -110,7 +123,8 @@ sequenceDiagram
   Client->>Routes: POST /api/pools {name, ...} (Authorization: Bearer token)
   Note over Routes: @login_required yields current_user (or 401/403, see "Who is calling")
   Routes->>Service: create_pool(payload, creator=current_user)
-  Service->>Service: parse_new_pool() refuses other fields (400) and validates the rest -> NewPool, creator = decider = current_user
+  Service->>Service: requests.parse_new_pool() checks the body's shape (400) -> PoolInput
+  Service->>Service: models.new_pool() checks the rules (400) -> NewPool, creator = decider = current_user
   Service->>Repo: create_pool(new_pool)
   Repo->>DB: insert empty pool, select pool
   DB-->>Repo: row
@@ -253,7 +267,8 @@ so a client cannot impersonate another User by changing an id.
 ## Adding a module
 
 1. Create a package for the business responsibility with models, a service and
-   routes. Add a repository only if it owns persisted data.
+   routes. Add a repository only if it owns persisted data. Register the package
+   and its layers in [the import checks](../backend/.importlinter).
 2. Pass repositories and collaborating services through the constructor;
    cross-module behavior goes through services rather than direct table access.
 3. Build the service in `create_app()` and register its blueprint.
@@ -304,7 +319,12 @@ same JSON as the pool routes.
 ## Not done yet (on purpose)
 
 - **Rounds.** A future design decision; #29 introduces no Round table.
-- **Transactions.** Deferred to #31. The #29 migration removes the unused `002_create_pool_fn.sql` function if installed. Without one, a Pick save that passed the deadline check just before it can still land after the Decider's free-text Resolution was validated; that Pick then counts as neither a win nor a loss.
+- **Transactions.** Deferred to #31. The #29 migration removes the unused `002_create_pool_fn.sql` function if installed. Separate reads and writes can leave two races.
+  - A Pick that passed the deadline check can arrive after the Decider's free-text Resolution was validated. That Pick counts as neither a win nor a loss.
+  - When editing a Bet (US50), the Pool decides from the loaded Pick count whether
+    the Creator may replace Outcomes. A conditional update on the Bet alone cannot
+    protect Picks in another table. If a Member saves a Pick after the check but
+    before the old Outcome is deleted, `ON DELETE CASCADE` can delete that Pick.
 
 
 ## Database access: Flask is the only door

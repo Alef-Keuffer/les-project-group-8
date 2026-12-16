@@ -3,9 +3,6 @@ import { loginPath } from '#lib/redirect.ts';
 import { ApiError } from '#lib/server/api.ts';
 import { endSession } from '#lib/server/session.ts';
 
-/** Flask's 403 for a token whose Account has no User; other 403s are business rules. */
-export const NO_USER = 'No user exists for this account.';
-
 export type MembershipAction =
 	| 'join'
 	| 'cancelRequest'
@@ -38,7 +35,7 @@ export async function membershipAction(
 			await endSession(locals, cookies);
 			redirect(303, loginPath(back));
 		}
-		if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
+		if (err instanceof ApiError && err.noUser) {
 			redirect(303, '/no-user');
 		}
 		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
