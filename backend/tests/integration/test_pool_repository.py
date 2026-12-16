@@ -332,6 +332,39 @@ def test_list_pools_creator_filter_combines_with_membership_and_search(repo, obs
     assert [item.pool.id for item in searched] == [anas]
 
 
+def test_list_pools_member_filter_keeps_explore_listed_only(repo, observer, make_account, ana):
+    bruno = make_account("Bruno")
+    joined = make_pool(observer, ana, listed=True)
+    secret = make_pool(observer, ana)
+    requested = make_pool(observer, ana, listed=True)
+    make_pool(observer, ana, listed=True)
+    add_member(observer, joined, bruno)
+    add_member(observer, secret, bruno)
+    add_member(observer, requested, bruno, "requested")
+
+    assert [item.pool.id for item in repo.list_pools(member_id=bruno)] == [joined]
+    assert repo.list_pools(member_id=make_account("Carla")) == []
+
+
+def test_list_pools_mine_and_member_filter_intersect_without_listed_only(repo, observer, make_account, ana):
+    bruno = make_account("Bruno")
+    only_ana = make_pool(observer, ana)
+    both = make_pool(observer, ana)
+    only_bruno = make_pool(observer, bruno)
+    add_member(observer, both, bruno)  # each Creator is already a Member of their own Pools
+
+    items = repo.list_pools(mine_of=ana, viewer_id=ana, member_id=bruno)
+
+    assert [item.pool.id for item in items] == [both]
+    assert items[0].pool.membership_of(ana) == MembershipStatus.MEMBER
+
+
+def test_list_pools_mine_with_the_viewer_as_member_filter_reads_the_viewers_pools(repo, observer, ana):
+    secret = make_pool(observer, ana)  # its Creator is already a Member
+
+    assert [item.pool.id for item in repo.list_pools(mine_of=ana, viewer_id=ana, member_id=ana)] == [secret]
+
+
 def test_list_pools_a_pattern_postgres_rejects_returns_none(repo):
     assert repo.list_pools(search=PoolSearch("(", regex=True)) is None
 
