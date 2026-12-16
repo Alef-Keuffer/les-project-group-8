@@ -169,6 +169,9 @@ class PostgresPoolRepository:
             )
             if value is not None
         }
+        if not values:
+            # Nothing to save, as in the fake: the Pool as it is, or None if there is none.
+            return self.get_pool(pool_id)
         guard, guard_params = (" AND deadline > %s", (now,)) if "deadline" in values else ("", ())
         updated = execute(
             self._get_connection(),

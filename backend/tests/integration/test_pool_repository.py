@@ -280,6 +280,16 @@ def test_update_pool_saves_a_new_deadline_only_while_the_stored_one_is_after_now
     assert observer.execute("SELECT name FROM pools WHERE id = %s", (closed_id,)).fetchone() == ("Cup",)
 
 
+def test_update_pool_with_no_changes_returns_the_pool_as_it_is(repo, observer, ana):
+    pool_id = make_pool(observer, ana)
+    now = datetime.now(timezone.utc)
+
+    unchanged = repo.update_pool(pool_id, PoolChanges(), now)
+
+    assert unchanged == repo.get_pool(pool_id)
+    assert repo.update_pool("00000000-0000-0000-0000-000000000000", PoolChanges(), now) is None
+
+
 def test_add_join_request_saves_one_pending_request(repo, conn, observer, make_account, ana):
     bruno = make_account("Bruno")
     pool_id = make_pool(observer, ana)
