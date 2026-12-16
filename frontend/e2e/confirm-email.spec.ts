@@ -8,6 +8,9 @@ const CHECK_INBOX = 'Check your inbox (if you already have an Account, log in or
 const header = (page: Page) => page.getByRole('banner');
 const resendButton = (page: Page) => page.getByRole('button', { name: 'Resend email' });
 
+/** Supabase sends an address at most one email per `max_frequency` (1 s in supabase/config.toml). */
+const waitOutEmailInterval = (page: Page) => page.waitForTimeout(1_100);
+
 /** Opens an emailed confirmation link in a fresh browser, as on another device, and confirms. */
 async function confirmIn(browser: Browser, link: string): Promise<Page> {
 	const page = await (await browser.newContext()).newPage();
@@ -60,12 +63,14 @@ test('58.5 "Resend email" sends a new confirmation, from sign-up and from login'
 	const account = await signUp(page);
 	await expect.poll(() => emailCount(account.email)).toBe(1);
 
+	await waitOutEmailInterval(page);
 	await resendButton(page).click();
 	await expect(page.getByText('We sent a new email.')).toBeVisible();
 	await expect.poll(() => emailCount(account.email)).toBe(2);
 
 	await page.goto('/login');
 	await logIn(page, account.email);
+	await waitOutEmailInterval(page);
 	await resendButton(page).click();
 	await expect(page.getByText('We sent a new email.')).toBeVisible();
 	await expect.poll(() => emailCount(account.email)).toBe(3);
