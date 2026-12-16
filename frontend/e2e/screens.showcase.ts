@@ -73,6 +73,17 @@ async function captureEditPool(page: Page, name: string): Promise<void> {
 	}
 }
 
+/** Expands the Creator's folded Edit Bet form on a Bet card and captures it (US50). */
+async function captureEditBet(page: Page, statement: string, name: string): Promise<void> {
+	const card = betCard(page, statement);
+	const button = card.getByRole('button', { name: 'Edit' });
+	if (await button.count()) {
+		await button.click();
+		await expect.soft(card).toHaveScreenshot(name);
+		await button.click();
+	}
+}
+
 test('every screen', async ({ page, browser }) => {
 	test.slow(); // three sign-ups and two Pools through the UI
 	await screen(page, '/signup', 'signup.png');
@@ -127,6 +138,7 @@ test('every screen', async ({ page, browser }) => {
 	await askAs(browser, BEN, open);
 	await screen(page, '/', 'pools.png');
 	await screen(page, open, 'pool-open.png');
+	await captureEditBet(page, WINNER.statement, 'edit-bet-open.png');
 	await captureEditPool(page, 'edit-pool-open.png');
 	// Skipped against the base app, which cannot delete Bets yet.
 	const winnerCard = betCard(page, WINNER.statement);

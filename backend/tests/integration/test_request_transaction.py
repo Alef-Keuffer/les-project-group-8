@@ -266,6 +266,27 @@ def test_a_bet_whose_outcomes_fail_to_save_leaves_nothing_and_the_next_bet_saves
     assert saved_bets(observer, pool_id) == [("Who scores?", ["Yes", "No"])]
 
 
+def test_a_bet_edit_whose_new_outcomes_fail_to_save_keeps_the_old_ones_and_the_next_edit_saves(
+    live_client, observer, make_account, refuse
+):
+    headers = bearer(token_for(make_account("Ana")))
+    pool_id = create_pool(live_client, headers)["id"]
+    bet = create_bet(live_client, pool_id, headers, statement="Who wins?", options=["Yes", "No"])
+    refuse("outcomes", "INSERT", "label", "Refused")
+
+    failed = live_client.patch(
+        f"/api/bets/{bet['id']}", json={"statement": "Who scores?", "options": ["Maybe", "Refused"]}, headers=headers
+    )
+
+    assert failed.status_code == 500
+    assert observer.execute(
+        "SELECT id::text FROM outcomes WHERE bet_id = %s ORDER BY position", (bet["id"],)
+    ).fetchall() == [(option["id"],) for option in bet["options"]]
+    edited = live_client.patch(f"/api/bets/{bet['id']}", json={"options": ["Home", "Away"]}, headers=headers)
+    assert edited.status_code == 200
+    assert saved_bets(observer, pool_id) == [("Who wins?", ["Home", "Away"])]
+
+
 def test_removing_a_member_whose_picks_fail_to_delete_keeps_both_and_the_next_removal_succeeds(
     live_client, observer, make_account, refuse
 ):

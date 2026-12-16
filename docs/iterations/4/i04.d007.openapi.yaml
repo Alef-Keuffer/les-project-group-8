@@ -464,6 +464,72 @@ paths:
               example:
                 error: "Pool not found."
 
+  /bets/{bet_id}:
+    patch:
+      summary: Edit a Bet (US50)
+      description: >
+        Creator only, while the Bet is open (before its Pool's deadline). With
+        no Picks, every field can change (statement, answer_type, options and
+        presentation) with the create endpoint's validation. With Picks, only
+        statement and presentation can change; changing options or answer_type
+        is refused with 409. Returns the updated Bet including pick_count.
+      operationId: updateBet
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBetRequest'
+      responses:
+        '200':
+          description: Bet updated. Includes pick_count since the caller is the Creator.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bet'
+        '400':
+          description: >
+            Invalid body, empty patch, unknown field, invalid statement,
+            options, presentation or answer_type, or options/presentation sent
+            for a text Bet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Send at least one field to change."
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          description: Unknown Bet id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Bet not found."
+        '409':
+          description: >
+            The Bet is closed, or it already has Picks and the request tries to
+            change its Outcomes or answer type.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                betClosed:
+                  value:
+                    error: "Closed bets cannot be edited."
+                hasPicks:
+                  value:
+                    error: "Outcomes and answer type cannot be changed once a bet has picks."
+
   /pools/{pool_id}/picks:
     get:
       summary: List the Picks in a Pool
@@ -1230,6 +1296,9 @@ components:
             notCreatorEdit:
               value:
                 error: "Only the pool's creator can edit the pool."
+            notCreatorEditBet:
+              value:
+                error: "Only the pool's creator can edit bets."
     PoolClosed:
       description: The Pool is past its deadline, and a Closed Pool never reopens (ADR 0009).
       content:
@@ -1379,6 +1448,51 @@ components:
             - dropdown
           default: radio
           description: How the options are presented to participants. A dropdown starts with no answer selected.
+
+    UpdateBetRequest:
+      type: object
+      description: >
+        At least one field; fields left out keep their value. Must not contain
+        any other field (400). When the Bet has Picks, options and answer_type
+        are refused with 409. For a text Bet (or when switching to text),
+        options and presentation are refused with 400; switching from text to
+        choice requires valid options (400).
+      minProperties: 1
+      properties:
+        statement:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Bet statement, trimmed before saving; non-empty after trimming.
+          example: "Real Madrid wins in 90 minutes."
+        answer_type:
+          type: string
+          enum:
+            - choice
+            - text
+          description: What kind of answer participants give. Refused with 409 once the Bet has Picks.
+        options:
+          type: array
+          description: >
+            Two to ten non-empty labels in authored order, distinct after
+            trimming and case folding. Refused with 409 once the Bet has Picks,
+            and refused with 400 for a text Bet.
+          minItems: 2
+          maxItems: 10
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+          example:
+            - "Yes, they win"
+            - "No, draw or loss"
+        presentation:
+          type: string
+          enum:
+            - radio
+            - dropdown
+          description: How a choice Bet renders its options. Refused with 400 for a text Bet.
 
     Pool:
       type: object
