@@ -30,6 +30,7 @@ jobs:
               - "frontend/**"
               - "backend/**"
               - "supabase/**"
+              - "scripts/local-supabase.sh"
               - ".github/workflows/e2e.yml"
 
   e2e:

@@ -53,19 +53,18 @@ Environment tab (`les-backend`, `les-backend-staging`).
 
 The database tests in `backend/tests/integration` write to the database, so they
 run only against the throwaway local Supabase ([ADR 0005](docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md))
-and refuse any other host. Start it from the repository root, apply the
-migrations as `frontend/e2e/run.sh` does, then point the tests at it:
+and refuse any other host. `scripts/local-supabase.sh` starts and migrates it,
+as for the e2e specs and in Backend CI. From the repository root:
 
 ```bash
-supabase start  # needs supabase/signing_keys.json: see frontend/e2e/run.sh
-for m in $(LC_ALL=C ls backend/migrations/*.sql); do
-  docker exec -i supabase_db_les-project-group-8 psql -q -U postgres -v ON_ERROR_STOP=1 < "$m"
-done
-cd backend
-DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
-SUPABASE_URL=http://127.0.0.1:54321 \
-SUPABASE_PUBLISHABLE_KEY=<from `supabase status`> pytest -v tests/integration
+scripts/local-supabase.sh start                          # a fresh stack, every migration applied
+set -a; eval "$(scripts/local-supabase.sh env)"; set +a  # DATABASE_URL, JWKS_URL, SUPABASE_* of the stack
+(cd backend && pytest -v tests/integration)
+supabase stop --no-backup                                # when you are done
 ```
+
+The exported values win over `backend/.env`, so a `flask run` from the same
+shell also uses the local stack.
 
 `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are for `test_rls_back_door.py`
 only, which knocks on Supabase's REST API with the `supabase` library
