@@ -7,6 +7,7 @@ import {
 	getPool,
 	listJoinRequests,
 	listPicks,
+	updateBet,
 	updateCurrentUser,
 	updatePool
 } from '#lib/server/api.ts';
@@ -20,6 +21,7 @@ vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	getPool: vi.fn(),
 	listJoinRequests: vi.fn(),
 	listPicks: vi.fn(),
+	updateBet: vi.fn(),
 	updateCurrentUser: vi.fn(),
 	updatePool: vi.fn()
 }));
@@ -304,6 +306,147 @@ describe('Pool page deleteBet action', () => {
 		if (isActionFailure(result)) {
 			expect(result.status).toBe(status);
 			expect(result.data).toEqual({ action: 'deleteBet', betId: 'bet-1', error: 'Cannot delete this bet.' });
+		}
+	});
+});
+
+function updateBetEvent(
+	fields: Record<string, string | string[]>,
+	{ withSession = true }: { withSession?: boolean } = {}
+) {
+	const locals = { session: withSession ? session : null } as unknown as App.Locals;
+	const deleteCookie = vi.fn();
+	const cookies = {
+		getAll: () => [{ name: 'sb-test-auth-token' }],
+		delete: deleteCookie
+	} as unknown as Cookies;
+	const form = new FormData();
+	for (const [key, value] of Object.entries(fields)) {
+		if (Array.isArray(value)) {
+			for (const item of value) form.append(key, item);
+		} else {
+			form.set(key, value);
+		}
+	}
+	const event = {
+		params: { id: preview.id },
+		locals,
+		cookies,
+		url: new URL('https://bets.example/pools/pool-1?/updateBet'),
+		request: new Request('https://bets.example/pools/pool-1?/updateBet', { method: 'POST', body: form })
+	} as unknown as Parameters<typeof actions.updateBet>[0];
+	return { locals, deleteCookie, event };
+}
+
+describe('updateBet action (US50)', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+	});
+
+	it('redirects unauthenticated callers to login', async () => {
+		const { event } = updateBetEvent({ bet_id: 'b1', statement: 'Updated?' }, { withSession: false });
+		try {
+			await actions.updateBet(event);
+			expect.unreachable('Expected redirect');
+		} catch (err) {
+			expect(isRedirect(err)).toBe(true);
+		}
+		expect(updateBet).not.toHaveBeenCalled();
+	});
+
+	it('sends every field when editing an open Bet with no Picks (50.1)', async () => {
+		const { event } = updateBetEvent({
+			bet_id: 'b1',
+			statement: '  Who wins in 90?  ',
+			answer_type: 'choice',
+			options: ['Home', 'Draw', 'Away'],
+			presentation: 'dropdown'
+		});
+		const result = await actions.updateBet(event);
+		expect(updateBet).toHaveBeenCalledExactlyOnceWith(
+			'b1',
+			{
+				answer_type: 'choice',
+				statement: 'Who wins in 90?',
+				options: ['Home', 'Draw', 'Away'],
+				presentation: 'dropdown'
+			},
+			session.access_token
+		);
+		expect(result).toEqual({ action: 'updateBet', betId: 'b1', saved: true });
+	});
+
+	it('sends only statement and presentation when the Bet has Picks (50.2)', async () => {
+		const { event } = updateBetEvent({
+			bet_id: 'b1',
+			has_picks: '1',
+			statement: 'Clarified statement',
+			presentation: 'dropdown'
+		});
+		const result = await actions.updateBet(event);
+		expect(updateBet).toHaveBeenCalledExactlyOnceWith(
+			'b1',
+			{ statement: 'Clarified statement', presentation: 'dropdown' },
+			session.access_token
+		);
+		expect(result).toEqual({ action: 'updateBet', betId: 'b1', saved: true });
+	});
+
+	it('sends only statement when editing a text Bet with Picks', async () => {
+		const { event } = updateBetEvent({
+			bet_id: 'b2',
+			has_picks: '1',
+			statement: 'Exact score?'
+		});
+		const result = await actions.updateBet(event);
+		expect(updateBet).toHaveBeenCalledExactlyOnceWith(
+			'b2',
+			{ statement: 'Exact score?' },
+			session.access_token
+		);
+		expect(result).toEqual({ action: 'updateBet', betId: 'b2', saved: true });
+	});
+
+	it('validates locked Bet edits and rejects empty statement without calling the API', async () => {
+		const { event } = updateBetEvent({
+			bet_id: 'b1',
+			has_picks: '1',
+			statement: '   ',
+			presentation: 'dropdown'
+		});
+		const result = await actions.updateBet(event);
+		expect(updateBet).not.toHaveBeenCalled();
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(400);
+			expect(result.data).toMatchObject({
+				action: 'updateBet',
+				betId: 'b1',
+				fields: { statement: 'Statement cannot be empty.' }
+			});
+		}
+	});
+
+	it('returns 409 failure when the API refuses the edit', async () => {
+		vi.mocked(updateBet).mockRejectedValueOnce(
+			new ApiError('Outcomes and answer type cannot be changed once a bet has picks.', 409)
+		);
+		const { event } = updateBetEvent({
+			bet_id: 'b1',
+			statement: 'Who wins?',
+			answer_type: 'choice',
+			options: ['Home', 'Away'],
+			presentation: 'radio'
+		});
+		const result = await actions.updateBet(event);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(409);
+			expect(result.data).toMatchObject({
+				action: 'updateBet',
+				betId: 'b1',
+				error: 'Outcomes and answer type cannot be changed once a bet has picks.'
+			});
 		}
 	});
 });

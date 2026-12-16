@@ -202,6 +202,14 @@ export type CreateBetInput =
 	| { answer_type: 'choice'; statement: string; options: string[]; presentation: BetPresentation }
 	| { answer_type: 'text'; statement: string };
 
+/** `PATCH /bets/{id}`: the Creator's changes while the Bet is open; a field left out keeps its value (US50). */
+export interface UpdateBetInput {
+	statement?: string;
+	answer_type?: AnswerType;
+	options?: string[];
+	presentation?: BetPresentation;
+}
+
 /** The body of a saved Pick: an Outcome for choice Bets, free text for text Bets. */
 export type PickAnswer = { outcome_id: string } | { answer_text: string };
 
