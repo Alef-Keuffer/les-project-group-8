@@ -11,7 +11,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 
 from picks.models import Pick
-from pools.answers import Answer, TextAnswer, answer_strategy_for
+from pools.answers import Answer, AnswerType, ChoiceAnswer, TextAnswer, answer_strategy_for
 from pools.listing import PoolListItem
 from pools.models import (
     Bet,
@@ -341,7 +341,11 @@ class FakePickRepository:
         bet_id: str,
         user_id: str,
         answer: Answer,
-    ) -> Pick:
+    ) -> Pick | None:
+        bet = next((bet for pool in self._pools.pools for bet in pool.bets if bet.id == bet_id), None)
+        # Like the real write, which checks the Bet again: an edit or Resolution may have come first.
+        if bet is None or bet.resolution is not None or not _fits(bet, answer):
+            return None
         key = (bet_id, user_id)
         existing = self.picks.get(key)
         pick = (
@@ -358,3 +362,12 @@ class FakePickRepository:
         )
         self.picks[key] = pick
         return pick
+
+
+def _fits(bet: Bet, answer: Answer) -> bool:
+    match answer:
+        case ChoiceAnswer(outcome_id):
+            return bet.answer_type == AnswerType.CHOICE and any(option.id == outcome_id for option in bet.options)
+        case TextAnswer():
+            return bet.answer_type == AnswerType.TEXT
+    return False

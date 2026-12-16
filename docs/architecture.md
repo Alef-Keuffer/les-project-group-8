@@ -155,9 +155,13 @@ same `PATCH`.
 body into a `BetChangesInput`, and `Pool.bet_changes_from()` checks it against the Pool's state
 and the Bet's Pick count: with Picks, only the statement and presentation change (409 otherwise).
 `update_bet()` then saves the `BetChanges` in the request's transaction. It locks the Bet row
-(`FOR UPDATE`), which waits for a Pick still being saved and keeps new ones out, and checks for
-Picks again before replacing the Outcomes, so `ON DELETE CASCADE` never takes a Pick with an old
-Outcome. A failed Outcome insert rolls back the whole edit.
+(`FOR UPDATE`), which waits for a Pick still being saved, and checks for Picks again before
+replacing the Outcomes, so `ON DELETE CASCADE` never takes a Pick with an old Outcome. A failed
+Outcome insert rolls back the whole edit. The lock only delays a Pick that arrives during the
+edit, so the Pick write guards itself too: `PostgresPickRepository.create_or_replace()` shares the
+Bet's lock (`FOR SHARE`), checks that the Bet is unresolved and still takes that kind of answer,
+and, in a statement of its own, that a chosen Outcome still belongs to the Bet. Otherwise it saves
+nothing and the Member gets a 409, never a text Pick on a choice Bet or a 500.
 
 ## Who is calling: token verifier and login guard
 
