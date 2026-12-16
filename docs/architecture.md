@@ -151,6 +151,14 @@ deadline only while the stored one is still ahead (`deadline > now`), so a Pool 
 after it was read is never reopened. Later stories add their fields to `PoolChanges` and the
 same `PATCH`.
 
+**The Creator locks Picks** (US46). The same `PATCH` takes `lock_at`, and
+`POST /api/pools/{pool_id}/lock` sets it to now through the same path. A Pool past its lock and
+before its deadline is Locked: it takes no Pick, Bet or Join request. `update_pool()` guards
+each lock change in its `UPDATE` (the deadline still ahead, a lock not yet passed for Lock picks
+now, and `lock_at <= deadline`), and the Pick's `INSERT` checks the lock, or with none the
+deadline, on the Pool row it locks `FOR SHARE`, so a Pick never lands after a lock another
+request committed.
+
 ## Who is calling: token verifier and login guard
 
 A logged-in Account's Supabase access token reaches Flask as `Authorization: Bearer <token>`. `shared/auth.py` has three parts:

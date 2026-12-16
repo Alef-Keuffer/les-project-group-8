@@ -584,8 +584,8 @@ paths:
       description: >
         Saves one option of this Bet for the logged-in User. A later Pick replaces
         this User's previous Pick for the same Bet. The Bet must belong to the Pool,
-        the Pool deadline must be future and the Bet must have no winner. Only
-        Members of the Pool make Picks (US35).
+        the Pool must be neither Locked nor Closed (checked in the same write) and
+        the Bet must have no winner. Only Members of the Pool make Picks (US35, US46).
       operationId: savePick
       security:
         - bearerAuth: []
@@ -646,6 +646,19 @@ paths:
                 notMember:
                   value:
                     error: "Only members of this pool can make picks."
+        '409':
+          description: >
+            The Pool's Picks locked, or the Bet was deleted, while the Pick was being
+            saved, yet the Pool read again allows it (its lock was moved later in
+            between). Nothing is saved; trying again may succeed (US46).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                changed:
+                  value:
+                    error: "This pool changed while your pick was being saved. Try again."
 
   /pools/{pool_id}/bets/{bet_id}/resolve:
     post:
