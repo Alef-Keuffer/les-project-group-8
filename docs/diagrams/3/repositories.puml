@@ -1,0 +1,89 @@
+@startuml
+set separator none
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #344B60
+skinparam ArrowFontColor #344B60
+skinparam ArrowFontSize 12
+skinparam class {
+  BorderColor #486076
+  FontColor #182D40
+  StereotypeFontColor #486076
+}
+skinparam package {
+  BorderColor #758899
+  FontColor #182D40
+}
+skinparam nodesep 40
+skinparam ranksep 60
+hide empty members
+hide circle
+
+class PoolService #E7F0F9
+class PickService #E7F0F9
+class UserService #E7F0F9
+
+interface "Pool repository" as PR <<not declared>> #F4F6F8 {
+  get_pool(pool_id) : Pool
+  get_pools(pool_ids) : Pool[]
+  get_pool_for_bet(bet_id) : Pool
+  list_pools(member_id, viewer_id)
+  get_pick_counts(pool_id, creator_id)
+  create_pool(new_pool) : Pool
+  update_pool(pool_id, changes, now) : Pool
+  create_bet(pool_id, new_bet) : Bet
+  resolve_bet(pool_id, bet_id, winning_outcome_id) : Bet
+  resolve_text_bet(pool_id, bet_id, judgements) : Bet
+  delete_unresolved_bet(pool_id, bet_id)
+  add_join_request(pool_id, request)
+  approve_join_request(pool_id, user_id)
+  approve_all_join_requests(pool_id)
+  delete_membership(pool_id, user_id, status)
+}
+
+interface "Pick repository" as KR <<not declared>> #F4F6F8 {
+  list_user_picks(bet_ids, user_id) : Pick[]
+  list_all_picks(bet_ids) : Pick[]
+  pool_ids_with_picks(user_id)
+  text_pick_ids_for_resolution(bet_id)
+  create_or_replace(bet_id, user_id, answer) : Pick
+  delete_user_picks(bet_ids, user_id)
+}
+
+interface "User repository" as UR <<not declared>> #F4F6F8 {
+  get(user_id) : User
+  update_name(user_id, name) : User
+}
+
+package "tests/fakes.py: in-memory collections" as fakes <<Rectangle>> {
+  class FakePoolRepository #FFFFFF
+  class FakePickRepository #FFFFFF
+  class FakeUserRepository #FFFFFF
+}
+
+package "repository.py of pools, picks and users: supabase-py" as real <<Rectangle>> {
+  class SupabasePoolRepository #F8EBD6
+  class SupabasePickRepository #F8EBD6
+  class SupabaseUserRepository #F8EBD6
+}
+
+class "supabase Client\n(shared/db.py)" as C #F8EBD6
+
+PoolService -down-> PR : calls
+PickService -down-> KR : calls
+UserService -down-> UR : calls
+
+PR <|.down. SupabasePoolRepository
+KR <|.down. SupabasePickRepository
+UR <|.down. SupabaseUserRepository
+PR <|.down. FakePoolRepository
+KR <|.down. FakePickRepository
+UR <|.down. FakeUserRepository
+
+SupabasePoolRepository -down-> C
+SupabasePickRepository -down-> C
+SupabaseUserRepository -down-> C
+@enduml

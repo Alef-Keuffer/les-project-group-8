@@ -5,6 +5,8 @@ on:
     branches: [main, staging]
     paths:
       - "backend/**"
+      - "supabase/**"
+      - "scripts/local-supabase.sh"
       - ".github/workflows/backend-ci.yml"
   pull_request:
   workflow_dispatch:
@@ -32,6 +34,8 @@ jobs:
           filters: |
             backend:
               - "backend/**"
+              - "supabase/**"
+              - "scripts/local-supabase.sh"
               - ".github/workflows/backend-ci.yml"
 
   test:
@@ -42,8 +46,28 @@ jobs:
       run:
         working-directory: backend
     steps:
+      # Supabase's ports (supabase/config.toml) sit in Linux's ephemeral range (32768-60999): an outbound
+      # connection can take one and fail `supabase start` with "address already in use". First step, so no
+      # connection holds one yet; working-directory `.` because backend/ is not checked out yet (as in e2e.yml).
+      - name: Reserve Supabase's ports
+        working-directory: .
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.2.0 # keep in sync with e2e.yml
+
+      # A throwaway local stack for the integration tests (ADR 0005), started and migrated by the same
+      # script as frontend/e2e/run.sh. If the stack does not come up, this step fails the job.
+      - name: Start local Supabase
+        working-directory: .
+        run: |
+          scripts/local-supabase.sh start
+          scripts/local-supabase.sh env >> "$GITHUB_ENV"
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -52,16 +76,23 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
 
+      # Render installs requirements.txt alone: it must import the app on its own, without supabase
+      # (ADR 0012). The dev install below would otherwise hide a missing or extra runtime package.
+      - name: Check runtime dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/runtime"
+          "$RUNNER_TEMP/runtime/bin/pip" install -q -r requirements.txt
+          "$RUNNER_TEMP/runtime/bin/python" -c 'from app import create_app'
+          ! "$RUNNER_TEMP/runtime/bin/pip" show -q supabase
+
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
+      # tests/integration reach the local stack through DATABASE_URL; the RLS back-door test also needs
+      # SUPABASE_URL and the publishable key set above (Flask reads neither: ADR 0012). Under CI (set by
+      # GitHub) they fail instead of skipping when any is missing.
       - name: Run tests
         run: pytest -v --cov --cov-report=html
-        env:
-          # Public by design (ADR 0003); lets tests/integration check that RLS
-          # refuses direct REST access. The secret key is never given to CI.
-          SUPABASE_URL: https://xtaralttpdpluhkffryk.supabase.co
-          SUPABASE_PUBLISHABLE_KEY: sb_publishable_ziQkPqpJg3OdkQiIHtJfTQ_tuKv3e0F
 
       - name: Check backend dependency rules
         if: ${{ !cancelled() }}

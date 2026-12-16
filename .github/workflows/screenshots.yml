@@ -43,13 +43,14 @@ jobs:
         with:
           ref: ${{ env.SIDE == 'base' && github.event.pull_request.base.sha || '' }}
 
-      # The base's app with the PR's showcase specs and config.
+      # The base's app with the PR's showcase specs and config, and the local Supabase script that
+      # the PR's e2e/run.sh calls (it may be newer than the base's, or missing from it).
       - name: Use the PR's showcase specs
         if: env.SIDE == 'base'
         run: |
           git fetch --depth=1 origin ${{ github.sha }}
           rm -rf e2e
-          git checkout FETCH_HEAD -- e2e playwright.config.ts
+          git checkout FETCH_HEAD -- e2e playwright.config.ts ../scripts/local-supabase.sh
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
