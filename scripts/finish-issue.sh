@@ -55,7 +55,7 @@ fi
 
 pr=""
 pr_json=""
-if pr_json=$(gh pr view --repo "$REPO" --json number,baseRefName,body 2>/dev/null); then
+if pr_json=$(gh pr view "$branch" --repo "$REPO" --json number,baseRefName,body 2>/dev/null); then
   pr=$(jq -r .number <<<"$pr_json")
 fi
 
@@ -140,7 +140,7 @@ fi
 
 if [ -z "$pr" ]; then
   gh pr create --repo "$REPO" --base "$base" --head "$branch" --title "$title" --body "$body" >/dev/null
-  pr=$(gh pr view --repo "$REPO" --json number --jq .number)
+  pr=$(gh pr view "$branch" --repo "$REPO" --json number --jq .number)
   echo "Opened #$pr into $base."
 else
   existing=$(jq -r '.body // ""' <<<"$pr_json")
