@@ -137,7 +137,11 @@ def test_member_filter_items_have_the_documented_pool_summary_shape(client, pool
 
 
 def test_member_filter_requires_a_user_id_and_ignores_a_blank_one(client, pools):
-    _, ana_headers, _, _ = pools
+    _, ana_headers, bruno, _ = pools
+
+    # Other spellings of the same id (upper case, urn:uuid:) pick the same Member, as for the Creator.
+    for spelling in (bruno.id.upper(), f"urn:uuid:{bruno.id}"):
+        assert names(client, {"member": spelling}, ana_headers) == ["Bruno open", "Ana closed", "Ana open"]
 
     bad = client.get("/api/pools", query_string={"member": "someone"}, headers=ana_headers)
     assert (bad.status_code, bad.get_json()) == (
