@@ -27,12 +27,29 @@ class UserService:
             raise ValidationError(f"Search must be at least {MIN_SEARCH_LENGTH} characters.")
         return self._repository.search_by_name(text, limit=SEARCH_LIMIT)
 
-    def rename_user(self, user_id, payload) -> User:
-        """Renames only the logged-in User; an id in the body would be another User's."""
+    def update_user(self, user_id, payload) -> User:
+        """Updates only the logged-in User; an id in the body would be another User's."""
         payload = require_json_object(payload)
-        accept_only(payload, "name")
-        name = required_text(payload, "name", MAX_NAME_LENGTH)
-        user = self._repository.update_name(str(user_id), name)
+        accept_only(payload, "name", "confirm_before_resolution")
+        if not payload:
+            raise ValidationError("Send at least one field to change.")
+        name = required_text(payload, "name", MAX_NAME_LENGTH) if "name" in payload else None
+        confirm = (
+            _confirm_before_resolution(payload["confirm_before_resolution"])
+            if "confirm_before_resolution" in payload
+            else None
+        )
+        user = self._repository.update(
+            str(user_id),
+            name=name,
+            confirm_before_resolution=confirm,
+        )
         if user is None:
             raise NotFoundError("User not found.")
         return user
+
+
+def _confirm_before_resolution(raw) -> bool:
+    if not isinstance(raw, bool):
+        raise ValidationError("Field 'confirm_before_resolution' must be true or false.")
+    return raw

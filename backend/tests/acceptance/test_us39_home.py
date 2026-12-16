@@ -103,6 +103,7 @@ def test_list_items_carry_what_the_card_shows_and_no_bets(client, pools):
         "listed": True,
         "membership": "member",
         "bet_count": 1,
+        "awaiting_resolution_count": 0,
     }
 
 

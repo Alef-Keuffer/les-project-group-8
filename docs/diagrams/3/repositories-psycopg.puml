@@ -1,0 +1,58 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam defaultTextAlignment center
+skinparam ArrowColor #344B60
+skinparam ArrowFontColor #344B60
+skinparam ArrowFontSize 12
+skinparam rectangle {
+  BorderColor #486076
+  FontColor #182D40
+  RoundCorner 9
+}
+skinparam database {
+  BorderColor #486076
+  FontColor #182D40
+}
+skinparam note {
+  BorderColor #8D9AA5
+  BackgroundColor #FFFFFF
+  FontColor #182D40
+}
+skinparam legend {
+  BorderColor #8D9AA5
+  BackgroundColor #FFFFFF
+  FontColor #182D40
+}
+skinparam nodesep 45
+skinparam ranksep 55
+
+rectangle "**Presentation, Application, Domain**\nroutes · services · Pool, Pick, User" as APP #EEF1F4
+rectangle "**Repository methods**\nsame names, arguments and results" as I #EEF1F4
+rectangle "**Supabase repositories**\nPostgREST queries\nreplaced one at a time" as S #FFFFFF;line.dashed
+rectangle "**Psycopg repositories**\nplain parameterized SQL\nusers #510 · picks #511 · pools #512" as P #F8EBD6
+rectangle "**In-memory fakes**\nand the acceptance tests\nunchanged" as F #EEF1F4
+database "Supabase REST API\none transaction per request\nto the API" as REST #FFFFFF;line.dashed
+database "Postgres through Supavisor\none transaction per\nHTTP request to Flask" as PG #FFFFFF
+
+APP -down-> I : calls
+S .up.|> I
+P .up.|> I
+F .up.|> I
+S -down-> REST
+P -down-> PG
+
+note right of I
+  create_app chooses, for each service,
+  which implementation it receives.
+  During #510 to #512 it mixes both.
+end note
+
+legend right
+  grey: unchanged by #31
+  orange: added by #31
+  dashed: removed by #31
+endlegend
+@enduml

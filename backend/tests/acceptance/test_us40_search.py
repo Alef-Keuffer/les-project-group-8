@@ -114,10 +114,13 @@ def test_search_longer_than_100_characters_is_refused(client, pools):
 
 
 def test_a_bad_regex_flag_is_refused(client, pools):
+    # Given a search with regex set to something other than true or false
     _, headers, _, _ = pools
 
+    # When the list is requested
     response = client.get("/api/pools", query_string={"name": "cup", "regex": "yes"}, headers=headers)
 
+    # Then it is refused with 400
     assert (response.status_code, response.get_json()) == (
         400,
         {"error": "Query parameter 'regex' must be 'true' or 'false'."},

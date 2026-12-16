@@ -21,8 +21,8 @@ def create_users_blueprint(service: UserService, login_required: LoginGuard) -> 
 
     @blueprint.patch("/me")
     @login_required
-    def rename_me(current_user: User):
-        user = service.rename_user(current_user.id, request.get_json(silent=True))
+    def update_me(current_user: User):
+        user = service.update_user(current_user.id, request.get_json(silent=True))
         return jsonify(user_to_json(user))
 
     @blueprint.get("/users")
@@ -34,4 +34,8 @@ def create_users_blueprint(service: UserService, login_required: LoginGuard) -> 
 
 
 def user_to_json(user: User) -> dict:
-    return {"id": user.id, "name": user.name}
+    return {
+        "id": user.id,
+        "name": user.name,
+        "confirm_before_resolution": user.confirm_before_resolution,
+    }

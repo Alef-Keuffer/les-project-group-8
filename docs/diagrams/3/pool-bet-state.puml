@@ -12,12 +12,12 @@ package "pools" {
     + deadline : datetime
     + bets : tuple[Bet, ...]
     + state(now) : PoolState
-    + add_bet(payload, by, now) : NewBet
-    + request_join(by, now) : Membership
-    + approve(user_id, by, now) : Membership
-    + answer(bet_id, payload, by, now) : Answer
-    + resolve(bet_id, payload, by, pick_ids, now) : Bet
-    + reveal(picks, now) : T
+    + add_bet(payload, by) : NewBet
+    + request_join(by, now) : Membership or None
+    + approve(user_id, by) : Membership
+    + answer(bet_id, payload, by) : Answer
+    + resolve(bet_id, payload, by, pick_ids) : Bet
+    + reveal(picks) : T
   }
 
   class Bet <<Context>> {
@@ -48,8 +48,8 @@ package "pools" {
 }
 
 Pool o--> "*" Bet : bets
-Pool ..> PoolState : derives from the deadline, then uses
-Bet ..> BetState : derives from resolution, then uses
+Pool ..> PoolState : selects by deadline
+Bet ..> BetState : selects by resolution
 PoolState <|.. OpenPoolState
 PoolState <|.. LockedPoolState
 BetState <|.. UnresolvedBetState

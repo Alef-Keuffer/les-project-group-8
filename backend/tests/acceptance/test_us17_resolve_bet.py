@@ -48,7 +48,7 @@ def test_reading_a_pool_includes_the_result(client, unresolved_bet):
     assert response.status_code == 200
     result = response.get_json()
     assert result["bets"][0]["resolution"] == {"type": "choice", "winning_outcome_id": winner}
-    assert result["status"] == "CLOSED"
+    assert result["status"] == "RESOLVED"
 
 
 @pytest.mark.parametrize("same_pool", [True, False], ids=["same-pool", "other-pool"])

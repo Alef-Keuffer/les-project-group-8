@@ -1,0 +1,96 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #344B60
+skinparam ArrowFontColor #344B60
+skinparam ArrowFontSize 12
+skinparam class {
+  BorderColor #486076
+  FontColor #182D40
+  BackgroundColor #DAF2E9
+  StereotypeFontColor #486076
+}
+skinparam package {
+  BorderColor #758899
+  FontColor #182D40
+}
+skinparam note {
+  BorderColor #8D9AA5
+  BackgroundColor #F4F6F8
+  FontColor #182D40
+}
+hide empty members
+hide circle
+
+package "Pool aggregate" <<Rectangle>> {
+  class Pool <<root>> #BFE6D3 {
+    id · name · description · deadline · listed
+    creator, decider : UserSummary
+    --
+    add_bet(payload, by, now) : NewBet
+    require_bet_deletion(bet_id, by)
+    changes_from(payload, by, now) : PoolChanges
+    close_picking(by, now) : PoolChanges
+    request_join(by, now) : Membership
+    approve(user_id, by, now) : Membership
+    approve_all(by, now) · reject(user_id, by)
+    cancel_request(by) · remove(user_id, by) · leave(by)
+    answer(bet_id, payload, by, now) : Answer
+    resolve(bet_id, payload, by, pick_ids, now) : Bet
+    reveal(picks, now)
+  }
+  class Bet <<entity>> {
+    id · statement · presentation
+    answer_strategy : AnswerStrategy
+    --
+    parse_answer(payload) : Answer
+    resolve(payload, pick_ids)
+  }
+  class Outcome <<value>> {
+    id · label
+  }
+  class "ChoiceResolution or TextResolution" as Resolution <<value>> {
+    winning_outcome_id, or judgements by Pick id
+  }
+  class Membership <<value>> {
+    user : UserSummary
+    status : REQUESTED or MEMBER
+    created_at
+  }
+}
+
+package "Pick aggregate" <<Rectangle>> {
+  class Pick <<root>> #BFE6D3 {
+    id · bet_id · user_id
+    answer : ChoiceAnswer or TextAnswer
+    created_at
+  }
+}
+
+package "User aggregate" <<Rectangle>> {
+  class User <<root>> #BFE6D3 {
+    id · name
+  }
+}
+
+class SupabasePoolRepository #F8EBD6
+class SupabasePickRepository #F8EBD6
+class SupabaseUserRepository #F8EBD6
+
+Pool *-- "0..*" Bet : bets
+Bet *-- "0..10" Outcome : options
+Bet *-- "0..1" Resolution : resolution
+Pool *-- "0..*" Membership : memberships
+
+Pick ..> Bet : bet_id
+Pick ..> User : user_id
+Membership ..> User : user.id
+Pool ..> User : creator.id,\ndecider.id
+
+SupabasePoolRepository --> Pool : loads and saves\nthe whole Pool
+SupabasePickRepository --> Pick : loads and saves
+SupabaseUserRepository --> User : loads and saves
+@enduml

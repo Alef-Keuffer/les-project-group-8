@@ -24,8 +24,6 @@
 		onSearch,
 		onCreator,
 		searchUsers = defaultSearchUsers,
-		name = '',
-		regex = false,
 		searchError = null,
 		sort = $bindable<PoolSort>('default')
 	}: {
@@ -40,8 +38,6 @@
 		/** Called when a Creator is picked or cleared; the list reloads with the filter (US41). */
 		onCreator?: (change: Partial<PoolQuery>) => void;
 		searchUsers?: (name: string) => Promise<UserSummary[]>;
-		name?: string;
-		regex?: boolean;
 		searchError?: string | null;
 		sort?: PoolSort;
 	} = $props();
@@ -54,18 +50,8 @@
 		);
 	}
 
-	// The effect below keeps the box in step with the URL; the props only seed the first render.
-	// svelte-ignore state_referenced_locally
-	let draft = $state(searchInputValue({ name, regex }));
-
-	$effect(() => {
-		draft = searchInputValue({ name, regex });
-	});
-
 	function handleSearchInput(event: Event) {
-		const value = (event.currentTarget as HTMLInputElement).value;
-		draft = value;
-		onSearch?.(parseSearchInput(value));
+		onSearch?.(parseSearchInput((event.currentTarget as HTMLInputElement).value));
 	}
 
 	function handleFilterClick(event: MouseEvent, change: Partial<PoolQuery>) {
@@ -187,7 +173,7 @@
 						<input
 							id="pools-search"
 							type="search"
-							value={draft}
+							value={searchInputValue(query)}
 							oninput={handleSearchInput}
 							placeholder="Search pools by name or /regex/..."
 							title="Wrap the whole search in / to use a case-insensitive regular expression"

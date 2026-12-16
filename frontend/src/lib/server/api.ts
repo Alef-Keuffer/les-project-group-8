@@ -1,7 +1,10 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdatePoolInput, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, CurrentUser, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdateMeInput, UpdatePoolInput, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
+
+/** Flask's 403 for a token whose Account has no User; its other 403s are business rules. */
+const NO_USER = 'No user exists for this account.';
 
 export class ApiError extends Error {
 	status: number;
@@ -13,6 +16,11 @@ export class ApiError extends Error {
 		super(message);
 		this.name = 'ApiError';
 		this.status = status;
+	}
+
+	/** The token's Account has no User. Flask says so only in the message, which only this module reads. */
+	get noUser(): boolean {
+		return this.status === 403 && this.message === NO_USER;
 	}
 }
 
@@ -199,16 +207,16 @@ export function searchUsers(name: string): Promise<UserSummary[]> {
 	return request<UserSummary[]>(`/users?${query}`);
 }
 
-/** The User the access token belongs to. */
-export function getCurrentUser(accessToken: string): Promise<UserSummary> {
-	return request<UserSummary>('/me', { accessToken });
+/** The User the access token belongs to, including personal settings (US53). */
+export function getCurrentUser(accessToken: string): Promise<CurrentUser> {
+	return request<CurrentUser>('/me', { accessToken });
 }
 
-/** Renames only the token's User; Picks, Records and the Account stay as they are. */
-export function renameCurrentUser(name: string, accessToken: string): Promise<UserSummary> {
-	return request<UserSummary>('/me', {
+/** Updates the token's User (display name and/or personal settings); omitted fields stay as they are. */
+export function updateCurrentUser(input: UpdateMeInput, accessToken: string): Promise<CurrentUser> {
+	return request<CurrentUser>('/me', {
 		method: 'PATCH',
-		body: { name },
+		body: input,
 		accessToken
 	});
 }
@@ -245,6 +253,10 @@ export function createBet(
 		body: input,
 		accessToken
 	});
+}
+
+export function deleteBet(betId: string, accessToken: string): Promise<void> {
+	return request<void>(`/bets/${encodeURIComponent(betId)}`, { method: 'DELETE', accessToken });
 }
 
 export function resolveBet(

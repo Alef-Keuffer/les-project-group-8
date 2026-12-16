@@ -1,0 +1,19 @@
+# design.md §2.2 and §3 answer the professor's domain model and component diagram feedback
+
+- **Who:** João Cerqueira.
+- **Tools:** Claude Code (Claude Opus 5.5) in the Claude desktop app, started from another Claude Code session; PlantUML 1.2026.10.
+- **Outcome:** §2.2 of [design.md](../../../design.md#22-domain-model) answers the domain model feedback of Iteration 0 (AG4) and Iteration 1 (AH4) with small changes to its text. The [domain model](../../../diagrams/domain-model.puml) is unchanged. §3 answers the component diagram feedback of Iteration 0 (AG5) and Iteration 1 (AH5), with two labels changed in the [component diagram](../../../diagrams/components.puml) and its [SVG export](../../../diagrams/components.svg).
+- **Delegated:** Reading the professor's feedback and a design report graded 10, and comparing them with §2.2, the glossary, the visions and the code at `b1216dd`. Listing the gaps per section and per feedback cell. Finding that `staging`'s §2.2 described the MVP's code in "Main concepts" while the diagram shows the vision, which came from PR #485. Editing §2.2:
+  - the first concept back in line with the diagram;
+  - the decider as a role of its own, with links to the rule that only the decider resolves and to the code that makes the creator the decider;
+  - why Bet has four subclasses and why Leaderboard and Statistics are separate, from the Iteration 1 vision;
+  - in "Model and code", the revision checked, Bets without subclasses (the answer strategy of §5.1), and the Accuracy calculated from a Record.
+  It also pinned the code links to `b1216dd`. In §3:
+  - why the Notification component of the Iteration 0 diagram is gone, and that Supabase Auth's confirmation and password reset links are the only emails;
+  - every Supabase Auth call the page server makes, since US57 added confirming an email and resetting a password, in the text and on the diagram's arrow;
+  - the viewer guard and input checks in shared;
+  - the revision checked, with the links pinned to `b1216dd`.
+  Outside the repository, it found from git and GitHub why the professor missed the Iteration 2 scenario, and drafted an email to him with the links.
+- **What we decided ourselves, and why:** The domain model stays as it was: the model graded 8 already had `OpenEndedBet`, `Statistics.accuracy()` and the four subclasses, and the professor asked for explanations, not changes. Only small changes, each tied to a point of the feedback or to the contradiction from PR #485. No new ADR for now. In §3 the two diagram labels change so the diagram matches the text; João approved them from a render made outside the repository. The new branch starts from `staging`, because the stack of PRs #481 and #482 had merged.
+- **Where it was wrong:** It first changed the diagram (`FreeTextBet`, and Accuracy and Pool wins on the Record) and rewrote more of §2.2 than the feedback asked; João had it undo both before the commit. It wrote that a new answer type "adds a subclass and leaves the others unchanged", which the code and §5.1 contradict; João caught it, and the sentence went before the commit. Its first answer to "why four subclasses" and "why separate Leaderboard and Statistics" gave reasons of its own; João compared it with the professor's words, and the text now cites the Iteration 1 vision.
+- **How we checked:** An offline check of every relative link, anchor, pinned commit, file and line range in design.md, GLOSSARY.md, architecture.md and README.md found none broken, and the pinned lines were opened to confirm they show the code they cite. The domain model's SVG export was compared byte for byte with `staging`'s. For §3, every Supabase Auth call in `frontend/src` was listed, `shared` was read, and the visions and MVPs were searched for notifications, reminders and email. João reviewed §2.2 and §3 against the feedback before each commit.
