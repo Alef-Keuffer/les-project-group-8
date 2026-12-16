@@ -337,6 +337,7 @@ def test_update_pool_locks_now_only_while_the_lock_has_not_passed(repo, conn, ob
     conn.commit()
 
     assert locked.lock_at == now
+    assert saved_lock(observer, unlocked_id) == now
     assert refused is None
     assert saved_lock(observer, locked_id) == earlier_lock
 
@@ -352,6 +353,8 @@ def test_update_pool_refuses_a_deadline_earlier_than_the_stored_lock(repo, conn,
 
     assert refused is None
     assert (moved.deadline, moved.lock_at) == (now + timedelta(days=1), None)
+    saved = observer.execute("SELECT deadline, lock_at FROM pools WHERE id = %s", (pool_id,)).fetchone()
+    assert saved == (now + timedelta(days=1), None)
 
 
 def test_add_join_request_saves_one_pending_request(repo, conn, observer, make_account, ana):

@@ -19,7 +19,6 @@ from .models import (
     new_pool,
 )
 from .requests import parse_new_bet, parse_new_pool, parse_pool_changes
-from .states import PoolClosed
 
 
 class PoolService:
@@ -121,8 +120,9 @@ class PoolService:
             current = self._repository.get_pool(pool.id)
             if current is None:
                 raise NotFoundError("Pool not found.")
+            # Raises if the Pool now refuses the change (closed, locked, lock past the deadline).
             recheck(current)
-            raise PoolClosed()
+            raise ConflictError("This pool changed while it was being saved. Try again.")
         return saved
 
     def request_join(self, pool_id, user: User) -> tuple[Membership, bool]:

@@ -64,9 +64,13 @@ def test_creator_sets_lock_time_and_pool_locks_when_that_time_arrives(client, po
 
 
 def test_lock_time_equal_to_deadline_is_accepted(client, pool_of_ana, now):
-    # 46.1 Boundary: lock time equal to deadline is no later than deadline
+    # 46.1 Given my open Pool
     pool, ana, _ = pool_of_ana
+
+    # When I set the lock time equal to the deadline
     response = set_lock(client, pool, ana, pool["deadline"])
+
+    # Then it is accepted, since it is no later than the deadline
     assert response.status_code == 200
     assert response.get_json()["lock_at"] == pool["deadline"]
 
@@ -86,23 +90,31 @@ def test_lock_time_later_than_deadline_is_refused(client, pool_of_ana, now):
 
 
 def test_moving_deadline_earlier_than_existing_lock_time_is_refused(client, pool_of_ana, now):
-    # 46.2 Moving deadline before existing lock_at without adjusting lock_at is refused
+    # 46.2 Given my open Pool with a lock time on day 5
     pool, ana, _ = pool_of_ana
     assert set_lock(client, pool, ana, iso(now + timedelta(days=5))).status_code == 200
 
+    # When I move the deadline to day 3 without changing the lock time
     response = client.patch(
         f"/api/pools/{pool['id']}",
         json={"deadline": iso(now + timedelta(days=3))},
         headers=ana,
     )
+
+    # Then it is refused with an error
     assert response.status_code == 400
     assert response.get_json() == {"error": "Field 'lock_at' must be no later than the deadline."}
 
 
 @pytest.mark.parametrize("raw", [12345, "not-a-timestamp"], ids=["not string", "bad iso"])
 def test_invalid_lock_at_value_is_refused(client, pool_of_ana, raw):
+    # Given my open Pool
     pool, ana, _ = pool_of_ana
+
+    # When I save a lock_at that is not an ISO timestamp
     response = client.patch(f"/api/pools/{pool['id']}", json={"lock_at": raw}, headers=ana)
+
+    # Then it is refused
     assert response.status_code == 400
 
 
@@ -136,15 +148,18 @@ def test_lock_picks_now_locks_pool_while_picks_stay_hidden_until_deadline(client
 
 
 def test_lock_picks_now_refused_when_already_locked_or_closed(client, pool_of_ana, clock, now):
+    # Given my Pool that I already locked
     pool, ana, _ = pool_of_ana
     assert lock_picks_now(client, pool, ana).status_code == 200
 
+    # When I lock picks again, and again after the deadline
     again = lock_picks_now(client, pool, ana)
-    assert again.status_code == 409
-    assert again.get_json() == {"error": "Picks are already locked for this pool."}
-
     clock.now = now + timedelta(days=8)
     closed = lock_picks_now(client, pool, ana)
+
+    # Then both are refused, as already locked and as closed
+    assert again.status_code == 409
+    assert again.get_json() == {"error": "Picks are already locked for this pool."}
     assert closed.status_code == 409
     assert closed.get_json() == {"error": "This pool is closed, and a closed pool never reopens."}
 
@@ -302,31 +317,48 @@ def test_home_open_filter_lists_locked_pools(client, pool_of_ana, now):
 
 
 def test_closing_early_clears_future_planned_lock_at(client, pool_of_ana, now):
+    # Given my open Pool with a lock time planned on day 2
     pool, ana, _ = pool_of_ana
     assert set_lock(client, pool, ana, iso(now + timedelta(days=2))).status_code == 200
 
+    # When I close picking now
     closed = client.post(f"/api/pools/{pool['id']}/close", headers=ana)
+
+    # Then the Pool is Closed and the planned lock time is cleared
     assert closed.status_code == 200
     assert (closed.get_json()["status"], closed.get_json()["lock_at"]) == ("CLOSED", None)
 
 
 def test_only_creator_can_lock_picks_or_edit_lock_at(client, pool_of_ana, now):
+    # Given Ana's Pool where Bruno is a Member
     pool, ana, (bruno, bruno_headers) = pool_of_ana
     join(client, pool, ana, bruno, bruno_headers)
 
-    assert set_lock(client, pool, bruno_headers, iso(now + timedelta(days=1))).status_code == 403
-    assert lock_picks_now(client, pool, bruno_headers).status_code == 403
+    # When Bruno sets a lock time or locks picks now
+    set_by_member = set_lock(client, pool, bruno_headers, iso(now + timedelta(days=1)))
+    locked_by_member = lock_picks_now(client, pool, bruno_headers)
+
+    # Then both are forbidden
+    assert set_by_member.status_code == 403
+    assert locked_by_member.status_code == 403
 
 
 def test_closed_pool_refuses_changing_or_clearing_lock_at(client, pool_of_ana, clock, now):
+    # Given my Pool past its deadline
     pool, ana, _ = pool_of_ana
     clock.now = now + timedelta(days=8)
 
-    assert set_lock(client, pool, ana, iso(now + timedelta(days=1))).status_code == 409
-    assert set_lock(client, pool, ana, None).status_code == 409
+    # When I change or clear its lock time
+    changed = set_lock(client, pool, ana, iso(now + timedelta(days=1)))
+    cleared = set_lock(client, pool, ana, None)
+
+    # Then both are refused, since a Closed Pool never reopens
+    assert changed.status_code == 409
+    assert cleared.status_code == 409
 
 
 def test_pool_closed_while_locking_stays_closed(client, pool_of_ana, pool_repo, now, monkeypatch):
+    # Given my open Pool that another request closes between read and write
     pool, ana, _ = pool_of_ana
     update_pool = pool_repo.update_pool
 
@@ -335,8 +367,13 @@ def test_pool_closed_while_locking_stays_closed(client, pool_of_ana, pool_repo, 
         return update_pool(pool_id, changes, at)
 
     monkeypatch.setattr(pool_repo, "update_pool", closed_first)
+
+    # When I click "Lock picks now"
     response = lock_picks_now(client, pool, ana)
+
+    # Then it is refused as closed and the Pool stays Closed
     assert response.status_code == 409
+    assert response.get_json() == {"error": "This pool is closed, and a closed pool never reopens."}
     assert stored_pool(client, pool, ana)["status"] == "CLOSED"
 
 
@@ -366,6 +403,57 @@ def test_pick_saved_while_another_request_locks_picks_is_refused(
     assert response.status_code == 400
     assert response.get_json() == {"error": "Picks are locked for this pool."}
     assert pick_repo.picks == {}
+
+
+def test_pick_saved_while_the_lock_moves_and_moves_back_asks_to_try_again(
+    client, pool_of_ana, pool_repo, pick_repo, now, monkeypatch
+):
+    # 46.4 Given an open Pool the Creator locks during the Pick's write and unlocks right after
+    pool, ana, (bruno, bruno_headers) = pool_of_ana
+    join(client, pool, ana, bruno, bruno_headers)
+    bet = create_bet(client, pool["id"], ana)
+    create_or_replace = pick_repo.create_or_replace
+
+    def locked_during_write(bet_id, user_id, answer, at):
+        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=at, require_unlocked=True), at)
+        saved = create_or_replace(bet_id, user_id, answer, at)
+        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=None), at)
+        return saved
+
+    monkeypatch.setattr(pick_repo, "create_or_replace", locked_during_write)
+
+    # When the Member saves a Pick
+    response = client.post(
+        f"/api/pools/{pool['id']}/bets/{bet['id']}/picks",
+        json=pick_payload(bet["options"][0]["id"]),
+        headers=bruno_headers,
+    )
+
+    # Then nothing is saved and the API asks them to try again, as the Pool now allows Picks
+    assert response.status_code == 409
+    assert response.get_json() == {"error": "This pool changed while your pick was being saved. Try again."}
+    assert pick_repo.picks == {}
+
+
+def test_lock_planned_while_closing_asks_to_try_again(client, pool_of_ana, pool_repo, now, monkeypatch):
+    # Given my open Pool with no lock, where another request plans a lock between read and write
+    pool, ana, _ = pool_of_ana
+    planned_lock = now + timedelta(days=2)
+    update_pool = pool_repo.update_pool
+
+    def lock_planned_first(pool_id, changes, at):
+        update_pool(pool_id, PoolChanges(lock_at=planned_lock), at)
+        return update_pool(pool_id, changes, at)
+
+    monkeypatch.setattr(pool_repo, "update_pool", lock_planned_first)
+
+    # When I close picking now
+    response = client.post(f"/api/pools/{pool['id']}/close", headers=ana)
+
+    # Then the API asks me to try again, since the Pool is still open, and nothing else changed
+    assert response.status_code == 409
+    assert response.get_json() == {"error": "This pool changed while it was being saved. Try again."}
+    assert stored_pool(client, pool, ana)["status"] == "OPEN"
 
 
 def test_pool_already_locked_while_locking_returns_409_and_keeps_original_lock(

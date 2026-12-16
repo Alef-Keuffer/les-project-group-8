@@ -348,13 +348,21 @@ paths:
         '409':
           description: >
             The body changes `deadline` or `lock_at` and the Pool is past its
-            deadline; a Closed Pool never reopens (ADR 0009).
+            deadline; a Closed Pool never reopens (ADR 0009). Or another request
+            changed the Pool's deadline or lock while this one was saving, and the
+            Pool read again still allows the change; nothing is saved and trying
+            again may succeed (US46).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-              example:
-                error: "This pool is closed, and a closed pool never reopens."
+              examples:
+                poolClosed:
+                  value:
+                    error: "This pool is closed, and a closed pool never reopens."
+                changed:
+                  value:
+                    error: "This pool changed while it was being saved. Try again."
 
   /pools/{pool_id}/lock:
     post:
@@ -389,7 +397,10 @@ paths:
         '404':
           $ref: '#/components/responses/PoolNotFound'
         '409':
-          description: The Pool is already LOCKED or CLOSED.
+          description: >
+            The Pool is already LOCKED or CLOSED, or another request changed it while
+            this one was saving and the Pool read again still allows locking (try
+            again).
           content:
             application/json:
               schema:
@@ -401,6 +412,9 @@ paths:
                 poolClosed:
                   value:
                     error: "This pool is closed, and a closed pool never reopens."
+                changed:
+                  value:
+                    error: "This pool changed while it was being saved. Try again."
 
   /pools/{pool_id}/close:
     post:
@@ -648,9 +662,9 @@ paths:
                     error: "Only members of this pool can make picks."
         '409':
           description: >
-            The Pool's Picks locked, or the Bet was deleted, while the Pick was being
-            saved, yet the Pool read again allows it (its lock was moved later in
-            between). Nothing is saved; trying again may succeed (US46).
+            The Pool's Picks locked while the Pick was being saved, yet the Pool read
+            again allows it (its lock was moved later or cleared in between). Nothing
+            is saved; trying again may succeed (US46).
           content:
             application/json:
               schema:
