@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { NAME_MAX, validatePassword } from '#lib/account.ts';
 import { readField } from '#lib/form.ts';
-import { authFailureStatus, redirectIfLoggedIn } from '#lib/server/session.ts';
+import { authFailureStatus, redirectIfLoggedIn, resendConfirmation } from '#lib/server/session.ts';
 
 type FieldErrors = {
 	email?: string;
@@ -20,7 +20,7 @@ export function load({ locals }) {
 }
 
 export const actions = {
-	default: async ({ request, url, locals }) => {
+	signUp: async ({ request, url, locals }) => {
 		const form = await request.formData();
 		const email = readField(form, 'email').trim();
 		const password = readField(form, 'password');
@@ -55,10 +55,9 @@ export const actions = {
 			}
 		});
 
-		if (error) {
-			if (error.code === 'user_already_exists' || error.code === 'email_exists') {
-				return failure(400, 'An account with this email already exists.', values);
-			}
+		// The same answer for a new address and one that already has an Account (58.2).
+		const alreadyExists = error?.code === 'user_already_exists' || error?.code === 'email_exists';
+		if (error && !alreadyExists) {
 			if (error.code === 'weak_password') {
 				return failure(400, error.message, values);
 			}
@@ -69,15 +68,10 @@ export const actions = {
 			);
 		}
 
-		if (!data.session) {
-			// Supabase only skips the session when "Confirm email" is on (ADR 0002 turns it off).
-			return failure(
-				500,
-				'Your account was created, but you could not be logged in. Please try logging in.',
-				values
-			);
-		}
+		// Supabase only logs straight in while "Confirm email" is off in its dashboard (#475).
+		if (data.session) redirect(303, '/');
 
-		redirect(303, '/');
-	}
+		return { checkInbox: true as const, values };
+	},
+	resend: resendConfirmation
 };

@@ -71,8 +71,7 @@ test('US1 Create an account', async ({ record }) => {
 	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await page.getByLabel('Name').fill(' Ana ');
 	await page.getByRole('button', { name: 'Sign up' }).click();
-	await page.waitForURL('/');
-	await expect(page.getByRole('banner').getByText('Ana', { exact: true })).toBeVisible();
+	await expect(page.getByText('Check your inbox')).toBeVisible(); // confirmed by email since US58
 });
 
 test('US2 Create a two-option pool', async ({ record }) => {
@@ -772,4 +771,19 @@ test('US55 Warn about a Pool with no Bets', async ({ record }) => {
 	await expect(warning).toBeVisible();
 	await addBet(page, WINNER);
 	await expect(warning).toHaveCount(0);
+});
+
+test('US58 Confirm my email', async ({ record }) => {
+	const { ana } = people();
+	const page = await record();
+	await open(page, '/signup');
+	await page.getByLabel('Email').fill(ana.email);
+	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+	await page.getByLabel('Name').fill(ana.name);
+	await page.getByRole('button', { name: 'Sign up' }).click();
+	await expect(page.getByText('Check your inbox')).toBeVisible();
+	await open(page, await linkInEmail(ana.email)); // the link in the email
+	await page.getByRole('button', { name: 'Confirm my email' }).click();
+	await page.waitForURL('/');
+	await expect(page.getByRole('banner').getByText(ana.name, { exact: true })).toBeVisible();
 });
