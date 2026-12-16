@@ -28,8 +28,7 @@ def create_users_blueprint(service: UserService, login_required: LoginGuard) -> 
     @blueprint.get("/users")
     def search_users():
         users = service.search_users(request.args.get("name"))
-        # Public: each match carries only id and name, never the User's own settings (US41).
-        return jsonify([{"id": user.id, "name": user.name} for user in users])
+        return jsonify([user_summary_to_json(user) for user in users])
 
     return blueprint
 
@@ -40,3 +39,8 @@ def user_to_json(user: User) -> dict:
         "name": user.name,
         "confirm_before_resolution": user.confirm_before_resolution,
     }
+
+
+def user_summary_to_json(user: User) -> dict:
+    """Public view of a User: only id and name, never the User's own settings (US41)."""
+    return {"id": user.id, "name": user.name}

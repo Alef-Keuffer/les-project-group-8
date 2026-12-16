@@ -6,7 +6,7 @@ from datetime import datetime
 from enum import Enum
 
 from shared.errors import ValidationError
-from shared.validation import is_uuid
+from shared.validation import normalize_uuid
 
 from .models import Pool
 from .states import PoolStatus
@@ -112,10 +112,10 @@ def _creator(args: Mapping[str, str]) -> str | None:
     raw = args.get("creator")
     if raw is None or not raw.strip():
         return None
-    raw = raw.strip()
-    if not is_uuid(raw):
+    creator = normalize_uuid(raw.strip())
+    if creator is None:
         raise ValidationError("Query parameter 'creator' must be a user id.")
-    return raw
+    return creator
 
 
 def _search(args: Mapping[str, str]) -> PoolSearch | None:

@@ -133,7 +133,11 @@ def test_creator_filter_never_shows_a_pool_the_viewer_cannot_read(client, pools)
 
 
 def test_creator_filter_requires_a_user_id(client, pools):
-    _, ana_headers, _, _, _ = pools
+    ana, ana_headers, _, _, _ = pools
+
+    # Other spellings of the same id (upper case, urn:uuid:) pick the same Creator.
+    for spelling in (ana.id.upper(), f"urn:uuid:{ana.id}"):
+        assert names(client, {"creator": spelling}) == ["Ana closed", "Ana open"]
 
     bad = client.get("/api/pools", query_string={"creator": "someone"}, headers=ana_headers)
     assert (bad.status_code, bad.get_json()) == (
