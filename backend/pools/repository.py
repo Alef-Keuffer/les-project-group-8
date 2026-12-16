@@ -48,6 +48,9 @@ _POOL_COLUMNS = (
 # Read from `m` (memberships, or rows returned by a write) joined to `u` (users).
 _MEMBERSHIP_COLUMNS = "m.status, m.created_at, u.id AS user_id, u.name"
 
+# Bounds a user-supplied name search: Flask connects as an owner role with no timeout of its own (US40).
+_SEARCH_STATEMENT_TIMEOUT = "8s"
+
 
 class PostgresPoolRepository:
     def __init__(self, get_connection: Callable[[], Connection]):
@@ -62,7 +65,7 @@ class PostgresPoolRepository:
         """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools.
 
         Each Pool's Decider is left as its Creator, and its memberships hold only the viewer's row.
-        A `search` narrows by name in the database, so its statement timeout guards slow patterns (US40).
+        A `search` narrows by name in the database, under a statement timeout that guards slow patterns (US40).
         Returns None when Postgres refuses the search pattern.
         """
         if member_id is None:
@@ -76,6 +79,8 @@ class PostgresPoolRepository:
             pattern = search.text if search.regex else _literal_pattern(search.text)
             search_condition = " AND p.name ~* %s"
             search_params = (pattern,)
+            # SET LOCAL lasts only until the request's transaction ends, so the pooled connection is left as it was.
+            execute(self._get_connection(), f"SET LOCAL statement_timeout = '{_SEARCH_STATEMENT_TIMEOUT}'")
         try:
             rows = execute(
                 self._get_connection(),
@@ -90,7 +95,7 @@ class PostgresPoolRepository:
                 (viewer_id, *params, *search_params),
             ).fetchall()
         except InvalidRegularExpression:
-            # Postgres rejects a regex Python's re accepts, e.g. one with a named group.
+            # Postgres alone judges a regex (POSIX ARE); the service answers its refusal with 400.
             if search is not None and search.regex:
                 return None
             raise

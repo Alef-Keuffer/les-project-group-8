@@ -311,6 +311,19 @@ def test_list_pools_a_pattern_postgres_rejects_returns_none(repo):
     assert repo.list_pools(search=PoolSearch("(", regex=True)) is None
 
 
+def test_list_pools_bounds_a_search_with_a_statement_timeout_until_the_transaction_ends(repo, conn):
+    unbounded = conn.execute("SHOW statement_timeout").fetchone()[0]
+
+    repo.list_pools()
+    assert conn.execute("SHOW statement_timeout").fetchone()[0] == unbounded
+
+    repo.list_pools(search=PoolSearch("cup"))
+    assert conn.execute("SHOW statement_timeout").fetchone()[0] == "8s"
+
+    conn.rollback()
+    assert conn.execute("SHOW statement_timeout").fetchone()[0] == unbounded
+
+
 def test_update_pool_without_a_deadline_saves_even_after_the_deadline(repo, conn, observer, ana):
     pool_id = make_pool(observer, ana, deadline="now() - interval '1 day'")
     now = datetime.now(timezone.utc)

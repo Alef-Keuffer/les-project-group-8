@@ -73,6 +73,17 @@ class FakeUserRepository:
         return updated
 
 
+def _name_matcher(search: PoolSearch | None):
+    """The real read matches names in Postgres; Python's re stands in for its POSIX dialect,
+    compiled up front so a pattern it refuses is refused whatever the Pools."""
+    if search is None:
+        return lambda name: True
+    if search.regex:
+        pattern = re.compile(search.text, re.IGNORECASE)
+        return lambda name: pattern.search(name) is not None
+    return lambda name: search.text.casefold() in name.casefold()
+
+
 class FakePoolRepository:
     def __init__(self, users: FakeUserRepository):
         self._users = users
@@ -86,13 +97,14 @@ class FakePoolRepository:
         search: PoolSearch | None = None,
     ) -> list[PoolListItem] | None:
         try:
-            chosen = [
-                pool for pool in reversed(self.pools)
-                if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
-                and (search is None or search.matches(pool.name))
-            ]
+            matches = _name_matcher(search)
         except re.error:
-            return None  # like Postgres refusing the pattern
+            return None  # like Postgres, which refuses the pattern even when no Pool is a candidate
+        chosen = [
+            pool for pool in reversed(self.pools)
+            if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
+            and matches(pool.name)
+        ]
         return [
             PoolListItem(
                 self._list_pool(pool, viewer_id),

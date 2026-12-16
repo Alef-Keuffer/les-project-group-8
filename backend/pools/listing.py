@@ -1,6 +1,5 @@
 """The list of Pools on home: which Pools, by scope, status, role and name (US39, US40)."""
 
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -59,14 +58,6 @@ class PoolSearch:
 
     text: str
     regex: bool = False
-
-    def matches(self, name: str) -> bool:
-        """Whether `name` matches, for the in-memory fake; the real read matches in Postgres.
-
-        Python's re stands in for the POSIX dialect, so it raises re.error where Postgres would refuse."""
-        if self.regex:
-            return re.search(self.text, name, re.IGNORECASE) is not None
-        return self.text.casefold() in name.casefold()
 
 
 @dataclass(frozen=True)
