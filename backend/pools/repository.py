@@ -180,6 +180,23 @@ class PostgresPoolRepository:
         ).rowcount
         return self.get_pool(pool_id) if updated else None
 
+    def delete_pool(self, pool_id: str, creator_id: str) -> bool:
+        """Delete the Creator's Pool only while none of its Bets is resolved (US52).
+
+        The database cascades to its Bets, Outcomes, Picks and Memberships. Locking the Pool keeps new
+        Bets out, and locking its Bets waits for a Resolution still being written, so the guard reads
+        every Bet as it is when the Pool is deleted. A Resolution that comes after finds no Bet.
+        """
+        connection = self._get_connection()
+        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR UPDATE", (pool_id,))
+        execute(connection, "SELECT 1 FROM bets WHERE pool_id = %s FOR UPDATE", (pool_id,))
+        return bool(execute(
+            connection,
+            "DELETE FROM pools p WHERE p.id = %s AND p.creator_id = %s"
+            " AND NOT EXISTS (SELECT 1 FROM bets b WHERE b.pool_id = p.id AND b.resolved)",
+            (pool_id, creator_id),
+        ).rowcount)
+
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
         """Saves a pending request; None if the User already has a row for this Pool."""
         return _only(self._membership_write(

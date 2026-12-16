@@ -66,7 +66,6 @@ test('52.1 the Creator opens an inline confirmation for a Pool without resolved 
 });
 
 test('52.2 confirming returns home and hard-deletes a closed Pool, its Bets, Outcomes and Picks', async ({ page }) => {
-	test.fixme(true, 'Blocked by #512: the repository needs an atomic Pool delete.');
 	// Given a closed Pool with unresolved Bets and saved Picks.
 	const { creator, poolId, betIds, path } = await setupPool({ closed: true });
 	await openAs(page, path, creator.email);
@@ -86,20 +85,6 @@ test('52.2 confirming returns home and hard-deletes a closed Pool, its Bets, Out
 	await expect(page).toHaveURL('/');
 	await expect(page.getByText('No pools here yet.')).toBeVisible();
 	expect(await poolRows(poolId, betIds)).toEqual({ pools: [], bets: [], outcomes: [], picks: [] });
-});
-
-test('eligible Pool deletion preserves rows until the atomic write is available (#512)', async ({ page }) => {
-	const { creator, poolId, betIds, path } = await setupPool({ closed: true });
-	await openAs(page, path, creator.email);
-	const before = await poolRows(poolId, betIds);
-
-	const manage = managePool(page);
-	await manage.getByRole('button', { name: 'Delete pool', exact: true }).click();
-	await manage.getByRole('form', { name: confirmLabel }).getByRole('button', { name: 'Confirm deletion' }).click();
-
-	await expect(manage.getByRole('alert')).toHaveText('Pool deletion is temporarily unavailable.');
-	await expect(page).toHaveURL(path);
-	expect(await poolRows(poolId, betIds)).toEqual(before);
 });
 
 test('52.3 cancelling leaves the Pool, its Bets, Outcomes and Picks unchanged', async ({ page }) => {

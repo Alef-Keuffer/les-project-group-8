@@ -14,18 +14,6 @@ def creator_pool(client, user_repo):
     return create_pool(client, creator), creator
 
 
-def test_eligible_deletion_is_unavailable_without_an_atomic_write(client, creator_pool, pool_repo, monkeypatch):
-    pool, creator = creator_pool
-    before = stored_pool(client, pool, creator)
-    monkeypatch.setattr(pool_repo, "delete_pool", lambda _pool_id, _creator_id: None)
-
-    response = client.delete(f"/api/pools/{pool['id']}", headers=creator)
-
-    assert response.status_code == 503
-    assert response.get_json() == {"error": "Pool deletion is temporarily unavailable."}
-    assert stored_pool(client, pool, creator) == before
-
-
 @pytest.mark.parametrize(
     ("bet_count", "closed"),
     [(0, False), (2, False), (2, True)],

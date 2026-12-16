@@ -67,8 +67,7 @@ def create_pools_blueprint(
     @blueprint.delete("/pools/<pool_id>")
     @login_required
     def delete_pool(pool_id, current_user: User):
-        if not service.delete_pool(pool_id, creator=current_user):
-            return jsonify(error="Pool deletion is temporarily unavailable."), 503
+        service.delete_pool(pool_id, creator=current_user)
         return "", 204
 
     @blueprint.post("/pools/<pool_id>/close")
