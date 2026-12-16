@@ -1,43 +1,59 @@
-"""Database access for users, using supabase-py. Rows are mapped to dataclasses by hand."""
+"""Database access for users, with plain parameterized SQL over Psycopg (ADR 0012).
+
+`get_connection` returns the request's connection; Flask commits or rolls back its transaction."""
+
+from collections.abc import Callable
+
+from psycopg import Connection
+
+from shared.db import execute
 
 from .models import User
 
+_USER_COLUMNS = "id, name, confirm_before_resolution"
 
-class SupabaseUserRepository:
-    def __init__(self, client):
-        self._db = client
+
+def _to_user(row: dict) -> User:
+    return User(id=str(row["id"]), name=row["name"], confirm_before_resolution=row["confirm_before_resolution"])
+
+
+class PostgresUserRepository:
+    def __init__(self, get_connection: Callable[[], Connection]):
+        self._get_connection = get_connection
 
     def get(self, user_id: str) -> User | None:
-        rows = self._db.table("users").select("id, name").eq("id", user_id).limit(1).execute().data
-        return User(id=str(rows[0]["id"]), name=rows[0]["name"]) if rows else None
+        row = execute(
+            self._get_connection(),
+            f"SELECT {_USER_COLUMNS} FROM users WHERE id = %s", (user_id,)
+        ).fetchone()
+        return _to_user(row) if row else None
 
-    def update_name(self, user_id: str, name: str) -> User | None:
-        rows = (
-            self._db.table("users")
-            .update({"name": name})
-            .eq("id", user_id)
-            .select("id, name")
-            .execute()
-            .data
-        )
-        return User(id=str(rows[0]["id"]), name=rows[0]["name"]) if rows else None
+    def update(
+        self,
+        user_id: str,
+        *,
+        name: str | None = None,
+        confirm_before_resolution: bool | None = None,
+    ) -> User | None:
+        """Changes the fields given; None keeps a field as it is."""
+        row = execute(
+            self._get_connection(),
+            "UPDATE users SET name = COALESCE(%s, name),"
+            " confirm_before_resolution = COALESCE(%s, confirm_before_resolution)"
+            f" WHERE id = %s RETURNING {_USER_COLUMNS}",
+            (name, confirm_before_resolution, user_id),
+        ).fetchone()
+        return _to_user(row) if row else None
 
     def search_by_name(self, text: str, limit: int = 10) -> list[User]:
-        """Users whose names contain `text`, ignoring case, ordered by name then id (US41)."""
-        rows = (
-            self._db.table("users")
-            .select("id, name")
-            .filter("name", "ilike", _contains_pattern(text))
-            .order("name")
-            .order("id")
-            .limit(limit)
-            .execute()
-            .data
-        )
-        return [User(id=str(row["id"]), name=row["name"]) for row in rows]
+        """Users whose names contain `text` literally, ignoring case, ordered by name then id (US41).
 
-
-def _contains_pattern(text: str) -> str:
-    """A LIKE/ILIKE pattern for a literal, case-insensitive "contains" (US41)."""
-    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
+        `strpos` compares plain text, so no character in `text` acts as a wildcard or regex.
+        """
+        rows = execute(
+            self._get_connection(),
+            f"SELECT {_USER_COLUMNS} FROM users WHERE strpos(lower(name), lower(%s)) > 0"
+            " ORDER BY name, id LIMIT %s",
+            (text, limit),
+        ).fetchall()
+        return [_to_user(row) for row in rows]

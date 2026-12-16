@@ -32,6 +32,9 @@ describe('UserTypeahead', () => {
 
 		await filter.fill('an');
 		await expect.element(screen.getByRole('checkbox', { name: 'Ana' })).toBeVisible();
+		const input = filter.element() as HTMLInputElement;
+		expect(input.hasAttribute('aria-controls')).toBe(false);
+		expect(input.hasAttribute('aria-activedescendant')).toBe(false);
 		expect(search).toHaveBeenCalledTimes(1);
 		expect(search).toHaveBeenCalledWith('an');
 	});
@@ -61,7 +64,9 @@ describe('UserTypeahead', () => {
 
 		await filter.fill('an');
 		await expect.element(screen.getByRole('checkbox', { name: 'Ana' })).toBeVisible();
-		await userEvent.keyboard('{ArrowDown}{Enter}');
+		await userEvent.keyboard('{Tab}');
+		await expect.element(screen.getByRole('checkbox', { name: 'Ana' })).toHaveFocus();
+		await userEvent.keyboard('{Space}');
 
 		expect(onSelect).toHaveBeenCalledWith({ user: ana, label: 'Ana' });
 		await expect.element(screen.getByRole('dialog', { name: 'Created by options' })).not.toBeInTheDocument();
@@ -69,6 +74,18 @@ describe('UserTypeahead', () => {
 		await open(screen);
 		await expect.element(screen.getByRole('dialog', { name: 'Created by options' })).toBeVisible();
 		await userEvent.keyboard('{Escape}');
+		await expect.element(screen.getByRole('dialog', { name: 'Created by options' })).not.toBeInTheDocument();
+	});
+
+	it('closes the panel when Tab moves focus out of it', async () => {
+		const search = vi.fn(async () => [ana, alef]);
+		const screen = await render(UserTypeahead, { label: 'Created by', search, onSelect: vi.fn() });
+		const filter = await open(screen);
+
+		await filter.fill('al');
+		await expect.element(screen.getByRole('checkbox', { name: 'Ana' })).toBeVisible();
+		await userEvent.keyboard('{Tab}{Tab}{Tab}');
+
 		await expect.element(screen.getByRole('dialog', { name: 'Created by options' })).not.toBeInTheDocument();
 	});
 

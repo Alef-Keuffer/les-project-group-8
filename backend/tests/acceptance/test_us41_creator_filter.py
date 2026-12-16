@@ -81,6 +81,16 @@ def test_a_single_character_or_missing_name_runs_no_search(client, user_repo):
         )
 
 
+def test_user_search_treats_wildcard_characters_literally(client, user_repo):
+    sign_in(user_repo, name="Star ** User")
+    sign_in(user_repo, name="Someone else")
+
+    response = client.get("/api/users", query_string={"name": "**"})
+
+    assert response.status_code == 200
+    assert [user["name"] for user in response.get_json()] == ["Star ** User"]
+
+
 def test_user_search_needs_no_login(client, user_repo):
     sign_in(user_repo, name="Ana")
 
@@ -123,7 +133,11 @@ def test_creator_filter_never_shows_a_pool_the_viewer_cannot_read(client, pools)
 
 
 def test_creator_filter_requires_a_user_id(client, pools):
-    _, ana_headers, _, _, _ = pools
+    ana, ana_headers, _, _, _ = pools
+
+    # Other spellings of the same id (upper case, urn:uuid:) pick the same Creator.
+    for spelling in (ana.id.upper(), f"urn:uuid:{ana.id}"):
+        assert names(client, {"creator": spelling}) == ["Ana closed", "Ana open"]
 
     bad = client.get("/api/pools", query_string={"creator": "someone"}, headers=ana_headers)
     assert (bad.status_code, bad.get_json()) == (

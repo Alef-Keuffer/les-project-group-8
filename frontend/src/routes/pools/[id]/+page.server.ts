@@ -7,6 +7,7 @@ import {
 	cancelJoinRequest,
 	closePicking,
 	createBet,
+	deleteBet,
 	getLeaderboard,
 	getPool,
 	leavePool,
@@ -15,9 +16,10 @@ import {
 	requestToJoin,
 	resolveBet,
 	savePick,
+	updateCurrentUser,
 	updatePool
 } from '#lib/server/api.ts';
-import { membershipAction, NO_USER } from '#lib/server/membership.ts';
+import { membershipAction } from '#lib/server/membership.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
 import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView } from '#lib/types.ts';
 
@@ -217,12 +219,12 @@ function requirePoolSession(event: PoolEvent) {
 	return event.locals.session;
 }
 
-/** Saves one of the Creator's changes to the Pool (US45, US49); a refusal shows on Manage pool. */
-async function changePool(
-	action: 'updatePool' | 'closePicking',
+/** Submits a Creator action and returns an action failure when the API refuses it. */
+async function submitPoolChange<Fields extends { action: string }>(
 	event: PoolEvent,
 	call: (accessToken: string) => Promise<unknown>,
-	values?: PoolFormValues
+	fields: Fields,
+	fallbackError: string
 ) {
 	const session = requirePoolSession(event);
 	const { locals, cookies, url } = event;
@@ -234,17 +236,30 @@ async function changePool(
 			await endSession(locals, cookies);
 			redirect(303, loginPath(back));
 		}
-		if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
+		if (err instanceof ApiError && err.noUser) {
 			redirect(303, '/no-user');
 		}
 		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
 		return fail(status, {
-			action,
-			error: err instanceof Error ? err.message : 'Could not change the pool.',
-			...(values ? { values } : {})
+			...fields,
+			error: err instanceof Error ? err.message : fallbackError
 		});
 	}
-	return { action, saved: true };
+}
+
+async function changePool(
+	action: 'updatePool' | 'closePicking',
+	event: PoolEvent,
+	call: (accessToken: string) => Promise<unknown>,
+	values?: PoolFormValues
+) {
+	const failure = await submitPoolChange(
+		event,
+		call,
+		{ action, ...(values ? { values } : {}) },
+		'Could not change the pool.'
+	);
+	return failure ?? { action, saved: true };
 }
 
 export const actions = {
@@ -266,6 +281,18 @@ export const actions = {
 	},
 
 	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
+
+	deleteBet: async (event) => {
+		requirePoolSession(event);
+		const betId = readField(await event.request.formData(), 'bet_id').trim();
+		const fields = { action: 'deleteBet' as const, betId };
+		if (!betId) {
+			return fail(400, { ...fields, error: 'Reload the page and try again.' });
+		}
+
+		const failure = await submitPoolChange(event, (token) => deleteBet(betId, token), fields, 'Could not delete the bet.');
+		return failure ?? { ...fields, deleted: true };
+	},
 
 	resolve: async ({ params, request, locals, cookies, url }) => {
 		if (!locals.session) {
@@ -313,6 +340,33 @@ export const actions = {
 		}
 
 		return { action: 'resolve' as const, betId, resolved: true };
+	},
+
+	disableResolveConfirm: async (event) => {
+		const session = requirePoolSession(event);
+		const { request, locals, cookies, url } = event;
+		const form = await request.formData();
+		const betId = readField(form, 'bet_id').trim();
+
+		try {
+			await updateCurrentUser({ confirm_before_resolution: false }, session.access_token);
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await endSession(locals, cookies);
+				redirect(303, loginPath(new URL(poolPath(event), url)));
+			}
+			if (err instanceof ApiError && err.status === 403) {
+				redirect(303, '/no-user');
+			}
+			const status = err instanceof ApiError && err.status === 400 ? 400 : 502;
+			return fail(status, {
+				action: 'disableResolveConfirm' as const,
+				betId,
+				error: err instanceof Error ? err.message : 'Could not update your setting.'
+			});
+		}
+
+		return { action: 'disableResolveConfirm' as const, betId, confirm_before_resolution: false };
 	},
 
 	addBet: async ({
@@ -411,7 +465,7 @@ export const actions = {
 				await endSession(locals, cookies);
 				redirect(303, loginPath(url));
 			}
-			if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
+			if (err instanceof ApiError && err.noUser) {
 				redirect(303, '/no-user');
 			}
 			// Another 403 means the User is not a Member (US35): explain it on the Bet.

@@ -17,7 +17,7 @@ def create_scores_blueprint(service: ScoreService, viewer_optional: ViewerGuard)
     def get_leaderboard(pool_id, viewer: User | None):
         return jsonify([
             {
-                "user": {"id": entry.score.user_id, "name": entry.score.user_name},
+                "user": {"id": entry.score.user.id, "name": entry.score.user.name},
                 "wins": entry.score.wins,
                 "losses": entry.score.losses,
                 "rank": entry.rank,
@@ -37,7 +37,7 @@ def create_scores_blueprint(service: ScoreService, viewer_optional: ViewerGuard)
     def list_played_pools(user_id, viewer: User | None):
         played = service.played_pools(user_id, viewer.id if viewer else None)
         return jsonify({
-            "user": {"id": played.user_id, "name": played.user_name},
+            "user": {"id": played.user.id, "name": played.user.name},
             "pools": [
                 {"id": pool.id, "name": pool.name, "listed": pool.listed, "viewer_played": pool.viewer_played}
                 for pool in played.pools
@@ -49,7 +49,7 @@ def create_scores_blueprint(service: ScoreService, viewer_optional: ViewerGuard)
 
 def _record_to_json(record: UserRecord) -> dict:
     return {
-        "user": {"id": record.user_id, "name": record.user_name},
+        "user": {"id": record.user.id, "name": record.user.name},
         "pools": [{"id": pool.id, "name": pool.name} for pool in record.pools],
         "wins": record.wins,
         "losses": record.losses,

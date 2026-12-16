@@ -6,7 +6,7 @@ import uuid
 import pytest
 
 from tests.acceptance.steps import (
-    POOL_KEYS,
+    CREATOR_POOL_KEYS,
     create_bet,
     create_pool,
     iso,
@@ -57,7 +57,7 @@ def test_creator_edits_name_description_and_listed_open_or_closed(client, pool_o
     # Then the Pool has the updated values, keeps its deadline, and obeys OpenAPI Pool schema
     assert response.status_code == 200
     body = response.get_json()
-    assert set(body) == POOL_KEYS
+    assert set(body) == CREATOR_POOL_KEYS
     assert body["name"] == "Updated Derby"
     assert body["description"] == "New rules."
     assert body["listed"] is False

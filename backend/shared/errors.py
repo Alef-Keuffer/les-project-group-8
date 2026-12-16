@@ -1,7 +1,7 @@
 """Errors raised by services, and how they are turned into JSON responses."""
 
 from flask import Flask, jsonify
-from werkzeug.exceptions import HTTPException
+from werkzeug.exceptions import HTTPException, InternalServerError
 
 
 class ValidationError(Exception):
@@ -22,6 +22,10 @@ class ForbiddenError(Exception):
 
 class ConflictError(Exception):
     """The request conflicts with the resource's current state. Returned as 409."""
+
+
+# The body of every 500, so it never leaks internal details.
+INTERNAL_ERROR = "Internal server error."
 
 
 def register_error_handlers(app: Flask) -> None:
@@ -49,7 +53,13 @@ def register_error_handlers(app: Flask) -> None:
     def http_error(err):
         return jsonify(error=err.name), err.code
 
+    @app.errorhandler(InternalServerError)
+    def internal_server_error(_err):
+        # Flask wraps an exception raised outside a view, such as a failed commit in shared/db.py,
+        # in InternalServerError and logs it itself: answer it like any unexpected error.
+        return jsonify(error=INTERNAL_ERROR), 500
+
     @app.errorhandler(Exception)
     def unexpected_error(err):
         app.logger.exception("Unhandled error")
-        return jsonify(error="Internal server error."), 500
+        return jsonify(error=INTERNAL_ERROR), 500

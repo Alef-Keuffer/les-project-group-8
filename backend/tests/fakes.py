@@ -5,6 +5,7 @@ objects it stores: like the real one, which builds new objects from the rows, it
 returns copies, and only its own methods change what it stores.
 """
 
+import re
 import uuid
 from copy import copy
 from dataclasses import replace
@@ -52,24 +53,47 @@ class FakeUserRepository:
     def get(self, user_id: str) -> User | None:
         return self.users.get(user_id)
 
-    def update_name(self, user_id: str, name: str) -> User | None:
+    def update(
+        self,
+        user_id: str,
+        *,
+        name: str | None = None,
+        confirm_before_resolution: bool | None = None,
+    ) -> User | None:
         user = self.users.get(user_id)
         if user is None:
             return None
-        updated = replace(user, name=name)
+        changes: dict[str, object] = {}
+        if name is not None:
+            changes["name"] = name
+        if confirm_before_resolution is not None:
+            changes["confirm_before_resolution"] = confirm_before_resolution
+        updated = replace(user, **changes)
         self.users[user_id] = updated
         return updated
 
     def search_by_name(self, text: str, limit: int = 10) -> list[User]:
-        matches = [user for user in self.users.values() if text.casefold() in user.name.casefold()]
+        matches = [user for user in self.users.values() if text.lower() in user.name.lower()]
         matches.sort(key=lambda user: (user.name, user.id))
         return matches[:limit]
+
+
+def _name_matcher(search: PoolSearch | None):
+    """The real read matches names in Postgres; Python's re stands in for its POSIX dialect,
+    compiled up front so a pattern it refuses is refused whatever the Pools."""
+    if search is None:
+        return lambda name: True
+    if search.regex:
+        pattern = re.compile(search.text, re.IGNORECASE)
+        return lambda name: pattern.search(name) is not None
+    return lambda name: search.text.casefold() in name.casefold()
 
 
 class FakePoolRepository:
     def __init__(self, users: FakeUserRepository):
         self._users = users
         self.pools: list[Pool] = []
+        self.picks: dict[tuple[str, str], Pick] = {}
 
     def list_pools(
         self,
@@ -78,15 +102,26 @@ class FakePoolRepository:
         search: PoolSearch | None = None,
         creator_id: str | None = None,
         member_id: str | None = None,
-    ) -> list[PoolListItem]:
+    ) -> list[PoolListItem] | None:
+        try:
+            matches = _name_matcher(search)
+        except re.error:
+            return None  # like Postgres, which refuses the pattern even when no Pool is a candidate
         chosen = [
             pool for pool in reversed(self.pools)
             if (pool.listed if mine_of is None else pool.membership_of(mine_of) == MembershipStatus.MEMBER)
             and (member_id is None or pool.membership_of(member_id) == MembershipStatus.MEMBER)
-            and (search is None or search.matches(pool.name))
+            and matches(pool.name)
             and (creator_id is None or pool.creator.id == creator_id)
         ]
-        return [PoolListItem(self._list_pool(pool, viewer_id), len(pool.bets)) for pool in chosen]
+        return [
+            PoolListItem(
+                self._list_pool(pool, viewer_id),
+                len(pool.bets),
+                sum(1 for bet in pool.bets if bet.resolution is None),
+            )
+            for pool in chosen
+        ]
 
     def _list_pool(self, pool: Pool, viewer_id: str | None) -> Pool:
         listed = self._with_current_names(pool)
@@ -101,6 +136,19 @@ class FakePoolRepository:
     def get_pool(self, pool_id: str) -> Pool | None:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
         return self._with_current_names(pool) if pool is not None else None
+
+    def get_pick_counts(self, pool_id: str, creator_id: str) -> dict[str, int]:
+        pool = self.get_pool(pool_id)
+        if pool is None or pool.creator.id != creator_id:
+            return {}
+        return {bet.id: sum(pick.bet_id == bet.id for pick in self.picks.values()) for bet in pool.bets}
+
+    def get_pool_for_bet(self, bet_id: str) -> Pool | None:
+        for pool in self.pools:
+            bet = pool.find_bet(bet_id)
+            if bet is not None:
+                return self._with_current_names(replace(pool, bets=(bet,)))
+        return None
 
     def get_pools(self, pool_ids: set[str]) -> list[Pool]:
         return [self._with_current_names(pool) for pool in self.pools if pool.id in pool_ids]
@@ -231,6 +279,16 @@ class FakePoolRepository:
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, ChoiceResolution(winning_outcome_id))
 
+    def delete_unresolved_bet(self, pool_id: str, bet_id: str) -> bool:
+        for pool in self.pools:
+            bet = pool.find_bet(bet_id) if pool.id == pool_id else None
+            if bet is not None and bet.resolution is None:
+                pool.bets = tuple(item for item in pool.bets if item.id != bet_id)
+                for key in [key for key in self.picks if key[0] == bet_id]:
+                    del self.picks[key]
+                return True
+        return False
+
     def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, TextResolution(judgements.copy()))
 
@@ -248,7 +306,7 @@ class FakePickRepository:
     def __init__(self, users: FakeUserRepository, pools: FakePoolRepository):
         self._users = users
         self._pools = pools
-        self.picks: dict[tuple[str, str], Pick] = {}
+        self.picks = pools.picks
 
     def pool_ids_with_picks(self, user_id: str) -> set[str]:
         """Like the real read, which joins each Pick to its Bet for the Pool id."""

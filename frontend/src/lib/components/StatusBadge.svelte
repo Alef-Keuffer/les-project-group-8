@@ -10,25 +10,28 @@
 	} = $props();
 
 	const variant = $derived(
-		status === 'CLOSED' ? 'closed' : closingSoon ? 'soon' : 'open'
+		status === 'RESOLVED' ? 'resolved' : status === 'CLOSED' ? 'closed' : closingSoon ? 'soon' : 'open'
 	);
 
 	const styles = {
 		open: 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]',
 		soon: 'border-[var(--warn-border)] bg-[var(--warn-soft)] text-[var(--warn)]',
-		closed: 'border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--text-muted)]'
+		closed: 'border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--text-muted)]',
+		resolved: 'border-[var(--resolved-border)] bg-[var(--resolved-soft)] text-[var(--resolved)]'
 	} as const;
 
 	const dotStyles = {
 		open: 'bg-[var(--accent)]',
 		soon: 'bg-[var(--warn)]',
-		closed: ''
+		closed: '',
+		resolved: 'bg-[var(--resolved)]'
 	} as const;
 
 	const labels = {
 		open: 'Open',
 		soon: 'Closing soon',
-		closed: 'Closed'
+		closed: 'Closed',
+		resolved: 'Resolved'
 	} as const;
 </script>
 

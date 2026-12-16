@@ -10,6 +10,7 @@ from shared.errors import ConflictError, ValidationError
 class PoolStatus(str, Enum):
     OPEN = "OPEN"
     CLOSED = "CLOSED"
+    RESOLVED = "RESOLVED"
 
 
 class PicksNotRevealed(ConflictError):
@@ -96,6 +97,12 @@ class ClosedPoolState(PoolState):
         raise PoolClosed()
 
 
+class ResolvedPoolState(ClosedPoolState):
+    """A Closed Pool with at least one Bet, where every Bet has a Resolution (US54)."""
+
+    status = PoolStatus.RESOLVED
+
+
 class BetState(ABC):
     @abstractmethod
     def require_pick(self) -> None: ...
@@ -103,12 +110,18 @@ class BetState(ABC):
     @abstractmethod
     def require_resolution(self) -> None: ...
 
+    @abstractmethod
+    def require_deletion(self) -> None: ...
+
 
 class UnresolvedBetState(BetState):
     def require_pick(self) -> None:
         pass
 
     def require_resolution(self) -> None:
+        pass
+
+    def require_deletion(self) -> None:
         pass
 
 
@@ -119,8 +132,12 @@ class ResolvedBetState(BetState):
     def require_resolution(self) -> None:
         raise ConflictError("This bet is already resolved.")
 
+    def require_deletion(self) -> None:
+        raise ConflictError("This bet is already resolved.")
+
 
 OPEN_POOL = OpenPoolState()
 CLOSED_POOL = ClosedPoolState()
+RESOLVED_POOL = ResolvedPoolState()
 UNRESOLVED_BET = UnresolvedBetState()
 RESOLVED_BET = ResolvedBetState()

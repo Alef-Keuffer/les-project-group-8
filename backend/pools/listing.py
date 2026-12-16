@@ -1,15 +1,15 @@
 """The list of Pools on home: which Pools, by scope, status, role, name, Creator and Member (US39–US42)."""
 
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 
 from shared.errors import ValidationError
-from shared.validation import is_uuid
+from shared.validation import normalize_uuid
 
 from .models import Pool
+from .states import PoolStatus
 
 MAX_POOL_NAME_SEARCH = 100
 
@@ -33,10 +33,24 @@ class RoleFilter(str, Enum):
 
 @dataclass(frozen=True)
 class PoolListItem:
-    """A Pool as the list shows it: no Bets, only how many there are (grilling Q14)."""
+    """A Pool as the list shows it: no Bets, only counts (grilling Q14, US54)."""
 
     pool: Pool
     bet_count: int
+    unresolved_bet_count: int = 0
+
+    def status(self, now: datetime) -> PoolStatus:
+        if not self.pool.is_past_deadline(now):
+            return PoolStatus.OPEN
+        if self.bet_count > 0 and self.unresolved_bet_count == 0:
+            return PoolStatus.RESOLVED
+        return PoolStatus.CLOSED
+
+    def awaiting_resolution_count(self, now: datetime) -> int:
+        """How many Bets are closed and unresolved (US54); 0 while open."""
+        if not self.pool.is_past_deadline(now):
+            return 0
+        return self.unresolved_bet_count
 
 
 @dataclass(frozen=True)
@@ -45,12 +59,6 @@ class PoolSearch:
 
     text: str
     regex: bool = False
-
-    def matches(self, name: str) -> bool:
-        """Whether `name` matches; the database applies the same rule for a real read."""
-        if self.regex:
-            return re.search(self.text, name, re.IGNORECASE) is not None
-        return self.text.casefold() in name.casefold()
 
 
 @dataclass(frozen=True)
@@ -72,7 +80,7 @@ class PoolQuery:
         )
 
     def _status_matches(self, pool: Pool, now: datetime) -> bool:
-        # Closed means past the deadline (grilling Q16).
+        # Closed means past the deadline, including Resolved Pools (US39, US54).
         if self.status is StatusFilter.ALL:
             return True
         closed = pool.is_past_deadline(now)
@@ -106,10 +114,10 @@ def _user_id(args: Mapping[str, str], name: str) -> str | None:
     raw = args.get(name)
     if raw is None or not raw.strip():
         return None
-    raw = raw.strip()
-    if not is_uuid(raw):
+    user_id = normalize_uuid(raw.strip())
+    if user_id is None:
         raise ValidationError(f"Query parameter '{name}' must be a user id.")
-    return raw
+    return user_id
 
 
 def _search(args: Mapping[str, str]) -> PoolSearch | None:
@@ -120,11 +128,7 @@ def _search(args: Mapping[str, str]) -> PoolSearch | None:
     text = raw.strip()
     if not text:
         return None
-    if regex:
-        try:
-            re.compile(text)
-        except re.error:
-            raise ValidationError("Invalid search pattern")
+    # A regex's validity is Postgres's to judge (POSIX ARE, not Python's re); the service maps a refusal to 400.
     return PoolSearch(text, regex)
 
 

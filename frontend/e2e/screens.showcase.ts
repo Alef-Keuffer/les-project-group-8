@@ -103,7 +103,16 @@ test('every screen', async ({ page, browser }) => {
 	await closePool(closed); // a deadline cannot be set in the past through the UI
 	await page.goto(closed);
 	await waitForHydration(page);
-	await resolve(page, WINNER.statement, 'Home');
+	const closedWinnerCard = betCard(page, WINNER.statement);
+	await closedWinnerCard.getByLabel('Winning outcome').selectOption({ label: 'Home' });
+	await closedWinnerCard.getByRole('button', { name: 'Resolve bet' }).click();
+	// Guarded so the base capture (before US53) still passes without the confirm step.
+	const confirmResolve = closedWinnerCard.getByRole('region', { name: 'Confirm resolution' });
+	if (await confirmResolve.count()) {
+		await expect.soft(closedWinnerCard).toHaveScreenshot('resolve-confirm.png');
+		await confirmResolve.getByRole('button', { name: 'Yes' }).click();
+	}
+	await expect(closedWinnerCard.getByText('Resolved — winning outcome: Home')).toBeVisible();
 	await resolve(page, GOALS.statement, '2–3');
 	await expect.soft(betCard(page, SCORER)).toHaveScreenshot('resolve-text.png');
 	// Skipped against the base app, which cannot resolve free-text Bets yet.
@@ -150,6 +159,15 @@ test('every screen', async ({ page, browser }) => {
 	}
 	await screen(page, open, 'pool-open.png');
 	await captureEditPool(page, 'edit-pool-open.png');
+	// Skipped against the base app, which cannot delete Bets yet.
+	const winnerCard = betCard(page, WINNER.statement);
+	const deleteBet = winnerCard.getByRole('button', { name: 'Delete bet' });
+	if (await deleteBet.count()) {
+		await deleteBet.click();
+		const confirmation = winnerCard.getByRole('form', { name: 'Confirm bet deletion' });
+		await expect.soft(confirmation).toHaveScreenshot('delete-bet-confirmation.png');
+		await confirmation.getByRole('button', { name: 'Cancel' }).click();
+	}
 	// Skipped against the base app, which has no Members page yet.
 	const manage = page.getByRole('link', { name: /^(Manage members|Members)/ });
 	if (await manage.count()) {

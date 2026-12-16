@@ -45,10 +45,10 @@ class TokenVerifier:
     @classmethod
     def from_env(cls) -> "TokenVerifier":
         load_dotenv()
-        url = os.environ.get("SUPABASE_URL")
+        url = os.environ.get("JWKS_URL")
         if not url:
-            raise RuntimeError("SUPABASE_URL must be set (see backend/.env.example).")
-        return cls.for_jwks(f"{url.rstrip('/')}/auth/v1/.well-known/jwks.json")
+            raise RuntimeError("JWKS_URL must be set (see backend/.env.example).")
+        return cls.for_jwks(url)
 
     def user_id(self, token: str) -> str:
         try:

@@ -1,0 +1,33 @@
+@startuml
+hide footbox
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam sequence {
+  ArrowColor #344B60
+  LifeLineBorderColor #8D9AA5
+  ParticipantBorderColor #486076
+  ParticipantFontColor #182D40
+  GroupBorderColor #758899
+  GroupBackgroundColor #EAF0F5
+  GroupHeaderFontColor #182D40
+  GroupFontColor #182D40
+}
+participant "«Presentation»\npools.routes" as H #E7F0F9
+participant "«Application»\nPoolService" as A #E7F0F9
+participant "«Domain», in service.py\nparse_new_pool" as V #DAF2E9
+participant "«Infrastructure»\nSupabasePoolRepository" as R #F8EBD6
+participant "«Domain»\nPool" as D #DAF2E9
+H -> A : create_pool(payload)
+A -> V : parse_new_pool(payload, creator)
+V --> A : NewPool
+A -> R : create_pool(new_pool)
+R -> R : insert Pool and Outcomes,\nread back the row
+R -> D : construct Pool from row
+R --> A : Pool
+A --> H : Pool
+H -> D : status()
+D --> H : PoolStatus
+H -> H : format JSON and return 201
+@enduml

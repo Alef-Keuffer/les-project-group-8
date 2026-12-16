@@ -8,12 +8,12 @@ from shared.validation import accept_only, require_json_object
 from users.models import User
 
 from .listing import Scope, parse_pool_query
+from .models import Pool
 from .serializers import (
     bet_to_json,
     join_request_to_json,
     membership_to_json,
     pool_list_item_to_json,
-    pool_to_json,
     pool_view_to_json,
 )
 from .service import PoolService
@@ -46,32 +46,42 @@ def create_pools_blueprint(
     @blueprint.get("/pools/<pool_id>")
     @viewer_optional
     def get_pool(pool_id, viewer: User | None):
-        return jsonify(pool_view_to_json(service.get_pool(pool_id), clock(), viewer.id if viewer else None))
+        return _pool_response(service.get_pool(pool_id), viewer.id if viewer else None)
+
+    def _pool_response(pool: Pool, viewer_id: str | None):
+        counts = service.pick_counts_for_creator(pool, viewer_id)
+        return jsonify(pool_view_to_json(pool, clock(), viewer_id, pick_counts=counts))
 
     @blueprint.post("/pools")
     @login_required
     def create_pool(current_user: User):
         pool = service.create_pool(request.get_json(silent=True), creator=current_user)
-        return jsonify(pool_to_json(pool, clock(), current_user.id)), 201
+        return _pool_response(pool, current_user.id), 201
 
     @blueprint.patch("/pools/<pool_id>")
     @login_required
     def update_pool(pool_id, current_user: User):
         pool = service.update_pool(pool_id, request.get_json(silent=True), editor=current_user)
-        return jsonify(pool_to_json(pool, clock(), current_user.id))
+        return _pool_response(pool, current_user.id)
 
     @blueprint.post("/pools/<pool_id>/close")
     @login_required
     def close_picking(pool_id, current_user: User):
         _require_empty_body()
         pool = service.close_picking(pool_id, creator=current_user)
-        return jsonify(pool_to_json(pool, clock(), current_user.id))
+        return _pool_response(pool, current_user.id)
 
     @blueprint.post("/pools/<pool_id>/bets")
     @login_required
     def create_bet(pool_id, current_user: User):
         bet = service.create_bet(pool_id, request.get_json(silent=True), creator=current_user)
         return jsonify(bet_to_json(bet)), 201
+
+    @blueprint.delete("/bets/<bet_id>")
+    @login_required
+    def delete_bet(bet_id, current_user: User):
+        service.delete_bet(bet_id, creator=current_user)
+        return "", 204
 
     @blueprint.post("/pools/<pool_id>/requests")
     @login_required

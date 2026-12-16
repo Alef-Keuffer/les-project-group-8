@@ -32,10 +32,9 @@
 	let open = $state(false);
 	let filter = $state('');
 	let results = $state<UserSummary[]>([]);
-	let active = $state(-1);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
-	let request = 0;
+	let searchSeq = 0;
 	let root: HTMLDivElement | undefined = $state();
 	let trigger: HTMLButtonElement | undefined = $state();
 	let filterInput: HTMLInputElement | undefined = $state();
@@ -43,7 +42,6 @@
 	const panelId = $derived(`${id}-panel`);
 	const resultsId = $derived(`${id}-results`);
 	const options = $derived(labelUsers(results));
-	const optionId = (option: LabeledUser) => `${id}-option-${option.user.id}`;
 	const showSelectedOnly = $derived(filter.trim().length < MIN_USER_SEARCH);
 
 	$effect(() => {
@@ -56,12 +54,11 @@
 	});
 
 	function resetSearch() {
-		request += 1;
+		searchSeq += 1;
 		filter = '';
 		results = [];
 		loading = false;
 		error = null;
-		active = -1;
 	}
 
 	async function openPanel() {
@@ -85,27 +82,26 @@
 
 	async function runSearch(value: string) {
 		const text = value.trim();
-		active = -1;
 		error = null;
 		if (text.length < MIN_USER_SEARCH) {
-			request += 1;
+			searchSeq += 1;
 			results = [];
 			loading = false;
 			return;
 		}
-		const current = ++request;
+		const current = ++searchSeq;
 		results = [];
 		loading = true;
 		try {
 			const found = await search(text);
-			if (current !== request) return;
+			if (current !== searchSeq) return;
 			results = found.slice(0, MAX_USER_SUGGESTIONS);
 		} catch (err) {
-			if (current !== request) return;
+			if (current !== searchSeq) return;
 			results = [];
 			error = err instanceof Error ? err.message : 'Could not search users.';
 		} finally {
-			if (current === request) loading = false;
+			if (current === searchSeq) loading = false;
 		}
 	}
 
@@ -126,21 +122,10 @@
 		void tick().then(() => trigger?.focus());
 	}
 
-	function handleFilterKeydown(event: KeyboardEvent) {
-		if (event.key === 'ArrowDown') {
-			if (options.length === 0) return;
-			event.preventDefault();
-			active = active < options.length - 1 ? active + 1 : 0;
-		} else if (event.key === 'ArrowUp') {
-			if (options.length === 0) return;
-			event.preventDefault();
-			active = active > 0 ? active - 1 : options.length - 1;
-		} else if (event.key === 'Enter') {
-			if (active >= 0 && options[active]) {
-				event.preventDefault();
-				selectUser(options[active]);
-			}
-		}
+	function closeOnTabOut() {
+		setTimeout(() => {
+			if (open && root && !root.contains(document.activeElement)) closePanel();
+		}, 0);
 	}
 
 	function handlePanelKeydown(event: KeyboardEvent) {
@@ -148,18 +133,50 @@
 			event.preventDefault();
 			closePanel();
 			void tick().then(() => trigger?.focus());
+		} else if (event.key === 'Tab') {
+			closeOnTabOut();
 		}
+	}
+
+	function handleFocusOut(event: FocusEvent) {
+		const next = event.relatedTarget as Node | null;
+		if (next && root && !root.contains(next)) closePanel();
 	}
 
 	function handleTriggerKeydown(event: KeyboardEvent) {
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
 			void openPanel();
+		} else if (open && event.key === 'Escape') {
+			event.preventDefault();
+			closePanel();
+		} else if (open && event.key === 'Tab') {
+			closeOnTabOut();
 		}
 	}
 </script>
 
-<div bind:this={root} class="relative flex flex-col gap-1 sm:w-60">
+{#snippet userOption(option: LabeledUser)}
+	<li>
+		<label
+			class="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-xs text-[var(--text)] hover:bg-[var(--surface-2)]"
+		>
+			<input
+				type="checkbox"
+				checked={selected?.id === option.user.id}
+				onchange={() => selectUser(option)}
+				class="h-3.5 w-3.5 rounded border-[var(--border-strong)] bg-[var(--surface)] text-[var(--accent)] checked:border-[var(--accent)] checked:bg-[var(--accent)] focus:ring-[var(--accent)]"
+			/>
+			<span class="min-w-0 truncate">{option.label}</span>
+		</label>
+	</li>
+{/snippet}
+
+<div
+	bind:this={root}
+	class="relative flex flex-col gap-1 sm:w-60"
+	onfocusout={handleFocusOut}
+>
 	<label for={id} class="sr-only">{label}</label>
 	<button
 		bind:this={trigger}
@@ -213,11 +230,8 @@
 				type="search"
 				value={filter}
 				oninput={handleFilterInput}
-				onkeydown={handleFilterKeydown}
 				placeholder="Type 2+ characters…"
 				aria-label={filterLabel}
-				aria-controls={resultsId}
-				aria-activedescendant={active >= 0 && options[active] ? optionId(options[active]) : undefined}
 				autocomplete="off"
 				spellcheck="false"
 				class="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] outline-none transition focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
@@ -227,19 +241,7 @@
 			{:else if showSelectedOnly}
 				{#if selected}
 					<ul id={resultsId} class="mt-2 flex flex-col gap-0.5">
-						<li>
-							<label
-								class="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-xs text-[var(--text)] hover:bg-[var(--surface-2)]"
-							>
-								<input
-									type="checkbox"
-									checked={true}
-									onchange={() => clearSelection()}
-									class="h-3.5 w-3.5 rounded border-[var(--border-strong)] bg-[var(--surface)] text-[var(--accent)] checked:border-[var(--accent)] checked:bg-[var(--accent)] focus:ring-[var(--accent)]"
-								/>
-								<span class="min-w-0 truncate">{selected.name}</span>
-							</label>
-						</li>
+						{@render userOption({ user: selected, label: selected.name })}
 					</ul>
 				{/if}
 				<p class="mt-2 px-1 text-xs text-[var(--text-muted)]">
@@ -253,24 +255,8 @@
 				<p class="mt-2 px-1 text-xs text-[var(--text-muted)]">No users found.</p>
 			{:else}
 				<ul id={resultsId} class="mt-2 flex max-h-60 flex-col gap-0.5 overflow-y-auto">
-					{#each options as option, index (option.user.id)}
-						<li>
-							<label
-								id={optionId(option)}
-								class={[
-									'flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-xs text-[var(--text)]',
-									index === active ? 'bg-[var(--surface-2)]' : 'hover:bg-[var(--surface-2)]'
-								]}
-							>
-								<input
-									type="checkbox"
-									checked={selected?.id === option.user.id}
-									onchange={() => selectUser(option)}
-									class="h-3.5 w-3.5 rounded border-[var(--border-strong)] bg-[var(--surface)] text-[var(--accent)] checked:border-[var(--accent)] checked:bg-[var(--accent)] focus:ring-[var(--accent)]"
-								/>
-								<span class="min-w-0 truncate">{option.label}</span>
-							</label>
-						</li>
+					{#each options as option (option.user.id)}
+						{@render userOption(option)}
 					{/each}
 				</ul>
 			{/if}

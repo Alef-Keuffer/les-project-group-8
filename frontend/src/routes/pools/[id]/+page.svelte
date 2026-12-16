@@ -1,6 +1,7 @@
 <script lang="ts">
 	import BetCard from '#lib/components/BetCard.svelte';
 	import BetForm from '#lib/components/BetForm.svelte';
+	import EmptyPoolWarning from '#lib/components/EmptyPoolWarning.svelte';
 	import MembersLink from '#lib/components/MembersLink.svelte';
 	import MembershipPanel from '#lib/components/MembershipPanel.svelte';
 	import Leaderboard from '#lib/components/Leaderboard.svelte';
@@ -83,6 +84,11 @@
 					Pool created. Add your first bet below.
 				</p>
 			{/if}
+			<EmptyPoolWarning
+				isCreator={data.user?.id === pool.creator.id}
+				status={pool.status}
+				betCount={pool.bets.length}
+			/>
 			{#if data.pickLoadError}
 				<p
 					role="alert"
@@ -91,7 +97,7 @@
 					Could not load picks: {data.pickLoadError}
 				</p>
 			{/if}
-			{#if form?.action === 'pick' && !pool.bets.some((bet) => bet.id === form?.betId)}
+			{#if (form?.action === 'pick' || form?.action === 'deleteBet') && form.error && !pool.bets.some((bet) => bet.id === form?.betId)}
 				<p
 					role="alert"
 					class="mt-6 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]"
@@ -116,6 +122,9 @@
 
 			<section class="mt-8 space-y-4" aria-labelledby="bets-heading">
 				<h2 id="bets-heading" class="text-xl font-bold tracking-tight text-[var(--text)]">Bets</h2>
+				{#if form?.action === 'deleteBet' && form.deleted}
+					<p role="status" class="text-sm font-semibold text-[var(--accent)]">Bet deleted.</p>
+				{/if}
 				{#if pool.bets.length === 0}
 					<p class="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/50 p-6 text-sm text-[var(--text-muted)]">
 						No bets yet.
@@ -129,6 +138,7 @@
 						loggedIn={data.loggedIn}
 						user={data.user}
 						member={pool.membership === 'member'}
+						isCreator={data.user?.id === pool.creator.id}
 						{loginHref}
 						form={form?.action === 'pick' && form.betId === bet.id ? form : null}
 					/>
@@ -142,6 +152,7 @@
 					listed={pool.listed}
 					deadline={pool.deadline}
 					status={pool.status}
+					awaitingResolutionCount={pool.awaiting_resolution_count ?? 0}
 					form={form?.action === 'updatePool' || form?.action === 'closePicking' ? form : null}
 				/>
 				<section
