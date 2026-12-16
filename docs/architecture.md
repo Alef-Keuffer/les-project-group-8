@@ -123,7 +123,8 @@ sequenceDiagram
   Client->>Routes: POST /api/pools {name, ...} (Authorization: Bearer token)
   Note over Routes: @login_required yields current_user (or 401/403, see "Who is calling")
   Routes->>Service: create_pool(payload, creator=current_user)
-  Service->>Service: parse_new_pool() refuses other fields (400) and validates the rest -> NewPool, creator = decider = current_user
+  Service->>Service: requests.parse_new_pool() checks the body's shape (400) -> PoolInput
+  Service->>Service: models.new_pool() checks the rules (400) -> NewPool, creator = decider = current_user
   Service->>Repo: create_pool(new_pool)
   Repo->>DB: insert empty pool, select pool
   DB-->>Repo: row

@@ -3104,7 +3104,10 @@ Implemented in [`942632f`](https://github.com/MESW-LES-2627/les-project-group-8/
 holds the condition and Flask's text, and
 [`membershipAction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/942632f67ee17e8f918cca09243a3e8632c4b86a/frontend/src/lib/server/membership.ts#L38-L40)
 and the four routes ask it. The route tests still pass, but none covers the
-redirect itself yet.
+redirect itself yet. A later action, `disableResolveConfirm`
+([`872917c`](https://github.com/MESW-LES-2627/les-project-group-8/commit/872917cb9aaf4facbd3b5dd109796ed9b09716ee), US53),
+checks a bare 403 again; [§6.10](#610-duplicate-code--repeated-action-session-and-error-handling-on-the-pool-page)
+lists it among the copies that drifted.
 
 ### 6.7. Large Class — `Pool` handles lifecycle, bets, membership, and join requests
 
