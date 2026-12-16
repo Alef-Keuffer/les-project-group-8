@@ -28,7 +28,8 @@ def create_users_blueprint(service: UserService, login_required: LoginGuard) -> 
     @blueprint.get("/users")
     def search_users():
         users = service.search_users(request.args.get("name"))
-        return jsonify([user_to_json(user) for user in users])
+        # Public: each match carries only id and name, never the User's own settings (US41).
+        return jsonify([{"id": user.id, "name": user.name} for user in users])
 
     return blueprint
 
