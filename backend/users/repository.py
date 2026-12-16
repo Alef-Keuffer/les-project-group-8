@@ -46,14 +46,14 @@ class PostgresUserRepository:
         return _to_user(row) if row else None
 
     def search_by_name(self, text: str, limit: int = 10) -> list[User]:
-        """Users whose names contain `text` literally, ignoring case, ordered by name then id (US41).
+        """Users whose names contain `text` literally, ignoring case, ordered by name ignoring case, then id (US41).
 
         `strpos` compares plain text, so no character in `text` acts as a wildcard or regex.
         """
         rows = execute(
             self._get_connection(),
             f"SELECT {_USER_COLUMNS} FROM users WHERE strpos(lower(name), lower(%s)) > 0"
-            " ORDER BY name, id LIMIT %s",
+            ' ORDER BY lower(name) COLLATE "C", name COLLATE "C", id LIMIT %s',
             (text, limit),
         ).fetchall()
         return [_to_user(row) for row in rows]

@@ -130,7 +130,7 @@ paths:
             minLength: 2
       responses:
         '200':
-          description: Up to 10 matching Users, as id and name.
+          description: Up to 10 matching Users, as id and name, ordered by name ignoring case.
           content:
             application/json:
               schema:

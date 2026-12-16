@@ -74,7 +74,7 @@ class FakeUserRepository:
 
     def search_by_name(self, text: str, limit: int = 10) -> list[User]:
         matches = [user for user in self.users.values() if text.lower() in user.name.lower()]
-        matches.sort(key=lambda user: (user.name, user.id))
+        matches.sort(key=lambda user: (user.name.lower(), user.name, user.id))
         return matches[:limit]
 
 
