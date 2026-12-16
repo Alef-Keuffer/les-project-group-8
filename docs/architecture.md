@@ -311,15 +311,15 @@ the ids of the Picks to judge through a function from `ResolutionService`, which
 calls `PickService.pick_ids_to_judge()`; the map must classify exactly those
 Picks. `PoolService.publish_resolution()` then writes either
 `winning_outcome_id` or the whole `text_judgements` map in one conditional
-update on `bets` (`where resolved = false`, a generated column), so a Resolution
-is all-or-nothing without a transaction and a second confirmation gets 409.
+update on `bets` (`where resolved = false`, a generated column), so a second
+confirmation finds no unresolved row and gets 409.
 Its route returns the resolved Bet with `pools.serializers.bet_to_json`, the
 same JSON as the pool routes.
 
 ## Not done yet (on purpose)
 
 - **Rounds.** A future design decision; #29 introduces no Round table.
-- **Transactions.** Deferred to #31. The #29 migration removes the unused `002_create_pool_fn.sql` function if installed. Separate reads and writes can leave two races.
+- **Guards for two Pick races.** Each request is one transaction, but a concurrent Pick can still commit between a check and the write that relies on it. Closing either race takes a SQL guard in the repository ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md)), not a second check or an undo after a failure.
   - A Pick that passed the deadline check can arrive after the Decider's free-text Resolution was validated. That Pick counts as neither a win nor a loss.
   - When editing a Bet (US50), the Pool decides from the loaded Pick count whether
     the Creator may replace Outcomes. A conditional update on the Bet alone cannot
