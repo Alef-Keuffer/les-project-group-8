@@ -260,7 +260,6 @@ class PostgresPoolRepository:
         ).fetchone()
         return _to_bet(row)
 
-
     def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
         """Save the fields `changes` sets and return the Bet, or None if it no longer accepts them (US50).
 

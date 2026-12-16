@@ -167,7 +167,7 @@ class BetChangesInput:
     @property
     def changes_structure(self) -> bool:
         """Whether it sends Outcomes or an answer type, which a Bet with Picks refuses, even unchanged."""
-        return self.answer_type is not None or self.options is not None
+        return _changes_structure(self.answer_type, self.options)
 
 
 @dataclass(frozen=True)
@@ -182,7 +182,11 @@ class BetChanges:
     @property
     def changes_structure(self) -> bool:
         """Whether it changes the Bet's Outcomes or answer type, saved only while the Bet has no Picks."""
-        return self.answer_type is not None or self.options is not None
+        return _changes_structure(self.answer_type, self.options)
+
+
+def _changes_structure(answer_type: AnswerType | None, options: tuple[str, ...] | None) -> bool:
+    return answer_type is not None or options is not None
 
 
 @dataclass

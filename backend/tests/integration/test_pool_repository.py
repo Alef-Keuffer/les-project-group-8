@@ -245,6 +245,10 @@ def test_update_bet_saves_only_the_fields_it_sets_and_replaces_the_outcomes(repo
     assert (restyled.statement, restyled.presentation, restyled.options) == (
         "Who wins the derby?", BetPresentation.DROPDOWN, saved.options
     )
+    assert observer.execute("SELECT statement, presentation FROM bets WHERE id = %s", (bet_id,)).fetchone() == (
+        "Who wins the derby?", "dropdown"
+    )
+    assert saved_outcomes(observer, bet_id) == [(option.id, option.label) for option in saved.options]
 
 
 def test_update_bet_to_a_text_answer_deletes_its_outcomes(repo, conn, observer, ana):
@@ -289,7 +293,8 @@ def test_update_bet_with_picks_saves_the_statement_but_never_the_outcomes(repo, 
     conn.commit()
 
     assert saved.statement == "Edited"
-    assert [option.id for option in saved.options] == [first, second]
+    assert observer.execute("SELECT statement FROM bets WHERE id = %s", (bet_id,)).fetchone() == ("Edited",)
+    assert [outcome_id for outcome_id, _ in saved_outcomes(observer, bet_id)] == [first, second]
     assert count(observer, "picks", "bet_id", bet_id) == 1
 
 
