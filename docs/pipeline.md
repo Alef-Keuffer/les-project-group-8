@@ -226,15 +226,33 @@ ref.
   `SiteHeader.svelte` (logo, version switcher, page links) and `site.css`
   (base styles, `.wrap` page width, `.label` mono label), both in
   `site/src/lib/`.
-- **Front page.** It renders the claim: `docs/iterations/N/CLAIM.md` on tag
-  `iter-N`, the highest N's on `staging`. Each relative link becomes a
-  permalink to the tag, or on `staging` to the commit; images point at the raw
-  file. A claim section with a generated view ends in a "See the generated
-  view" block that expands into it: User Stories into the story index and the
-  epic map, Acceptance Tests into the matrix, Product Increment into the
-  Product Increment (the MVP progress when there is none). The header links
-  `increment.md` and `backlog.md` when they were generated. The mapping is `VIEWS_FOR` in
-  [`site/src/lib/claim.ts`](../site/src/lib/claim.ts).
+- **Front page.** A ledger of the grading sheet's lines (ADR 0017): the ten
+  lines of [evaluation](evaluation.md#the-ten-lines) in sheet order, plus
+  Product Delivery when the claim has that section (the Finale). The lines
+  are `LINES` in [`site/src/lib/lines.ts`](../site/src/lib/lines.ts), each
+  with the claim heading that holds its evidence and the site pages that
+  drill into it; a unit test fails when they stop matching the sheet. The
+  claim is `docs/iterations/N/CLAIM.md` on tag `iter-N`, the highest N's on
+  `staging`. Each closed row shows a sentence, a figure and a small visual
+  ([`glance.ts`](../site/src/lib/glance.ts)): from `traceability.json` for
+  Product Vision (MVP outcomes), User Stories (stories Done) and Acceptance
+  Tests (criteria of Done stories with a test), from the iteration's
+  `ai-log/` for AI critique, and otherwise the claim section's first sentence
+  and its links. A row opens in place (a native `<details>`, so by keyboard
+  too) to its claim section, so the evidence links are the claim's own, never
+  typed in the site. Each relative link becomes a permalink to the tag, or on
+  `staging` to the commit; images point at the raw file. A claim section with
+  a generated view ends in a "See the generated view" block that expands into
+  it: User Stories into the story index and the epic map, Acceptance Tests
+  into the matrix, Product Increment into the Product Increment (the MVP
+  progress when there is none); the mapping is `VIEWS_FOR` in
+  [`site/src/lib/claim.ts`](../site/src/lib/claim.ts). A line with no claim
+  section shows as a gap; a claim section with no line is listed under the
+  ledger. No score or band is shown. The claim's headings and its "Start
+  here" link to the site come from the
+  [claim template](templates/claim.md). The page links `views.md`,
+  `traceability.json`, `increment.md` and `backlog.md` when they were
+  generated.
 - **Traceability explorer.** `traceability/` lists every story, AC, test and
   result in `traceability.json` (grilling Q12), filtered by outcome, epic or
   gaps only; an untested AC shows its `manual:` reason. Each test links its
