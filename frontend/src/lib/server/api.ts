@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, CurrentUser, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdateBetInput, UpdateMeInput, UpdatePoolInput, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, CurrentUser, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdateBetInput, UpdateMeInput, UpdatePoolInput, UserRecord, UserSummary, WithdrawPickParams, WithdrawPickResponse } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -318,6 +318,17 @@ export function savePick(
 	return request<Pick>(`/pools/${encodeURIComponent(poolId)}/bets/${encodeURIComponent(betId)}/picks`, {
 		method: 'POST',
 		body: answer,
+		accessToken
+	});
+}
+
+/** Withdraws the logged-in Member's Pick before the Bet locks. */
+export async function withdrawPick(
+	{ pool_id, bet_id }: WithdrawPickParams,
+	accessToken: string
+): Promise<WithdrawPickResponse> {
+	await request(poolPath(pool_id, `/bets/${encodeURIComponent(bet_id)}/picks/me`), {
+		method: 'DELETE',
 		accessToken
 	});
 }

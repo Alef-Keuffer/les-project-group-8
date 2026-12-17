@@ -291,4 +291,15 @@ test('every screen', async ({ page, browser }) => {
 		await expect.soft(page).toHaveScreenshot('reveal-now-confirmation.png', { fullPage: true });
 		await hiddenManage.getByRole('form', { name: 'Reveal now?' }).getByRole('button', { name: 'Cancel' }).click();
 	}
+
+	// US56: Withdraw on the saved Pick. Skipped against the base app, which has no Withdraw.
+	await page.goto(open);
+	await waitForHydration(page);
+	const withdraw = winnerCard.getByRole('button', { name: 'Withdraw', exact: true });
+	if (await withdraw.count()) {
+		await expect.soft(winnerCard).toHaveScreenshot('pick-withdraw-available.png');
+		await withdraw.click();
+		await expect(winnerCard.getByRole('status')).toHaveText('Pick withdrawn.');
+		await expect.soft(winnerCard).toHaveScreenshot('pick-withdrawn.png');
+	}
 });

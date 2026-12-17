@@ -1,5 +1,5 @@
 import { isActionFailure, isRedirect, type Cookies } from '@sveltejs/kit';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	ApiError,
 	deleteBet,
@@ -31,6 +31,8 @@ vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	updateCurrentUser: vi.fn(),
 	updatePool: vi.fn()
 }));
+
+vi.mock('$app/env/private', () => ({ API_URL: 'https://api.example' }));
 
 const creator = { id: 'user-1', name: 'Ana' };
 const session = { access_token: 'test-token' };
@@ -457,6 +459,43 @@ describe('Pool page deleteBet action', () => {
 			expect(result.status).toBe(status);
 			expect(result.data).toEqual({ action: 'deleteBet', betId: 'bet-1', error: 'Cannot delete this bet.' });
 		}
+	});
+});
+
+describe('Pool page withdrawPick action', () => {
+	const fetchApi = vi.fn<typeof fetch>();
+	beforeEach(() => {
+		fetchApi.mockReset();
+		vi.stubGlobal('fetch', fetchApi);
+	});
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('withdraws the Pick of the signed-in Member through the API and accepts an empty 204 (56.1)', async () => {
+		fetchApi.mockResolvedValueOnce(new Response(null, { status: 204 }));
+		const { event } = poolActionEvent({ bet_id: ' bet-1 ' }, session, 'withdrawPick');
+		await expect(actions.withdrawPick(event)).resolves.toEqual({
+			action: 'withdrawPick',
+			betId: 'bet-1',
+			withdrawn: true
+		});
+		expect(fetchApi).toHaveBeenCalledExactlyOnceWith(
+			'https://api.example/api/pools/pool-1/bets/bet-1/picks/me',
+			expect.objectContaining({ method: 'DELETE', body: undefined })
+		);
+		expect(new Headers(fetchApi.mock.calls[0]?.[1]?.headers).get('authorization')).toBe('Bearer test-token');
+	});
+
+	it.each([
+		[403, 'Only members of this pool can withdraw picks.'],
+		[404, 'Pick not found.'],
+		[409, 'Picks are locked for this bet.']
+	])('returns API status %s with a message for the affected Bet', async (status, error) => {
+		fetchApi.mockResolvedValueOnce(Response.json({ error }, { status }));
+		const { event } = poolActionEvent({ bet_id: 'bet-1' }, session, 'withdrawPick');
+		await expect(actions.withdrawPick(event)).resolves.toMatchObject({
+			status,
+			data: { action: 'withdrawPick', betId: 'bet-1', error }
+		});
 	});
 });
 
