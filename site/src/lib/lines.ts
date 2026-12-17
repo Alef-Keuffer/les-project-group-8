@@ -39,7 +39,13 @@ export const LINES: Line[] = [
 		claimHeading: 'Acceptance Tests',
 		pages: [{ route: '/lines/acceptance', label: 'Acceptance Tests page' }]
 	},
-	{ n: 4, key: 'unit', title: 'Unit Tests', claimHeading: 'Unit Tests', pages: [] },
+	{
+		n: 4,
+		key: 'unit',
+		title: 'Unit Tests',
+		claimHeading: 'Unit Tests',
+		pages: [{ route: '/lines/unit', label: 'Unit Tests page' }]
+	},
 	{
 		n: 5,
 		key: 'retrospective',
