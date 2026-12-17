@@ -1,4 +1,6 @@
 <script lang="ts">
+	import StoryRecording from '#lib/StoryRecording.svelte';
+
 	let { data } = $props();
 </script>
 
@@ -9,32 +11,54 @@
 <main>
 	<h1>Story gallery</h1>
 	<p>
-		Each story's GIF, recorded by the Stories workflow, with its derived status.
+		Each story's recording, made by the Stories workflow, with its derived status. A card shows the
+		recording's last frame, the story's outcome; it plays on hover, on tap or in view.
 		{#if data.readme}
 			They come from the <a href={data.readme}>story gallery</a>.
 		{:else}
-			The story gallery could not be read, so no GIFs show.
+			The story gallery could not be read, so no recordings show.
 		{/if}
 	</p>
 
-	{#each data.stories as story (story.id)}
-		<section id={story.id.toLowerCase()}>
-			<h2>{story.id}{story.title ? `: ${story.title}` : ''}</h2>
-			<p>Status: {story.status ?? 'not in the generated views'}</p>
-			{#if story.gif}
-				<img src={story.gif} alt="{story.id} recorded in the app" loading="lazy" />
-			{:else}
-				<p>No GIF.</p>
-			{/if}
-		</section>
-	{:else}
-		<p>No stories to show.</p>
-	{/each}
+	<div class="cards">
+		{#each data.stories as story (story.id)}
+			<section id={story.id.toLowerCase()} class="card">
+				<h2>{story.id}{story.title ? `: ${story.title}` : ''}</h2>
+				<p>Status: {story.status ?? 'not in the generated views'}</p>
+				{#if story.gif}
+					<StoryRecording
+						gif={story.gif}
+						still={story.still}
+						alt="{story.id} recorded in the app"
+					/>
+				{:else}
+					<p>No recording.</p>
+				{/if}
+			</section>
+		{:else}
+			<p>No stories to show.</p>
+		{/each}
+	</div>
 </main>
 
 <style>
-	img {
-		max-width: 100%;
-		border: 1px solid var(--border);
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+		gap: 16px;
+	}
+
+	.card {
+		min-width: 0;
+	}
+
+	.card h2 {
+		font-size: 1rem;
+		margin: 0 0 4px;
+	}
+
+	.card p {
+		margin: 0 0 8px;
+		color: var(--text-muted);
 	}
 </style>
