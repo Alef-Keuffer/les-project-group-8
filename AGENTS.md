@@ -36,6 +36,8 @@ A PR that ships a UI user story adds its recording to `frontend/e2e/stories.stor
 
 Every document opens with a succinct summary, with detail one click away: see [the writing guide](docs/writing.md).
 
+Writing or updating a deliverable (a document the iteration claim links): write or update its `## Summary` section in the same change, as the first `##` section, and leave it for a human to review in the pull request. Never generate summaries at build time. See [the executive summary](docs/writing.md#deliverables-the-executive-summary).
+
 ## Course evaluation
 
 Assessing an iteration or preparing for a review: follow `docs/evaluation.md`.
