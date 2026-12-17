@@ -29,8 +29,7 @@ test('55.1 an open Pool with no Bets shows its Creator a warning banner without 
 	);
 
 	// Nothing is blocked: the Creator can still manage the Pool, and others can still join it.
-	const manage = page.getByRole('region', { name: 'Manage pool' });
-	await expect(manage.getByRole('button', { name: 'Edit pool' })).toBeEnabled();
+	await expect(page.getByRole('link', { name: 'Manage pool' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add bet' })).toBeEnabled();
 
 	const otherContext = await browser.newContext();

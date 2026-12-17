@@ -123,6 +123,7 @@ class NewPool:
     creator: UserSummary
     decider: UserSummary
     listed: bool = False
+    lock_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -345,8 +346,7 @@ class Pool:
             self.state(now).require_lock_change()
         effective_deadline = deadline if deadline is not None else self.deadline
         effective_lock = self.lock_at if lock_at is UNSET else lock_at
-        if effective_lock is not None and effective_lock > effective_deadline:
-            raise ValidationError("Field 'lock_at' must be no later than the deadline.")
+        _validate_lock_time(effective_lock, effective_deadline)
         return PoolChanges(
             name=valid_text(fields.name, "name", MAX_NAME_LENGTH) if fields.name is not None else None,
             description=_description(fields.description) if fields.description is not None else None,
@@ -513,14 +513,25 @@ class Pool:
 
 def new_pool(fields: PoolInput, creator: UserSummary, now: datetime) -> NewPool:
     """The Pool that `creator` creates from `fields`; they also become its decider."""
+    name = valid_text(fields.name, "name", MAX_NAME_LENGTH)
+    description = _description(fields.description or "")
+    deadline = _future_deadline(fields.deadline, now)
+    lock_at = fields.lock_at if isinstance(fields.lock_at, datetime) else None
+    _validate_lock_time(lock_at, deadline)
     return NewPool(
-        name=valid_text(fields.name, "name", MAX_NAME_LENGTH),
-        description=_description(fields.description or ""),
-        deadline=_future_deadline(fields.deadline, now),
+        name=name,
+        description=description,
+        deadline=deadline,
+        lock_at=lock_at,
         creator=creator,
         decider=creator,
         listed=bool(fields.listed),
     )
+
+
+def _validate_lock_time(lock_at: datetime | None, deadline: datetime) -> None:
+    if lock_at is not None and lock_at > deadline:
+        raise ValidationError("Field 'lock_at' must be no later than the deadline.")
 
 
 def _description(raw: str) -> str:

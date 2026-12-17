@@ -1,14 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { editSession, logIn } from './account.ts';
-import { logInAsNewUser } from './seed.ts';
+import { logInAsNewUser, seedUser } from './seed.ts';
 
 const logOutButton = (page: Page) =>
 	page.getByRole('banner').getByRole('button', { name: 'Log out' });
 
 test('an existing Account logs in and stays logged in after a reload', async ({ page }) => {
-	const { email, name } = await logInAsNewUser(page);
-	await logOutButton(page).click();
-	await expect(logOutButton(page)).toBeHidden();
+	const { email, name } = await seedUser();
 
 	await page.goto('/login');
 	await logIn(page, email);
@@ -58,9 +56,7 @@ test('a session with a forged access token is sent to login', async ({ page, con
 test('a logged-out visitor to the create-pool page logs in and comes back to it (2.11)', async ({
 	page
 }) => {
-	const { email } = await logInAsNewUser(page);
-	await logOutButton(page).click();
-	await expect(logOutButton(page)).toBeHidden();
+	const { email } = await seedUser();
 
 	await page.goto('/pools/new');
 	await expect(page).toHaveURL('/login?redirectTo=%2Fpools%2Fnew');

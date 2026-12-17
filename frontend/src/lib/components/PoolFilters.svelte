@@ -222,7 +222,7 @@
 						aria-label="Sort pools"
 						class="w-full cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pr-8 pl-3 text-xs font-medium text-[var(--text)] outline-none transition focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] sm:w-auto"
 					>
-						<option value="default">Default order</option>
+						<option value="default">Open first</option>
 						<option value="deadline-asc">Deadline soonest</option>
 						<option value="deadline-desc">Deadline latest</option>
 						<option value="bets-desc">Most bets</option>

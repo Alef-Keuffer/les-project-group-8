@@ -17,6 +17,7 @@
 		hydrated = true;
 	});
 
+	const acceptsPicks = $derived(pool.status === 'OPEN');
 	const isClosed = $derived(pool.status === 'CLOSED' || pool.status === 'RESOLVED');
 	const needsResolution = $derived((pool.awaiting_resolution_count ?? 0) > 0);
 	const closingSoon = $derived(hydrated && pool.status === 'OPEN' && isClosingSoon(pool.deadline));
@@ -74,7 +75,10 @@
 
 {#if featured}
 	<div
-		class="group relative hidden rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 p-5 transition hover:border-[var(--border-strong)] lg:block"
+		class={[
+			'group relative hidden rounded-xl border bg-[var(--surface-2)]/70 p-5 transition hover:border-[var(--border-strong)] lg:block',
+			acceptsPicks ? 'border-[var(--border)]' : 'border-dashed border-[var(--border-strong)]'
+		]}
 	>
 		<div class="flex items-center justify-between gap-3">
 			<span class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-subtle)]">
@@ -111,7 +115,10 @@
 	</div>
 {:else}
 	<article
-		class="group relative flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 transition duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]/60"
+		class={[
+			'group relative flex flex-col justify-between rounded-2xl border p-5 transition duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]/60',
+			acceptsPicks ? 'border-[var(--border)] bg-[var(--surface)]' : 'border-dashed border-[var(--border-strong)] bg-[var(--surface-2)]'
+		]}
 	>
 		<div>
 			<div class="flex flex-row-reverse items-start justify-between gap-3 sm:flex-col sm:items-start sm:gap-2.5">
@@ -188,7 +195,7 @@
 					href={`/pools/${pool.id}`}
 					class="relative z-10 shrink-0 font-mono text-[11px] font-semibold text-[var(--text-muted)] transition group-hover:text-[var(--accent)] hover:text-[var(--accent)]"
 				>
-					Open pool
+					{acceptsPicks ? 'Open pool' : 'View pool'}
 				</a>
 			</div>
 		</div>

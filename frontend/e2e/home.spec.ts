@@ -187,3 +187,24 @@ test('status and role chips filter client-side with URL sync and browser history
 	await expect(ana.getByRole('navigation', { name: 'Role' }).getByRole('link', { name: 'Created by me', exact: true })).toHaveAttribute('aria-current', 'true');
 	expect(await shown(ana, all)).toEqual([names.anaClosed]);
 });
+
+test('both lists default to Pools accepting Picks before newer closed Pools', async ({ page }) => {
+	await logInAsNewUser(page);
+	const accepting = unique('Zebra picks');
+	const closed = unique('Alpine closed');
+	await createPool(page, accepting, '');
+	await closePool(await createPool(page, closed, ''));
+
+	for (const path of ['/', '/?tab=explore']) {
+		await open(page, path);
+		const headings = page.getByRole('region', { name: 'Pools list' }).getByRole('heading', {
+			name: new RegExp(`^(${accepting}|${closed})$`),
+			level: 2
+		});
+		const sort = page.getByRole('combobox', { name: 'Sort pools' });
+		await expect(headings).toHaveText([accepting, closed]);
+		await expect(sort).toHaveValue('default');
+		await sort.selectOption('name-asc');
+		await expect(headings).toHaveText([accepting, closed].sort());
+	}
+});

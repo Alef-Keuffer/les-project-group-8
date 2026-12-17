@@ -3,7 +3,6 @@
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { inputClass, labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
-	import { getWinningOutcome } from '#lib/pool.ts';
 	import type { Bet, Pick } from '#lib/types.ts';
 
 	let { bet }: { bet: Bet } = $props();
@@ -22,7 +21,6 @@
 	const disableConfirmForm = $derived(
 		page.form?.action === 'disableResolveConfirm' && page.form.betId === bet.id ? page.form : null
 	);
-	const winner = $derived(getWinningOutcome(bet));
 	const isText = $derived(bet.answer_type === 'text');
 	const answers = $derived((page.data.picks ?? []).filter((pick: Pick) => pick.bet_id === bet.id));
 	const confirmBeforeResolution = $derived(
@@ -51,15 +49,7 @@
 	}
 </script>
 
-{#if winner}
-	<p class="mt-5 border-t border-[var(--border)] pt-4 text-sm text-[var(--text-muted)]" role="status">
-		Resolved — winning outcome: <strong class="text-[var(--accent)]">{winner.label}</strong>
-	</p>
-{:else if bet.resolution?.type === 'text'}
-	<p class="mt-5 border-t border-[var(--border)] pt-4 text-sm font-semibold text-[var(--accent)]" role="status">
-		Resolved
-	</p>
-{:else if isDecider && closed && (!isText || !page.data.pickLoadError)}
+{#if !bet.resolution && isDecider && closed && (!isText || !page.data.pickLoadError)}
 	<form
 		bind:this={formEl}
 		method="POST"
@@ -189,8 +179,4 @@
 {:else if form?.error}
 	<!-- The reload after a failed resolve can show that this User is no longer the decider. -->
 	<p role="alert" class="mt-5 border-t border-[var(--border)] pt-4 text-sm text-[var(--danger)]">{form.error}</p>
-{/if}
-
-{#if bet.resolution && form?.error}
-	<p role="alert" class="mt-3 text-sm text-[var(--danger)]">{form.error}</p>
 {/if}

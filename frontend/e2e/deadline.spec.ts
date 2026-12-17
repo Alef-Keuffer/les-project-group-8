@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { waitForHydration } from './account.ts';
-import { addBet, betCard, closePool, createPool, join, pickOutcome, WINNER } from './pool.ts';
+import { addBet, betCard, closePool, createPool, join, openManagePool, pickOutcome, WINNER } from './pool.ts';
 import { logInAsNewUser } from './seed.ts';
 
 // US45: Change the deadline and close picking early (ADR 0009).
@@ -21,7 +21,7 @@ async function open(page: Page, path: string): Promise<void> {
 	await waitForHydration(page);
 }
 
-/** Signs up the Creator on `page` and leaves it on their new listed Pool, open until 2030. */
+/** Logs the Creator in on `page` and leaves it on their new listed Pool, open until 2030. */
 async function creatorsPool(page: Page): Promise<string> {
 	await logInAsNewUser(page);
 	return createPool(page, `Derby ${crypto.randomUUID().slice(0, 8)}`, '');
@@ -31,6 +31,7 @@ const manage = (page: Page) => page.getByRole('region', { name: 'Manage pool' })
 const badge = (page: Page, status: 'Open' | 'Closed') => page.getByText(status, { exact: true });
 
 async function moveDeadline(page: Page, local: string): Promise<void> {
+	await openManagePool(page);
 	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
 	await manage(page).getByLabel('Deadline').fill(local);
 	await manage(page).getByRole('button', { name: 'Save changes' }).click();
@@ -72,7 +73,10 @@ test('45.3 closing picking now makes the deadline now, closes the Pool and makes
 	await pickOutcome(ben.page, WINNER.statement, 'Away');
 
 	await open(page, path);
-	await manage(page).getByRole('button', { name: 'Close picking now' }).click();
+	await openManagePool(page);
+	const close = manage(page).getByRole('button', { name: 'Close picking now' });
+	await close.click();
+	await expect(close).toHaveAttribute('aria-expanded', 'true');
 	await page.getByRole('form', { name: 'Close picking now?' }).getByRole('button', { name: 'Confirm close' }).click();
 	await expect(badge(page, 'Closed')).toBeVisible();
 	const today = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' });
@@ -86,7 +90,10 @@ test('45.3 closing picking now makes the deadline now, closes the Pool and makes
 test('45.4 cancelling the confirm step changes nothing', async ({ page }) => {
 	const path = await creatorsPool(page);
 
-	await manage(page).getByRole('button', { name: 'Close picking now' }).click();
+	await openManagePool(page);
+	const close = manage(page).getByRole('button', { name: 'Close picking now' });
+	await close.click();
+	await expect(close).toHaveAttribute('aria-expanded', 'true');
 	await page.getByRole('form', { name: 'Close picking now?' }).getByRole('button', { name: 'Cancel' }).click();
 	await expect(manage(page).getByRole('button', { name: 'Close picking now' })).toBeVisible();
 
@@ -97,6 +104,7 @@ test('45.4 cancelling the confirm step changes nothing', async ({ page }) => {
 
 test('45.5 a Closed Pool’s deadline can’t change, even from a form opened before it closed', async ({ page }) => {
 	const path = await creatorsPool(page);
+	await openManagePool(page);
 	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
 	await closePool(path); // while the form still offers the deadline
 
@@ -114,6 +122,9 @@ test('45.6 only the Creator sees Manage pool, and the API refuses anyone else', 
 	await join(ben.page, path);
 
 	await expect(ben.page.getByRole('heading', { name: 'Bets' })).toBeVisible();
+	await expect(ben.page.getByRole('link', { name: 'Manage pool' })).toHaveCount(0);
+	await open(ben.page, `${path}/manage`);
+	await expect(ben.page).toHaveURL(path);
 	await expect(manage(ben.page)).toHaveCount(0);
 	await expect(ben.page.getByRole('button', { name: 'Edit pool' })).toHaveCount(0);
 	await expect(ben.page.getByRole('button', { name: 'Close picking now' })).toHaveCount(0);
@@ -123,7 +134,7 @@ test('45.6 only the Creator sees Manage pool, and the API refuses anyone else', 
 		const post = (action: string, fields: Record<string, string> = {}) => {
 			const body = new FormData();
 			for (const [key, value] of Object.entries(fields)) body.set(key, value);
-			return fetch(`?/${action}`, { method: 'POST', body, headers: { 'x-sveltekit-action': 'true' } })
+			return fetch(`${location.pathname}/manage?/${action}`, { method: 'POST', body, headers: { 'x-sveltekit-action': 'true' } })
 				.then((response) => response.json())
 				.then((result: { type: string; status?: number }) => [result.type, result.status]);
 		};

@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { waitForHydration } from './account.ts';
-import { addBet, betCard, closePool, createPool, GOALS, join, resolve, WINNER } from './pool.ts';
+import { addBet, betCard, closePool, createPool, GOALS, join, resolve, WINNER, backToPool, openManagePool } from './pool.ts';
 import { logInAsNewUser } from './seed.ts';
 
 // US54: Bets awaiting Resolution and Resolved Pools.
@@ -18,7 +18,6 @@ async function open(page: Page, path: string): Promise<void> {
 	await waitForHydration(page);
 }
 
-const manage = (page: Page) => page.getByRole('region', { name: 'Manage pool' });
 const poolCard = (page: Page, name: string) =>
 	page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true, level: 2 }) });
 
@@ -36,25 +35,26 @@ test('54.1 a closed, unresolved Bet shows Awaiting resolution and Manage pool sh
 
 	// Before the deadline, neither Bet awaits resolution.
 	await expect(page.getByText('Awaiting resolution')).toHaveCount(0);
-	await expect(manage(page).getByText(/await.*resolution/i)).toHaveCount(0);
+	await expect((await openManagePool(page)).getByText(/await.*resolution/i)).toHaveCount(0);
 
 	await closePool(path);
 	await open(page, path);
 
 	await expect(betCard(page, WINNER.statement).getByText('Awaiting resolution', { exact: true })).toBeVisible();
 	await expect(betCard(page, GOALS.statement).getByText('Awaiting resolution', { exact: true })).toBeVisible();
-	await expect(manage(page).getByText('2 bets await resolution', { exact: true })).toBeVisible();
+	await expect((await openManagePool(page)).getByText('2 bets await resolution', { exact: true })).toBeVisible();
 
 	// A Member does not see the Creator's awaiting cue or Manage pool.
 	await open(member, path);
 	await expect(member.getByText('Awaiting resolution')).toHaveCount(0);
-	await expect(manage(member)).toHaveCount(0);
+	await expect(member.getByRole('link', { name: 'Manage pool' })).toHaveCount(0);
 
 	// Resolving one Bet drops the count to 1 and removes the cue from that Bet only.
+	await backToPool(page, path);
 	await resolve(page, WINNER.statement, 'Home');
 	await expect(betCard(page, WINNER.statement).getByText('Awaiting resolution')).toHaveCount(0);
 	await expect(betCard(page, GOALS.statement).getByText('Awaiting resolution', { exact: true })).toBeVisible();
-	await expect(manage(page).getByText('1 bet awaits resolution', { exact: true })).toBeVisible();
+	await expect((await openManagePool(page)).getByText('1 bet awaits resolution', { exact: true })).toBeVisible();
 });
 
 test('54.2 home’s Pool card shows Needs resolution for the Creator only while any Bet is closed and unresolved', async ({
@@ -107,7 +107,7 @@ test('54.3 a Closed Pool with at least one Bet, all resolved, shows the Resolved
 
 	await resolve(page, WINNER.statement, 'Home');
 	await expect(page.getByText('Resolved', { exact: true })).toBeVisible();
-	await expect(manage(page).getByText(/await.*resolution/i)).toHaveCount(0);
+	await expect((await openManagePool(page)).getByText(/await.*resolution/i)).toHaveCount(0);
 
 	await open(visitor, path);
 	await expect(visitor.getByText('Resolved', { exact: true })).toBeVisible();

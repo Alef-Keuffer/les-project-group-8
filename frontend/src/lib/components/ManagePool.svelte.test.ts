@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { formatDeadline, toLocalInput } from '#lib/format.ts';
 import ManagePool from './ManagePool.svelte';
@@ -32,6 +33,18 @@ describe('ManagePool', () => {
 		await expect.element(screen.getByLabelText('Listed')).toBeChecked();
 	});
 
+	it('discards unsaved edits and focuses Edit pool on Cancel', async () => {
+		const screen = await render(ManagePool, openPool);
+		const edit = screen.getByRole('button', { name: 'Edit pool' });
+		await edit.click();
+		await screen.getByLabelText('Name').fill('Unsaved derby');
+		await screen.getByRole('form', { name: 'Edit pool details' }).getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(edit).toHaveFocus();
+		await expect.element(screen.getByLabelText('Name')).not.toBeInTheDocument();
+		await edit.click();
+		await expect.element(screen.getByLabelText('Name')).toHaveValue(openPool.name);
+	});
+
 	it('disables Save while saving, then folds Edit pool and says it saved (45.1)', async () => {
 		const screen = await render(ManagePool, openPool);
 		await screen.getByRole('button', { name: 'Edit pool' }).click();
@@ -55,40 +68,72 @@ describe('ManagePool', () => {
 		await expect.element(screen.getByLabelText('Deadline')).toHaveValue(toLocalInput(past));
 		await expect.element(screen.getByText('Deadline must be in the future.')).toBeVisible();
 		expect(invalidateAll).toHaveBeenCalled();
+		await screen.getByRole('form', { name: 'Edit pool details' }).getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(screen.getByText('Deadline must be in the future.')).not.toBeInTheDocument();
+		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		await expect.element(screen.getByLabelText('Deadline')).toHaveValue(toLocalInput(deadline));
 	});
 
 	it('closes picking only through the confirm step, which Cancel leaves (45.3, 45.4)', async () => {
 		const screen = await render(ManagePool, openPool);
-		await screen.getByRole('button', { name: 'Close picking now' }).click();
+		const close = screen.getByRole('button', { name: 'Close picking now' });
+		await close.click();
+		await expect.element(close).toHaveAttribute('aria-expanded', 'true');
 		const confirm = screen.getByRole('form', { name: 'Close picking now?' });
 		await confirm.getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(confirm).not.toBeInTheDocument();
+		await expect.element(close).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(close).toHaveFocus();
 
-		await screen.getByRole('button', { name: 'Close picking now' }).click();
+		await close.click();
 		await confirm.getByRole('button', { name: 'Confirm close' }).click();
 		await expect.element(confirm.getByRole('button', { name: 'Confirm close' })).toBeDisabled();
-		await finishSubmit('success');
+		await finishSubmit('success', () => screen.rerender({ status: 'CLOSED' }));
 		await expect.element(confirm).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Picking closed', { exact: true })).toBeVisible();
 	});
 
 	it('locks picks only through the confirm step, which Cancel leaves (46.3)', async () => {
 		const screen = await render(ManagePool, openPool);
-		await screen.getByRole('button', { name: 'Lock picks now' }).click();
+		const lock = screen.getByRole('button', { name: 'Lock picks now' });
+		await lock.click();
+		await expect.element(lock).toHaveAttribute('aria-expanded', 'true');
 		const confirm = screen.getByRole('form', { name: 'Lock picks now?' });
 		await confirm.getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(confirm).not.toBeInTheDocument();
+		await expect.element(lock).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(lock).toHaveFocus();
 
-		await screen.getByRole('button', { name: 'Lock picks now' }).click();
+		await lock.click();
 		await confirm.getByRole('button', { name: 'Confirm lock' }).click();
 		await expect.element(confirm.getByRole('button', { name: 'Confirm lock' })).toBeDisabled();
-		await finishSubmit('success');
+		await finishSubmit('success', () => screen.rerender({ status: 'LOCKED' }));
 		await expect.element(confirm).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Picks locked', { exact: true })).toBeVisible();
+	});
+
+	it('dismisses the picking overlay on Escape or when focus moves outside Picking', async () => {
+		const screen = await render(ManagePool, openPool);
+		const close = screen.getByRole('button', { name: 'Close picking now' });
+		const edit = screen.getByRole('button', { name: 'Edit pool' });
+		const confirm = screen.getByRole('form', { name: 'Close picking now?' });
+
+		await close.click();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(confirm).not.toBeInTheDocument();
+		await expect.element(close).toHaveFocus();
+
+		await close.click();
+		(edit.element() as HTMLButtonElement).focus();
+		await expect.element(confirm).not.toBeInTheDocument();
+		await expect.element(edit).toHaveFocus();
 	});
 
 	it('lets the Creator edit or clear the lock time while Locked and still close picking early (46.5, 46.7)', async () => {
 		const lockAt = '2030-06-14T12:30:00.000Z';
 		const screen = await render(ManagePool, { ...openPool, lockAt, status: 'LOCKED' as const });
 		await expect.element(screen.getByRole('button', { name: 'Lock picks now' })).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Picks locked', { exact: true })).toBeVisible();
 		await expect.element(screen.getByRole('button', { name: 'Close picking now' })).toBeVisible();
 
 		await screen.getByRole('button', { name: 'Edit pool' }).click();
@@ -107,7 +152,6 @@ describe('ManagePool', () => {
 				values: { lock_at: '2030-06-16T12:30:00.000Z' }
 			}
 		});
-		await screen.getByRole('button', { name: 'Edit pool' }).click();
 		await expect.element(screen.getByText('Pick lock must be no later than the deadline.')).toBeVisible();
 	});
 
@@ -118,6 +162,7 @@ describe('ManagePool', () => {
 			status: 'CLOSED'
 		});
 		await expect.element(screen.getByRole('button', { name: 'Close picking now' })).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Picking closed', { exact: true })).toBeVisible();
 		await screen.getByRole('button', { name: 'Edit pool' }).click();
 		await expect.element(screen.getByText(formatDeadline(deadline))).toBeVisible();
 		await expect.element(screen.getByText('A closed pool never reopens.')).toBeVisible();
