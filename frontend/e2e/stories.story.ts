@@ -388,7 +388,7 @@ test('US28 Create and answer an open-ended Bet', async ({ record, browser }) => 
 	await open(page, path);
 	const answers = betCard(page, statement).getByRole('region', { name: "Everyone's answers" });
 	await answers.scrollIntoViewIfNeeded();
-	await expect(answers.getByRole('listitem')).toHaveText([/Ana Silva\s+The number 9/, /Ben Costa\s+Nobody before half-time/]);
+	await expect(answers.getByRole('listitem')).toHaveText([/Ana Silva \(you\)\s+The number 9/, /Ben Costa\s+Nobody before half-time/]);
 });
 
 test('US30 Rename my User', async ({ record }) => {
@@ -452,7 +452,7 @@ test('US33 Resolve an open-ended Bet', async ({ record, browser }) => {
 	const answers = betCard(page, SCORER).getByRole('region', { name: "Everyone's answers" });
 	await answers.scrollIntoViewIfNeeded();
 	await expect(answers.getByRole('listitem')).toHaveText([
-		/Ana Silva\s+The number 9\s+Correct/,
+		/Ana Silva \(you\)\s+The number 9\s+Correct/,
 		/Ben Costa\s+Nobody before half-time\s+Incorrect/
 	]);
 });
