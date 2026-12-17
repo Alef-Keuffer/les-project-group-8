@@ -312,6 +312,23 @@ ref.
   dates and approvers, and a secondary "GitHub ↗" link. Merged pull requests
   with no approval, a part the snapshot could not read, or no snapshot at all
   are the page's gaps.
+- **Staging/Production server** (`lines/environments/`). Production and
+  staging, each with its URL from the claim's links (as the home hero reads
+  them), the branch it deploys from (`main` and `staging`), the deploy
+  workflows a push to that branch runs (a job named `deploy`), the Render
+  services in [`render.yaml`](../render.yaml) on that branch, its latest
+  deploy run and the approvals and required checks a merge into it needs, both
+  from the [GitHub snapshot](#github-snapshot); then the four steps by which a
+  tag reaches production ([`pipeline.ts`](../site/src/lib/pipeline.ts)). A
+  missing URL, deploy workflow or Render service, a red latest deploy, or no
+  snapshot are the page's gaps.
+- **CI/CD** (`lines/ci/`). Every workflow in `.github/workflows/` at the build,
+  with its triggers and, from the snapshot, its runs on `staging` and `main`
+  (a strip of the latest twelve that opens into the list); the required
+  status checks of the snapshot's branch rules, each with the pull-request
+  workflow whose job it is; and the share of runs that passed. A required
+  check no workflow runs, a workflow whose latest run failed, or no snapshot
+  are the page's gaps. Neither page calls GitHub at build time.
 - **Product Vision** (`lines/vision/`). From the vision and MVP documents
   the claim's Product Vision section links, read at the tag
   ([`vision.ts`](../site/src/lib/vision.ts)): the vision board's fields (the

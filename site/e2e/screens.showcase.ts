@@ -81,6 +81,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
 					});
 			});
 
+		// The CI/CD line page with one workflow opened to its runs from the snapshot (#654).
+		if (routes.includes('/lines/ci/'))
+			test('/lines/ci/ with a workflow open', async ({ page }, testInfo) => {
+				await page.goto('/lines/ci/');
+				await page.locator('.flows details summary').first().click();
+				const mobile = testInfo.project.name === 'mobile' ? '-mobile' : '';
+				await expect
+					.soft(page)
+					.toHaveScreenshot(`site-lines-ci-open-${colorScheme}${mobile}.png`, { fullPage: true });
+			});
+
 		// A rendered document's sections start collapsed; a link to one opens it (#644).
 		const doc = routes.find((route) => route.startsWith('/docs/'));
 		if (doc)
