@@ -154,6 +154,12 @@ test('every screen', async ({ page, browser }) => {
 		await confirmResolve.getByRole('button', { name: 'Yes' }).click();
 	}
 	await expect(closedWinnerCard.getByText('Resolved — winning outcome: Home')).toBeVisible();
+	await expect.soft(closedWinnerCard).toHaveScreenshot('resolved-bet.png');
+	const otherOutcomes = closedWinnerCard.getByText('Other outcomes', { exact: true });
+	if (await otherOutcomes.count()) {
+		await otherOutcomes.click();
+		await expect.soft(closedWinnerCard).toHaveScreenshot('resolved-bet-other-outcomes.png');
+	}
 	await resolve(page, GOALS.statement, '2–3');
 	await expect.soft(betCard(page, SCORER)).toHaveScreenshot('resolve-text.png');
 	// Skipped against the base app, which cannot resolve free-text Bets yet.

@@ -2,12 +2,10 @@
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import BetPicks from '#lib/components/BetPicks.svelte';
-	import CorrectPickers from '#lib/components/CorrectPickers.svelte';
 	import DeleteBetControl from '#lib/components/DeleteBetControl.svelte';
 	import EditBetControl from '#lib/components/EditBetControl.svelte';
 	import ResolveControl from '#lib/components/ResolveControl.svelte';
 	import { choiceInputClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
-	import { getWinningOutcomeId } from '#lib/pool.ts';
 	import type { Bet, BetStatus, Pick, PoolStatus, UserSummary } from '#lib/types.ts';
 
 	let {
@@ -41,7 +39,6 @@
 	let submitting = $state(false);
 	const status = $derived<BetStatus>(bet.resolution ? 'RESOLVED' : poolStatus);
 	const awaitingResolution = $derived(isCreator && poolStatus !== 'OPEN' && !bet.resolution);
-	const winningOutcomeId = $derived(getWinningOutcomeId(bet));
 	const selected = $derived(form?.outcomeId ?? pick?.outcome_id ?? '');
 	const isText = $derived(bet.answer_type === 'text');
 	// One switch for the wording: text Bets take answers, choice Bets take picks.
@@ -156,29 +153,21 @@
 			</div>
 		</form>
 	{:else}
-		{#if !isText}
+		{#if !isText && !bet.resolution}
 			<ul class="mt-4 grid gap-2 sm:grid-cols-2">
 				{#each bet.options as option (option.id)}
-					<li
-						class={[
-							'rounded-xl border px-3.5 py-2.5 text-sm',
-							winningOutcomeId === option.id
-								? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--text)]'
-								: 'border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]'
-						]}
-					>
+					<li class="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2.5 text-sm text-[var(--text)]">
 						{option.label}
-						{#if winningOutcomeId === option.id}
-							<strong class="ml-2 font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">Winner</strong>
-						{/if}
 					</li>
 				{/each}
 			</ul>
 		{/if}
 		{#if status === 'LOCKED'}
 			<p class="mt-4 text-sm font-semibold text-[var(--warn)]">Picks are locked.</p>
-		{:else if status !== 'OPEN'}
-			<p class="mt-4 text-sm font-semibold text-[var(--text)]">{Noun}s are closed.</p>
+		{:else if status === 'CLOSED'}
+			<p class="mt-4 text-sm font-semibold text-[var(--text)]">
+				{Noun}s are closed.{isCreator ? '' : ' Result pending.'}
+			</p>
 		{/if}
 		{#if !loggedIn}
 			<p class="mt-3 text-sm text-[var(--text-muted)]">
@@ -193,9 +182,11 @@
 				What now?
 			</a>
 		{:else if picked}
-			<p class="mt-3 text-sm text-[var(--text-muted)] wrap-anywhere">
-				Your {noun}: <strong class="text-[var(--text)]">{picked}</strong>
-			</p>
+			{#if !bet.resolution || poolStatus === 'OPEN' || poolStatus === 'LOCKED'}
+				<p class="mt-3 text-sm text-[var(--text-muted)] wrap-anywhere">
+					Your {noun}: <strong class="text-[var(--text)]">{picked}</strong>
+				</p>
+			{/if}
 		{:else if status === 'OPEN' && !member}
 			<p class="mt-3 text-sm text-[var(--text-muted)]">Join this pool to save your {noun}.</p>
 		{:else}
@@ -206,6 +197,5 @@
 	{/if}
 	<BetPicks {bet} />
 	<ResolveControl {bet} />
-	<CorrectPickers {bet} />
 	<DeleteBetControl {bet} />
 </article>

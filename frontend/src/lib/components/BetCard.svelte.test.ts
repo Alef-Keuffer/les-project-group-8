@@ -92,7 +92,7 @@ describe('BetCard', () => {
 			const screen = await render(BetCard, { ...base, loggedIn: false, user: null });
 			await expect.element(screen.getByText('Log in to save your pick.')).toBeVisible();
 			await expect.element(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', base.loginHref);
-			await expect.element(screen.getByText('Picks are closed.')).not.toBeInTheDocument();
+			await expect.element(screen.getByText(/^Picks are closed\./)).not.toBeInTheDocument();
 			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
 		});
 
@@ -133,7 +133,7 @@ describe('BetCard', () => {
 			['that the User did not answer', undefined, 'You did not answer.']
 		] as const)('shows %s once answers are closed, with no option list', async (_, saved, text) => {
 			const screen = await render(BetCard, { ...base, poolStatus: 'CLOSED', bet: textBet, pick: saved });
-			await expect.element(screen.getByText('Answers are closed.')).toBeVisible();
+			await expect.element(screen.getByText(/^Answers are closed\./)).toBeVisible();
 			await expect.element(screen.getByText(text)).toBeVisible();
 			await expect.element(screen.getByRole('textbox')).not.toBeInTheDocument();
 			await expect.element(screen.getByRole('listitem')).not.toBeInTheDocument();
@@ -164,7 +164,7 @@ describe('BetCard', () => {
 
 		it("shows the User's pick and no form", async () => {
 			const screen = await render(BetCard, { ...closed, pick });
-			await expect.element(screen.getByText('Picks are closed.')).toBeVisible();
+			await expect.element(screen.getByText(/^Picks are closed\./)).toBeVisible();
 			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();
 			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
 		});
@@ -179,14 +179,14 @@ describe('BetCard', () => {
 			await expect.element(screen.getByText('Log in to see your saved pick.')).toBeVisible();
 		});
 
-		it('marks the winner of a resolved Bet, even while the Pool is open', async () => {
+		it('shows only the winning Outcome of a resolved Bet, even while the Pool is open', async () => {
 			const screen = await render(BetCard, {
 				...base,
 				bet: { ...bet, resolution: { type: 'choice', winning_outcome_id: 'o1' } }
 			});
-			await expect.element(screen.getByRole('listitem').filter({ hasText: 'Porto' })).toHaveTextContent('Porto Winner');
-			await expect.element(screen.getByRole('listitem').filter({ hasText: 'Benfica' })).toHaveTextContent('Benfica');
-			await expect.element(screen.getByText('Picks are closed.')).toBeVisible();
+			await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved — winning outcome: Porto');
+			await expect.element(screen.getByText('Benfica', { exact: true })).not.toBeVisible();
+			await expect.element(screen.getByText(/^Picks are closed\./)).not.toBeInTheDocument();
 		});
 
 		it('shows Awaiting resolution to the Creator for a closed, unresolved Bet (54.1)', async () => {
@@ -194,8 +194,9 @@ describe('BetCard', () => {
 			await expect.element(screen.getByText('Awaiting resolution', { exact: true })).toBeVisible();
 		});
 
-		it('hides Awaiting resolution from a non-Creator (54.1)', async () => {
+		it('shows a pending result to a non-Creator without the Creator action cue (54.1)', async () => {
 			const screen = await render(BetCard, { ...closed, isCreator: false });
+			await expect.element(screen.getByText('Picks are closed. Result pending.')).toBeVisible();
 			await expect.element(screen.getByText('Awaiting resolution')).not.toBeInTheDocument();
 		});
 

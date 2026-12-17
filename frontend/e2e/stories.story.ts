@@ -207,7 +207,7 @@ test('US15 See everyone’s picks after the deadline', async ({ record, browser 
 	const card = betCard(page, WINNER.statement);
 	await expect(card.getByRole('region', { name: "Everyone's picks" }).getByRole('listitem')).toHaveCount(2);
 	await resolve(page, WINNER.statement, 'Home');
-	await expect(card.getByRole('region', { name: "Everyone's picks" }).getByText('Winner')).toBeVisible();
+	await expect(card.getByRole('region', { name: 'Correct picks' }).getByRole('link', { name: ana.name })).toBeVisible();
 });
 
 test('US16 Not see others’ picks before the deadline', async ({ record, browser }) => {
@@ -232,7 +232,7 @@ test('US17 Resolve a Bet by choosing the winner', async ({ record }) => {
 	await closePool(path);
 	await open(page, path);
 	await resolve(page, WINNER.statement, 'Home');
-	await expect(page.getByRole('region', { name: 'Correct pickers — Home' })).toContainText('Ana Silva');
+	await expect(page.getByRole('region', { name: 'Correct picks' })).toContainText('Ana Silva');
 });
 
 test('US18 Resolve only as the decider', async ({ record, browser }) => {
@@ -300,7 +300,7 @@ test('US23 See the correct pickers on a resolved Bet', async ({ record, browser 
 	await closePool(path);
 	await open(page, path);
 	await resolve(page, WINNER.statement, 'Home');
-	await expect(page.getByRole('region', { name: 'Correct pickers — Home' }).getByRole('listitem')).toHaveText([
+	await expect(page.getByRole('region', { name: 'Correct picks' }).getByRole('link')).toHaveText([
 		'Ana Silva',
 		'Ben Costa'
 	]);
