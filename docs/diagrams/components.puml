@@ -26,14 +26,14 @@ package "Backend (Flask)" {
   component "picks\n(Picks)" as Picks
   component "resolutions\n(Resolutions)" as Resolutions
   component "scores\n(Records, Leaderboards)" as Scores
-  component "shared, used by every module\n(token verifier, login and viewer guards,\nSupabase client, input checks,\nclock, errors)" as Shared
+  component "shared, used by every module\n(token verifier, login and viewer guards,\nPostgres connection pool, input checks,\nclock, errors)" as Shared
 }
 
 package "Supabase" {
   interface "Auth API" as AuthAPI
   interface "Public signing keys\n(JWKS)" as JWKS
   component "Supabase Auth" as Auth <<external system>>
-  interface "Data API" as DataAPI
+  interface "Postgres connection\n(Supavisor, transaction mode)" as PgConn
   component "PostgreSQL" as DB <<external system>>
 }
 
@@ -58,13 +58,13 @@ Scores ..> Pools
 Scores ..> Picks
 Scores ..> Users
 Shared ..> JWKS : check token
-Users ..> DataAPI
-Pools ..> DataAPI
-Picks ..> DataAPI
+Users ..> PgConn
+Pools ..> PgConn
+Picks ..> PgConn
 
 AuthAPI -- Auth
 JWKS -- Auth
-DataAPI -- DB
+PgConn -- DB
 Auth ..> DB : new Account:\ntrigger creates its User
 
 @enduml

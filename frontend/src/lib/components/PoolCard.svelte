@@ -17,10 +17,10 @@
 		hydrated = true;
 	});
 
-	const isOpen = $derived(pool.status === 'OPEN');
+	const isClosed = $derived(pool.status === 'CLOSED' || pool.status === 'RESOLVED');
 	const needsResolution = $derived((pool.awaiting_resolution_count ?? 0) > 0);
-	const closingSoon = $derived(hydrated && isOpen && isClosingSoon(pool.deadline));
-	const timeLeft = $derived(hydrated && isOpen ? formatTimeLeft(pool.deadline) : null);
+	const closingSoon = $derived(hydrated && pool.status === 'OPEN' && isClosingSoon(pool.deadline));
+	const timeLeft = $derived(hydrated && !isClosed ? formatTimeLeft(pool.deadline) : null);
 	const deadlineTitle = $derived(hydrated ? `Deadline ${formatDeadline(pool.deadline)}` : undefined);
 
 	const avatarPalette = [
@@ -42,12 +42,12 @@
 </script>
 
 {#snippet deadlineDisplay(withIcon: boolean)}
-	{#if isOpen}
+	{#if !isClosed}
 		<span
 			title={deadlineTitle}
 			class={[
 				'inline-flex items-center gap-1.5 font-medium',
-				closingSoon ? 'text-[var(--warn)]' : 'text-[var(--accent)]'
+				closingSoon || pool.status === 'LOCKED' ? 'text-[var(--warn)]' : 'text-[var(--accent)]'
 			]}
 		>
 			{#if withIcon}

@@ -31,8 +31,9 @@ def test_users_cannot_be_created_through_the_api(client, user_repo):
     # When I try to create a User directly
     response = client.post("/api/users", json={"name": "Ana"})
 
-    # Then the endpoint does not exist and no User is created
-    assert response.status_code == 404
+    # Then POST is not allowed (only GET /api/users searches) and no User is created
+    assert response.status_code == 405
+    assert response.get_json() == {"error": "Method Not Allowed"}
     assert user_repo.users == {}
 
 

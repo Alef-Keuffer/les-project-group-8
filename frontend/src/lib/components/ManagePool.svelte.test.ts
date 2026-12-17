@@ -13,7 +13,8 @@ const openPool = {
 	description: 'Match picks',
 	listed: true,
 	deadline,
-	status: 'OPEN' as const
+	status: 'OPEN' as const,
+	canDelete: true
 };
 
 describe('ManagePool', () => {
@@ -70,12 +71,50 @@ describe('ManagePool', () => {
 		await expect.element(confirm).not.toBeInTheDocument();
 	});
 
+	it('locks picks only through the confirm step, which Cancel leaves (46.3)', async () => {
+		const screen = await render(ManagePool, openPool);
+		await screen.getByRole('button', { name: 'Lock picks now' }).click();
+		const confirm = screen.getByRole('form', { name: 'Lock picks now?' });
+		await confirm.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(confirm).not.toBeInTheDocument();
+
+		await screen.getByRole('button', { name: 'Lock picks now' }).click();
+		await confirm.getByRole('button', { name: 'Confirm lock' }).click();
+		await expect.element(confirm.getByRole('button', { name: 'Confirm lock' })).toBeDisabled();
+		await finishSubmit('success');
+		await expect.element(confirm).not.toBeInTheDocument();
+	});
+
+	it('lets the Creator edit or clear the lock time while Locked and still close picking early (46.5, 46.7)', async () => {
+		const lockAt = '2030-06-14T12:30:00.000Z';
+		const screen = await render(ManagePool, { ...openPool, lockAt, status: 'LOCKED' as const });
+		await expect.element(screen.getByRole('button', { name: 'Lock picks now' })).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: 'Close picking now' })).toBeVisible();
+
+		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		await expect.element(screen.getByLabelText('Pick lock (optional)')).toHaveValue(toLocalInput(lockAt));
+		await screen.getByRole('button', { name: 'Clear lock' }).click();
+		await expect.element(screen.getByLabelText('Pick lock (optional)')).toHaveValue('');
+	});
+
+	it('shows the lock_at field error when lock time is later than the deadline (46.2)', async () => {
+		const screen = await render(ManagePool, {
+			...openPool,
+			form: {
+				action: 'updatePool',
+				error: 'Please fix the errors below.',
+				fields: { lock_at: 'Pick lock must be no later than the deadline.' },
+				values: { lock_at: '2030-06-16T12:30:00.000Z' }
+			}
+		});
+		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		await expect.element(screen.getByText('Pick lock must be no later than the deadline.')).toBeVisible();
+	});
+
 	it('shows a Closed Pool’s deadline read-only, with no way to reopen it, while allowing details edits (45.5, 49.1)', async () => {
 		const screen = await render(ManagePool, {
-			name: 'Weekend derby',
-			description: 'Match picks',
+			...openPool,
 			listed: false,
-			deadline,
 			status: 'CLOSED'
 		});
 		await expect.element(screen.getByRole('button', { name: 'Close picking now' })).not.toBeInTheDocument();
@@ -87,6 +126,21 @@ describe('ManagePool', () => {
 		await expect.element(screen.getByLabelText('Description (optional)')).toHaveValue('Match picks');
 		await expect.element(screen.getByLabelText('Listed')).not.toBeChecked();
 		await expect.element(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+	});
+
+	it('shows a Resolved Pool’s deadline and lock time read-only and hides Close picking now (46.8, 54.4)', async () => {
+		const lockAt = '2030-06-14T12:30:00.000Z';
+		const screen = await render(ManagePool, {
+			...openPool,
+			lockAt,
+			status: 'RESOLVED'
+		});
+		await expect.element(screen.getByRole('button', { name: 'Lock picks now' })).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: 'Close picking now' })).not.toBeInTheDocument();
+		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		await expect.element(screen.getByLabelText('Deadline')).not.toBeInTheDocument();
+		await expect.element(screen.getByLabelText('Pick lock (optional)')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('A closed pool never reopens.')).toBeVisible();
 	});
 
 	it('shows how many Bets await resolution when above zero (54.1)', async () => {
@@ -136,5 +190,52 @@ describe('ManagePool', () => {
 		const error = 'This pool is closed, and a closed pool never reopens.';
 		const screen = await render(ManagePool, { ...openPool, form: { action: 'closePicking', error } });
 		await expect.element(screen.getByRole('alert')).toHaveTextContent(error);
+	});
+
+	it('asks for confirmation before deleting and returns focus on Cancel (52.1, 52.3)', async () => {
+		const screen = await render(ManagePool, openPool);
+		const deleteButton = screen.getByRole('button', { name: 'Delete pool' });
+		const confirmation = screen.getByRole('form', { name: 'Confirm pool deletion' });
+		await expect.element(confirmation).not.toBeInTheDocument();
+		await deleteButton.click();
+		await expect.element(confirmation).toBeVisible();
+		await expect.element(confirmation.getByText('This will permanently delete the pool and all its bets, outcomes, and picks.')).toBeVisible();
+		const cancel = confirmation.getByRole('button', { name: 'Cancel' });
+		await expect.element(cancel).toHaveFocus();
+		await expect.element(cancel).toHaveAttribute('type', 'button');
+		await cancel.click();
+		await expect.element(confirmation).not.toBeInTheDocument();
+		await expect.element(deleteButton).toHaveFocus();
+	});
+
+	it('lets the Creator delete a Closed Pool when it has no resolved Bet', async () => {
+		const screen = await render(ManagePool, { ...openPool, status: 'CLOSED' });
+		await expect.element(screen.getByRole('button', { name: 'Delete pool' })).toBeVisible();
+	});
+
+	it.each([false, undefined])('hides deletion when eligibility is %s (52.4)', async (canDelete) => {
+		const screen = await render(ManagePool, { ...openPool, canDelete });
+		await expect.element(screen.getByRole('button', { name: 'Delete pool' })).not.toBeInTheDocument();
+	});
+
+	it('blocks duplicate deletion and refreshes the pool when the API refuses', async () => {
+		invalidateAll.mockClear();
+		const screen = await render(ManagePool, openPool);
+		await screen.getByRole('button', { name: 'Delete pool' }).click();
+		const confirmation = screen.getByRole('form', { name: 'Confirm pool deletion' });
+		await expect.element(confirmation).toHaveAttribute('action', '?/deletePool');
+		await confirmation.getByRole('button', { name: 'Confirm deletion' }).click();
+		await expect.element(confirmation.getByRole('button', { name: 'Deleting…' })).toBeDisabled();
+		await expect.element(confirmation.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+		await finishSubmit('failure', () =>
+			screen.rerender({
+				canDelete: false,
+				form: { action: 'deletePool', error: 'This pool has a resolved bet.' }
+			})
+		);
+		await expect.element(confirmation).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: 'Delete pool' })).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('alert')).toHaveTextContent('This pool has a resolved bet.');
+		expect(invalidateAll).toHaveBeenCalledOnce();
 	});
 });

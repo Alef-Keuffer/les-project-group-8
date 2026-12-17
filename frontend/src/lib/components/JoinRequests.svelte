@@ -48,7 +48,9 @@
 	{:else}
 		{#if locked}
 			<p class="mt-3 text-sm text-[var(--text-muted)]">
-				The deadline has passed, so requests can no longer be approved.
+				{poolStatus === 'LOCKED'
+					? 'Picks are locked, so requests can no longer be approved.'
+					: 'The deadline has passed, so requests can no longer be approved.'}
 			</p>
 		{/if}
 		<ul class="mt-3 divide-y divide-[var(--border)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">

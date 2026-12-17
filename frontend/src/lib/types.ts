@@ -1,13 +1,15 @@
 /**
+ * `LOCKED` is past the Pick lock and before the deadline;
  * `CLOSED` is past the deadline, including a Pool its Creator closed early (ADR 0009);
  * `RESOLVED` is a Closed Pool with at least one Bet, all resolved (US54).
  */
-export type PoolStatus = 'OPEN' | 'CLOSED' | 'RESOLVED';
+export type PoolStatus = 'OPEN' | 'LOCKED' | 'CLOSED' | 'RESOLVED';
 export type BetStatus = PoolStatus;
 export type BetPresentation = 'radio' | 'dropdown';
 /** What kind of answer a Bet accepts; presentation only applies to choice Bets. */
 export type AnswerType = 'choice' | 'text';
 
+/** A User as references and the public name search return them (US41). */
 export interface UserSummary {
 	id: string;
 	name: string;
@@ -79,10 +81,14 @@ export interface Pool {
 	name: string;
 	description: string;
 	deadline: string;
+	/** Optional Pick lock (UTC ISO), no later than `deadline`; null means Picks lock at the deadline (US46). */
+	lock_at: string | null;
 	status: PoolStatus;
 	creator: UserSummary;
 	decider: UserSummary;
 	bets: Bet[];
+	/** For the Creator only. True when no Bet in the Pool has a Resolution. */
+	can_delete?: boolean;
 	created_at: string;
 	/** Listed Pools are in Explore and anyone can read them; new Pools are unlisted. */
 	listed: boolean;
@@ -132,6 +138,18 @@ export interface PoolQuery {
 	scope: PoolScope;
 	status: PoolStatusFilter;
 	role: PoolRoleFilter;
+	/** Case-insensitive "contains" over Pool names, at most 100 characters (US40). */
+	name: string;
+	/** Treat `name` as a case-insensitive POSIX regex; off means every special character is literal. */
+	regex: boolean;
+	/** User id whose created Pools to show; empty means no Creator filter (US41). */
+	creator: string;
+	/** Display label of the chosen Creator, kept in the URL so the selection survives a reload (US41). */
+	creatorName: string;
+	/** User id whose Member Pools to show; empty means no Member filter (US42). */
+	member: string;
+	/** Display label of the chosen Member, kept in the URL so the selection survives a reload (US42). */
+	memberName: string;
 }
 
 /** `GET /pools/{id}`: the Pool, or its preview; `view` tells them apart. */
@@ -180,18 +198,28 @@ export interface CreatePoolInput {
 	listed?: boolean;
 }
 
-/** `PATCH /pools/{id}`: the Creator's changes; a field left out keeps its value (US45, US49). */
+/** `PATCH /pools/{id}`: the Creator's changes; a field left out keeps its value (US45, US46, US49). */
 export interface UpdatePoolInput {
 	name?: string;
 	description?: string;
 	listed?: boolean;
 	/** UTC ISO, in the future; refused once the Pool is closed. */
 	deadline?: string;
+	/** UTC ISO no later than the deadline, or `null` to clear it; refused once the Pool is closed (US46). */
+	lock_at?: string | null;
 }
 
 export type CreateBetInput =
 	| { answer_type: 'choice'; statement: string; options: string[]; presentation: BetPresentation }
 	| { answer_type: 'text'; statement: string };
+
+/** `PATCH /bets/{id}`: the Creator's changes while the Bet is open; a field left out keeps its value (US50). */
+export interface UpdateBetInput {
+	statement?: string;
+	answer_type?: AnswerType;
+	options?: string[];
+	presentation?: BetPresentation;
+}
 
 /** The body of a saved Pick: an Outcome for choice Bets, free text for text Bets. */
 export type PickAnswer = { outcome_id: string } | { answer_text: string };

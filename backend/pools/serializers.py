@@ -21,6 +21,7 @@ def pool_to_json(
         "name": pool.name,
         "description": pool.description,
         "deadline": _utc_iso(pool.deadline),
+        "lock_at": _utc_iso(pool.lock_at) if pool.lock_at is not None else None,
         "status": pool.status(now).value,
         "creator": _user_to_json(pool.creator),
         "decider": _user_to_json(pool.decider),
@@ -31,6 +32,7 @@ def pool_to_json(
         "members": [_user_to_json(user) for user in pool.members()],
     }
     if viewer_id is not None and viewer_id == pool.creator.id:
+        data["can_delete"] = pool.can_delete
         data["awaiting_resolution_count"] = pool.awaiting_resolution_count(now)
     return data
 

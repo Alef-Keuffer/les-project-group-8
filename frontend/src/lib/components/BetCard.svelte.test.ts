@@ -148,6 +148,17 @@ describe('BetCard', () => {
 		});
 	});
 
+	describe('once picks are locked', () => {
+		const locked = { ...base, poolStatus: 'LOCKED' as const };
+
+		it('hides the pick form and shows Picks are locked with the saved pick (46.4)', async () => {
+			const screen = await render(BetCard, { ...locked, pick });
+			await expect.element(screen.getByText('Picks are locked.')).toBeVisible();
+			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();
+			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
+		});
+	});
+
 	describe('once picks are closed', () => {
 		const closed = { ...base, poolStatus: 'CLOSED' as const };
 

@@ -79,6 +79,8 @@
 					Log in first, then ask to join.
 				{/if}
 			</p>
+		{:else if pool.status === 'LOCKED'}
+			<p class="text-sm text-[var(--text-muted)]">Picks are locked, so this pool takes no new members.</p>
 		{:else}
 			<p class="text-sm text-[var(--text-muted)]">The deadline has passed, so this pool takes no new members.</p>
 		{/if}

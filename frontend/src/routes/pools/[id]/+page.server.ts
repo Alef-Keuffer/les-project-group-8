@@ -8,20 +8,23 @@ import {
 	closePicking,
 	createBet,
 	deleteBet,
+	deletePool,
 	getLeaderboard,
 	getPool,
 	leavePool,
 	listJoinRequests,
 	listPicks,
+	lockPicks,
 	requestToJoin,
 	resolveBet,
 	savePick,
+	updateBet,
 	updateCurrentUser,
 	updatePool
 } from '#lib/server/api.ts';
 import { membershipAction } from '#lib/server/membership.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
-import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView } from '#lib/types.ts';
+import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
 
 type BetValues = {
 	statement: string;
@@ -37,17 +40,29 @@ type BetErrors = {
 	presentation?: string;
 };
 
-/** Mirrors the API's limit, which counts code points rather than UTF-16 units. */
+/** Mirrors the API's limits. */
 const MAX_ANSWER_LENGTH = 500;
+const MAX_STATEMENT_LENGTH = 500;
+
+function validateStatement(statement: string): string | undefined {
+	if (!statement) return 'Statement cannot be empty.';
+	if (statement.length > MAX_STATEMENT_LENGTH) {
+		return `Statement must be at most ${MAX_STATEMENT_LENGTH} characters.`;
+	}
+	return undefined;
+}
+
+function validatePresentation(presentation: string): string | undefined {
+	if (presentation !== 'radio' && presentation !== 'dropdown') {
+		return 'Choose radio buttons or a dropdown.';
+	}
+	return undefined;
+}
 
 function validateBet(values: BetValues): { fields: BetErrors; input?: CreateBetInput } {
 	const fields: BetErrors = {};
-
-	if (!values.statement) {
-		fields.statement = 'Statement cannot be empty.';
-	} else if (values.statement.length > 500) {
-		fields.statement = 'Statement must be at most 500 characters.';
-	}
+	const statementError = validateStatement(values.statement);
+	if (statementError) fields.statement = statementError;
 
 	if (values.answer_type !== 'choice' && values.answer_type !== 'text') {
 		fields.answer_type = 'Choose multiple choice or free text.';
@@ -73,9 +88,8 @@ function validateBet(values: BetValues): { fields: BetErrors; input?: CreateBetI
 		fields.options = 'Options must be different.';
 	}
 
-	if (values.presentation !== 'radio' && values.presentation !== 'dropdown') {
-		fields.presentation = 'Choose radio buttons or a dropdown.';
-	}
+	const presentationError = validatePresentation(values.presentation);
+	if (presentationError) fields.presentation = presentationError;
 
 	const presentation: BetPresentation = values.presentation === 'dropdown' ? 'dropdown' : 'radio';
 	if (Object.keys(fields).length > 0) {
@@ -85,6 +99,28 @@ function validateBet(values: BetValues): { fields: BetErrors; input?: CreateBetI
 		fields,
 		input: { answer_type: 'choice', statement: values.statement, options: values.options, presentation }
 	};
+}
+
+/** Validates a Bet edit when the Bet already has Picks: only statement and (for choice) presentation change (US50). */
+function validateLockedBetUpdate(
+	statement: string,
+	presentation: string | null
+): { fields: BetErrors; input?: UpdateBetInput } {
+	const fields: BetErrors = {};
+	const statementError = validateStatement(statement);
+	if (statementError) fields.statement = statementError;
+	if (presentation !== null) {
+		const presentationError = validatePresentation(presentation);
+		if (presentationError) fields.presentation = presentationError;
+	}
+	if (Object.keys(fields).length > 0) {
+		return { fields };
+	}
+	const input: UpdateBetInput = { statement };
+	if (presentation === 'radio' || presentation === 'dropdown') {
+		input.presentation = presentation;
+	}
+	return { fields, input };
 }
 
 /** A choice form sends `outcome_id`; a text form sends `answer_text`. */
@@ -248,7 +284,7 @@ async function submitPoolChange<Fields extends { action: string }>(
 }
 
 async function changePool(
-	action: 'updatePool' | 'closePicking',
+	action: 'updatePool' | 'closePicking' | 'lockPicks',
 	event: PoolEvent,
 	call: (accessToken: string) => Promise<unknown>,
 	values?: PoolFormValues
@@ -281,6 +317,19 @@ export const actions = {
 	},
 
 	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
+
+	lockPicks: (event) => changePool('lockPicks', event, (token) => lockPicks(event.params.id, token)),
+
+	deletePool: async (event) => {
+		const failure = await submitPoolChange(
+			event,
+			(token) => deletePool(event.params.id, token),
+			{ action: 'deletePool' as const },
+			'Could not delete the pool.'
+		);
+		if (failure) return failure;
+		redirect(303, '/');
+	},
 
 	deleteBet: async (event) => {
 		requirePoolSession(event);
@@ -426,6 +475,52 @@ export const actions = {
 		}
 
 		return { action: 'addBet' as const, added: true };
+	},
+
+	updateBet: async (event) => {
+		requirePoolSession(event);
+
+		const form = await event.request.formData();
+		const betId = readField(form, 'bet_id').trim();
+		const structureLocked = readField(form, 'structure_locked') === '1';
+		const statement = readField(form, 'statement').trim();
+		const rawPresentation = form.has('presentation') ? readField(form, 'presentation') : null;
+		const values: BetValues = {
+			statement,
+			answer_type: readField(form, 'answer_type') || 'choice',
+			options: form.getAll('options').map((value) => (typeof value === 'string' ? value.trim() : '')),
+			presentation: rawPresentation || 'radio'
+		};
+
+		if (!betId) {
+			return fail(400, {
+				action: 'updateBet' as const,
+				betId,
+				error: 'Reload the page and try again.',
+				values
+			});
+		}
+
+		const { fields, input } = structureLocked
+			? validateLockedBetUpdate(statement, rawPresentation)
+			: validateBet(values);
+		if (!input) {
+			return fail(400, {
+				action: 'updateBet' as const,
+				betId,
+				error: 'Please fix the errors below.',
+				fields,
+				values
+			});
+		}
+
+		const failure = await submitPoolChange(
+			event,
+			(token) => updateBet(betId, input, token),
+			{ action: 'updateBet' as const, betId, values },
+			'Could not update the bet.'
+		);
+		return failure ?? { action: 'updateBet' as const, betId, saved: true };
 	},
 
 	pick: async ({
