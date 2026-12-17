@@ -146,6 +146,7 @@ test('42.2 picking a User reloads only the Pools that User is a Member of, combi
 	await expect(heading(page, anaOpen)).toHaveCount(0);
 
 	await page.getByRole('button', { name: 'Clear Created by filter' }).click();
+	await page.waitForURL((url) => !url.searchParams.has('creator'));
 	await page.getByRole('navigation', { name: 'Status' }).getByRole('link', { name: 'All', exact: true }).click();
 	await expect(heading(page, benOwn)).toBeVisible();
 	await expect(heading(page, carlaOpen)).toBeVisible();
