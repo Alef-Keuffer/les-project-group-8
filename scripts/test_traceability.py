@@ -5,8 +5,10 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from subprocess import CompletedProcess
+from unittest import mock
 
-from traceability import build, main, render_markdown
+from traceability import build, fetch_issues, main, render_markdown
 
 STORY = """\
 ---
@@ -279,6 +281,179 @@ class TraceabilityTest(unittest.TestCase):
     def test_the_markdown_names_the_run_and_commit_each_suite_came_from(self):
         junit = {"backend": {"path": self.write("j.xml", JUNIT_BACKEND), "key": "k", "run_id": "987", "head_sha": "f00d"}}
         self.assertIn("backend results: run 987 at f00d (key k).", render_markdown(build(self.root, junit)))
+
+
+def story(n, outcome="O1", issue=None, status=None):
+    """A minimal story file for USn, with no ACs."""
+    lines = ["---", f"id: US{n}", "title: t", "epic: E1"]
+    lines += [f"outcome: {outcome}"] if outcome else []
+    lines += [f"issue: {issue}"] if issue else []
+    lines += [f"status: {status}"] if status else []
+    return "\n".join(lines + ["---", ""])
+
+
+def issue(state="OPEN", reason=None, labels=(), board=None):
+    """An issue as fetch_issues returns it; board is its Status on the current iteration's project, or None."""
+    return {"state": state, "state_reason": reason, "labels": list(labels), "board_status": board}
+
+
+class StatusTest(unittest.TestCase):
+    """Derived story status (grilling Q15, Q26) and MVP progress (Q2, Q25)."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        (self.root / "docs/stories").mkdir(parents=True)
+
+    def statuses(self, files, issues):
+        for n, text in files.items():
+            (self.root / f"docs/stories/US{n}.md").write_text(text)
+        self.report = build(self.root, {}, issues)
+        return {s["id"]: s["status"] for s in self.report["stories"]}
+
+    def status(self, found):
+        return self.statuses({1: story(1, issue=10)}, {10: found})["US1"]
+
+    def test_closed_as_completed_is_done(self):
+        self.assertEqual(self.status(issue("CLOSED", "COMPLETED")), "Done")
+
+    def test_closed_as_not_planned_is_obsolete(self):
+        self.assertEqual(self.status(issue("CLOSED", "NOT_PLANNED")), "Obsolete")
+
+    def test_open_on_the_current_board_takes_its_status(self):
+        self.assertEqual(self.status(issue(board="To do")), "Next")
+        self.assertEqual(self.status(issue(board="In progress")), "In progress")
+        self.assertEqual(self.status(issue(board="In review")), "In progress")
+
+    def test_open_on_no_iteration_board_is_later(self):
+        self.assertEqual(self.status(issue(board=None)), "Later")
+
+    def test_stretch_is_later_even_on_the_current_board(self):
+        self.assertEqual(self.status(issue(labels=["user-story", "stretch"], board="In progress")), "Later")
+
+    def test_a_legacy_story_keeps_its_frozen_status(self):
+        self.assertEqual(self.statuses({1: story(1, status="Done")}, {})["US1"], "Done")
+
+    def test_the_issue_wins_over_a_frozen_status(self):
+        self.assertEqual(self.statuses({1: story(1, issue=10, status="Done")}, {10: issue(board="To do")})["US1"], "Next")
+
+    def test_a_story_whose_issue_was_not_read_is_unknown(self):
+        self.assertEqual(self.statuses({1: story(1, issue=10)}, {})["US1"], "Unknown")
+
+    def test_an_issue_closed_as_not_planned_leaves_no_gaps(self):
+        (self.root / "docs/stories/US1.md").write_text(story(1, issue=10) + "## Acceptance criteria\n| 1.1 | a |\n")
+        self.assertEqual(build(self.root, {}, {10: issue("CLOSED", "NOT_PLANNED")})["gaps"], [])
+
+    def test_progress_counts_done_over_in_scope_stories_per_outcome(self):
+        files = {
+            1: story(1, "O1", status="Done"),
+            2: story(2, "O1", issue=2),  # Next: in scope, not done
+            3: story(3, "O1", status="Obsolete"),  # out: Obsolete
+            4: story(4, "O2", status="Later"),  # out: Later
+            5: story(5, "O2", issue=5),  # out: stretch, even when closed
+            6: story(6, None, status="Done"),  # out: no outcome
+            7: story(7, "O2", issue=7),  # Done
+        }
+        self.statuses(files, {
+            2: issue(board="To do"),
+            5: issue("CLOSED", "COMPLETED", labels=["stretch"]),
+            7: issue("CLOSED", "COMPLETED"),
+        })
+        self.assertEqual(self.report["progress"], {
+            "available": True,
+            "overall": {"done": 2, "total": 3, "unknown": 0},
+            "outcomes": {"O1": {"done": 1, "total": 2, "unknown": 0}, "O2": {"done": 1, "total": 1, "unknown": 0}},
+        })
+
+    def test_progress_is_not_available_while_a_story_in_scope_is_unknown(self):
+        files = {1: story(1, "O1", status="Done"), 2: story(2, "O2", issue=2), 3: story(3, "O2", issue=3)}
+        self.statuses(files, {})
+        self.assertEqual(self.report["progress"], {
+            "available": False,
+            "overall": {"done": 1, "total": 3, "unknown": 2},
+            "outcomes": {"O1": {"done": 1, "total": 1, "unknown": 0}, "O2": {"done": 0, "total": 2, "unknown": 2}},
+        })
+        markdown = render_markdown(self.report)
+        self.assertIn("MVP progress is not available: the issue states of 2 stories could not be read.", markdown)
+        self.assertNotIn("1 of 3", markdown)
+        self.assertIn("| O1 | 1 of 1 stories |", markdown)
+        self.assertIn("| O2 | not available, 2 stories Unknown |", markdown)
+
+    def test_the_markdown_shows_progress_as_stories_and_each_status(self):
+        self.statuses({1: story(1, status="Done"), 2: story(2, "O2", issue=2)}, {2: issue(board="In progress")})
+        markdown = render_markdown(self.report)
+        self.assertIn("MVP progress: 1 of 2 stories Done.", markdown)
+        self.assertIn("| O1 | 1 of 1 stories |", markdown)
+        self.assertIn("| O2 | 0 of 1 stories |", markdown)
+        self.assertIn("| US2 | t | O2 | In progress |", markdown)
+
+
+def gh_issue(state="OPEN", reason=None, labels=(), boards=()):
+    """One issue node as GitHub's GraphQL API returns it; boards is [(project number, Status name or None)]."""
+    return {
+        "state": state, "stateReason": reason, "labels": {"nodes": [{"name": name} for name in labels]},
+        "projectItems": {"nodes": [
+            {"project": {"number": n}, "fieldValueByName": {"name": status} if status else None} for n, status in boards
+        ]},
+    }
+
+
+def gh_response(issues, errors=None):
+    """A `gh api graphql` stdout: projects 3 (closed) and 7, 9 (open iterations, 9 current) and 8 (not an iteration)."""
+    projects = [
+        {"number": 3, "title": "Group 8 — Iteration 3", "closed": True},
+        {"number": 7, "title": "Group 8 — Iteration 1", "closed": False},
+        {"number": 9, "title": "Group 8 — Iteration 2", "closed": False},
+        {"number": 8, "title": "Group 8 — Backlog", "closed": False},
+    ]
+    body = {"data": {"organization": {"projectsV2": {"nodes": projects}}, "repository": issues}}
+    return json.dumps(body | ({"errors": errors} if errors else {}))
+
+
+class FetchIssuesTest(unittest.TestCase):
+    """fetch_issues reads GitHub's GraphQL answer, and never fails the check when GitHub cannot be read."""
+
+    def fetch(self, stdout, returncode=0, stderr=""):
+        def run(args, check=False, **_):
+            done = CompletedProcess(args, returncode, stdout, stderr)
+            if check:
+                done.check_returncode()  # as subprocess.run does
+            return done
+
+        warnings = io.StringIO()
+        with mock.patch("traceability.subprocess.run", side_effect=run), contextlib.redirect_stderr(warnings):
+            found = fetch_issues(["1", "2"], "owner/repo")
+        return found, warnings.getvalue()
+
+    def test_an_open_issue_only_on_another_iteration_board_is_later(self):
+        found, _ = self.fetch(gh_response({"i1": gh_issue(boards=[(7, "In progress")]), "i2": None}))
+        self.assertIsNone(found["1"]["board_status"])
+
+    def test_an_issue_on_the_current_board_with_no_status_is_to_do(self):
+        found, _ = self.fetch(gh_response({"i1": gh_issue(boards=[(7, "Done"), (9, None)]), "i2": None}))
+        self.assertEqual(found["1"]["board_status"], "To do")
+
+    def test_the_issues_github_could_read_survive_an_issue_it_could_not(self):
+        errors = [{"type": "NOT_FOUND", "path": ["repository", "i2"],
+                   "message": "Could not resolve to an Issue with the number of 2."}]
+        found, warnings = self.fetch(gh_response({"i1": gh_issue("CLOSED", "COMPLETED"), "i2": None}, errors), 1)
+        self.assertEqual(list(found), ["1"])
+        self.assertEqual(found["1"]["state"], "CLOSED")
+        self.assertIn("::warning::", warnings)
+        self.assertIn("Could not resolve to an Issue with the number of 2.", warnings)
+
+    def test_an_unreadable_github_gives_no_issues_and_a_warning(self):
+        found, warnings = self.fetch(
+            '{"message":"Bad credentials","documentation_url":"https://docs.github.com/rest","status":"401"}',
+            1, "gh: Bad credentials (HTTP 401)\n",
+        )
+        self.assertEqual(found, {})
+        self.assertIn("::warning::", warnings)
+        self.assertIn("Bad credentials", warnings)
+
+    def test_no_output_at_all_gives_no_issues_and_a_warning(self):
+        found, warnings = self.fetch("", 4, "To get started with GitHub CLI, please run:  gh auth login\n")
+        self.assertEqual(found, {})
+        self.assertIn("gh auth login", warnings)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 """Build the AC-to-test matrix from the story files and the tests' AC ids (grilling Q9, Q17; ADR 0014).
 
     python3 scripts/traceability.py [--key KEY] [--junit backend=junit.xml --run backend=RUN_ID:HEAD_SHA]
-                                    [--junit e2e=junit.xml --run e2e=RUN_ID:HEAD_SHA] [--json matrix.json]
+                                    [--junit e2e=junit.xml --run e2e=RUN_ID:HEAD_SHA] [--json matrix.json] [--github]
 
 Reads every docs/stories/USn.md, finds the tests that name ACs in backend/tests (pytest marker `ac`) and
 frontend/e2e/*.spec.ts (Playwright tag `@ac:<id>`), and prints the matrix (story, AC, tests, result) as
@@ -12,18 +12,24 @@ writes the matrix as JSON for the publish workflow: each story's raw frontmatter
 the key, run and commit of each suite's JUnit. Exits 1 when a test names an unknown or superseded AC, a story
 file misses a required field, an AC id cell is not a valid id, or an AC id is another story's or listed twice.
 An AC with no test is a gap, not an error, and a story's `manual:` frontmatter can give the reason it is checked
-by hand. A legacy `status: Obsolete` story has no gaps. Self-check: scripts/test_traceability.py.
+by hand. An Obsolete story has no gaps. Above the matrix it prints each story's derived status and the MVP progress
+("N of M stories", overall and per outcome); --github reads the story issues and the iteration board for them with gh.
+The rules and the JSON fields: docs/pipeline.md#story-status-and-mvp-progress. Self-check: scripts/test_traceability.py.
 """
 import argparse
 import ast
 import json
+import os
 import re
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REQUIRED = ("id", "title", "epic")
 NO_RESULT = "no result yet"
+UNKNOWN = "Unknown"
+ITERATION_PROJECT = "Group 8 — Iteration"
 # test(…) or test.describe(…), with an optional modifier, then its title string.
 E2E_CALL = re.compile(
     r"""(?<![.\w])test(\.describe)?(?:\.(?:only|skip|fixme|fail|serial|parallel))?\(\s*(['"`])((?:\\.|(?!\2).)*)\2"""
@@ -92,7 +98,6 @@ def load_stories(root, errors):
             "id": path.stem,
             "title": fields.get("title", ""),
             "frontmatter": {key: value for key, value in fields.items() if key != "manual"},
-            "obsolete": fields.get("status") == "Obsolete",
             "acs": [
                 {"id": ac_id, "superseded": superseded, "manual": manual.get(ac_id), "tests": []}
                 for ac_id, superseded in rows
@@ -234,17 +239,112 @@ SUITES = {
 }
 
 
-def build(root, junit):
-    """The matrix as a dict: stories with their ACs and tests, the gaps and the errors.
+def derive_status(fields, found):
+    """A story's status (grilling Q15, Q26) from its issue as fetch_issues gives it, or its frozen `status:`."""
+    if not fields.get("issue"):
+        return fields.get("status") or UNKNOWN
+    if found is None:
+        return UNKNOWN
+    if found["state"] == "CLOSED":
+        return "Done" if found["state_reason"] == "COMPLETED" else "Obsolete"
+    if "stretch" in found["labels"] or found["board_status"] in (None, "Not Planned"):
+        return "Later"
+    return "Next" if found["board_status"] == "To do" else "In progress"
+
+
+def progress(stories):
+    """MVP progress (grilling Q2, Q25): stories Done of those with an outcome, not Obsolete, Later or stretch."""
+    in_scope = [
+        story for story in stories
+        if story["frontmatter"].get("outcome") and story["status"] not in ("Obsolete", "Later") and not story["stretch"]
+    ]
+
+    def tally(group):
+        return {
+            "done": sum(story["status"] == "Done" for story in group),
+            "total": len(group),
+            "unknown": sum(story["status"] == UNKNOWN for story in group),
+        }
+
+    outcomes = sorted({story["frontmatter"]["outcome"] for story in in_scope})
+    # An Unknown story in the denominator would deflate the figure, so progress is then not available.
+    return {
+        "available": not any(story["status"] == UNKNOWN for story in in_scope),
+        "overall": tally(in_scope),
+        "outcomes": {o: tally([s for s in in_scope if s["frontmatter"]["outcome"] == o]) for o in outcomes},
+    }
+
+
+def warn(message):
+    """A GitHub Actions warning annotation, on one line, on stderr so it stays out of the summary."""
+    print(f"::warning::{' '.join(str(message).split())}", file=sys.stderr)
+
+
+def fetch_issues(numbers, repo):
+    """{number: {state, state_reason, labels, board_status}} for the given issue numbers, through `gh api graphql`.
+
+    board_status is the issue's `Status` on the current iteration's project (the open "Group 8 — Iteration" project
+    with the highest number), or None when it is not on that project. Needs a token with the `project` scope.
+    """
+    owner, name = repo.split("/")
+    fields = (
+        "state stateReason labels(first: 50) { nodes { name } } "
+        "projectItems(first: 20, includeArchived: false) { nodes { project { number } "
+        'fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } }'
+    )
+    issues = " ".join(f"i{n}: issue(number: {int(n)}) {{ {fields} }}" for n in numbers)
+    query = (
+        f'query {{ organization(login: "{owner}") {{ projectsV2(first: 100) {{ nodes {{ number title closed }} }} }} '
+        f'repository(owner: "{owner}", name: "{name}") {{ {issues} }} }}'
+    )
+    # Never fail the check on GitHub: keep what it could read, warn about the rest, and leave the others Unknown.
+    out = subprocess.run(["gh", "api", "graphql", "-f", f"query={query}"], capture_output=True, text=True)
+    try:
+        body = json.loads(out.stdout)
+    except json.JSONDecodeError:
+        body = {}
+    for error in body.get("errors") or []:
+        warn(f"Reading the story issues: {error.get('message', error)}")
+    data = body.get("data")
+    if not data or not data.get("organization") or not data.get("repository"):
+        reason = body.get("message") or out.stderr.strip() or f"gh exited {out.returncode}"
+        warn(f"Could not read the story issues, so their stories show Unknown: {reason}")
+        return {}
+    iterations = [
+        p["number"] for p in data["organization"]["projectsV2"]["nodes"]
+        if p and not p["closed"] and p["title"].startswith(ITERATION_PROJECT)
+    ]
+    current = max(iterations, default=None)
+    found = {}
+    for alias, item in data["repository"].items():
+        if item is None:
+            continue
+        on_board = [i for i in item["projectItems"]["nodes"] if i["project"]["number"] == current]
+        found[alias[1:]] = {
+            "state": item["state"],
+            "state_reason": item["stateReason"],
+            "labels": [label["name"] for label in item["labels"]["nodes"]],
+            "board_status": ((on_board[0]["fieldValueByName"] or {}).get("name") or "To do") if on_board else None,
+        }
+    return found
+
+
+def build(root, junit, issues=None):
+    """The matrix as a dict: stories with their ACs, tests and derived status, the MVP progress, the gaps and the errors.
 
     junit maps a suite to {"path", and optionally "key", "run_id", "head_sha"}: its file and the run it came from.
+    issues maps an issue number to that issue as fetch_issues gives it; a story whose issue is missing is Unknown.
     """
     root = Path(root)
     errors = []
+    issues = {str(number): found for number, found in (issues or {}).items()}
     stories = load_stories(root, errors)
     for story in stories:
+        found = issues.get(story["frontmatter"].get("issue", ""))
+        story["status"] = derive_status(story["frontmatter"], found)
+        story["stretch"] = bool(found) and "stretch" in found["labels"]
         for ac in story["acs"]:
-            ac["live"] = not story["obsolete"] and not ac["superseded"]
+            ac["live"] = story["status"] != "Obsolete" and not ac["superseded"]
     acs = {ac["id"]: ac for story in stories for ac in story["acs"]}
     for suite, spec in SUITES.items():
         scanned = [(name, ids, NO_RESULT) for name, ids in spec["scan"](root)]
@@ -266,7 +366,7 @@ def build(root, junit):
         {"story": story["id"], "ac": ac["id"], "manual": ac["manual"]}
         for story in stories for ac in story["acs"] if ac["live"] and not ac["tests"]
     ]
-    return {"stories": stories, "gaps": gaps, "errors": list(dict.fromkeys(errors)), "junit": {
+    return {"stories": stories, "progress": progress(stories), "gaps": gaps, "errors": list(dict.fromkeys(errors)), "junit": {
         suite: {field: junit[suite].get(field) for field in ("key", "run_id", "head_sha")} for suite in sorted(junit)
     }}
 
@@ -276,12 +376,40 @@ def untested(item):
     return f"manual: {item['manual']}" if item["manual"] else "no test"
 
 
+def stories_count(tally):
+    if tally["unknown"]:
+        return f"not available, {tally['unknown']} stories Unknown"
+    return f"{tally['done']} of {tally['total']} stories"
+
+
+def render_progress(report):
+    """The MVP progress block: overall and per outcome as "N of M stories", then each story's derived status."""
+    unknown = [story["id"] for story in report["stories"] if story["status"] == UNKNOWN]
+    overall = report["progress"]["overall"]
+    headline = (
+        f"MVP progress: {stories_count(overall)} Done." if report["progress"]["available"] else
+        f"MVP progress is not available: the issue states of {overall['unknown']} stories could not be read."
+    )
+    lines = ["## MVP progress", "", headline, ""]
+    if unknown:
+        lines += [f"Status unknown, issue not read: {', '.join(unknown)}.", ""]
+    lines += ["| Outcome | Done |", "| --- | --- |"]
+    lines += [f"| {outcome} | {stories_count(tally)} |" for outcome, tally in report["progress"]["outcomes"].items()]
+    lines += ["", "<details><summary>Story status</summary>", "", "| Story | Title | Outcome | Status |", "| --- | --- | --- | --- |"]
+    for story in report["stories"]:
+        title = story["title"].replace("|", "\\|")
+        outcome = story["frontmatter"].get("outcome", "")
+        stretch = " (stretch)" if story["stretch"] else ""
+        lines.append(f"| {story['id']} | {title} | {outcome} | {story['status']}{stretch} |")
+    return lines + ["", "</details>", ""]
+
+
 def render_markdown(report):
     live = [(story, ac) for story in report["stories"] for ac in story["acs"] if ac["live"]]
     tested = sum(1 for _, ac in live if ac["tests"])
     manual = sum(1 for gap in report["gaps"] if gap["manual"])
     missing = [suite for suite in SUITES if suite not in report["junit"]]
-    lines = ["## AC-to-test matrix", ""]
+    lines = render_progress(report) + ["## AC-to-test matrix", ""]
     lines.append(
         f"{tested} of {len(live)} acceptance criteria have an automated test; "
         f"{len(report['gaps'])} are gaps, {manual} of them checked by hand."
@@ -313,6 +441,8 @@ def main(argv=None, root=Path(__file__).resolve().parent.parent):
                         help="the workflow run and commit a suite's JUnit came from")
     parser.add_argument("--key", help="the tree key the JUnit artifacts were found under")
     parser.add_argument("--json", type=Path, help="also write the matrix as JSON here")
+    parser.add_argument("--github", action="store_true",
+                        help="read the story issues and the iteration board with gh (needs the `project` scope)")
     args = parser.parse_args(argv)
     junit = {suite: {"path": path, "key": args.key} for suite, path in (item.split("=", 1) for item in args.junit)}
     runs = dict(item.split("=", 1) for item in args.run)
@@ -323,7 +453,12 @@ def main(argv=None, root=Path(__file__).resolve().parent.parent):
         parser.error("--run names a suite with no --junit")
     for suite, run in runs.items():
         junit[suite]["run_id"], _, junit[suite]["head_sha"] = run.partition(":")
-    report = build(root, junit)
+    issues = {}
+    if args.github:
+        numbers = sorted({fields["issue"] for fields in (frontmatter(p.read_text()) for p in (root / "docs/stories").glob("US*.md"))
+                          if str(fields.get("issue", "")).isdigit()}, key=int)
+        issues = fetch_issues(numbers, os.environ.get("GITHUB_REPOSITORY", "MESW-LES-2627/les-project-group-8"))
+    report = build(root, junit, issues)
     if args.json:
         args.json.write_text(json.dumps(report, indent=2) + "\n")
     print(render_markdown(report))

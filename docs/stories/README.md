@@ -6,7 +6,8 @@ acceptance criteria (ACs). Its GitHub issue holds only the story sentence and a
 link to the file. See [ADR 0013](../adr/0013-one-file-per-story-holds-its-acceptance-criteria.md).
 
 Status, estimate and assignee never go in the file: they come from the story's
-issue and the board. The one exception is `status` on a legacy story (below).
+issue and the board ([how status is derived](../pipeline.md#story-status-and-mvp-progress)).
+The one exception is `status` on a legacy story (below).
 
 ## Frontmatter
 
