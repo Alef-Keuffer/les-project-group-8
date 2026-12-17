@@ -929,3 +929,20 @@ test('US55 Warn about a Pool with no Bets', async ({ record }) => {
 	await addBet(page, WINNER);
 	await expect(warning).toHaveCount(0);
 });
+
+test('US56 Withdraw a Pick', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	let path = '';
+	await offCamera(browser, ana, async (creator) => {
+		path = await poolWith(creator, 'Weekend derby', [WINNER]);
+	});
+
+	const page = await record();
+	await signUp(page, ben);
+	await join(page, path);
+	await pickOutcome(page, WINNER.statement, 'Home');
+	const card = betCard(page, WINNER.statement);
+	await card.getByRole('button', { name: 'Withdraw', exact: true }).click();
+	await expect(card.getByRole('button', { name: 'Save pick', exact: true })).toBeVisible();
+	await pickOutcome(page, WINNER.statement, 'Away');
+});
