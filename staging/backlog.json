@@ -2,20 +2,6 @@
   "project": "Group 8 \u2014 Iteration 4",
   "stories": [
     {
-      "issue": 351,
-      "title": "Query Pools with a text query",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/351",
-      "story": "US43",
-      "epic": {
-        "number": 342,
-        "title": "E8: Participation (Iteration 4)"
-      },
-      "estimate": 15,
-      "assignees": [],
-      "blocked_by": [],
-      "outcome": null
-    },
-    {
       "issue": 352,
       "title": "Build a Pool query visually",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/352",
@@ -30,6 +16,20 @@
       "outcome": null
     },
     {
+      "issue": 351,
+      "title": "Query Pools with a text query",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/351",
+      "story": "US43",
+      "epic": {
+        "number": 342,
+        "title": "E8: Participation (Iteration 4)"
+      },
+      "estimate": 15,
+      "assignees": [],
+      "blocked_by": [],
+      "outcome": null
+    },
+    {
       "issue": 413,
       "title": "Per-Bet lock and deadline",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/413",
@@ -38,7 +38,7 @@
         "number": 401,
         "title": "E9: Manage a Pool (Iteration 4)"
       },
-      "estimate": 19,
+      "estimate": 26,
       "assignees": [],
       "blocked_by": [],
       "outcome": "O2"
@@ -1012,6 +1012,20 @@
         "Joaolfc0"
       ],
       "blocked_by": []
+    },
+    {
+      "issue": 631,
+      "type": "Task",
+      "title": "Design report: the per-Bet phase and Schedule (ADR 0016)",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/631",
+      "estimate": 3,
+      "assignees": [],
+      "blocked_by": [
+        {
+          "number": 415,
+          "title": "US47 Backend: BetState phases and per-Bet actions from one Schedule"
+        }
+      ]
     }
   ]
 }

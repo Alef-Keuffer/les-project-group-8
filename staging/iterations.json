@@ -492,9 +492,9 @@
     "planned": {
      "value": {
       "items": 25,
-      "done": 21,
-      "points": 260.0,
-      "pointsDone": 199.0,
+      "done": 22,
+      "points": 267.0,
+      "pointsDone": 225.0,
       "unestimated": 0
      },
      "enabling": {
@@ -528,9 +528,9 @@
       "unestimated": 0
      },
      "enabling": {
-      "items": 42,
+      "items": 43,
       "done": 31,
-      "points": 94.0,
+      "points": 97.0,
       "pointsDone": 93.0,
       "unestimated": 10
      },
@@ -551,14 +551,6 @@
     }
    },
    "carryOver": [
-    {
-     "number": 413,
-     "title": "US47: Per-Bet lock and deadline",
-     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/413",
-     "kind": "value",
-     "group": "planned",
-     "points": 19.0
-    },
     {
      "number": 295,
      "title": "Add an error page for 404s and other errors",
@@ -710,17 +702,17 @@
      "kind": "enabling",
      "group": "added",
      "points": 1.0
+    },
+    {
+     "number": 631,
+     "title": "Design report: the per-Bet phase and Schedule (ADR 0016)",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/631",
+     "kind": "enabling",
+     "group": "added",
+     "points": 3.0
     }
    ],
    "dropped": [
-    {
-     "number": 351,
-     "title": "US43: Query Pools with a text query",
-     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/351",
-     "kind": "value",
-     "group": "planned",
-     "points": 15.0
-    },
     {
      "number": 352,
      "title": "US44: Build a Pool query visually",
@@ -728,6 +720,14 @@
      "kind": "value",
      "group": "planned",
      "points": 12.0
+    },
+    {
+     "number": 351,
+     "title": "US43: Query Pools with a text query",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/351",
+     "kind": "value",
+     "group": "planned",
+     "points": 15.0
     },
     {
      "number": 344,
@@ -801,7 +801,7 @@
     },
     {
      "date": "2026-12-17",
-     "closed": 150.0
+     "closed": 176.0
     }
    ]
   }

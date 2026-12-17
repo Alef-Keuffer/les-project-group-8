@@ -1,11 +1,11 @@
 ## Product Increment
 
-MVP progress: 45 of 46 stories Done.
+MVP progress: 46 of 46 stories Done.
 
 | Outcome | Done |
 | --- | --- |
 | [O1](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/mvp.md#o1) | 5 of 5 stories |
-| [O2](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/mvp.md#o2) | 13 of 14 stories |
+| [O2](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/mvp.md#o2) | 14 of 14 stories |
 | [O3](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/mvp.md#o3) | 7 of 7 stories |
 | [O4](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/mvp.md#o4) | 7 of 7 stories |
 | [O5](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/mvp.md#o5) | 7 of 7 stories |
@@ -30,7 +30,7 @@ One row per story on the [Group 8 — Iteration 4](https://github.com/orgs/MESW-
 | [US44: Build a Pool query visually](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US44.md), [#352](https://github.com/MESW-LES-2627/les-project-group-8/issues/352) | none | Obsolete | none | none | None |
 | [US45: Change the deadline and close picking early](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US45.md), [#402](https://github.com/MESW-LES-2627/les-project-group-8/issues/402) | O2 | Done | none | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US45.gif) | None |
 | [US46: Lock picks](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US46.md), [#408](https://github.com/MESW-LES-2627/les-project-group-8/issues/408) | O2 | Done | none | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US46.gif) | None |
-| [US47: Per-Bet lock and deadline](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US47.md), [#413](https://github.com/MESW-LES-2627/les-project-group-8/issues/413) | O2 | In progress | none | none | None |
+| [US47: Per-Bet lock and deadline](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US47.md), [#413](https://github.com/MESW-LES-2627/les-project-group-8/issues/413) | O2 | Done | none | none | None |
 | [US48: Pick visibility and reveal](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US48.md), [#419](https://github.com/MESW-LES-2627/les-project-group-8/issues/419) | O4 | Done | none | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US48.gif) | None |
 | [US49: Edit a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US49.md), [#425](https://github.com/MESW-LES-2627/les-project-group-8/issues/425) | O2 | Done | none | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US49.gif) | None |
 | [US50: Edit a Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US50.md), [#430](https://github.com/MESW-LES-2627/les-project-group-8/issues/430) | O2 | Done | none | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US50.gif) | None |

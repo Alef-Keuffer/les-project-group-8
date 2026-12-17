@@ -4,7 +4,7 @@
   "progress": {
     "available": true,
     "overall": {
-      "done": 45,
+      "done": 46,
       "total": 46,
       "unknown": 0
     },
@@ -15,7 +15,7 @@
         "unknown": 0
       },
       "O2": {
-        "done": 13,
+        "done": 14,
         "total": 14,
         "unknown": 0
       },
@@ -237,7 +237,7 @@
       "title": "Per-Bet lock and deadline",
       "issue": "413",
       "outcome": "O2",
-      "status": "In progress",
+      "status": "Done",
       "route": null,
       "gif": null,
       "debt": []
