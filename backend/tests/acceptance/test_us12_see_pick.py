@@ -145,12 +145,12 @@ def test_bets_keep_independent_picks_and_pool_reads_exclude_other_pools(
     assert {pick["user_id"] for pick in picks} == {ana.id}
 
 
-@pytest.mark.no_ac("login guard from #35 on reading my Picks")
-def test_my_pick_without_login_is_rejected(
+@pytest.mark.ac("48.3")
+def test_a_logged_out_reader_cannot_see_an_unrevealed_pick(
     client,
     user_repo,
 ):
-    # Given I am not logged in
+    # Given a listed Pool still has an unrevealed Pick
     _, headers = sign_in(user_repo)
     pool = create_pool(
         client,
@@ -161,10 +161,16 @@ def test_my_pick_without_login_is_rejected(
         pool["id"],
         headers,
     )
+    saved = client.post(
+        f"/api/pools/{pool['id']}/bets/{bet['id']}/picks",
+        json=pick_payload(bet["options"][0]["id"]),
+        headers=headers,
+    )
+    assert saved.status_code == 201
 
-    # When I ask for my pick without a token
+    # When a logged-out reader opens its Picks
     response = client.get(f"/api/pools/{pool['id']}/picks")
 
-    # Then I am told to log in
-    assert response.status_code == 401
-    assert response.get_json() == {"error": "Authentication required."}
+    # Then the unrevealed Pick is absent
+    assert response.status_code == 200
+    assert response.get_json() == {"picks": []}

@@ -1,6 +1,7 @@
 import { expect, test } from './ac-tags.ts';
 import type { Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
+import { logInAsNewUser } from './seed.ts';
 
 /** Creates a Pool through the form and returns its detail page's path. */
 async function createPool(page: Page): Promise<string> {
@@ -18,7 +19,7 @@ test('30.1, 30.4 a User renames themselves and the header and pools show the new
 	page,
 	browser
 }) => {
-	const { name } = await signUp(page);
+	const { name } = await logInAsNewUser(page);
 	const poolPath = await createPool(page);
 
 	// The name in the header opens the User's Record, which links to the account page (US34).
@@ -45,7 +46,7 @@ test('30.1, 30.4 a User renames themselves and the header and pools show the new
 });
 
 test('30.3 a blank name is rejected and the saved name stays', { tag: '@ac:30.3' }, async ({ page }) => {
-	const { name } = await signUp(page);
+	const { name } = await logInAsNewUser(page);
 	await page.goto('/account');
 	await waitForHydration(page);
 

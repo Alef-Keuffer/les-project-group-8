@@ -1,7 +1,8 @@
 import { expect, test } from './ac-tags.ts';
 import type { Browser, Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, join, pickOutcome, WINNER } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // US37: Unlisted Pools (ADR 0011). 37.3 is an API rule (404 on an unlisted Pool's Leaderboard and
 // Picks), checked in backend/tests/acceptance/test_us37_unlisted_pools.py.
@@ -11,7 +12,7 @@ const membership = (page: Page) => page.getByRole('region', { name: 'Membership'
 
 async function person(browser: Browser): Promise<{ page: Page; name: string; email: string }> {
 	const page = await (await browser.newContext()).newPage();
-	return { page, ...(await signUp(page)) };
+	return { page, ...(await logInAsNewUser(page)) };
 }
 
 async function open(page: Page, path: string): Promise<void> {
@@ -31,7 +32,7 @@ async function unlistedPool(browser: Browser) {
 }
 
 test('37.1, 37.7 a new Pool is unlisted unless ticked, and only listed Pools are on the list', { tag: ['@ac:37.1', '@ac:37.7'] }, async ({ page }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const hidden = uniqueName('Quiet pool');
 	await page.goto('/pools/new');
 	await waitForHydration(page);
@@ -46,7 +47,7 @@ test('37.1, 37.7 a new Pool is unlisted unless ticked, and only listed Pools are
 });
 
 test('7.1 offers a clean invitation link after creating an unlisted Pool', { tag: '@ac:7.1' }, async ({ browser, page }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 	const path = await createPool(page, uniqueName('Friends pool'), '', { listed: false });
 	const invite = page.getByRole('region', { name: 'Pool created' });
