@@ -124,6 +124,15 @@ class PublishViewsTest(unittest.TestCase):
         self.assertIn("iter-4", page)
         self.assertIn(RUN, page)
 
+    def test_the_pages_directory_links_views_another_generator_wrote_there_first(self):
+        work = Path(tempfile.mkdtemp())
+        (work / "traceability.json").write_text(json.dumps(REPORT))
+        (work / "site").mkdir()
+        (work / "site" / "backlog.md").write_text("## Iteration backlog\n")
+        main([str(work / "traceability.json"), str(work / "site"), "--ref", "staging", "--sha", SHA, "--run-url", RUN,
+              "--repo", REPO])
+        self.assertIn('href="backlog.md"', (work / "site" / "index.html").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()
