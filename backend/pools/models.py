@@ -102,7 +102,10 @@ class Outcome:
 
 @dataclass(frozen=True)
 class PoolInput:
-    """A Pool's fields as a request sends them, checked only for type; None when left out."""
+    """A Pool's fields as a request sends them, checked only for type; None when left out.
+
+    `reveal_at_given` distinguishes an explicit null `reveal_at` from one left out in PATCH.
+    """
 
     name: str | None = None
     description: str | None = None
@@ -224,10 +227,10 @@ class Pool:
         if self.pick_visibility is PickVisibility.ALWAYS:
             return True
         deadline = self.bet_deadline(bet)
-        moment = self._reveal_moment(bet, deadline)
+        moment = self._reveal_moment(deadline)
         return now >= max(deadline, moment)
 
-    def _reveal_moment(self, bet: Bet, bet_deadline: datetime) -> datetime:
+    def _reveal_moment(self, bet_deadline: datetime) -> datetime:
         if self.pick_visibility is PickVisibility.AT_POOL_DEADLINE:
             return self.deadline
         if self.pick_visibility is PickVisibility.AT_REVEAL_TIME and self.reveal_at is not None:
