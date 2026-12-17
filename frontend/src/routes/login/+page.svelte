@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Form from '#lib/components/Form.svelte';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
+	import ResendEmail from '#lib/components/ResendEmail.svelte';
 	import { inputClass, labelClass, submitClass } from '#lib/form.ts';
 	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
@@ -18,8 +20,9 @@
 		No account yet? <a href="/signup" class="font-semibold text-[var(--accent)] hover:underline">Sign up</a>
 	</p>
 
-	<Form error={form?.error} class="mt-7 space-y-5">
+	<Form action="?/logIn" error={form?.error} class="mt-7 space-y-5">
 		{#snippet children(submitting)}
+			<input type="hidden" name="redirectTo" value={page.url.searchParams.get('redirectTo') ?? ''} />
 			<div>
 				<label for="email" class={labelClass}>Email</label>
 				<input
@@ -49,4 +52,9 @@
 			</div>
 		{/snippet}
 	</Form>
+
+	<!-- `in`: TypeScript folds the unconfirmed failure into the plain one, dropping its flag. -->
+	{#if form && ('unconfirmed' in form || form.resent)}
+		<ResendEmail email={form.values.email} resent={form.resent} />
+	{/if}
 </div>
