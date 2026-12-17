@@ -58,6 +58,10 @@ async function leaderboard(page: Page) {
 const row = (region: Locator, name: string) =>
 	region.getByRole('row').filter({ has: region.page().getByRole('rowheader', { name, exact: true }) });
 
+// The bar of the winning Outcome in "Everyone's picks", which lists who picked it.
+const winningBar = (scope: Page | Locator) =>
+	scope.getByRole('region', { name: "Everyone's picks" }).getByRole('listitem').filter({ hasText: 'Winner' });
+
 async function open(page: Page, path: string): Promise<void> {
 	await page.goto(path);
 	await waitForHydration(page);
@@ -204,9 +208,9 @@ test('US15 See everyone’s picks after the deadline', async ({ record, browser 
 	await closePool(path);
 	await open(page, path);
 	const card = betCard(page, WINNER.statement);
-	await expect(card.getByRole('region', { name: "Everyone's picks" }).getByRole('listitem')).toHaveCount(2);
+	await expect(card.getByRole('region', { name: "Everyone's picks" }).getByRole('link')).toHaveCount(2);
 	await resolve(page, WINNER.statement, 'Home');
-	await expect(card.getByRole('region', { name: 'Correct picks' }).getByRole('link', { name: ana.name })).toBeVisible();
+	await expect(winningBar(card).getByRole('link', { name: ana.name })).toBeVisible();
 });
 
 test('US16 Not see others’ picks before the deadline', async ({ record, browser }) => {
@@ -231,7 +235,7 @@ test('US17 Resolve a Bet by choosing the winner', async ({ record }) => {
 	await closePool(path);
 	await open(page, path);
 	await resolve(page, WINNER.statement, 'Home');
-	await expect(page.getByRole('region', { name: 'Correct picks' })).toContainText('Ana Silva');
+	await expect(winningBar(page)).toContainText('Ana Silva');
 });
 
 test('US18 Resolve only as the decider', async ({ record, browser }) => {
@@ -299,7 +303,7 @@ test('US23 See the correct pickers on a resolved Bet', async ({ record, browser 
 	await closePool(path);
 	await open(page, path);
 	await resolve(page, WINNER.statement, 'Home');
-	await expect(page.getByRole('region', { name: 'Correct picks' }).getByRole('link')).toHaveText([
+	await expect(winningBar(page).getByRole('link')).toHaveText([
 		'Ana Silva',
 		'Ben Costa'
 	]);
