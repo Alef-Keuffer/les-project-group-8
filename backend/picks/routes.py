@@ -29,6 +29,12 @@ def create_picks_blueprint(
         pick = service.save_pick(pool_id, bet_id, request.get_json(silent=True), current_user)
         return jsonify(pick_to_json(pick)), 201
 
+    @blueprint.delete("/pools/<pool_id>/bets/<bet_id>/picks/me")
+    @login_required
+    def withdraw_pick(pool_id, bet_id, current_user: User):
+        service.withdraw_pick(pool_id, bet_id, current_user)
+        return "", 204
+
     # Removing a Member can delete their Picks, so these live beside the Picks (US38).
     @blueprint.delete("/pools/<pool_id>/members/<user_id>")
     @login_required

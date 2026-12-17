@@ -31,6 +31,7 @@ from pools.models import (
     UserSummary,
     oldest_first,
 )
+from shared.clock import Clock
 from users.models import User
 
 
@@ -405,6 +406,15 @@ class FakePickRepository:
     def text_pick_ids_for_resolution(self, bet_id: str) -> tuple[set[str], int]:
         picks = self.list_all_picks((bet_id,))
         return {pick.id for pick in picks if isinstance(pick.answer, TextAnswer)}, len(picks)
+
+    def withdraw_pick(self, pool_id: str, bet_id: str, user_id: str, clock: Clock) -> bool | None:
+        pool = next((pool for pool in self._pools.pools if pool.id == pool_id), None)
+        if pool is None or clock() >= (pool.lock_at or pool.deadline):
+            return None
+        bet = pool.find_bet(bet_id)
+        if bet is None or bet.resolution is not None or pool.membership_of(user_id) != MembershipStatus.MEMBER:
+            return None
+        return bool(self.delete_user_picks((bet_id,), user_id))
 
     def create_or_replace(
         self,

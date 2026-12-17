@@ -1,0 +1,162 @@
+"""US56: a Member can withdraw their own Pick while its Bet is open."""
+
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
+import pytest
+
+from pools.models import PoolChanges
+
+from tests.acceptance.steps import (
+    bearer,
+    create_bet,
+    create_pool,
+    iso,
+    join,
+    pick_payload,
+    record,
+    sign_in,
+    token_for,
+)
+
+
+@pytest.mark.parametrize("answer_type", ["choice", "text"])
+def test_member_can_withdraw_and_pick_again(client, user_repo, answer_type):
+    user, headers = sign_in(user_repo)
+    pool = create_pool(client, headers)
+    if answer_type == "text":
+        created = client.post(
+            f"/api/pools/{pool['id']}/bets", headers=headers,
+            json={"statement": "Who wins?", "answer_type": "text"},
+        )
+        assert created.status_code == 201
+        bet = created.get_json()
+    else:
+        bet = create_bet(client, pool["id"], headers)
+    path = f"/api/pools/{pool['id']}/bets/{bet['id']}/picks"
+    answer = {"answer_text": "My answer"} if answer_type == "text" else pick_payload(bet["options"][0]["id"])
+
+    saved = client.post(path, headers=headers, json=answer)
+    assert saved.status_code == 201
+    withdrawn = client.delete(f"{path}/me", headers=headers)
+    assert withdrawn.status_code == 204
+    assert withdrawn.data == b""
+
+    picks = client.get(f"/api/pools/{pool['id']}/picks", headers=headers)
+    assert picks.get_json() == {"picks": []}
+    saved_again = client.post(path, headers=headers, json=answer)
+    assert saved_again.status_code == 201
+    assert saved_again.get_json()["user_id"] == user.id
+    assert saved_again.get_json()["id"] != saved.get_json()["id"]
+
+
+@pytest.mark.parametrize("cutoff", ["lock_at", "deadline"])
+def test_pick_is_kept_at_the_lock_boundary(client, user_repo, clock, cutoff):
+    _, headers = sign_in(user_repo)
+    now = datetime.now(timezone.utc)
+    clock.now = now
+    boundary = now + timedelta(hours=1)
+    pool = create_pool(client, headers, deadline=iso(boundary if cutoff == "deadline" else now + timedelta(days=1)))
+    if cutoff == "lock_at":
+        planned = client.patch(f"/api/pools/{pool['id']}", headers=headers, json={"lock_at": iso(boundary)})
+        assert planned.status_code == 200
+    bet = create_bet(client, pool["id"], headers)
+    path = f"/api/pools/{pool['id']}/bets/{bet['id']}/picks"
+    saved = client.post(path, headers=headers, json=pick_payload(bet["options"][0]["id"]))
+    assert saved.status_code == 201
+
+    clock.now = boundary
+    refused = client.delete(f"{path}/me", headers=headers)
+
+    assert refused.status_code == 409
+    assert refused.get_json() == {"error": "Picks are locked for this bet."}
+    assert client.get(f"/api/pools/{pool['id']}/picks", headers=headers).get_json()["picks"] == [saved.get_json()]
+
+
+def test_withdraw_requires_an_authenticated_member(client, user_repo):
+    _, creator = sign_in(user_repo)
+    _, outsider = sign_in(user_repo, name="Bruno")
+    pool = create_pool(client, creator, listed=False)
+    bet = create_bet(client, pool["id"], creator)
+    path = f"/api/pools/{pool['id']}/bets/{bet['id']}/picks/me"
+
+    for headers, status, message in [
+        ({}, 401, "Authentication required."),
+        (bearer(token_for(str(uuid4()))), 403, "No user exists for this account."),
+        (outsider, 403, "Only members of this pool can withdraw picks."),
+    ]:
+        response = client.delete(path, headers=headers)
+        assert response.status_code == status
+        assert response.get_json() == {"error": message}
+
+
+def test_missing_pool_bet_or_own_pick_returns_404(client, user_repo):
+    _, creator = sign_in(user_repo)
+    member, member_headers = sign_in(user_repo, name="Bruno")
+    pool = create_pool(client, creator)
+    other_pool = create_pool(client, creator)
+    bet = create_bet(client, pool["id"], creator)
+    join(client, pool, creator, member, member_headers)
+    path = f"/api/pools/{pool['id']}/bets/{bet['id']}/picks"
+    saved = client.post(path, headers=creator, json=pick_payload(bet["options"][0]["id"]))
+    assert saved.status_code == 201
+
+    for pool_id, bet_id, headers, message in [
+        (str(uuid4()), bet["id"], creator, "Pool not found."),
+        (pool["id"], str(uuid4()), creator, "Bet not found."),
+        (other_pool["id"], bet["id"], creator, "Bet not found."),
+        (pool["id"], bet["id"], member_headers, "Pick not found."),
+    ]:
+        response = client.delete(f"/api/pools/{pool_id}/bets/{bet_id}/picks/me", headers=headers)
+        assert response.status_code == 404
+        assert response.get_json() == {"error": message}
+    assert client.get(f"/api/pools/{pool['id']}/picks", headers=creator).get_json()["picks"] == [saved.get_json()]
+
+
+def test_withdrawn_pick_counts_in_neither_the_record_nor_the_leaderboard(client, user_repo, clock):
+    creator, creator_headers = sign_in(user_repo)
+    member, member_headers = sign_in(user_repo, name="Bruno")
+    now = datetime.now(timezone.utc)
+    clock.now = now
+    pool = create_pool(client, creator_headers, deadline=iso(now + timedelta(hours=1)))
+    bet = create_bet(client, pool["id"], creator_headers)
+    join(client, pool, creator_headers, member, member_headers)
+    path = f"/api/pools/{pool['id']}/bets/{bet['id']}"
+    winner = bet["options"][0]["id"]
+    for headers in (creator_headers, member_headers):
+        assert client.post(f"{path}/picks", headers=headers, json=pick_payload(winner)).status_code == 201
+
+    assert client.delete(f"{path}/picks/me", headers=member_headers).status_code == 204
+    clock.now = now + timedelta(hours=2)
+    resolved = client.post(f"{path}/resolve", headers=creator_headers, json={"winning_outcome_id": winner})
+    assert resolved.status_code == 200, resolved.get_json()
+    leaderboard = client.get(f"/api/pools/{pool['id']}/leaderboard")
+    assert leaderboard.status_code == 200
+    assert leaderboard.get_json() == [record(creator, wins=1, losses=0)]
+    user_record = client.get(f"/api/users/{member.id}/record", query_string={"pool": pool["id"]})
+    assert user_record.status_code == 200
+    assert (user_record.get_json()["wins"], user_record.get_json()["losses"]) == (0, 0)
+
+def test_withdraw_is_refused_when_the_creator_locks_before_the_delete(
+    client, user_repo, pick_repo, pool_repo, clock, monkeypatch,
+):
+    clock.now = datetime.now(timezone.utc)
+    _, headers = sign_in(user_repo)
+    pool = create_pool(client, headers)
+    bet = create_bet(client, pool["id"], headers)
+    path = f"/api/pools/{pool['id']}/bets/{bet['id']}/picks"
+    saved = client.post(path, headers=headers, json=pick_payload(bet["options"][0]["id"]))
+    assert saved.status_code == 201
+    withdraw = pick_repo.withdraw_pick
+
+    def lock_first(pool_id, bet_id, user_id, at):
+        clock.now += timedelta(seconds=1)
+        assert pool_repo.update_pool(pool_id, PoolChanges(lock_at=clock.now), clock.now) is not None
+        return withdraw(pool_id, bet_id, user_id, at)
+
+    monkeypatch.setattr(pick_repo, "withdraw_pick", lock_first)
+    refused = client.delete(f"{path}/me", headers=headers)
+
+    assert refused.status_code == 409
+    assert refused.get_json() == {"error": "Picks are locked for this bet."}
+    assert client.get(f"/api/pools/{pool['id']}/picks", headers=headers).get_json()["picks"] == [saved.get_json()]
