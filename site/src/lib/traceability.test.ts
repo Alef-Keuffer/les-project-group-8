@@ -6,59 +6,36 @@ const blob = `https://github.com/${repo}/blob/iter-4/`;
 
 describe('testLinks', () => {
 	const junit = { backend: { key: 'k', run_id: '987', head_sha: 'f00d', event: 'push' } };
-	const at = { repo, target: 'iter-4', junit };
 
-	it('links a JUnit backend test to its module at the target and to its run', () => {
-		expect(
-			testLinks(
-				{ suite: 'backend', name: 'tests.acceptance.test_us58::test_x', result: 'passed' },
-				at
-			)
-		).toEqual({
-			source: `${blob}backend/tests/acceptance/test_us58.py`,
-			run: `https://github.com/${repo}/actions/runs/987`
-		});
-	});
-
-	it('drops the class from a JUnit backend classname', () => {
-		expect(
-			testLinks(
-				{ suite: 'backend', name: 'tests.pools.test_api.TestCreate::test_x', result: 'failed' },
-				at
-			).source
-		).toBe(`${blob}backend/tests/pools/test_api.py`);
-	});
-
-	it('links a scanned backend test to its file, with no run', () => {
+	it('links a test with a result to its file at the target and to its suite run', () => {
 		expect(
 			testLinks(
 				{
 					suite: 'backend',
-					name: 'backend/tests/acceptance/test_us58.py::Cls::test_x',
-					result: 'no result yet'
+					name: 'tests.pools.test_api.TestCreate::test_x',
+					result: 'passed',
+					file: 'backend/tests/pools/test_api.py'
 				},
-				{ repo, target: 'iter-4', junit: {} }
-			)
-		).toEqual({ source: `${blob}backend/tests/acceptance/test_us58.py`, run: undefined });
-	});
-
-	it('links JUnit and scanned e2e tests to their spec', () => {
-		const e2e = { e2e: { key: 'k', run_id: '55', head_sha: 'b', event: '' } };
-		expect(
-			testLinks(
-				{ suite: 'e2e', name: 'signup.spec.ts › group › 58.2 title', result: 'passed' },
-				{ repo, target: 'iter-4', junit: e2e }
+				{ repo, target: 'iter-4', junit }
 			)
 		).toEqual({
-			source: `${blob}frontend/e2e/signup.spec.ts`,
-			run: `https://github.com/${repo}/actions/runs/55`
+			source: `${blob}backend/tests/pools/test_api.py`,
+			run: `https://github.com/${repo}/actions/runs/987`
 		});
+	});
+
+	it('links a test with no result yet to its file, with no run', () => {
 		expect(
 			testLinks(
-				{ suite: 'e2e', name: 'frontend/e2e/signup.spec.ts › 58.2 title', result: 'no result yet' },
-				{ repo, target: 'iter-4', junit: {} }
-			).source
-		).toBe(`${blob}frontend/e2e/signup.spec.ts`);
+				{
+					suite: 'backend',
+					name: 'backend/tests/acceptance/test_us58.py::test_x',
+					result: 'no result yet',
+					file: 'backend/tests/acceptance/test_us58.py'
+				},
+				{ repo, target: 'iter-4', junit }
+			)
+		).toEqual({ source: `${blob}backend/tests/acceptance/test_us58.py`, run: undefined });
 	});
 });
 
@@ -69,8 +46,12 @@ const ac = (id: string, tests: Report['stories'][0]['acs'][0]['tests'], live = t
 	manual: null,
 	tests
 });
-const passed = [{ suite: 'e2e', name: 'a.spec.ts › t', result: 'passed' }];
-const failed = [{ suite: 'e2e', name: 'a.spec.ts › u', result: 'failed' }];
+const passed = [
+	{ suite: 'e2e', name: 'a.spec.ts › t', result: 'passed', file: 'frontend/e2e/a.spec.ts' }
+];
+const failed = [
+	{ suite: 'e2e', name: 'a.spec.ts › u', result: 'failed', file: 'frontend/e2e/a.spec.ts' }
+];
 const stories: Report['stories'] = [
 	{
 		id: 'US1',

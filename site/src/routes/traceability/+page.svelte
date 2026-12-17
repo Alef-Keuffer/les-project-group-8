@@ -3,7 +3,7 @@
 
 	let { data } = $props();
 	const stories = $derived(data.report?.stories ?? []);
-	const choices = (field: string) =>
+	const choices = (field: 'outcome' | 'epic') =>
 		[...new Set(stories.map((s) => s.frontmatter[field]).filter(Boolean))].sort();
 	let outcome = $state('');
 	let epic = $state('');

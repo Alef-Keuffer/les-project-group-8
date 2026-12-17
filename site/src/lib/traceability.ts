@@ -1,5 +1,5 @@
 // The shape of scripts/traceability.py --json (docs/pipeline.md "The JSON output"), as far as the explorer reads it.
-export type Test = { suite: string; name: string; result: string };
+export type Test = { suite: string; name: string; result: string; file: string };
 export type Ac = {
 	id: string;
 	superseded: boolean;
@@ -12,7 +12,7 @@ export type Story = {
 	title: string;
 	status: string;
 	stretch: boolean;
-	frontmatter: Record<string, string>;
+	frontmatter: Record<string, unknown> & { outcome?: string; epic?: string };
 	acs: Ac[];
 };
 export type Origin = {
@@ -28,18 +28,9 @@ export function testLinks(
 	test: Test,
 	{ repo, target, junit }: { repo: string; target: string; junit: Record<string, Origin> }
 ) {
-	// A scanned name starts with the repo path; a JUnit name with pytest's dotted classname or Playwright's spec file.
-	let [file] = test.name.split(test.suite === 'backend' ? '::' : ' › ');
-	if (test.suite === 'backend' && !file.endsWith('.py')) {
-		const parts = file.split('.');
-		while (!parts.at(-1)!.startsWith('test')) parts.pop(); // a test class follows its module
-		file = `backend/${parts.join('/')}.py`;
-	} else if (test.suite === 'e2e' && !file.startsWith('frontend/')) {
-		file = `frontend/e2e/${file}`;
-	}
 	const runId = test.result !== 'no result yet' && junit[test.suite]?.run_id;
 	return {
-		source: `https://github.com/${repo}/blob/${target}/${file}`,
+		source: `https://github.com/${repo}/blob/${target}/${test.file}`,
 		run: runId ? `https://github.com/${repo}/actions/runs/${runId}` : undefined
 	};
 }
