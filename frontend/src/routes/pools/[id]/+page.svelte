@@ -11,6 +11,7 @@
 	import { secondaryButtonClass } from '#lib/form.ts';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { isClosingSoon } from '#lib/format.ts';
+	import { pickVisibilitySummary } from '#lib/pool.ts';
 	import { recordHref } from '#lib/record.ts';
 	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
@@ -70,6 +71,13 @@
 				{#if pool.view === 'full' && pool.lock_at}
 					<p class="font-mono text-xs text-[var(--warn)]">Picks lock <LocalTime iso={pool.lock_at} /></p>
 				{/if}
+				{#if pool.view === 'full'}
+					<p class="font-mono text-xs text-[var(--text-muted)]">
+						Picks show {pickVisibilitySummary(pool.pick_visibility)}{#if pool.pick_visibility ===
+							'at_reveal_time' && pool.reveal_at}
+							· Reveal <LocalTime iso={pool.reveal_at} />{/if}
+					</p>
+				{/if}
 				<p class="text-xs text-[var(--text-subtle)]">
 					By <a href={recordHref(pool.creator.id)} class="hover:underline">{pool.creator.name}</a>
 				</p>
@@ -107,7 +115,7 @@
 					Could not load picks: {data.pickLoadError}
 				</p>
 			{/if}
-			{#if (form?.action === 'pick' || form?.action === 'deleteBet') && form.error && !pool.bets.some((bet) => bet.id === form?.betId)}
+			{#if (form?.action === 'pick' || form?.action === 'withdrawPick' || form?.action === 'deleteBet') && form.error && !pool.bets.some((bet) => bet.id === form?.betId)}
 				<p
 					role="alert"
 					class="mt-6 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]"
@@ -150,7 +158,7 @@
 						member={pool.membership === 'member'}
 						isCreator={data.user?.id === pool.creator.id}
 						{loginHref}
-						form={form?.action === 'pick' && form.betId === bet.id ? form : null}
+						form={(form?.action === 'pick' || form?.action === 'withdrawPick') && form.betId === bet.id ? form : null}
 					/>
 				{/each}
 			</section>

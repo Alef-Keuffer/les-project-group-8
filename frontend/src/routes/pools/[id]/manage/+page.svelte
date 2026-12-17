@@ -42,9 +42,13 @@
 			listed={pool.listed}
 			deadline={pool.deadline}
 			lockAt={pool.lock_at}
+			pickVisibility={pool.pick_visibility}
+			revealAt={pool.reveal_at}
 			status={pool.status}
 			canDelete={pool.can_delete}
 			awaitingResolutionCount={pool.awaiting_resolution_count ?? 0}
+			hasUnrevealedClosedBets={(pool.status === 'CLOSED' || pool.status === 'RESOLVED') &&
+				pool.bets.some((bet) => !bet.revealed)}
 			{form}
 		/>
 	{/if}
