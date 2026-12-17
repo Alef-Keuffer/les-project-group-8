@@ -71,8 +71,8 @@ only, which knocks on Supabase's REST API with the `supabase` library
 (installed by `requirements-dev.txt`). Flask never reads them.
 
 Backend CI does the same on every run and fails if they are skipped. Endpoints are described
-in [docs/iterations/1/i01.d007.openapi.yaml](docs/iterations/1/i01.d007.openapi.yaml), and tests
-in [docs/iterations/1/i01.d004-testing.md](docs/iterations/1/i01.d004-testing.md).
+in [docs/openapi.yaml](docs/openapi.yaml), and tests
+in [docs/testing.md](docs/testing.md).
 
 The example frontend configuration uses `API_URL=http://127.0.0.1:5001`.
 Keep it aligned with Flask's port.

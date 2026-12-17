@@ -62,7 +62,7 @@ If a board workflow fails with a permission error, check first that the token ha
 
 From iteration 4, a story is never one person's vertical slice. It gets one `Task` sub-issue per layer it touches, so several people can work on it at once:
 
-1. **Contract**: only when the story changes a request or response shape the frontend relies on (including a field Flask doesn't return yet) or the database schema. It holds the iteration's OpenAPI request and response schemas, the matching types in `frontend/src/lib/types.ts`, and the migration. It merges first.
+1. **Contract**: only when the story changes a request or response shape the frontend relies on (including a field Flask doesn't return yet) or the database schema. It holds the request and response schemas in `docs/openapi.yaml`, the matching types in `frontend/src/lib/types.ts`, and the migration. It merges first.
 2. **Backend**: the service and endpoint, with API tests that assert the response shape the OpenAPI documents.
 3. **Frontend**: the UI, coded against `frontend/src/lib/types.ts`, with the API calls faked in its own tests, so it never waits for the backend.
 4. **Acceptance**: the story's e2e acceptance tests and its recording in `frontend/e2e/stories.story.ts`. Its PR body lists both `Closes #<acceptance task>` and `Closes #<story>`, because `close-epic.yml` only closes epics.

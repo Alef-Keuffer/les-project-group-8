@@ -29,6 +29,7 @@ What each review expects:
 ## Rules that cap scores
 
 - **The claim is the entry point.** The staff open tag `iter-N` and `docs/iterations/N/CLAIM.md` on that tag, then follow only its permalinks: this tag, compare with the last tag, production, staging, pipeline, MVP, Vision, stories in this increment, how to run the tests, retrospective, AI log, and team artefacts someone will be asked to open. They do not browse the repository.
+- **The claim links living documents through the tag.** From iteration 4, the MVP, testing, data model and OpenAPI documents each have one living file under `docs/` ([ADR 0015](adr/0015-living-documents-have-one-file-bound-documents-one-per-iteration.md)). The claim links that file through the `iter-N` tag permalink, such as `https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/mvp.md`, never through a per-iteration copy in `docs/iterations/`.
 - **A dead link caps its line at 4.**
 - **A missing tag or claim** caps the team mark for that iteration at 10/20, and scores Repository health 0.
 - The claim carries no self-score. A wiki page that is not on the tag counts for nothing. A Friday dump is not history.

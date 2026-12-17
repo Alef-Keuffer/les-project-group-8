@@ -286,7 +286,7 @@ so a client cannot impersonate another User by changing an id.
 | Manual row mapping (Data Mapper idea, no ORM) | `_to_pool()` in `pools/repository.py` | The class forbids ORMs; mapping by hand keeps the SQL/table shape out of the models |
 | Dependency injection (by constructor) | `create_app()` in `app.py` | Tests pass fake repositories and a clock they set, and production passes Postgres ones and the system clock. No framework needed |
 | Application factory | `create_app()` | Each test gets a fresh app; Gunicorn calls `app:create_app()` |
-| Test double (fake) | `tests/fakes.py` | Acceptance tests run without a database (see [testing](iterations/1/i01.d004-testing.md)) |
+| Test double (fake) | `tests/fakes.py` | Acceptance tests run without a database (see [testing](testing.md)) |
 
 ## Decisions and tradeoffs
 

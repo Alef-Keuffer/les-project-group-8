@@ -9,7 +9,7 @@ money, on who predicts best the events they follow together, such as football
 matches, film awards or reality TV. It replaces the forms, spreadsheets and
 hand-made scores an organiser uses today. The
 [vision](iterations/3/i03.d001-vision.md) describes the product, and the
-[MVP](iterations/3/i03.d002-mvp.md) the scope we deliver.
+[MVP](mvp.md) the scope we deliver.
 
 **Users.** A Pool's **Creator** sets it up, approves who joins and, as its
 **Decider**, resolves its Bets. **Members** make Picks and compare their
@@ -137,7 +137,7 @@ points and Statistics.
   Today the decider is always the creator, as in the code, which
   [sets the decider to the creator](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L378).
   A third-party decider is outside the MVP
-  ([Iteration 0 MVP](iterations/0/i00.d002-mvp.md)), but the role stays in the
+  ([MVP, iteration 0](https://github.com/MESW-LES-2627/les-project-group-8/blob/475eb3006a3a9c0098075fbc884a7ddf9008c04b/docs/iterations/0/i00.d002-mvp.md#L29)), but the role stays in the
   model as its own association.
 - **A Pick belongs to a User and a Bet, not to the Membership.** A Pick stays,
   and still counts, after its User leaves or is removed
@@ -304,7 +304,7 @@ to that Bet. Although the services are separate, PickService
 therefore knows the Pool's internal structure and applies rules belonging to
 pool management.
 
-We chose [US29](iterations/1/i01.d003-user-stories.md#us29-organize-multiple-rounds-in-a-pool--later) from the detailed requirements linked by the [MVP](iterations/1/i01.d002-mvp.md). Rounds divide a Pool into named stages, each containing its own Bets and deadline. This lets the organizer keep recurring events within one competition instead of creating a separate Pool each time. For example, a Pool covering a TV show's season could have a Round for each episode, grouping the Bets about that episode. Earlier Picks and results remain part of the same Pool as new Rounds are added. One Round could close while another still accepts Picks. Adding this feature would make the existing dependency more complex: PickService would otherwise need to understand the new Round structure and replace its Pool-wide closing check. Our proposal addresses both the feature and this coupling between responsibilities.
+We chose [US29](iterations/1/i01.d003-user-stories.md#us29-organize-multiple-rounds-in-a-pool--later) from the detailed requirements linked by the [MVP](mvp.md). Rounds divide a Pool into named stages, each containing its own Bets and deadline. This lets the organizer keep recurring events within one competition instead of creating a separate Pool each time. For example, a Pool covering a TV show's season could have a Round for each episode, grouping the Bets about that episode. Earlier Picks and results remain part of the same Pool as new Rounds are added. One Round could close while another still accepts Picks. Adding this feature would make the existing dependency more complex: PickService would otherwise need to understand the new Round structure and replace its Pool-wide closing check. Our proposal addresses both the feature and this coupling between responsibilities.
 
 The relevant implementation boundaries are [PoolService](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/pools/service.py) and [PickService](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/picks/service.py).
 
@@ -2483,8 +2483,8 @@ green, and the subsystem in orange.*
   also written more than once: the Flask route, its operation in `api.ts`,
   and its types in
   [`lib/types.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/types.ts), written by hand
-  to match the iteration's
-  [OpenAPI file](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/iterations/4/i04.d007.openapi.yaml).
+  to match the
+  [OpenAPI file](openapi.yaml).
   The backend's API tests check Flask's responses against the OpenAPI, but
   [only the Contract Task](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/agents/issue-tracker.md#L54-L55)
   keeps `lib/types.ts` in step, by hand.
