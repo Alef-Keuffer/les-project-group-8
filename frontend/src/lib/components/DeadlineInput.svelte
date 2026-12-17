@@ -4,7 +4,11 @@
 
 	// The deadline field of the create and Edit Pool forms (US45): a local time with presets, posted as
 	// UTC ISO. With no `value`, it starts one day from now.
-	let { value = '', error }: { value?: string; error?: string } = $props();
+	let {
+		value = '',
+		error,
+		onDeadlineChange
+	}: { value?: string; error?: string; onDeadlineChange?: (local: string) => void } = $props();
 
 	const HOUR = 60 * 60 * 1000;
 	const DAY = 24 * HOUR;
@@ -15,19 +19,17 @@
 	] as const;
 
 	let deadlineInput: HTMLInputElement | undefined = $state();
+	let localDeadline = $state('');
 
 	function setPreset(offsetMs: number) {
-		if (deadlineInput) {
-			deadlineInput.value = toLocalInput(new Date(Date.now() + offsetMs).toISOString());
-		}
+		localDeadline = toLocalInput(new Date(Date.now() + offsetMs).toISOString());
 	}
 
 	// Default to one day from now; leave a submitted value untouched on failure.
 	$effect(() => {
-		if (deadlineInput && !deadlineInput.value) {
-			setPreset(DAY);
-		}
+		localDeadline = value ? toLocalInput(value) : toLocalInput(new Date(Date.now() + DAY).toISOString());
 	});
+	$effect(() => onDeadlineChange?.(localDeadline));
 
 	// The input holds a local time; post it as UTC ISO, read in the User's zone, not the server's.
 	$effect(() => {
@@ -50,7 +52,7 @@
 	type="datetime-local"
 	required
 	bind:this={deadlineInput}
-	value={toLocalInput(value)}
+	bind:value={localDeadline}
 	class={inputClass}
 	aria-invalid={error ? 'true' : undefined}
 />

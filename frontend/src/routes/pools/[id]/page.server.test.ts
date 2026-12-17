@@ -9,9 +9,11 @@ import {
 	listJoinRequests,
 	listPicks,
 	lockPicks,
+	revealNow,
 	updateBet,
 	updateCurrentUser,
-	updatePool
+	updatePool,
+	withdrawPick
 } from '#lib/server/api.ts';
 import type { Pool, PoolPreview } from '#lib/types.ts';
 import { actions, load } from './+page.server.ts';
@@ -25,9 +27,11 @@ vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	listJoinRequests: vi.fn(),
 	listPicks: vi.fn(),
 	lockPicks: vi.fn(),
+	revealNow: vi.fn(),
 	updateBet: vi.fn(),
 	updateCurrentUser: vi.fn(),
-	updatePool: vi.fn()
+	updatePool: vi.fn(),
+	withdrawPick: vi.fn()
 }));
 
 const creator = { id: 'user-1', name: 'Ana' };
@@ -47,6 +51,8 @@ const fullPool: Pool = {
 	...preview,
 	view: 'full',
 	lock_at: null,
+	pick_visibility: 'at_bet_deadline',
+	reveal_at: null,
 	decider: creator,
 	bets: [],
 	created_at: '2026-01-01T00:00:00Z',
@@ -268,6 +274,66 @@ describe('Pool page updatePool action', () => {
 		expect(result).toEqual({ action: 'lockPicks', saved: true });
 	});
 
+	it('sends Pick visibility and keeps the exact reveal time (48.1, 48.5)', async () => {
+		const revealAt = '2030-06-15T13:30:12.345678Z';
+		vi.mocked(updatePool).mockResolvedValueOnce({
+			...fullPool,
+			pick_visibility: 'at_reveal_time',
+			reveal_at: revealAt
+		});
+		const { event } = poolActionEvent({
+			name: 'Derby',
+			description: '',
+			pick_visibility: 'at_reveal_time',
+			reveal_at: revealAt
+		});
+		expect(await actions.updatePool(event)).toEqual({ action: 'updatePool', saved: true });
+		expect(updatePool).toHaveBeenCalledWith(
+			fullPool.id,
+			{
+				name: 'Derby',
+				description: '',
+				listed: false,
+				pick_visibility: 'at_reveal_time',
+				reveal_at: revealAt
+			},
+			session.access_token
+		);
+	});
+
+	it('rejects a missing reveal time before calling the API (48.1)', async () => {
+		const { event } = poolActionEvent({
+			name: 'Derby',
+			description: '',
+			pick_visibility: 'at_reveal_time'
+		});
+		const result = await actions.updatePool(event);
+		expect(updatePool).not.toHaveBeenCalled();
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(400);
+			expect(result.data).toMatchObject({ fields: { reveal_at: 'Choose a reveal time.' } });
+		}
+	});
+
+	it('reveals now via revealNow action (48.5)', async () => {
+		vi.mocked(revealNow).mockResolvedValueOnce(fullPool);
+		const { event } = poolActionEvent({}, session, 'revealNow');
+		await expect(actions.revealNow(event)).resolves.toEqual({ action: 'revealNow', saved: true });
+		expect(revealNow).toHaveBeenCalledExactlyOnceWith(fullPool.id, session.access_token);
+	});
+
+	it('returns the API refusal when Reveal now would hide a revealed Bet', async () => {
+		vi.mocked(revealNow).mockRejectedValueOnce(new ApiError('A revealed bet can never be hidden again.', 409));
+		const { event } = poolActionEvent({}, session, 'revealNow');
+		const result = await actions.revealNow(event);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(409);
+			expect(result.data).toEqual({ action: 'revealNow', error: 'A revealed bet can never be hidden again.' });
+		}
+	});
+
 	it('sends name, description and listed without deadline when deadline is omitted (closed pool)', async () => {
 		vi.mocked(updatePool).mockResolvedValueOnce({ ...fullPool, status: 'CLOSED', listed: false });
 		const { event } = poolActionEvent({
@@ -392,6 +458,33 @@ describe('Pool page deleteBet action', () => {
 		if (isActionFailure(result)) {
 			expect(result.status).toBe(status);
 			expect(result.data).toEqual({ action: 'deleteBet', betId: 'bet-1', error: 'Cannot delete this bet.' });
+		}
+	});
+});
+
+describe('Pool page withdrawPick action', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+	});
+
+	it('withdraws the Pick of the signed-in Member with the session token (56.1)', async () => {
+		const { event } = poolActionEvent({ bet_id: ' bet-1 ' }, session, 'withdrawPick');
+		await expect(actions.withdrawPick(event)).resolves.toEqual({
+			action: 'withdrawPick',
+			betId: 'bet-1',
+			withdrawn: true
+		});
+		expect(withdrawPick).toHaveBeenCalledExactlyOnceWith('pool-1', 'bet-1', session.access_token);
+	});
+
+	it.each([403, 404, 409])('returns API status %s and scopes the message to the Bet', async (status) => {
+		vi.mocked(withdrawPick).mockRejectedValueOnce(new ApiError('Picks are locked for this pool.', status));
+		const { event } = poolActionEvent({ bet_id: 'bet-1' }, session, 'withdrawPick');
+		const result = await actions.withdrawPick(event);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(status);
+			expect(result.data).toEqual({ action: 'withdrawPick', betId: 'bet-1', error: 'Picks are locked for this pool.' });
 		}
 	});
 });

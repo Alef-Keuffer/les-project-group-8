@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import { addBet, backToPool, betCard, closePool, createPool, GOALS, join, openManagePool, pickOutcome, resolve, setPoolLockAt, WINNER } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // US46: Lock picks (ADR 0009).
 
@@ -8,7 +9,7 @@ test.use({ timezoneId: 'Asia/Kolkata' });
 
 async function person(browser: Browser): Promise<{ page: Page; name: string; email: string }> {
 	const page = await (await browser.newContext()).newPage();
-	return { page, ...(await signUp(page)) };
+	return { page, ...(await logInAsNewUser(page)) };
 }
 
 async function open(page: Page, path: string): Promise<void> {
@@ -17,7 +18,7 @@ async function open(page: Page, path: string): Promise<void> {
 }
 
 async function creatorsPool(page: Page, name = `Lock ${crypto.randomUUID().slice(0, 8)}`): Promise<string> {
-	await signUp(page);
+	await logInAsNewUser(page);
 	return createPool(page, name, '');
 }
 
@@ -56,7 +57,7 @@ test('46.1 setting a lock time no later than the deadline shows it on the Pool, 
 });
 
 test('saves an optional pick lock from the creation screen', async ({ page }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	await open(page, '/pools/new');
 	await page.getByLabel('Name').fill('Derby at kickoff');
 	await page.getByLabel('Deadline').fill('2030-06-15T12:30');

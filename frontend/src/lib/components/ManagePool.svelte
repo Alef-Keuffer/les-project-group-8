@@ -4,10 +4,11 @@
 	import { enhanceReloadOnFailure } from '#lib/components/enhance.ts';
 	import { labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
 	import type { PoolFormState } from '#lib/pool.ts';
-	import type { PoolStatus } from '#lib/types.ts';
+	import type { PickVisibility, PoolStatus } from '#lib/types.ts';
 	import DeadlineInput from './DeadlineInput.svelte';
 	import LocalTime from './LocalTime.svelte';
 	import LockAtInput from './LockAtInput.svelte';
+	import PickVisibilityInput from './PickVisibilityInput.svelte';
 	import PoolDescriptionInput from './PoolDescriptionInput.svelte';
 	import PoolListedInput from './PoolListedInput.svelte';
 	import PoolNameInput from './PoolNameInput.svelte';
@@ -17,16 +18,19 @@
 		saved?: boolean;
 	};
 
-	// The Creator can edit pool details after the deadline, when timing becomes read-only (ADR 0009).
+	// The Creator can edit pool details and Pick visibility after the deadline, when timing becomes read-only (ADR 0009).
 	let {
 		name,
 		description,
 		listed,
 		deadline,
 		lockAt = null,
+		pickVisibility = 'at_bet_deadline',
+		revealAt = null,
 		status,
 		canDelete = false,
 		awaitingResolutionCount = 0,
+		hasUnrevealedClosedBets = false,
 		form = null
 	}: {
 		name: string;
@@ -34,19 +38,25 @@
 		listed: boolean;
 		deadline: string;
 		lockAt?: string | null;
+		pickVisibility?: PickVisibility;
+		revealAt?: string | null;
 		status: PoolStatus;
 		canDelete?: boolean;
 		/** Closed, unresolved Bets waiting for the Creator's Resolution (US54). */
 		awaitingResolutionCount?: number;
+		/** Closed Bets whose Picks and result still wait for their reveal (US48). */
+		hasUnrevealedClosedBets?: boolean;
 		form?: ManageForm | null;
 	} = $props();
 
 	let editing = $state<boolean | null>(null);
+	let deadlineDraft = $state('');
 	let dismissedEdit = $state.raw<ManageForm | null>(null);
 	let editButton = $state<HTMLButtonElement>();
-	let confirming = $state<'close' | 'lock' | null>(null);
+	let confirming = $state<'close' | 'lock' | 'reveal' | null>(null);
 	let lockButton = $state<HTMLButtonElement>();
 	let closeButton = $state<HTMLButtonElement>();
+	let revealButton = $state<HTMLButtonElement>();
 	let submitting = $state(false);
 	let confirmingDelete = $state(false);
 	let deleting = $state(false);
@@ -71,7 +81,8 @@
 	}
 
 	async function cancelPicking() {
-		const trigger = confirming === 'lock' ? lockButton : closeButton;
+		const trigger =
+			confirming === 'lock' ? lockButton : confirming === 'reveal' ? revealButton : closeButton;
 		confirming = null;
 		await tick();
 		trigger?.focus();
@@ -157,6 +168,17 @@
 				{:else}
 					<span class={pickingStatusClass}>Picking closed</span>
 				{/if}
+				{#if hasUnrevealedClosedBets}
+					<button
+						type="button"
+						class={pickingActionClass}
+						bind:this={revealButton}
+						aria-expanded={confirming === 'reveal'}
+						aria-controls={confirming === 'reveal' ? 'confirm-reveal-now' : undefined}
+						disabled={submitting}
+						onclick={() => (confirming = confirming === 'reveal' ? null : 'reveal')}>Reveal now</button
+					>
+				{/if}
 			</div>
 			{#if status === 'OPEN' && confirming === 'lock'}
 				<form
@@ -168,7 +190,7 @@
 					aria-label="Lock picks now?"
 				>
 					<p class="text-[var(--text)]">
-						Picks lock now and stay hidden until the deadline. You can move or clear the lock time before the deadline to unlock picks.
+						Picks lock now. Picks reveal according to the pool's visibility setting. You can move or clear the lock time before the deadline to unlock picks.
 					</p>
 					<span class="flex gap-2">
 						<button type="submit" disabled={submitting} class={secondaryButtonClass}>Confirm lock</button>
@@ -186,9 +208,30 @@
 					class="absolute inset-x-0 top-full z-10 mt-2 space-y-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-4 text-sm shadow-lg"
 					aria-label="Close picking now?"
 				>
-					<p class="text-[var(--text)]">Picking closes now and everyone's picks become public. A closed pool never reopens.</p>
+					<p class="text-[var(--text)]">
+						Picking closes now. A closed pool never reopens; picks reveal according to the pool's visibility setting.
+					</p>
 					<span class="flex gap-2">
 						<button type="submit" disabled={submitting} class={secondaryButtonClass}>Confirm close</button>
+						<button type="button" class={secondaryButtonClass} disabled={submitting} onclick={cancelPicking}>Cancel</button>
+					</span>
+				</form>
+			{/if}
+
+			{#if hasUnrevealedClosedBets && confirming === 'reveal'}
+				<form
+					id="confirm-reveal-now"
+					method="POST"
+					action="?/revealNow"
+					use:enhance={submit(() => (confirming = null))}
+					class="absolute inset-x-0 top-full z-10 mt-2 space-y-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-4 text-sm shadow-lg"
+					aria-label="Reveal now?"
+				>
+					<p class="text-[var(--text)]">
+						Every closed bet's picks and results become public now. Open bets still reveal at their deadline.
+					</p>
+					<span class="flex gap-2">
+						<button type="submit" disabled={submitting} class={secondaryButtonClass}>Confirm reveal</button>
 						<button type="button" class={secondaryButtonClass} disabled={submitting} onclick={cancelPicking}>Cancel</button>
 					</span>
 				</form>
@@ -225,7 +268,11 @@
 							<!-- One field per block: US46 and US48 add theirs here. A Closed Pool keeps its deadline read-only (ADR 0009). -->
 							<div>
 								{#if isBeforeDeadline}
-									<DeadlineInput value={edit?.values?.deadline ?? deadline} error={edit?.fields?.deadline} />
+									<DeadlineInput
+										value={edit?.values?.deadline ?? deadline}
+										error={edit?.fields?.deadline}
+										onDeadlineChange={(local) => (deadlineDraft = local)}
+									/>
 								{:else}
 									<p class={labelClass}>Deadline</p>
 									<p class="mt-1.5 text-sm text-[var(--text)]"><LocalTime iso={deadline} /></p>
@@ -244,6 +291,14 @@
 									<p class="mt-1.5 text-sm text-[var(--text)]"><LocalTime iso={lockAt} /></p>
 								{/if}
 							</div>
+
+							<PickVisibilityInput
+								value={edit?.values?.pick_visibility ?? pickVisibility}
+								revealAt={edit?.values?.reveal_at ?? revealAt ?? ''}
+								deadline={isBeforeDeadline ? deadlineDraft : deadline}
+								error={edit?.fields?.pick_visibility}
+								revealError={edit?.fields?.reveal_at}
+							/>
 
 							<PoolListedInput checked={edit?.values?.listed ?? listed} />
 

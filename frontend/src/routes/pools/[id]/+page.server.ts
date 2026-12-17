@@ -15,7 +15,8 @@ import {
 	resolveBet,
 	savePick,
 	updateBet,
-	updateCurrentUser
+	updateCurrentUser,
+	withdrawPick
 } from '#lib/server/api.ts';
 import { membershipAction } from '#lib/server/membership.ts';
 import { managePoolActions, poolPath, requirePoolSession, submitPoolChange } from '#lib/server/pool-actions.ts';
@@ -159,15 +160,13 @@ async function readPool(poolId: string, locals: App.Locals, cookies: Cookies): P
 async function loadPicks(poolId: string, locals: App.Locals, cookies: Cookies) {
 	let picks: Pick[] = [];
 	let pickLoadError: string | null = null;
-	if (locals.session) {
-		try {
-			picks = await listPicks(poolId, locals.session.access_token);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 401) {
-				clearLocalSession(locals, cookies);
-			} else if (!(err instanceof ApiError && err.status === 403)) {
-				pickLoadError = err instanceof Error ? err.message : 'Could not load picks.';
-			}
+	try {
+		picks = await listPicks(poolId, locals.session?.access_token);
+	} catch (err) {
+		if (err instanceof ApiError && err.status === 401) {
+			clearLocalSession(locals, cookies);
+		} else if (!(err instanceof ApiError && err.status === 403)) {
+			pickLoadError = err instanceof Error ? err.message : 'Could not load picks.';
 		}
 	}
 	return { picks, pickLoadError };
@@ -439,6 +438,28 @@ export const actions = {
 			'Could not update the bet.'
 		);
 		return failure ?? { action: 'updateBet' as const, betId, saved: true };
+	},
+
+	withdrawPick: async (event) => {
+		requirePoolSession(event);
+
+		const form = await event.request.formData();
+		const betId = readField(form, 'bet_id').trim();
+		const fields = { action: 'withdrawPick' as const, betId };
+		if (!betId) {
+			return fail(400, {
+				...fields,
+				error: 'This form does not say which bet it is for. Reload the page and try again.'
+			});
+		}
+
+		const failure = await submitPoolChange(
+			event,
+			(token) => withdrawPick(event.params.id, betId, token),
+			fields,
+			'Could not withdraw your pick.'
+		);
+		return failure ?? { ...fields, withdrawn: true };
 	},
 
 	pick: async ({
