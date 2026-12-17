@@ -220,6 +220,17 @@ ref.
   gaps only; an untested AC shows its `manual:` reason. Each test links its
   source file (its `file` in the JSON) at the tag or commit, and the run its
   suite's results came from.
+- **MVP burn-up.** `progress/` plots, per tag, the stories Done and the
+  stories in scope, the denominator, so a drop reads as scope growth (grilling
+  Q25, Q25b). Its headline is this ref's MVP progress, "N of M stories".
+  Iterations 0 to 3 are points only, parsed from the `### USn: title — Status`
+  headings of each tag's `i0N.d003-user-stories.md`, with the same scope rule
+  minus `outcome` and `stretch`, which those documents predate; a tag without
+  such headings, like `iter-0`, is skipped. The site and publish workflows
+  fetch the `iter-*` tags for this. From `iter-4` on, each point is that
+  directory's `traceability.json`, read at view time from `versions.json`
+  like the switcher. Each point links its tag's `CLAIM.md`. The parser is
+  [`site/src/lib/burnup.ts`](../site/src/lib/burnup.ts).
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.
@@ -233,8 +244,8 @@ ref.
   - issue, pull request, Actions run, compare and board URLs, and other
     external links;
   - repo links pinned to another commit;
-  - the version switcher's links, which the browser builds from
-    `versions.json`;
+  - the version switcher's links and the burn-up's points from `iter-4` on,
+    which the browser builds from `versions.json`;
   - links inside raw HTML in the claim, which the site does not rewrite.
 
 Build it locally from `site/` with `pnpm install` and `pnpm build`. Without
