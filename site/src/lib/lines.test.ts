@@ -56,3 +56,39 @@ describe('ledger', () => {
 		expect(finale[10].section?.title).toBe('Product Delivery');
 	});
 });
+
+describe('the claim template (docs/templates/claim.md)', () => {
+	const template = readFileSync(
+		new URL('../../../docs/templates/claim.md', import.meta.url),
+		'utf8'
+	).split('\n---\n')[1];
+	const sections = claimPage(template, '', { ...at, path: 'docs/iterations/N/CLAIM.md' });
+
+	it('opens with "Start here", linking the site for the tag', () => {
+		expect(sections[0].html).toMatch(
+			/^<h1[^>]*>CLAIM — Iteration N<\/h1>\n<p><strong>Start here:<\/strong> <a href="https:\/\/mesw-les-2627\.github\.io\/les-project-group-8\/iter-N\/">/
+		);
+	});
+
+	it('still links what the rules require: tag, compare, Release, its Pages copy and the badge', () => {
+		const hrefs = sections[0].links.map((l) => l.href);
+		for (const required of [
+			'https://github.com/MESW-LES-2627/les-project-group-8/tree/iter-N',
+			'https://github.com/MESW-LES-2627/les-project-group-8/compare/iter-(N-1)...iter-N',
+			'https://github.com/MESW-LES-2627/les-project-group-8/releases/tag/iter-N',
+			'https://mesw-les-2627.github.io/les-project-group-8/iter-N/'
+		])
+			expect(hrefs).toContain(required);
+		expect(sections[0].html).toContain(
+			'src="https://mesw-les-2627.github.io/les-project-group-8/iter-N/badge.svg"'
+		);
+	});
+
+	it('has one section per line, so every line of the home page finds its evidence', () => {
+		const { rows, unmatched } = ledger(sections);
+		expect(rows.map((r) => r.section?.title)).toEqual(
+			LINES.filter((l) => l.n !== null).map((l) => l.claimHeading)
+		);
+		expect(unmatched).toEqual([]);
+	});
+});
