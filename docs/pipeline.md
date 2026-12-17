@@ -226,7 +226,15 @@ ref.
   `SiteHeader.svelte` (logo, version switcher, page links) and `site.css`
   (base styles, `.wrap` page width, `.label` mono label), both in
   `site/src/lib/`.
-- **Front page.** A ledger of the grading sheet's lines (ADR 0017): the ten
+- **Front page.** First a hero
+  ([`Hero.svelte`](../site/src/lib/Hero.svelte)): the core user journey as
+  one recording, the story `JOURNEY` in
+  [`hero.ts`](../site/src/lib/hero.ts) (US31, which walks the
+  [MVP path](mvp.md#core-user-journey-mvp-path) on camera), with the story
+  gallery's playback rules; MVP progress from `traceability.json`'s
+  `progress`, the badge's own data; and the production and staging links,
+  read from the claim's lines that start with "Production" and "Staging".
+  A missing one shows as a gap. Then a ledger of the grading sheet's lines (ADR 0017): the ten
   lines of [evaluation](evaluation.md#the-ten-lines) in sheet order, plus
   Product Delivery when the claim has that section (the Finale). The lines
   are `LINES` in [`site/src/lib/lines.ts`](../site/src/lib/lines.ts), each
@@ -328,10 +336,27 @@ ref.
   reader on a wide screen and sits above the document on a phone. Tables
   sort by any column, fenced code is highlighted at build time
   (highlight.js), relative links become permalinks as on the front page, and
-  one "source on `ref`" link leads to the file on GitHub. The renderer is
+  one "source on `ref`" link leads to the file on GitHub. House components
+  replace plain Markdown: story ids (`US12`), issue and PR numbers (`#179`),
+  retrospective items (`I3-DD2`), ADR references (`ADR 0003`) and repo paths
+  in code become chips that open the referenced document's page in the site
+  when it has one, else the file at the ref (issues and PRs open on GitHub);
+  GitHub alerts (`> [!NOTE]`) render as styled boxes; a table cell or
+  paragraph holding only a list of more than three test ids collapses to its
+  count; and an SVG diagram, shown as an image or linked from a paragraph,
+  appears inline and opens full screen to zoom. The renderer is
   `renderDocument` in [`site/src/lib/document.ts`](../site/src/lib/document.ts),
   the one Markdown-to-page pipeline; `claimDocuments` lists the documents and
   `documentRoute` gives a document's page.
+- **API reference** (`api/<repo path without .yaml>/`, ADR 0017). Every
+  OpenAPI file (`*openapi*.yaml`) the claim links gets a page built from the
+  same checkout: the API's title, version, description and servers, then each
+  endpoint with its method, path, parameters, request body and responses,
+  every `$ref` resolved into nested fields, and the same "source on `ref`"
+  link. It is parsed at build time (the `yaml` package) and laid out in the
+  site's tokens, not a third-party viewer.
+  [`site/src/lib/openapi.ts`](../site/src/lib/openapi.ts) has
+  `apiReference`, `claimApis` and `apiRoute`.
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.

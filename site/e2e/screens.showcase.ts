@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { screenName, siteRoutes } from './routes.ts';
 
 // Every prerendered page of the build, so a new route is captured without editing this file.
@@ -77,5 +78,35 @@ for (const colorScheme of ['light', 'dark'] as const) {
 						fullPage: true
 					});
 			});
+
+		// House components (#645): a collapsed test-id list opened, and a diagram zoomed full screen.
+		const states = [
+			{ name: 'tests', marker: 'class="tests"', open: 'article details.tests > summary' },
+			{ name: 'zoom', marker: 'class="zoom"', open: 'article button.zoom' }
+		];
+		for (const { name, marker, open } of states) {
+			const route = routes.find(
+				(r) =>
+					r.startsWith('/docs/') && readFileSync(`build${r}index.html`, 'utf8').includes(marker)
+			);
+			if (route)
+				test(`${route} with ${name} opened`, async ({ page }, testInfo) => {
+					await page.goto(route);
+					const trigger = page.locator(open).first();
+					if (!(await trigger.count())) return;
+					// The section around it starts collapsed.
+					await trigger.evaluate((el) => {
+						for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null)
+							d.open = true;
+					});
+					await trigger.click();
+					const mobile = testInfo.project.name === 'mobile' ? '-mobile' : '';
+					await expect
+						.soft(page)
+						.toHaveScreenshot(`${screenName(route)}-${name}-${colorScheme}${mobile}.png`, {
+							fullPage: name === 'tests'
+						});
+				});
+		}
 	});
 }

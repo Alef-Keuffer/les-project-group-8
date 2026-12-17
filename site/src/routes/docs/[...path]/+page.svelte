@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { sortableTables } from '#lib/sortable.ts';
+	import { zoomDiagrams } from '#lib/zoom.ts';
 
 	let { data } = $props();
 	const doc = $derived(data.doc);
@@ -41,7 +42,7 @@
 		</ol>
 	</nav>
 
-	<article class="doc" {@attach sortableTables}>
+	<article class="doc" {@attach sortableTables} {@attach zoomDiagrams}>
 		<section class="summary" class:missing={!doc.summary} aria-labelledby="summary">
 			<h2 id="summary" class="label">Summary</h2>
 			{#if doc.summary}
@@ -229,6 +230,126 @@
 		padding: 0 16px;
 		border-left: 3px solid var(--border-strong);
 		color: var(--text-muted);
+	}
+	/* House components (issue 645): chips for references, admonitions, test-id lists, zoomable diagrams. */
+	.doc :global(.chip) {
+		display: inline-block;
+		padding: 0 7px;
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		background: var(--surface);
+		font: 500 0.8em/1.6 var(--font-mono);
+		color: var(--text-muted);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.doc :global(a.chip) {
+		border-color: var(--accent-border);
+		background: var(--accent-soft);
+		color: var(--text);
+	}
+	.doc :global(a.chip:hover) {
+		border-color: var(--accent);
+	}
+	.doc :global(.chip code) {
+		background: none;
+		padding: 0;
+		font-size: 1em;
+	}
+	.doc :global(.admonition) {
+		margin: 12px 0;
+		padding: 2px 16px;
+		border: 1px solid var(--accent-border);
+		border-left: 3px solid var(--accent);
+		border-radius: 8px;
+		background: var(--accent-soft);
+	}
+	.doc :global(.admonition-title) {
+		font: 600 11px/1 var(--font-mono);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+	.doc :global(.admonition:is(.warning, .important)) {
+		border-color: var(--warn-border);
+		border-left-color: var(--warn);
+		background: var(--warn-soft);
+	}
+	.doc :global(:is(.warning, .important) .admonition-title) {
+		color: var(--warn);
+	}
+	.doc :global(.admonition.caution) {
+		border-color: var(--danger-border);
+		border-left-color: var(--danger);
+		background: var(--danger-soft);
+	}
+	.doc :global(.caution .admonition-title) {
+		color: var(--danger);
+	}
+	.doc :global(details.tests) {
+		border: none;
+		padding: 0;
+	}
+	.doc :global(details.tests > summary) {
+		display: list-item;
+		color: var(--text-muted);
+	}
+	.doc :global(button.zoom) {
+		all: unset;
+		display: inline-block;
+		max-width: 100%;
+		cursor: zoom-in;
+		border-radius: 8px;
+	}
+	.doc :global(button.zoom:focus-visible) {
+		outline: 2px solid var(--accent);
+	}
+	.doc :global(button.zoom img) {
+		display: block;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		padding: 8px;
+	}
+	.doc :global(figure.diagram) {
+		margin: 12px 0;
+	}
+	.doc :global(dialog.zoomed) {
+		width: 100vw;
+		height: 100dvh;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		padding: 48px 16px 16px;
+		border: none;
+		background: var(--bg);
+		overflow: auto;
+		text-align: center;
+	}
+	.doc :global(dialog.zoomed::backdrop) {
+		background: var(--bg);
+	}
+	.doc :global(dialog.zoomed img) {
+		width: 100%;
+		height: auto;
+		cursor: zoom-in;
+	}
+	.doc :global(dialog.zoomed img.large) {
+		width: 250%;
+		max-width: none;
+		cursor: zoom-out;
+	}
+	.doc :global(dialog.zoomed .close) {
+		position: fixed;
+		top: 8px;
+		right: 12px;
+		font-size: 24px;
+		background: var(--surface);
+		color: var(--text);
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		width: 36px;
+		height: 36px;
+		cursor: pointer;
 	}
 	/* highlight.js classes in the product's colours. */
 	.doc :global(:is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type)) {
