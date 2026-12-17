@@ -1,4 +1,4 @@
-"""The list of Pools on home: which Pools, by scope, status and role (US39)."""
+"""The list of Pools on home: which Pools, by scope, status, role and name (US39, US40)."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -9,6 +9,8 @@ from shared.errors import ValidationError
 
 from .models import Pool
 from .states import PoolStatus
+
+MAX_POOL_NAME_SEARCH = 100
 
 
 class Scope(str, Enum):
@@ -51,12 +53,21 @@ class PoolListItem:
 
 
 @dataclass(frozen=True)
+class PoolSearch:
+    """A Pool name search: case-insensitive "contains", or a POSIX regex when `regex` is on (US40)."""
+
+    text: str
+    regex: bool = False
+
+
+@dataclass(frozen=True)
 class PoolQuery:
     """Mine: the Pools the viewer created or is a Member of. Explore: the listed Pools."""
 
     scope: Scope = Scope.EXPLORE
     status: StatusFilter = StatusFilter.ALL
     role: RoleFilter = RoleFilter.ALL
+    search: PoolSearch | None = None
 
     def matches(self, pool: Pool, viewer_id: str | None, now: datetime) -> bool:
         return self._status_matches(pool, now) and self._role_matches(pool, viewer_id)
@@ -80,10 +91,34 @@ def parse_pool_query(args: Mapping[str, str]) -> PoolQuery:
         scope=_choice(args, "scope", Scope, Scope.EXPLORE),
         status=_choice(args, "status", StatusFilter, StatusFilter.ALL),
         role=_choice(args, "role", RoleFilter, RoleFilter.ALL),
+        search=_search(args),
     )
     if query.scope is not Scope.MINE and "role" in args:
         raise ValidationError("Query parameter 'role' needs scope 'mine'.")
     return query
+
+
+def _search(args: Mapping[str, str]) -> PoolSearch | None:
+    raw = args.get("name", "")
+    if len(raw) > MAX_POOL_NAME_SEARCH:
+        raise ValidationError(f"Search must be at most {MAX_POOL_NAME_SEARCH} characters.")
+    regex = _flag(args, "regex")
+    text = raw.strip()
+    if not text:
+        return None
+    # A regex's validity is Postgres's to judge (POSIX ARE, not Python's re); the service maps a refusal to 400.
+    return PoolSearch(text, regex)
+
+
+def _flag(args: Mapping[str, str], name: str) -> bool:
+    raw = args.get(name)
+    if raw is None:
+        return False
+    if raw == "true":
+        return True
+    if raw == "false":
+        return False
+    raise ValidationError(f"Query parameter '{name}' must be 'true' or 'false'.")
 
 
 def _choice[E: Enum](args: Mapping[str, str], name: str, kind: type[E], default: E) -> E:

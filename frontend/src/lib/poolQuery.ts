@@ -15,7 +15,9 @@ export function homeQuery(params: Pick<URLSearchParams, 'get'>, loggedIn: boolea
 	return {
 		scope,
 		status: pick(params.get('status'), STATUSES, 'all'),
-		role: scope === 'mine' ? pick(params.get('role'), ROLES, 'all') : 'all'
+		role: scope === 'mine' ? pick(params.get('role'), ROLES, 'all') : 'all',
+		name: params.get('name') ?? '',
+		regex: params.get('regex') === 'true'
 	};
 }
 
@@ -27,7 +29,25 @@ export function homeHref(query: PoolQuery, change: Partial<PoolQuery>): string {
 	if (next.scope === 'explore') params.set('tab', 'explore');
 	if (next.status !== 'all') params.set('status', next.status);
 	if (next.scope === 'mine' && next.role !== 'all') params.set('role', next.role);
+	if (next.name) params.set('name', next.name);
+	if (next.regex) params.set('regex', 'true');
 	return params.size ? `/?${params}` : '/';
+}
+
+/**
+ * The mode a typed search asks for (US40): `/pattern/` is a case-insensitive POSIX regex,
+ * anything else is a literal, case-insensitive "contains".
+ */
+export function parseSearchInput(raw: string): Pick<PoolQuery, 'name' | 'regex'> {
+	if (raw.length > 2 && raw.startsWith('/') && raw.endsWith('/')) {
+		return { name: raw.slice(1, -1), regex: true };
+	}
+	return { name: raw, regex: false };
+}
+
+/** What the search box shows for a stored query: slashes around a regex, plain text otherwise. */
+export function searchInputValue(query: Pick<PoolQuery, 'name' | 'regex'>): string {
+	return query.regex ? `/${query.name}/` : query.name;
 }
 
 /** Filter a scope's Pools by whether the viewer created or joined them. */

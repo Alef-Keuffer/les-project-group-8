@@ -8,12 +8,13 @@ from collections.abc import Callable
 from datetime import datetime
 
 from psycopg import Connection
+from psycopg.errors import InvalidRegularExpression, QueryCanceled
 from psycopg.types.json import Jsonb
 
 from shared.db import execute
 
 from .answers import AnswerType, answer_strategy_for
-from .listing import PoolListItem
+from .listing import PoolListItem, PoolSearch
 from .models import (
     Bet,
     BetChanges,
@@ -48,31 +49,62 @@ _POOL_COLUMNS = (
 # Read from `m` (memberships, or rows returned by a write) joined to `u` (users).
 _MEMBERSHIP_COLUMNS = "m.status, m.created_at, u.id AS user_id, u.name"
 
+# Bounds a user-supplied name search: Flask connects as an owner role with no timeout of its own (US40).
+_SEARCH_STATEMENT_TIMEOUT = "8s"
+
 
 class PostgresPoolRepository:
     def __init__(self, get_connection: Callable[[], Connection]):
         self._get_connection = get_connection
 
-    def list_pools(self, member_id: str | None = None, viewer_id: str | None = None) -> list[PoolListItem]:
+    def list_pools(
+        self,
+        member_id: str | None = None,
+        viewer_id: str | None = None,
+        search: PoolSearch | None = None,
+    ) -> list[PoolListItem] | None:
         """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools.
 
-        Each Pool's Decider is left as its Creator, and its memberships hold only the viewer's row."""
+        Each Pool's Decider is left as its Creator, and its memberships hold only the viewer's row.
+        A `search` narrows by name in the database, under a statement timeout that guards slow patterns (US40).
+        Returns None when Postgres refuses the search pattern or the search outlives its timeout.
+        """
         if member_id is None:
             chosen, params = "p.listed", ()
         else:
             chosen = "p.id IN (SELECT pool_id FROM memberships WHERE user_id = %s AND status = 'member')"
             params = (member_id,)
-        rows = execute(
-            self._get_connection(),
-            f"SELECT {_POOL_COLUMNS}, count(b.id) AS bet_count,"
-            " count(b.id) FILTER (WHERE NOT b.resolved) AS unresolved_bet_count,"
-            " v.status AS viewer_status, v.created_at AS viewer_since"
-            " FROM pools p JOIN users c ON c.id = p.creator_id"
-            " LEFT JOIN bets b ON b.pool_id = p.id"
-            " LEFT JOIN memberships v ON v.pool_id = p.id AND v.user_id = %s"
-            f" WHERE {chosen} GROUP BY p.id, c.id, v.pool_id, v.user_id ORDER BY p.created_at DESC, p.id",
-            (viewer_id, *params),
-        ).fetchall()
+        search_condition, search_params = ("", ())
+        if search is not None:
+            # Both modes are POSIX regexes; literal mode escapes every metacharacter first (US40).
+            pattern = search.text if search.regex else _literal_pattern(search.text)
+            search_condition = " AND p.name ~* %s"
+            search_params = (pattern,)
+            # SET LOCAL lasts only until the request's transaction ends, so the pooled connection is left as it was.
+            execute(self._get_connection(), f"SET LOCAL statement_timeout = '{_SEARCH_STATEMENT_TIMEOUT}'")
+        try:
+            rows = execute(
+                self._get_connection(),
+                f"SELECT {_POOL_COLUMNS}, count(b.id) AS bet_count,"
+                " count(b.id) FILTER (WHERE NOT b.resolved) AS unresolved_bet_count,"
+                " v.status AS viewer_status, v.created_at AS viewer_since"
+                " FROM pools p JOIN users c ON c.id = p.creator_id"
+                " LEFT JOIN bets b ON b.pool_id = p.id"
+                " LEFT JOIN memberships v ON v.pool_id = p.id AND v.user_id = %s"
+                f" WHERE {chosen}{search_condition}"
+                " GROUP BY p.id, c.id, v.pool_id, v.user_id ORDER BY p.created_at DESC, p.id",
+                (viewer_id, *params, *search_params),
+            ).fetchall()
+        except InvalidRegularExpression:
+            # Postgres alone judges a regex (POSIX ARE); the service answers its refusal with 400.
+            if search is not None and search.regex:
+                return None
+            raise
+        except QueryCanceled:
+            # Only a search sets the timeout; the service answers it with 400, like a refused pattern (US40).
+            if search is not None:
+                return None
+            raise
         return [_to_list_item(row, viewer_id) for row in rows]
 
     def get_pool(self, pool_id: str) -> Pool | None:
@@ -305,6 +337,12 @@ class PostgresPoolRepository:
             ),
         ).fetchone()
         return _to_bet(row)
+
+
+def _literal_pattern(text: str) -> str:
+    """A POSIX regex matching `text` exactly, for case-insensitive "contains" without regex mode (US40)."""
+    metacharacters = set("\\.^$|?*+()[]{}")
+    return "".join(f"\\{char}" if char in metacharacters else char for char in text)
 
 
 def _only(memberships: list[Membership]) -> Membership | None:

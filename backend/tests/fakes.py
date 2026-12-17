@@ -5,6 +5,7 @@ objects it stores: like the real one, which builds new objects from the rows, it
 returns copies, and only its own methods change what it stores.
 """
 
+import re
 import uuid
 from copy import copy
 from dataclasses import replace
@@ -12,7 +13,7 @@ from datetime import datetime, timezone
 
 from picks.models import Pick
 from pools.answers import Answer, AnswerType, ChoiceAnswer, TextAnswer, answer_strategy_for
-from pools.listing import PoolListItem
+from pools.listing import PoolListItem, PoolSearch
 from pools.models import (
     Bet,
     BetChanges,
@@ -73,16 +74,37 @@ class FakeUserRepository:
         return updated
 
 
+def _name_matcher(search: PoolSearch | None):
+    """The real read matches names in Postgres; Python's re stands in for its POSIX dialect,
+    compiled up front so a pattern it refuses is refused whatever the Pools."""
+    if search is None:
+        return lambda name: True
+    if search.regex:
+        pattern = re.compile(search.text, re.IGNORECASE)
+        return lambda name: pattern.search(name) is not None
+    return lambda name: search.text.casefold() in name.casefold()
+
+
 class FakePoolRepository:
     def __init__(self, users: FakeUserRepository):
         self._users = users
         self.pools: list[Pool] = []
         self.picks: dict[tuple[str, str], Pick] = {}
 
-    def list_pools(self, member_id: str | None = None, viewer_id: str | None = None) -> list[PoolListItem]:
+    def list_pools(
+        self,
+        member_id: str | None = None,
+        viewer_id: str | None = None,
+        search: PoolSearch | None = None,
+    ) -> list[PoolListItem] | None:
+        try:
+            matches = _name_matcher(search)
+        except re.error:
+            return None  # like Postgres, which refuses the pattern even when no Pool is a candidate
         chosen = [
             pool for pool in reversed(self.pools)
             if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
+            and matches(pool.name)
         ]
         return [
             PoolListItem(

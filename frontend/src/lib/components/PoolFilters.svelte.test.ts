@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import PoolFilters from './PoolFilters.svelte';
 
-const mine = { scope: 'mine', status: 'all', role: 'all' } as const;
+const mine = { scope: 'mine', status: 'all', role: 'all', name: '', regex: false } as const;
 
 describe('PoolFilters', () => {
 	it('shows both tabs when logged in, My Pools first and current', async () => {
@@ -54,5 +54,53 @@ describe('PoolFilters', () => {
 		closedLink.dispatchEvent(event);
 
 		expect(onFilter).not.toHaveBeenCalled();
+	});
+
+	it('searches by name, with /slashes/ for regex mode', async () => {
+		const onSearch = vi.fn();
+		const screen = await render(PoolFilters, {
+			query: mine,
+			loggedIn: true,
+			showControls: true,
+			onSearch
+		});
+
+		const input = screen.getByRole('searchbox', { name: 'Search pools by name' });
+		await input.fill('cup');
+		expect(onSearch).toHaveBeenLastCalledWith({ name: 'cup', regex: false });
+
+		await input.fill('/^world/');
+		expect(onSearch).toHaveBeenLastCalledWith({ name: '^world', regex: true });
+	});
+
+	it('shows the slashes around a regex and the search error under the box', async () => {
+		const screen = await render(PoolFilters, {
+			query: { ...mine, name: '(', regex: true },
+			loggedIn: true,
+			showControls: true,
+			searchError: 'Invalid search pattern'
+		});
+
+		expect(
+			(screen.getByRole('searchbox', { name: 'Search pools by name' }).element() as HTMLInputElement).value
+		).toBe('/(/');
+		await expect.element(screen.getByRole('alert')).toHaveTextContent('Invalid search pattern');
+	});
+
+	it('keeps the search and regex mode in the tab and filter links', async () => {
+		const screen = await render(PoolFilters, {
+			query: { ...mine, name: 'cup', regex: true },
+			loggedIn: true
+		});
+
+		await expect
+			.element(screen.getByRole('link', { name: 'Open' }))
+			.toHaveAttribute('href', '/?status=open&name=cup&regex=true');
+		await expect
+			.element(screen.getByRole('link', { name: 'Closed', exact: true }))
+			.toHaveAttribute('href', '/?status=closed&name=cup&regex=true');
+		await expect
+			.element(screen.getByRole('navigation', { name: 'Pool tabs' }).getByRole('link', { name: 'Explore' }))
+			.toHaveAttribute('href', '/?tab=explore&name=cup&regex=true');
 	});
 });
