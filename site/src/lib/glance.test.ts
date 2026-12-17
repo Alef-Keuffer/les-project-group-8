@@ -84,6 +84,16 @@ describe('glance', () => {
 		);
 	});
 
+	it('reads links and sentences as plain text, code marks and tags gone', () => {
+		const ci = section(
+			'Open [`docs/pipeline.md`](https://x.test/p) (and [`render.yaml`](https://x.test/r)).'
+		);
+		expect(glance(line('ci'), ci, facts)).toMatchObject({
+			sentence: 'Open docs/pipeline.md (and render.yaml).',
+			visual: { kind: 'chips', items: ['docs/pipeline.md', 'render.yaml'] }
+		});
+	});
+
 	it('states a missing claim section as a gap', () => {
 		expect(glance(line('unit'), null, facts)).toEqual({
 			sentence: 'The claim has no "Unit Tests" section.',

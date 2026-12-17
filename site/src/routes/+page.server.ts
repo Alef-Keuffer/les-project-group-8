@@ -1,7 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { claimPage, claimPath } from '#lib/claim.ts';
 import { ref, repo, root, target, viewsDir } from '#lib/env.ts';
+import { glance } from '#lib/glance.ts';
+import { ledger } from '#lib/lines.ts';
+import { view } from '#lib/views.ts';
 
 export function load() {
 	const claims = readdirSync(join(root, 'docs/iterations')).map(
@@ -17,13 +20,23 @@ export function load() {
 	const extra = ['increment.md', 'backlog.md'].filter(
 		(name) => viewsDir && existsSync(join(viewsDir, name))
 	);
+	const sections = path
+		? claimPage(readFileSync(join(root, path), 'utf8'), views, { repo, target, path })
+		: [];
+	const { rows, unmatched } = ledger(sections);
+	// The claim's iteration's AI session entries (docs/ai-log.md), for the AI critique row.
+	const logDir = path && join(root, dirname(path), 'ai-log');
+	const facts = {
+		report: view('traceability.json'),
+		aiLog: logDir && existsSync(logDir) ? readdirSync(logDir).filter((n) => n.endsWith('.md')) : []
+	};
 	return {
 		extra,
 		target,
 		repo,
 		path,
-		sections: path
-			? claimPage(readFileSync(join(root, path), 'utf8'), views, { repo, target, path })
-			: []
+		iteration: path ? /iterations\/(\d+)\//.exec(path)![1] : null,
+		rows: rows.map((row) => ({ ...row, glance: glance(row.line, row.section, facts) })),
+		unmatched
 	};
 }

@@ -86,12 +86,11 @@ function fromData(line: Line, { report, aiLog }: Facts): Glance | null {
 /** The claim section's first sentence, as plain text. */
 function firstSentence(html: string): string {
 	const text = html
-		.replace(/<[^>]*>/g, ' ')
+		.replace(/<[^>]*>/g, '')
 		.replace(/&quot;/g, '"')
 		.replace(/&#39;/g, "'")
 		.replace(/&amp;/g, '&')
 		.replace(/\s+/g, ' ')
-		.replace(/\s([.,;:])/g, '$1')
 		.trim();
 	return /^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
 }

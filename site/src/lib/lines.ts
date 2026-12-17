@@ -1,7 +1,8 @@
+import type { RouteId } from '$app/types';
 import type { Section } from './claim.ts';
 
-/** A site page that drills into a line's evidence (a path for `resolve`, relative to the site root). */
-export type Page = { path: string; label: string };
+/** A site page that drills into a line's evidence, by its route id. */
+export type Page = { route: RouteId; label: string };
 
 /**
  * One line of the staff's grading sheet (docs/evaluation.md, "The ten lines"). `claimHeading` is the claim's `##`
@@ -23,14 +24,14 @@ export const LINES: Line[] = [
 		key: 'stories',
 		title: 'User Stories',
 		claimHeading: 'User Stories',
-		pages: [{ path: 'iterations/', label: 'Iterations' }]
+		pages: [{ route: '/iterations', label: 'Iterations' }]
 	},
 	{
 		n: 3,
 		key: 'acceptance',
 		title: 'Acceptance Tests',
 		claimHeading: 'Acceptance Tests',
-		pages: [{ path: 'traceability/', label: 'Traceability explorer' }]
+		pages: [{ route: '/traceability', label: 'Traceability explorer' }]
 	},
 	{ n: 4, key: 'unit', title: 'Unit Tests', claimHeading: 'Unit Tests', pages: [] },
 	{
@@ -38,7 +39,7 @@ export const LINES: Line[] = [
 		key: 'retrospective',
 		title: 'Sprint Retrospective',
 		claimHeading: 'Sprint Retrospective',
-		pages: [{ path: 'retrospectives/', label: 'Retrospective chain' }]
+		pages: [{ route: '/retrospectives', label: 'Retrospective chain' }]
 	},
 	{
 		n: 6,
@@ -46,8 +47,8 @@ export const LINES: Line[] = [
 		title: 'Product Increment',
 		claimHeading: 'Product Increment',
 		pages: [
-			{ path: 'gallery/', label: 'Story gallery' },
-			{ path: 'progress/', label: 'MVP burn-up' }
+			{ route: '/gallery', label: 'Story gallery' },
+			{ route: '/progress', label: 'MVP burn-up' }
 		]
 	},
 	{

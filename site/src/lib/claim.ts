@@ -85,7 +85,14 @@ export function claimPage(claim: string, views: string, at: ClaimAt): Section[] 
 		const list = Object.assign(body, { links }) as TokensList;
 		marked.walkTokens(list, (token) => {
 			marked.defaults.walkTokens!(token);
-			if (token.type === 'link') found.push({ text: token.text, href: token.href });
+			// The link's words without Markdown marks: a codespan's or text's `text` is already plain.
+			if (token.type === 'link') {
+				const link = token as Tokens.Link;
+				found.push({
+					text: link.tokens.map((t) => ('text' in t ? t.text : '')).join(''),
+					href: link.href
+				});
+			}
 		});
 		return marked.parser(list);
 	};

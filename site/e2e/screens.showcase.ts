@@ -21,5 +21,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
 					.toHaveScreenshot(`${screenName(route)}-${colorScheme}${mobile}.png`, { fullPage: true });
 			});
 		}
+
+		// The home page's ledger with one line expanded in place (#639).
+		test('/ with a line open', async ({ page }, testInfo) => {
+			await page.route('**/*.gif', (gif) => gif.abort());
+			await page.goto('/');
+			const row = page.locator('details#acceptance > summary');
+			if (!(await row.count())) return; // a base build from before the ledger has no such row
+			await row.click();
+			const mobile = testInfo.project.name === 'mobile' ? '-mobile' : '';
+			await expect
+				.soft(page)
+				.toHaveScreenshot(`site-home-line-open-${colorScheme}${mobile}.png`, { fullPage: true });
+		});
 	});
 }
