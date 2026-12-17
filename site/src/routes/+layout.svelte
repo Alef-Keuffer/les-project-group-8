@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import Versions from '#lib/Versions.svelte';
 
 	let { data, children } = $props();
@@ -6,6 +7,13 @@
 
 <header>
 	<Versions current={data.ref} />
+	<nav aria-label="Pages">
+		<a href={resolve('/')}>Claim</a> ·
+		<a href={resolve('retrospectives/')}>Retrospective chain</a> ·
+		<a href={resolve('gallery/')}>Story gallery</a> ·
+		<a href={resolve('traceability/')}>Traceability explorer</a> ·
+		<a href={resolve('progress/')}>MVP burn-up</a>
+	</nav>
 </header>
 
 {@render children()}

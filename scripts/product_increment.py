@@ -110,12 +110,13 @@ def increment(report, board, gallery, ref, repo):
             delivered.append({
                 "id": story["id"], "title": story["title"], "issue": issue, "outcome": fields.get("outcome"),
                 "status": story["status"], "route": fields.get("route"),
-                "gif": f"https://github.com/{repo}/blob/{gallery['sha']}/stories/{story['id']}.gif" if has_gif else None,
+                "gif": f"https://github.com/{repo}/raw/{gallery['sha']}/stories/{story['id']}.gif" if has_gif else None,
                 "debt": board["debt"].get(issue, []),
             })
     return {"ref": ref, "repo": repo, "progress": report["progress"],
             "board": board and {"title": board["board"], "url": board["url"]},
             "gallery": gallery and f"https://github.com/{repo}/blob/{gallery['sha']}/stories/README.md",
+            "gifs": gallery,  # the site's story gallery reads this instead of GitHub
             "delivered": delivered}
 
 

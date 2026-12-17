@@ -159,7 +159,7 @@ Each directory holds:
 | `traceability.json` | The [JSON output](#the-json-output). Also a Release asset. |
 | `badge.svg` | MVP progress, "N of M stories" or "not available". Also a Release asset. The claim embeds it from Pages ([evaluation](evaluation.md#rules-that-cap-scores)). |
 | `increment.md` | The [Product Increment](#product-increment): the MVP progress block, then "Delivered in `<ref>`". |
-| `increment.json` | The same as JSON: `ref`, `progress` (as in [the JSON output](#the-json-output)), `board` (`title`, `url`), `gallery` and `delivered[]`, each with `id`, `title`, `issue`, `outcome`, `status`, `route`, `gif` and `debt[]` (`number`, `title`); `delivered` is `null` when the board could not be read. Also a Release asset. |
+| `increment.json` | The same as JSON: `ref`, `progress` (as in [the JSON output](#the-json-output)), `board` (`title`, `url`), `gallery`, `gifs` (`sha`, `ids`: the `screenshots` commit read and the story ids with a GIF there, or `null`) and `delivered[]`, each with `id`, `title`, `issue`, `outcome`, `status`, `route`, `gif` and `debt[]` (`number`, `title`); `delivered` is `null` when the board could not be read. Also a Release asset. |
 | `backlog.md`, `backlog.json` | The iteration backlog (grilling Q27): one row per story on the board, with its epic (the parent issue), board Estimate, assignees, open blocked-by issues and outcome (from its story file); then a technical-work table of the Tasks and Bugs with no parent story, with their type, Estimate, assignees and open blockers (grilling Q25b). Also Release assets. |
 | `index.html` | The [site](#the-site)'s front page; its `_app/` and `__data.json` sit next to it. |
 
@@ -237,6 +237,19 @@ ref.
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.
+- **Retrospective chain** (`/retrospectives/`, grilling Q12). Every
+  `I<N>-DD<k>` action in a retrospective's "Do differently" table, and every
+  previous action its "What went well" table rates
+  ([format](templates/retrospective.md)), with its outcome linked to that
+  row's table in iteration N+1. A carried-forward action links back to its old
+  id. An action not yet rated shows no outcome. The parser is
+  [`site/src/lib/retro.ts`](../site/src/lib/retro.ts).
+- **Story gallery** (`/gallery/`, grilling Q12). Each story's GIF from the
+  `screenshots` branch the [Stories workflow](../.github/workflows/stories.yml)
+  writes, as `scripts/product_increment.py` read it into `increment.json`'s
+  `gifs`, with its title and derived status from `traceability.json`. A story
+  without a GIF is listed with none; when the gallery could not be read, no
+  GIFs show.
 - **Link check.** lychee checks the built directory before the push, offline:
   the site's own files and anchors, and the repo's `blob`, `raw` and `tree`
   links remapped to the checkout being published. Those are the claim's
