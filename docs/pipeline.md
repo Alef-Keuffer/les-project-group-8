@@ -311,7 +311,15 @@ ref.
   reader on a wide screen and sits above the document on a phone. Tables
   sort by any column, fenced code is highlighted at build time
   (highlight.js), relative links become permalinks as on the front page, and
-  one "source on `ref`" link leads to the file on GitHub. The renderer is
+  one "source on `ref`" link leads to the file on GitHub. House components
+  replace plain Markdown: story ids (`US12`), issue and PR numbers (`#179`),
+  retrospective items (`I3-DD2`), ADR references (`ADR 0003`) and repo paths
+  in code become chips that open the referenced document's page in the site
+  when it has one, else the file at the ref (issues and PRs open on GitHub);
+  GitHub alerts (`> [!NOTE]`) render as styled boxes; a table cell or
+  paragraph holding only a list of more than three test ids collapses to its
+  count; and an SVG diagram, shown as an image or linked from a paragraph,
+  appears inline and opens full screen to zoom. The renderer is
   `renderDocument` in [`site/src/lib/document.ts`](../site/src/lib/document.ts),
   the one Markdown-to-page pipeline; `claimDocuments` lists the documents and
   `documentRoute` gives a document's page.
