@@ -15,7 +15,7 @@ export async function load({ url, locals, parent }) {
 
 	try {
 		pools = await listPools(
-			{ scope: query.scope, name: query.name, regex: query.regex, creator: query.creator },
+			{ scope: query.scope, name: query.name, regex: query.regex, creator: query.creator, member: query.member },
 			token
 		);
 	} catch (error) {

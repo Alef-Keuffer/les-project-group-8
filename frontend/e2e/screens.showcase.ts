@@ -151,6 +151,23 @@ test('every screen', async ({ page, browser }) => {
 		await expect(page.getByRole('checkbox', { name: ANA.name, exact: true }).first()).toBeChecked();
 		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('created-by-selected.png');
 	}
+	// Skipped against the base app, which has no Member type-ahead yet (US42).
+	const member = page.getByRole('combobox', { name: 'Member' });
+	if (await member.count()) {
+		const clearCreator = page.getByRole('button', { name: 'Clear Created by filter' });
+		if (await clearCreator.count()) await clearCreator.click();
+		await member.click();
+		const memberDialog = page.getByRole('dialog', { name: 'Member options' });
+		await memberDialog.getByRole('searchbox').fill('An');
+		await expect(memberDialog.getByRole('checkbox', { name: ANA.name, exact: true }).first()).toBeVisible();
+		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('member-suggestions.png');
+		await memberDialog.getByRole('checkbox', { name: ANA.name, exact: true }).first().click();
+		await expect(page).toHaveURL(/member=/);
+		await expect(member).toHaveText(ANA.name);
+		await member.click();
+		await expect(page.getByRole('checkbox', { name: ANA.name, exact: true }).first()).toBeChecked();
+		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('member-selected.png');
+	}
 	await screen(page, open, 'pool-open.png');
 	await captureEditBet(page, WINNER.statement, 'edit-bet-open.png');
 	await captureEditPool(page, 'edit-pool-open.png');

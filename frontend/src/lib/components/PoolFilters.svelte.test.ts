@@ -9,7 +9,9 @@ const mine = {
 	name: '',
 	regex: false,
 	creator: '',
-	creatorName: ''
+	creatorName: '',
+	member: '',
+	memberName: ''
 } as const;
 
 describe('PoolFilters', () => {
@@ -145,5 +147,59 @@ describe('PoolFilters', () => {
 		await expect.element(screen.getByRole('combobox', { name: 'Created by' })).toHaveTextContent('Ana Silva');
 		await screen.getByRole('button', { name: 'Clear Created by filter' }).click();
 		expect(onCreator).toHaveBeenCalledWith({ creator: '', creatorName: '' });
+	});
+
+	it('picks a Member from the combobox and reports the Member filter change', async () => {
+		const onMember = vi.fn();
+		const onCreator = vi.fn();
+		const searchUsers = vi.fn(async () => [{ id: 'u-ben', name: 'Ben Costa' }]);
+		const screen = await render(PoolFilters, {
+			query: mine,
+			loggedIn: true,
+			showControls: true,
+			onMember,
+			onCreator,
+			searchUsers
+		});
+
+		await screen.getByRole('combobox', { name: 'Member' }).click();
+		const dialog = screen.getByRole('dialog', { name: 'Member options' });
+		await expect.element(dialog).toBeVisible();
+		await dialog.getByRole('searchbox', { name: 'Filter Member Users' }).fill('be');
+		const option = dialog.getByRole('checkbox', { name: 'Ben Costa' });
+		await expect.element(option).toBeVisible();
+		await option.click();
+
+		expect(searchUsers).toHaveBeenCalledWith('be');
+		expect(onMember).toHaveBeenLastCalledWith({ member: 'u-ben', memberName: 'Ben Costa' });
+		expect(onCreator).not.toHaveBeenCalled();
+	});
+
+	it('shows the chosen Member and clears the filter', async () => {
+		const onMember = vi.fn();
+		const screen = await render(PoolFilters, {
+			query: { ...mine, member: 'u-ben', memberName: 'Ben Costa' },
+			loggedIn: true,
+			showControls: true,
+			onMember
+		});
+
+		await expect.element(screen.getByRole('combobox', { name: 'Member' })).toHaveTextContent('Ben Costa');
+		await screen.getByRole('button', { name: 'Clear Member filter' }).click();
+		expect(onMember).toHaveBeenCalledWith({ member: '', memberName: '' });
+	});
+
+	it('keeps the Member filter and its label in the tab and filter links', async () => {
+		const screen = await render(PoolFilters, {
+			query: { ...mine, member: 'u-ben', memberName: 'Ben Costa' },
+			loggedIn: true
+		});
+
+		await expect
+			.element(screen.getByRole('link', { name: 'Open' }))
+			.toHaveAttribute('href', '/?status=open&member=u-ben&memberName=Ben+Costa');
+		await expect
+			.element(screen.getByRole('navigation', { name: 'Pool tabs' }).getByRole('link', { name: 'Explore' }))
+			.toHaveAttribute('href', '/?tab=explore&member=u-ben&memberName=Ben+Costa');
 	});
 });

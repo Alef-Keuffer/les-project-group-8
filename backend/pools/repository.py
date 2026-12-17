@@ -49,6 +49,9 @@ _POOL_COLUMNS = (
 # Read from `m` (memberships, or rows returned by a write) joined to `u` (users).
 _MEMBERSHIP_COLUMNS = "m.status, m.created_at, u.id AS user_id, u.name"
 
+# The ids of the Pools one User (the single parameter) is a Member of.
+_MEMBER_POOL_IDS = "SELECT pool_id FROM memberships WHERE user_id = %s AND status = 'member'"
+
 # Bounds a user-supplied name search: Flask connects as an owner role with no timeout of its own (US40).
 _SEARCH_STATEMENT_TIMEOUT = "8s"
 
@@ -59,23 +62,28 @@ class PostgresPoolRepository:
 
     def list_pools(
         self,
-        member_id: str | None = None,
+        mine_of: str | None = None,
         viewer_id: str | None = None,
         search: PoolSearch | None = None,
         creator_id: str | None = None,
+        member_id: str | None = None,
     ) -> list[PoolListItem] | None:
-        """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools.
+        """Newest first: Explore's listed Pools, or with `mine_of` the Pools that User is a Member of.
 
         Each Pool's Decider is left as its Creator, and its memberships hold only the viewer's row.
         A `search` narrows by name in the database, under a statement timeout that guards slow patterns (US40).
         A `creator_id` narrows to the Pools that User created (US41).
+        A `member_id` narrows to the Pools that User is a Member of; it never widens the scope, so an
+        unlisted Pool still needs `mine_of` to be a Member of it (US42).
         Returns None when Postgres refuses the search pattern or the search outlives its timeout.
         """
-        if member_id is None:
+        if mine_of is None:
             chosen, params = "p.listed", ()
         else:
-            chosen = "p.id IN (SELECT pool_id FROM memberships WHERE user_id = %s AND status = 'member')"
-            params = (member_id,)
+            chosen, params = f"p.id IN ({_MEMBER_POOL_IDS})", (mine_of,)
+        if member_id is not None:
+            chosen += f" AND p.id IN ({_MEMBER_POOL_IDS})"
+            params = (*params, member_id)
         search_condition, search_params = ("", ())
         if search is not None:
             # Both modes are POSIX regexes; literal mode escapes every metacharacter first (US40).

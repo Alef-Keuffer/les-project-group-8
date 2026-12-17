@@ -25,7 +25,14 @@ const makePool = (overrides: Partial<PoolSummary> & { id: string }): PoolSummary
 	...overrides
 });
 
-const defaults = { name: '', regex: false, creator: '', creatorName: '' } as const;
+const defaults = {
+	name: '',
+	regex: false,
+	creator: '',
+	creatorName: '',
+	member: '',
+	memberName: ''
+} as const;
 
 describe('homeQuery', () => {
 	it('opens My Pools with every status and role when logged in', () => {
@@ -61,7 +68,9 @@ describe('homeQuery', () => {
 			name: 'cup',
 			regex: true,
 			creator: '',
-			creatorName: ''
+			creatorName: '',
+			member: '',
+			memberName: ''
 		});
 	});
 
@@ -74,7 +83,9 @@ describe('homeQuery', () => {
 			name: '',
 			regex: false,
 			creator: id,
-			creatorName: 'alef #3f9a1'
+			creatorName: 'alef #3f9a1',
+			member: '',
+			memberName: ''
 		});
 		expect(homeQuery(params('creator=not-a-uuid&creatorName=Ana'), false)).toEqual({
 			scope: 'explore',
@@ -83,7 +94,9 @@ describe('homeQuery', () => {
 			name: '',
 			regex: false,
 			creator: '',
-			creatorName: ''
+			creatorName: '',
+			member: '',
+			memberName: ''
 		});
 		expect(homeQuery(params('creatorName=Ana'), false).creatorName).toBe('');
 	});
@@ -127,6 +140,26 @@ describe('homeHref', () => {
 		);
 		expect(homeHref(mine, { creator: 'u-ana' })).toBe('/?status=open&role=created&creator=u-ana');
 		expect(homeHref(created, { creator: '', creatorName: '' })).toBe('/?status=open&role=created');
+	});
+
+	it('keeps the Member filter and its label in every link, alongside the Creator filter', () => {
+		const both = {
+			...mine,
+			creator: 'u-ana',
+			creatorName: 'Ana Silva',
+			member: 'u-ben',
+			memberName: 'Ben Costa'
+		} as const;
+		expect(homeHref(both, { status: 'closed' })).toBe(
+			'/?status=closed&role=created&creator=u-ana&creatorName=Ana+Silva&member=u-ben&memberName=Ben+Costa'
+		);
+		expect(homeHref(mine, { member: 'u-ben' })).toBe('/?status=open&role=created&member=u-ben');
+		expect(homeHref(both, { member: '', memberName: '' })).toBe(
+			'/?status=open&role=created&creator=u-ana&creatorName=Ana+Silva'
+		);
+		expect(homeHref(both, { member: 'u-cleo' })).toBe(
+			'/?status=open&role=created&creator=u-ana&creatorName=Ana+Silva&member=u-cleo'
+		);
 	});
 });
 

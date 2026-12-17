@@ -1,4 +1,4 @@
-"""The list of Pools on home: which Pools, by scope, status, role, name and Creator (US39–US41)."""
+"""The list of Pools on home: which Pools, by scope, status, role, name, Creator and Member (US39–US42)."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -70,6 +70,7 @@ class PoolQuery:
     role: RoleFilter = RoleFilter.ALL
     search: PoolSearch | None = None
     creator: str | None = None
+    member: str | None = None
 
     def matches(self, pool: Pool, viewer_id: str | None, now: datetime) -> bool:
         return (
@@ -101,21 +102,22 @@ def parse_pool_query(args: Mapping[str, str]) -> PoolQuery:
         status=_choice(args, "status", StatusFilter, StatusFilter.ALL),
         role=_choice(args, "role", RoleFilter, RoleFilter.ALL),
         search=_search(args),
-        creator=_creator(args),
+        creator=_user_id(args, "creator"),
+        member=_user_id(args, "member"),
     )
     if query.scope is not Scope.MINE and "role" in args:
         raise ValidationError("Query parameter 'role' needs scope 'mine'.")
     return query
 
 
-def _creator(args: Mapping[str, str]) -> str | None:
-    raw = args.get("creator")
+def _user_id(args: Mapping[str, str], name: str) -> str | None:
+    raw = args.get(name)
     if raw is None or not raw.strip():
         return None
-    creator = normalize_uuid(raw.strip())
-    if creator is None:
-        raise ValidationError("Query parameter 'creator' must be a user id.")
-    return creator
+    user_id = normalize_uuid(raw.strip())
+    if user_id is None:
+        raise ValidationError(f"Query parameter '{name}' must be a user id.")
+    return user_id
 
 
 def _search(args: Mapping[str, str]) -> PoolSearch | None:
