@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claimPage, claimPath, siteRoot, versions } from './claim.ts';
+import { blobPath, claimPage, claimPath, siteRoot, versions } from './claim.ts';
 
 const repo = 'MESW-LES-2627/les-project-group-8';
 const at = { repo, target: 'iter-4', path: 'docs/iterations/4/CLAIM.md' };
@@ -53,6 +53,20 @@ describe('claimPage', () => {
 		expect(sections[2].views).toEqual([]);
 	});
 
+	it("lists each section's own links, as permalinks", () => {
+		const claim =
+			'# CLAIM\n\n[tag](https://x.test/tag)\n\n## Unit Tests\n\nOpen [the policy](../../testing.md#policy) and [run 7][run].\n\n[run]: https://x.test/runs/7';
+		const [intro, unit] = claimPage(claim, '', at);
+		expect(intro.links).toEqual([{ text: 'tag', href: 'https://x.test/tag' }]);
+		expect(unit.links).toEqual([
+			{
+				text: 'the policy',
+				href: 'https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/testing.md#policy'
+			},
+			{ text: 'run 7', href: 'https://x.test/runs/7' }
+		]);
+	});
+
 	it('expands the Product Increment into the generated one, or the MVP progress without it', () => {
 		const claim = '# CLAIM\n\n## Product Increment\n\nAccept.';
 		const increment = claimPage(
@@ -97,5 +111,22 @@ describe('siteRoot', () => {
 	it('is the directory above this version, whatever page links to it', () => {
 		expect(siteRoot('/les-project-group-8/iter-4')).toBe('/les-project-group-8');
 		expect(siteRoot('')).toBe('');
+	});
+});
+
+describe('blobPath', () => {
+	it('reads the repo path of a blob permalink at any ref, without its query or anchor, decoded', () => {
+		expect(
+			blobPath(`https://github.com/${repo}/blob/iter-3/docs/my%20doc.md?plain=1#top`, repo)
+		).toBe('docs/my doc.md');
+		expect(blobPath(`https://github.com/${repo}/blob/0a1b2c/backend/openapi.yaml`, repo)).toBe(
+			'backend/openapi.yaml'
+		);
+	});
+
+	it('is null for another repo, a raw or tree link, or a ref with no path', () => {
+		expect(blobPath('https://github.com/other/repo/blob/main/docs/a.md', repo)).toBeNull();
+		expect(blobPath(`https://github.com/${repo}/tree/main/docs`, repo)).toBeNull();
+		expect(blobPath(`https://github.com/${repo}/blob/main`, repo)).toBeNull();
 	});
 });

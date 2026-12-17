@@ -1,0 +1,105 @@
+/* The site's base styles. Colours and fonts are the product's tokens (frontend/src/tokens.css), never literals. */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font: 15px/1.55 var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+}
+
+a {
+	color: inherit;
+	text-decoration-color: var(--accent);
+	text-underline-offset: 2px;
+}
+
+a:hover {
+	text-decoration-thickness: 2px;
+}
+
+code {
+	font-family: var(--font-mono);
+	font-size: 0.9em;
+}
+
+h1,
+h2,
+h3 {
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+}
+
+img {
+	max-width: 100%;
+}
+
+table {
+	border-collapse: collapse;
+	display: block;
+	overflow-x: auto;
+}
+
+th,
+td {
+	border: 1px solid var(--border);
+	padding: 0.25rem 0.5rem;
+	text-align: left;
+}
+
+th {
+	background: var(--surface);
+}
+
+summary {
+	cursor: pointer;
+}
+
+/* The page width and gutter: 24px, 16px on a phone. */
+.wrap {
+	max-width: 1180px;
+	margin: 0 auto;
+	padding: 0 24px;
+}
+
+@media (max-width: 640px) {
+	.wrap {
+		padding: 0 16px;
+	}
+}
+
+/* The product's small mono uppercase label. */
+.label {
+	font: 500 11px/1 var(--font-mono);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--text-subtle);
+}
+
+/* A small status mark: `.ok` for evidence that holds, `.gap` for evidence that is missing (the one way pages show it). */
+.pill {
+	font: 500 11px/1.6 var(--font-mono);
+	padding: 1px 8px;
+	border-radius: 99px;
+	border: 1px solid var(--border);
+	color: var(--text-muted);
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.pill.ok {
+	background: var(--accent-soft);
+	border-color: var(--accent-border);
+	color: var(--text);
+}
+
+.pill.gap {
+	background: var(--warn-soft);
+	border-color: var(--warn-border);
+	color: var(--warn);
+}

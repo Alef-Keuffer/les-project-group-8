@@ -1,0 +1,58 @@
+/*
+ * The product's look: fonts and colour tokens, dark on :root and light on html.light. The Pages site imports this
+ * file too (site/src/routes/+layout.svelte), so both share one source. Plain CSS, no Tailwind: the site has none.
+ * Tailwind's `font-sans` and `font-mono` read --font-sans and --font-mono, which these unlayered values override.
+ */
+:root {
+	color-scheme: dark;
+	--font-sans:
+		'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+		sans-serif;
+	--font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	--bg: #0f1115;
+	--surface: #16191f;
+	--surface-2: #1d2129;
+	--surface-hover: #222731;
+	--border: #262b35;
+	--border-strong: #343b49;
+	--text: #f3f5f8;
+	--text-muted: #8d96a6;
+	--text-subtle: #687182;
+	--accent: #c6ff33;
+	--accent-hover: #d4ff5c;
+	--accent-fg: #0d1014;
+	--accent-soft: rgba(198, 255, 51, 0.12);
+	--accent-border: rgba(198, 255, 51, 0.3);
+	--warn: #f59e0b;
+	--warn-soft: rgba(245, 158, 11, 0.12);
+	--warn-border: rgba(245, 158, 11, 0.32);
+	--danger: #f87171;
+	--resolved: #f87171;
+	--danger-soft: rgba(248, 113, 113, 0.12);
+	--danger-border: rgba(248, 113, 113, 0.32);
+}
+
+html.light {
+	color-scheme: light;
+	--bg: #f5f6f8;
+	--surface: #ffffff;
+	--surface-2: #eef0f4;
+	--surface-hover: #e5e8ee;
+	--border: #dcdfe6;
+	--border-strong: #c4c9d4;
+	--text: #101318;
+	--text-muted: #525b6b;
+	--text-subtle: #707a8c;
+	--accent: #a6e600;
+	--accent-hover: #b6f514;
+	--accent-fg: #0d1014;
+	--accent-soft: rgba(132, 204, 22, 0.14);
+	--accent-border: rgba(101, 163, 13, 0.35);
+	--warn: #b45309;
+	--warn-soft: rgba(245, 158, 11, 0.14);
+	--warn-border: rgba(217, 119, 6, 0.35);
+	--danger: #dc2626;
+	--resolved: #b91c1c;
+	--danger-soft: rgba(220, 38, 38, 0.08);
+	--danger-border: rgba(220, 38, 38, 0.3);
+}

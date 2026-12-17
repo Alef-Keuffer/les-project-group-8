@@ -5,11 +5,16 @@ name: Screenshots
 # The PR's showcase specs (frontend/e2e/*.showcase.ts) capture its base and the PR itself in two
 # parallel jobs; `publish` compares their images pixel by pixel. A visual change never fails this
 # workflow, only a crash of the PR's showcase specs. Not a required check.
+# The Pages site (site/e2e/screens.showcase.ts) is captured the same way, in jobs of its own, when the
+# PR changes site/: every built page, light and dark, named `site-…`, in the same comment. A manual run
+# captures the site only, as an artifact.
 on:
   pull_request:
     paths:
       - "frontend/**"
+      - "site/**"
       - ".github/workflows/screenshots.yml"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -20,7 +25,32 @@ permissions:
   contents: read
 
 jobs:
+  # Which app's screens to capture: a PR changing only site/ skips the frontend's jobs, and the other way round.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read # the filter lists the PR's files through the API, without a checkout
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend == 'true' }}
+      site: ${{ github.event_name != 'pull_request' || steps.filter.outputs.site == 'true' }}
+    steps:
+      - name: Filter changed paths
+        id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            frontend:
+              - "frontend/**"
+              - ".github/workflows/screenshots.yml"
+            site:
+              - "site/**"
+              - "frontend/src/tokens.css" # the site imports the product's tokens
+              - ".github/workflows/screenshots.yml"
+
   capture-base:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # If the base cannot be captured, the comment shows the PR's screens only.
@@ -117,6 +147,8 @@ jobs:
 
   # The same steps as capture-base, in parallel; a failure here is a PR crash and fails the workflow.
   capture-pr:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -126,10 +158,108 @@ jobs:
         working-directory: frontend
     steps: *capture
 
+  # The site's pages, built from the pinned views in site/e2e/views/, so the base and the PR render the same
+  # data. Every page in build/ is captured, so a new route needs no edit; light and dark through
+  # prefers-color-scheme emulation, which the site's theme follows.
+  capture-site-base:
+    needs: changes
+    if: needs.changes.outputs.site == 'true' && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # If the base cannot be captured, the comment shows the PR's pages only.
+    continue-on-error: true
+    env:
+      SIDE: base
+    defaults:
+      run:
+        working-directory: site
+    steps: &capture-site
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SIDE == 'base' && github.event.pull_request.base.sha || '' }}
+
+      # The base's site with the PR's showcase spec, config and pinned views.
+      - name: Use the PR's showcase spec
+        if: env.SIDE == 'base'
+        run: |
+          git fetch --depth=1 origin ${{ github.sha }}
+          rm -rf e2e
+          git checkout FETCH_HEAD -- e2e playwright.config.ts
+
+      # The burn-up reads iterations 0 to 3 from their tags' frozen user-stories documents.
+      - name: Fetch the iteration tags
+        run: git fetch --depth 1 origin '+refs/tags/iter-*:refs/tags/iter-*'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0 # keep in sync with site-ci.yml
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22 # keep in sync with site-ci.yml
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Get the Playwright version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        env:
+          CACHED: ${{ steps.chromium.outputs.cache-hit }}
+        run: |
+          if [ "$CACHED" = true ]; then
+            pnpm exec playwright install-deps chromium
+          else
+            pnpm exec playwright install --with-deps chromium
+          fi
+
+      # `pnpm screenshots`, spelled out so a base without that script still runs. Captures only, never compares.
+      - name: Capture
+        run: |
+          SITE_VIEWS=e2e/views pnpm exec vite build
+          pnpm exec playwright test --update-snapshots=all
+
+      - name: Upload the screens
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-showcase-${{ env.SIDE }}
+          path: site/showcase/
+          if-no-files-found: error
+          retention-days: 7 # so re-running only `publish` still finds them
+
+  capture-site-pr:
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SIDE: pr
+    defaults:
+      run:
+        working-directory: site
+    steps: *capture-site
+
   publish:
-    needs: [capture-base, capture-pr]
-    # After a base failure too, but not after a PR crash: there is nothing to publish then.
-    if: ${{ !cancelled() && needs.capture-pr.result == 'success' }}
+    needs: [capture-base, capture-pr, capture-site-base, capture-site-pr]
+    # After a base failure or a skipped app too, but not after a PR crash, and not on a manual run (no PR).
+    if: >-
+      ${{ !cancelled() && github.event_name == 'pull_request'
+      && needs.capture-pr.result != 'failure' && needs.capture-site-pr.result != 'failure'
+      && (needs.capture-pr.result == 'success' || needs.capture-site-pr.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # the screenshots branch
@@ -158,6 +288,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Download the PR's screens
+        if: needs.capture-pr.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: showcase-pr
@@ -165,15 +296,34 @@ jobs:
 
       - name: Download the base's screens
         id: base
+        if: needs.capture-pr.result == 'success'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: showcase-base
           path: ${{ runner.temp }}/base
 
+      # Into the same folders: the site's screens are named `site-…`, so no name collides.
+      - name: Download the PR's site screens
+        if: needs.capture-site-pr.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: site-showcase-pr
+          path: ${{ runner.temp }}/pr
+
+      - name: Download the base's site screens
+        id: site-base
+        if: needs.capture-site-pr.result == 'success'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: site-showcase-base
+          path: ${{ runner.temp }}/base
+
       - name: Publish
         env:
-          BASE_CAPTURED: ${{ steps.base.outcome == 'success' }}
+          # A skipped download (that app was not captured) is no base failure.
+          BASE_CAPTURED: ${{ steps.base.outcome != 'failure' && steps.site-base.outcome != 'failure' }}
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           # For the commit.

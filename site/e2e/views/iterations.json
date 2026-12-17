@@ -1,0 +1,809 @@
+{
+ "available": true,
+ "iterations": [
+  {
+   "iteration": 1,
+   "board": 22,
+   "url": "https://github.com/orgs/MESW-LES-2627/projects/22",
+   "points": false,
+   "start": null,
+   "end": "2026-11-25",
+   "groups": {
+    "all": {
+     "value": {
+      "items": 0,
+      "done": 0,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     },
+     "enabling": {
+      "items": 0,
+      "done": 0,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     },
+     "bugs": {
+      "items": 0,
+      "done": 0,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     },
+     "unclassified": {
+      "items": 3,
+      "done": 3,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     }
+    }
+   },
+   "carryOver": [],
+   "dropped": [],
+   "flow": [
+    {
+     "date": "2026-10-30",
+     "closed": 0
+    },
+    {
+     "date": "2026-10-31",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-01",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-02",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-03",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-04",
+     "closed": 1
+    },
+    {
+     "date": "2026-11-05",
+     "closed": 2
+    },
+    {
+     "date": "2026-11-06",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-07",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-08",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-09",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-10",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-11",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-12",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-13",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-14",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-15",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-16",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-17",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-18",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-19",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-20",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-21",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-22",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-23",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-24",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-25",
+     "closed": 0
+    }
+   ]
+  },
+  {
+   "iteration": 2,
+   "board": 24,
+   "url": "https://github.com/orgs/MESW-LES-2627/projects/24",
+   "points": false,
+   "start": null,
+   "end": "2026-11-25",
+   "groups": {
+    "all": {
+     "value": {
+      "items": 9,
+      "done": 9,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     },
+     "enabling": {
+      "items": 18,
+      "done": 17,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     },
+     "bugs": {
+      "items": 1,
+      "done": 1,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     },
+     "unclassified": {
+      "items": 1,
+      "done": 1,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     }
+    }
+   },
+   "carryOver": [
+    {
+     "number": 191,
+     "title": "Stop worktrees and IDE folders showing as changes",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/191",
+     "kind": "enabling",
+     "group": "all",
+     "points": null
+    }
+   ],
+   "dropped": [],
+   "flow": [
+    {
+     "date": "2026-11-08",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-09",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-10",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-11",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-12",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-13",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-14",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-15",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-16",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-17",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-18",
+     "closed": 2
+    },
+    {
+     "date": "2026-11-19",
+     "closed": 13
+    },
+    {
+     "date": "2026-11-20",
+     "closed": 13
+    },
+    {
+     "date": "2026-11-21",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-22",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-23",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-24",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-25",
+     "closed": 0
+    }
+   ]
+  },
+  {
+   "iteration": 3,
+   "board": 26,
+   "url": "https://github.com/orgs/MESW-LES-2627/projects/26",
+   "points": true,
+   "start": "2026-11-25",
+   "end": "2026-12-04",
+   "groups": {
+    "planned": {
+     "value": {
+      "items": 4,
+      "done": 4,
+      "points": 24.0,
+      "pointsDone": 24.0,
+      "unestimated": 0
+     },
+     "enabling": {
+      "items": 23,
+      "done": 15,
+      "points": 16.0,
+      "pointsDone": 16.0,
+      "unestimated": 16
+     },
+     "bugs": {
+      "items": 0,
+      "done": 0,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     },
+     "unclassified": {
+      "items": 0,
+      "done": 0,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     }
+    },
+    "added": {
+     "value": {
+      "items": 0,
+      "done": 0,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     },
+     "enabling": {
+      "items": 20,
+      "done": 18,
+      "points": 45.0,
+      "pointsDone": 39.0,
+      "unestimated": 0
+     },
+     "bugs": {
+      "items": 0,
+      "done": 0,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     },
+     "unclassified": {
+      "items": 0,
+      "done": 0,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     }
+    }
+   },
+   "carryOver": [
+    {
+     "number": 183,
+     "title": "Redo the UI",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/183",
+     "kind": "enabling",
+     "group": "planned",
+     "points": null
+    },
+    {
+     "number": 184,
+     "title": "Move infrastructure to Cloudflare",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/184",
+     "kind": "enabling",
+     "group": "planned",
+     "points": null
+    },
+    {
+     "number": 185,
+     "title": "Increase backend unit-test coverage",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/185",
+     "kind": "enabling",
+     "group": "planned",
+     "points": null
+    },
+    {
+     "number": 186,
+     "title": "Increase frontend unit-test coverage",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/186",
+     "kind": "enabling",
+     "group": "planned",
+     "points": null
+    },
+    {
+     "number": 195,
+     "title": "Decide: Codecov or Coveralls coverage comments on PRs",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/195",
+     "kind": "enabling",
+     "group": "planned",
+     "points": null
+    },
+    {
+     "number": 196,
+     "title": "Decide: mutation testing on the domain services",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/196",
+     "kind": "enabling",
+     "group": "planned",
+     "points": null
+    },
+    {
+     "number": 198,
+     "title": "Decide: automate migration data-preservation checks",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/198",
+     "kind": "enabling",
+     "group": "planned",
+     "points": null
+    },
+    {
+     "number": 208,
+     "title": "Decide: automate the US23 correct-pickers check",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/208",
+     "kind": "enabling",
+     "group": "planned",
+     "points": null
+    },
+    {
+     "number": 260,
+     "title": "Test US1's sign-up acceptance criteria 1.2\u20131.6",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/260",
+     "kind": "enabling",
+     "group": "added",
+     "points": 3.0
+    },
+    {
+     "number": 261,
+     "title": "Map US6, US7 and US9 acceptance criteria to tests",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/261",
+     "kind": "enabling",
+     "group": "added",
+     "points": 3.0
+    }
+   ],
+   "dropped": [],
+   "flow": [
+    {
+     "date": "2026-11-23",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-24",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-25",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-26",
+     "closed": 16.0
+    },
+    {
+     "date": "2026-11-27",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-28",
+     "closed": 0
+    },
+    {
+     "date": "2026-11-29",
+     "closed": 3.0
+    },
+    {
+     "date": "2026-11-30",
+     "closed": 5.0
+    },
+    {
+     "date": "2026-12-01",
+     "closed": 48.0
+    },
+    {
+     "date": "2026-12-02",
+     "closed": 7.0
+    },
+    {
+     "date": "2026-12-03",
+     "closed": 0
+    },
+    {
+     "date": "2026-12-04",
+     "closed": 0
+    }
+   ]
+  },
+  {
+   "iteration": 4,
+   "board": 27,
+   "url": "https://github.com/orgs/MESW-LES-2627/projects/27",
+   "points": true,
+   "start": "2026-12-05",
+   "end": null,
+   "groups": {
+    "planned": {
+     "value": {
+      "items": 25,
+      "done": 22,
+      "points": 267.0,
+      "pointsDone": 225.0,
+      "unestimated": 0
+     },
+     "enabling": {
+      "items": 9,
+      "done": 1,
+      "points": 18.0,
+      "pointsDone": 3.0,
+      "unestimated": 0
+     },
+     "bugs": {
+      "items": 1,
+      "done": 1,
+      "points": 2.0,
+      "pointsDone": 2.0,
+      "unestimated": 0
+     },
+     "unclassified": {
+      "items": 0,
+      "done": 0,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     }
+    },
+    "added": {
+     "value": {
+      "items": 0,
+      "done": 0,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     },
+     "enabling": {
+      "items": 43,
+      "done": 31,
+      "points": 97.0,
+      "pointsDone": 93.0,
+      "unestimated": 10
+     },
+     "bugs": {
+      "items": 3,
+      "done": 2,
+      "points": 3.0,
+      "pointsDone": 3.0,
+      "unestimated": 1
+     },
+     "unclassified": {
+      "items": 0,
+      "done": 0,
+      "points": 0,
+      "pointsDone": 0,
+      "unestimated": 0
+     }
+    }
+   },
+   "carryOver": [
+    {
+     "number": 295,
+     "title": "Add an error page for 404s and other errors",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/295",
+     "kind": "enabling",
+     "group": "planned",
+     "points": 1.0
+    },
+    {
+     "number": 296,
+     "title": "Footer says \"Iteration 1\" and the default title is \"LES\"",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/296",
+     "kind": "enabling",
+     "group": "planned",
+     "points": 1.0
+    },
+    {
+     "number": 297,
+     "title": "On mobile, wrap the header and let the Leaderboard table scroll",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/297",
+     "kind": "enabling",
+     "group": "planned",
+     "points": 2.0
+    },
+    {
+     "number": 298,
+     "title": "Tie field errors to their fields with aria-describedby",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/298",
+     "kind": "enabling",
+     "group": "planned",
+     "points": 2.0
+    },
+    {
+     "number": 299,
+     "title": "Generate frontend types from the OpenAPI, or validate responses against it",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/299",
+     "kind": "enabling",
+     "group": "planned",
+     "points": 3.0
+    },
+    {
+     "number": 393,
+     "title": "The Pool list may need pagination",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/393",
+     "kind": "enabling",
+     "group": "planned",
+     "points": 3.0
+    },
+    {
+     "number": 470,
+     "title": "Gmail SMTP sender in Supabase",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/470",
+     "kind": "enabling",
+     "group": "planned",
+     "points": 2.0
+    },
+    {
+     "number": 475,
+     "title": "Turn on \"Confirm email\" in the Supabase dashboard",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/475",
+     "kind": "enabling",
+     "group": "planned",
+     "points": 1.0
+    },
+    {
+     "number": 548,
+     "title": "CI: Run screenshot captures with each revision\u2019s own showcase tests",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/548",
+     "kind": "bugs",
+     "group": "added",
+     "points": null
+    },
+    {
+     "number": 184,
+     "title": "Move infrastructure to Cloudflare",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/184",
+     "kind": "enabling",
+     "group": "added",
+     "points": null
+    },
+    {
+     "number": 185,
+     "title": "Increase backend unit-test coverage",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/185",
+     "kind": "enabling",
+     "group": "added",
+     "points": null
+    },
+    {
+     "number": 186,
+     "title": "Increase frontend unit-test coverage",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/186",
+     "kind": "enabling",
+     "group": "added",
+     "points": null
+    },
+    {
+     "number": 195,
+     "title": "Decide: Codecov or Coveralls coverage comments on PRs",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/195",
+     "kind": "enabling",
+     "group": "added",
+     "points": null
+    },
+    {
+     "number": 196,
+     "title": "Decide: mutation testing on the domain services",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/196",
+     "kind": "enabling",
+     "group": "added",
+     "points": null
+    },
+    {
+     "number": 198,
+     "title": "Decide: automate migration data-preservation checks",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/198",
+     "kind": "enabling",
+     "group": "added",
+     "points": null
+    },
+    {
+     "number": 208,
+     "title": "Decide: automate the US23 correct-pickers check",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/208",
+     "kind": "enabling",
+     "group": "added",
+     "points": null
+    },
+    {
+     "number": 260,
+     "title": "Test US1's sign-up acceptance criteria 1.2\u20131.6",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/260",
+     "kind": "enabling",
+     "group": "added",
+     "points": null
+    },
+    {
+     "number": 261,
+     "title": "Map US6, US7 and US9 acceptance criteria to tests",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/261",
+     "kind": "enabling",
+     "group": "added",
+     "points": null
+    },
+    {
+     "number": 611,
+     "title": "Add story-task to the existing story steps",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/611",
+     "kind": "enabling",
+     "group": "added",
+     "points": 1.0
+    },
+    {
+     "number": 631,
+     "title": "Design report: the per-Bet phase and Schedule (ADR 0016)",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/631",
+     "kind": "enabling",
+     "group": "added",
+     "points": 3.0
+    }
+   ],
+   "dropped": [
+    {
+     "number": 352,
+     "title": "US44: Build a Pool query visually",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/352",
+     "kind": "value",
+     "group": "planned",
+     "points": 12.0
+    },
+    {
+     "number": 351,
+     "title": "US43: Query Pools with a text query",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/351",
+     "kind": "value",
+     "group": "planned",
+     "points": 15.0
+    },
+    {
+     "number": 344,
+     "title": "US36: Approval-only Pools",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/344",
+     "kind": "value",
+     "group": "planned",
+     "points": 15.0
+    },
+    {
+     "number": 622,
+     "title": "Remove the redundant \"At the bet's deadline\" Pick visibility",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/622",
+     "kind": "enabling",
+     "group": "added",
+     "points": null
+    }
+   ],
+   "flow": [
+    {
+     "date": "2026-12-04",
+     "closed": 0
+    },
+    {
+     "date": "2026-12-05",
+     "closed": 48.0
+    },
+    {
+     "date": "2026-12-06",
+     "closed": 0
+    },
+    {
+     "date": "2026-12-07",
+     "closed": 0
+    },
+    {
+     "date": "2026-12-08",
+     "closed": 19.0
+    },
+    {
+     "date": "2026-12-09",
+     "closed": 27.0
+    },
+    {
+     "date": "2026-12-10",
+     "closed": 0
+    },
+    {
+     "date": "2026-12-11",
+     "closed": 7.0
+    },
+    {
+     "date": "2026-12-12",
+     "closed": 0
+    },
+    {
+     "date": "2026-12-13",
+     "closed": 0
+    },
+    {
+     "date": "2026-12-14",
+     "closed": 0
+    },
+    {
+     "date": "2026-12-15",
+     "closed": 20.0
+    },
+    {
+     "date": "2026-12-16",
+     "closed": 29.0
+    },
+    {
+     "date": "2026-12-17",
+     "closed": 176.0
+    }
+   ]
+  }
+ ]
+}

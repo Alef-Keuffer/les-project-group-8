@@ -1,0 +1,378 @@
+{
+  "ref": "staging",
+  "repo": "MESW-LES-2627/les-project-group-8",
+  "progress": {
+    "available": true,
+    "overall": {
+      "done": 46,
+      "total": 46,
+      "unknown": 0
+    },
+    "outcomes": {
+      "O1": {
+        "done": 5,
+        "total": 5,
+        "unknown": 0
+      },
+      "O2": {
+        "done": 14,
+        "total": 14,
+        "unknown": 0
+      },
+      "O3": {
+        "done": 7,
+        "total": 7,
+        "unknown": 0
+      },
+      "O4": {
+        "done": 7,
+        "total": 7,
+        "unknown": 0
+      },
+      "O5": {
+        "done": 7,
+        "total": 7,
+        "unknown": 0
+      },
+      "O6": {
+        "done": 6,
+        "total": 6,
+        "unknown": 0
+      }
+    }
+  },
+  "board": {
+    "title": "Group 8 \u2014 Iteration 4",
+    "url": "https://github.com/orgs/MESW-LES-2627/projects/27"
+  },
+  "gallery": "https://github.com/MESW-LES-2627/les-project-group-8/blob/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/README.md",
+  "gifs": {
+    "sha": "13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d",
+    "ids": [
+      "US1",
+      "US10",
+      "US11",
+      "US12",
+      "US13",
+      "US15",
+      "US16",
+      "US17",
+      "US18",
+      "US19",
+      "US2",
+      "US20",
+      "US22",
+      "US23",
+      "US24",
+      "US25",
+      "US26",
+      "US27",
+      "US28",
+      "US3",
+      "US30",
+      "US31",
+      "US32",
+      "US33",
+      "US34",
+      "US35",
+      "US37",
+      "US38",
+      "US39",
+      "US40",
+      "US41",
+      "US42",
+      "US45",
+      "US46",
+      "US48",
+      "US49",
+      "US5",
+      "US50",
+      "US51",
+      "US52",
+      "US53",
+      "US54",
+      "US55",
+      "US56",
+      "US57",
+      "US58",
+      "US6",
+      "US7",
+      "US8",
+      "US9"
+    ],
+    "stills": [
+      "US1",
+      "US10",
+      "US11",
+      "US12",
+      "US13",
+      "US15",
+      "US16",
+      "US17",
+      "US18",
+      "US19",
+      "US2",
+      "US20",
+      "US22",
+      "US23",
+      "US24",
+      "US25",
+      "US26",
+      "US27",
+      "US28",
+      "US3",
+      "US30",
+      "US31",
+      "US32",
+      "US33",
+      "US34",
+      "US35",
+      "US37",
+      "US38",
+      "US39",
+      "US40",
+      "US41",
+      "US42",
+      "US45",
+      "US46",
+      "US48",
+      "US49",
+      "US5",
+      "US50",
+      "US51",
+      "US52",
+      "US53",
+      "US54",
+      "US55",
+      "US56",
+      "US57",
+      "US58",
+      "US6",
+      "US7",
+      "US8",
+      "US9"
+    ]
+  },
+  "delivered": [
+    {
+      "id": "US34",
+      "title": "See a User's Record over the Pools they played",
+      "issue": "289",
+      "outcome": "O6",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US34.gif",
+      "debt": []
+    },
+    {
+      "id": "US35",
+      "title": "Request to join and leave a Pool",
+      "issue": "343",
+      "outcome": "O3",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US35.gif",
+      "debt": []
+    },
+    {
+      "id": "US37",
+      "title": "Unlisted Pools",
+      "issue": "345",
+      "outcome": "O3",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US37.gif",
+      "debt": []
+    },
+    {
+      "id": "US38",
+      "title": "Manage Members",
+      "issue": "346",
+      "outcome": "O3",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US38.gif",
+      "debt": []
+    },
+    {
+      "id": "US39",
+      "title": "See My Pools and Explore on home",
+      "issue": "347",
+      "outcome": null,
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US39.gif",
+      "debt": []
+    },
+    {
+      "id": "US40",
+      "title": "Search Pools by name",
+      "issue": "348",
+      "outcome": null,
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US40.gif",
+      "debt": []
+    },
+    {
+      "id": "US41",
+      "title": "Filter Pools by Creator",
+      "issue": "349",
+      "outcome": null,
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US41.gif",
+      "debt": []
+    },
+    {
+      "id": "US42",
+      "title": "Filter Pools by Member",
+      "issue": "350",
+      "outcome": null,
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US42.gif",
+      "debt": []
+    },
+    {
+      "id": "US45",
+      "title": "Change the deadline and close picking early",
+      "issue": "402",
+      "outcome": "O2",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US45.gif",
+      "debt": []
+    },
+    {
+      "id": "US46",
+      "title": "Lock picks",
+      "issue": "408",
+      "outcome": "O2",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US46.gif",
+      "debt": []
+    },
+    {
+      "id": "US47",
+      "title": "Per-Bet lock and deadline",
+      "issue": "413",
+      "outcome": "O2",
+      "status": "Done",
+      "route": null,
+      "gif": null,
+      "debt": []
+    },
+    {
+      "id": "US48",
+      "title": "Pick visibility and reveal",
+      "issue": "419",
+      "outcome": "O4",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US48.gif",
+      "debt": []
+    },
+    {
+      "id": "US49",
+      "title": "Edit a Pool",
+      "issue": "425",
+      "outcome": "O2",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US49.gif",
+      "debt": []
+    },
+    {
+      "id": "US50",
+      "title": "Edit a Bet",
+      "issue": "430",
+      "outcome": "O2",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US50.gif",
+      "debt": []
+    },
+    {
+      "id": "US51",
+      "title": "Delete a Bet",
+      "issue": "435",
+      "outcome": "O2",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US51.gif",
+      "debt": []
+    },
+    {
+      "id": "US52",
+      "title": "Delete a Pool",
+      "issue": "440",
+      "outcome": "O2",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US52.gif",
+      "debt": []
+    },
+    {
+      "id": "US53",
+      "title": "Confirm before Resolution",
+      "issue": "445",
+      "outcome": "O5",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US53.gif",
+      "debt": []
+    },
+    {
+      "id": "US54",
+      "title": "Bets awaiting Resolution and Resolved Pools",
+      "issue": "450",
+      "outcome": "O5",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US54.gif",
+      "debt": []
+    },
+    {
+      "id": "US55",
+      "title": "Warn about a Pool with no Bets",
+      "issue": "455",
+      "outcome": "O2",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US55.gif",
+      "debt": []
+    },
+    {
+      "id": "US56",
+      "title": "Withdraw a Pick",
+      "issue": "458",
+      "outcome": "O4",
+      "status": "Done",
+      "route": null,
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US56.gif",
+      "debt": []
+    },
+    {
+      "id": "US57",
+      "title": "Reset my password",
+      "issue": "467",
+      "outcome": "O1",
+      "status": "Done",
+      "route": "/forgot-password",
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US57.gif",
+      "debt": []
+    },
+    {
+      "id": "US58",
+      "title": "Confirm my email",
+      "issue": "472",
+      "outcome": "O1",
+      "status": "Done",
+      "route": "/signup",
+      "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US58.gif",
+      "debt": []
+    }
+  ]
+}

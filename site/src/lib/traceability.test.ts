@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterStories, testLinks, type Report } from './traceability.ts';
+import { coverage, testLinks, type Report } from './traceability.ts';
 
 const repo = 'MESW-LES-2627/les-project-group-8';
 const blob = `https://github.com/${repo}/blob/iter-4/`;
@@ -78,26 +78,33 @@ const stories: Report['stories'] = [
 		acs: [ac('3.1', passed)]
 	}
 ];
-const ids = (shown: Report['stories']) => shown.map((s) => `${s.id}:${s.acs.map((a) => a.id)}`);
+describe('coverage', () => {
+	const report = { stories, junit: {} };
 
-describe('filterStories', () => {
-	it('keeps every story and AC with no filter', () => {
-		expect(ids(filterStories(stories, { outcome: '', epic: '', gapsOnly: false }))).toEqual([
-			'US1:1.1,1.2,1.3',
-			'US2:2.1',
-			'US3:3.1'
-		]);
+	it('counts the live ACs of Done stories with a test, as the home row does', () => {
+		expect(coverage(report).done).toEqual({ tested: 2, total: 3 });
 	});
 
-	it('filters by outcome and by epic together', () => {
-		expect(ids(filterStories(stories, { outcome: 'O1', epic: 'E2', gapsOnly: false }))).toEqual([
-			'US2:2.1'
-		]);
+	it('counts each test once, however many ACs name it, and how many passed', () => {
+		const twice = { ...report, stories: [...stories, { ...stories[2], id: 'US4' }] };
+		expect(coverage(twice).tests).toEqual({ passed: 1, total: 2 });
 	});
 
-	it('keeps only live untested ACs, and their stories, for gaps only', () => {
-		expect(ids(filterStories(stories, { outcome: '', epic: '', gapsOnly: true }))).toEqual([
-			'US1:1.2'
+	it('gives each story its live ACs tested of total, and each AC its tests counted per suite', () => {
+		const [one, two] = coverage(report).stories;
+		expect(one).toMatchObject({ id: 'US1', tested: 1, total: 2 });
+		expect(one.acs.map((a) => [a.id, a.counts])).toEqual([
+			['1.1', { e2e: 1 }],
+			['1.2', {}]
 		]);
+		expect(two.acs[0]).toMatchObject({ id: '2.1', result: 'failing' });
+		expect(one.acs[0].result).toBe('passed');
+	});
+
+	it('lists the live untested ACs of Done stories as gaps, and drops stories with no live AC', () => {
+		const retired = { ...stories[0], id: 'US5', acs: [ac('5.1', [], false)] };
+		const shown = coverage({ ...report, stories: [...stories, retired] });
+		expect(shown.gaps.map((g) => `${g.story.id}:${g.ac.id}`)).toEqual(['US1:1.2']);
+		expect(shown.stories.map((s) => s.id)).toEqual(['US1', 'US2', 'US3']);
 	});
 });

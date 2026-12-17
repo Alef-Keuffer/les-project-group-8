@@ -3,11 +3,15 @@ import { Marked, type Token, type Tokens, type TokensList } from 'marked';
 /** Where the claim lives: its repo, the tag or commit its permalinks point at, and its path in the repo. */
 export type ClaimAt = { repo: string; target: string; path: string };
 
+export type Link = { text: string; href: string };
+
 export type Section = {
 	/** The `##` heading's text and anchor; null for the text before the first one. */
 	title: string | null;
 	id: string | null;
 	html: string;
+	/** Every link in the section, in order, after the permalink rewrite: the evidence the site shows for it. */
+	links: Link[];
 	/** The generated views this section expands into, rendered. */
 	views: { title: string; html: string }[];
 };
@@ -31,8 +35,21 @@ export function permalink(href: string, at: ClaimAt, kind: 'blob' | 'raw' = 'blo
 	return `https://github.com/${at.repo}/${kind}/${at.target}${url.pathname}${url.search}${url.hash}`;
 }
 
+/** The repo path a `blob` permalink of `repo` names, at any ref, decoded; null for any other link. */
+export function blobPath(href: string, repo: string): string | null {
+	const prefix = `https://github.com/${repo}/blob/`;
+	if (!href.startsWith(prefix)) return null;
+	const path = href.slice(prefix.length).split(/[?#]/)[0].split('/').slice(1).join('/');
+	return path ? decodeURIComponent(path) : null;
+}
+
+/** The claim of iteration `n` at its tag `iter-n`. */
+export function tagClaim(repo: string, n: number): string {
+	return `https://github.com/${repo}/blob/iter-${n}/docs/iterations/${n}/CLAIM.md`;
+}
+
 /** GitHub's heading anchor: lower case, punctuation dropped, spaces to hyphens, a counter for repeats. */
-function slugger() {
+export function slugger() {
 	const seen = new Map<string, number>();
 	return (text: string) => {
 		const base = text
@@ -48,7 +65,7 @@ function slugger() {
 }
 
 /** Split Markdown at its `##` headings: [the text before the first, then each heading with its body]. */
-function split(tokens: TokensList): { heading: Tokens.Heading | null; body: Token[] }[] {
+export function split(tokens: TokensList): { heading: Tokens.Heading | null; body: Token[] }[] {
 	const parts: { heading: Tokens.Heading | null; body: Token[] }[] = [{ heading: null, body: [] }];
 	for (const token of tokens) {
 		if (token.type === 'heading' && token.depth === 2)
@@ -77,9 +94,19 @@ export function claimPage(claim: string, views: string, at: ClaimAt): Section[] 
 			}
 		}
 	});
-	const render = (body: Token[], links: TokensList['links']) => {
+	const render = (body: Token[], links: TokensList['links'], found: Link[] = []) => {
 		const list = Object.assign(body, { links }) as TokensList;
-		marked.walkTokens(list, marked.defaults.walkTokens!);
+		marked.walkTokens(list, (token) => {
+			marked.defaults.walkTokens!(token);
+			// The link's words without Markdown marks: a codespan's or text's `text` is already plain.
+			if (token.type === 'link') {
+				const link = token as Tokens.Link;
+				found.push({
+					text: link.tokens.map((t) => ('text' in t ? t.text : '')).join(''),
+					href: link.href
+				});
+			}
+		});
 		return marked.parser(list);
 	};
 	const viewTokens = marked.lexer(views);
@@ -91,10 +118,12 @@ export function claimPage(claim: string, views: string, at: ClaimAt): Section[] 
 		const title = heading?.text ?? null;
 		const id = title === null ? null : slug(title);
 		const wanted = title === null ? [] : (VIEWS_FOR[title.toLowerCase()] ?? []);
+		const links: Link[] = [];
 		return {
 			title,
 			id,
-			html: render(body, claimTokens.links),
+			html: render(body, claimTokens.links, links),
+			links,
 			views: wanted.flatMap((name) => {
 				const part = viewParts.get(name);
 				return part ? [{ title: name, html: render(part.body, viewTokens.links) }] : [];

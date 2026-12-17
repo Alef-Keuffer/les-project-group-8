@@ -39,9 +39,31 @@
 	ul {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.75rem;
+		gap: 6px;
 		list-style: none;
 		margin: 0;
 		padding: 0;
+	}
+	/* Chips in the product's mono type; the version on show is the accent one. */
+	a,
+	strong {
+		display: inline-block;
+		padding: 2px 9px;
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		background: var(--surface);
+		color: var(--text-muted);
+		font: 500 12px/1.5 var(--font-mono);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	a:hover {
+		color: var(--text);
+		border-color: var(--border-strong);
+	}
+	strong {
+		border-color: var(--accent-border);
+		background: var(--accent-soft);
+		color: var(--text);
 	}
 </style>

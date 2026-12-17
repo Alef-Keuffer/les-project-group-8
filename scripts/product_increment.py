@@ -81,7 +81,8 @@ def fetch_board(numbers, repo, iteration):
 
 
 def fetch_gallery(repo):
-    """{sha, ids}: the `screenshots` commit the story gallery is read at, and the story ids with a GIF there."""
+    """{sha, ids, stills}: the `screenshots` commit the story gallery is read at, and the story ids with a GIF
+    and with a still (the recording's last frame, a PNG) there."""
     sha = subprocess.run(["gh", "api", f"repos/{repo}/commits/screenshots", "--jq", ".sha"],
                          capture_output=True, text=True)
     if sha.returncode:
@@ -91,7 +92,9 @@ def fetch_gallery(repo):
     names = gh("api", f"repos/{repo}/contents/stories?ref={sha}")
     if names is None:
         return None
-    return {"sha": sha, "ids": [entry["name"].removesuffix(".gif") for entry in names if entry["name"].endswith(".gif")]}
+    def ids(ext):
+        return [entry["name"].removesuffix(ext) for entry in names if entry["name"].endswith(ext)]
+    return {"sha": sha, "ids": ids(".gif"), "stills": ids(".png")}
 
 
 def increment(report, board, gallery, ref, repo):
@@ -102,7 +105,8 @@ def increment(report, board, gallery, ref, repo):
         for story in report["stories"]:
             fields = story["frontmatter"]
             issue = str(fields.get("issue", ""))
-            if issue not in board["issues"]:
+            # An Obsolete story was dropped, though its issue may still be on the board.
+            if issue not in board["issues"] or story["status"] == "Obsolete":
                 continue
             has_gif = gallery is not None and story["id"] in gallery["ids"]
             delivered.append({

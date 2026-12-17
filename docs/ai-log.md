@@ -109,7 +109,12 @@ Inputs:
 
 Write docs/iterations/<N>/i<NN>.d010-ai-critique.md with these sections:
 
-1. Tools: every tool and model used this iteration, and who used each.
+0. Summary: the `## Summary` section docs/writing.md requires of every
+   deliverable.
+1. Tools: every tool and model used this iteration, and who used each. From
+   iteration 4, also disclose that the AI agent that writes or updates a
+   deliverable writes its executive summary, and a human reviews it in the
+   pull request (docs/writing.md).
 2. Key human decision: the most important decision the team made itself
    rather than delegated, and why. Pick one; name others briefly if relevant.
 3. A concrete miss: one specific place the AI was wrong, and a link to the

@@ -78,6 +78,8 @@ jobs:
     permissions:
       contents: write # push gh-pages, create the Release
       actions: read
+      issues: read # the GitHub snapshot
+      pull-requests: read # the GitHub snapshot
     env:
       DIR: ${{ needs.find.outputs.dir }}
       KEY: ${{ needs.find.outputs.key }}
@@ -107,6 +109,7 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_iteration_backlog.py'
           python3 -m unittest discover -s scripts -p 'test_iteration_panel.py'
           python3 -m unittest discover -s scripts -p 'test_board.py'
+          python3 -m unittest discover -s scripts -p 'test_github_snapshot.py'
 
       # The same generator as the Traceability check, with the story issues and board read through PROJECT_TOKEN.
       - name: Generate the views
@@ -152,6 +155,22 @@ jobs:
           # The site's iteration panel and flow chart (grilling Q25b). Without PROJECT_TOKEN it warns, and the page says so.
           GH_TOKEN=${PROJECT_TOKEN:-$GH_TOKEN} python3 scripts/iteration_panel.py "$OUT/iterations.json" \
             --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+
+      # Issues, PRs, the board, CI runs and the compare, so the site shows them without GitHub (#647, ADR 0017).
+      # A tag's snapshot is taken at its first publish and kept: a rerun copies it back from gh-pages.
+      - name: Snapshot GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }} # only the board reads it
+        run: |
+          if [[ $DIR == iter-* ]] && git fetch --depth 1 origin gh-pages && git cat-file -e "FETCH_HEAD:$DIR/snapshot.json"; then
+            git show "FETCH_HEAD:$DIR/snapshot.json" > "$OUT/snapshot.json"
+            echo "Kept the snapshot frozen with $DIR."
+          else
+            python3 scripts/github_snapshot.py "$OUT/snapshot.json" --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --sha "$GITHUB_SHA" ||
+              echo "::warning::No GitHub snapshot: the Repository health page shows it as a gap."
+          fi
 
       # The site (grilling Q10, Q13): the claim's visual layer, with the files above next to it.
       - name: Setup pnpm
