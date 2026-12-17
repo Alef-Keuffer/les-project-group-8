@@ -478,28 +478,7 @@ must not change. Acceptance tests in `test_us35_request_to_join.py`,
 
 ### Implementation status
 
-Not implemented. US47 changed the class without splitting it. At
-[`86fea0e`](https://github.com/MESW-LES-2627/les-project-group-8/tree/86fea0e610911583b0e70901ef49bc6f12352088),
-the head of [#415](https://github.com/MESW-LES-2627/les-project-group-8/issues/415):
-
-- By #415's head, `Pool` gains three methods:
-  [`schedule`, `bet_schedule` and `bet_state`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L293-L314).
-  The comparison of times with the clock moves out of `Pool.state` into the
-  [`Schedule`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/schedule.py#L14-L37)
-  value object, an Extract Class of one rule, not of the four
-  responsibilities above.
-- [`PoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/states.py#L34-L56)
-  loses its per-Bet methods, `require_bet_edit`, `require_pick`,
-  `require_pick_withdrawal` and `require_resolution`, to
-  [`BetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/states.py#L130-L154)
-  ([§5.2](5-design-patterns.md#moving-the-phase-to-the-bet-us47)).
-  The Pool's states now hold only Pool-wide rules.
-- `Bet.state` is gone. A Bet's phase needs its Pool's times, so the Pool
-  derives it, and responsibility 2 grows inside the root.
-- At [`ad93a1f`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ad93a1fd75b08cc7d596baf604485b20fbd176e1), the head of [#630](https://github.com/MESW-LES-2627/les-project-group-8/issues/630), `Pool` gains
-  [`schedule_for`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ad93a1fd75b08cc7d596baf604485b20fbd176e1/backend/pools/models.py#L307-L309)
-  and [`any_bet_closed`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ad93a1fd75b08cc7d596baf604485b20fbd176e1/backend/pools/models.py#L369-L371),
-  and loses `bet_deadline`, inlined because it took a Bet and ignored it.
+Not implemented.
 
 ## 6.8. Divergent Change — `Pool` and `Bet` parse raw HTTP JSON payloads inside domain methods
 

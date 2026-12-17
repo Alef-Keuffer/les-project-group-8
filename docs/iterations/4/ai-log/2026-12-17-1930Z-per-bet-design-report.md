@@ -27,7 +27,7 @@
 
 - **Who:** Alef Keuffer.
 - **Tools:** Claude Code (Claude Opus 5.5) in T3 Code, with the `grill-with-docs` skill, and lychee for the offline link check.
-- **Outcome:** [#659](https://github.com/MESW-LES-2627/les-project-group-8/pull/659) drops §4.3 and §6.11, as decided in [grilling-design-report-cap.md](../../../assets/iterations/4/grilling-design-report-cap.md).
+- **Outcome:** [#659](https://github.com/MESW-LES-2627/les-project-group-8/pull/659) drops §4.3, §6.11 and the §6.7 status update, as decided in [grilling-design-report-cap.md](../../../assets/iterations/4/grilling-design-report-cap.md).
 - **Delegated:** The AI read both review comments and #659's diff, ran the grilling, removed the two sections and every link to them, folded the §5.2 subsection under the existing Iteration 4 heading, and wrote the record.
 - **What we decided ourselves, and why:** The report holds exactly two change scenarios and ten code smells, because only those are graded; the reviewer said so and Alef confirmed it.
 - **Where it was wrong:** The AI first read the scenario comment as a misreading, since §4.1 and §4.2 were unchanged; the reviewer meant that no scenario should be added.

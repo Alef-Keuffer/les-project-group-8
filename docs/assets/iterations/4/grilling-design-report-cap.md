@@ -9,7 +9,7 @@
   code current code changes. It must reflect the code at the time, so dont
   change it", and "no need to add one more, its supposed to be only 10 hahaa".
 - **Result:** #659 drops the new §4.3 change scenario and the new §6.11 code
-  smell. It amends Q4/Q8 of the
+  smell, and leaves §6.7 as it was. It amends Q4/Q8 of the
   [per-Bet grilling record](grilling-per-bet-deadline.md).
 
 This is a structured record of the session. Alef's messages are quoted word for
@@ -32,9 +32,10 @@ answer.
 | Q1 | What the reviewer means | Alef: "he said not to add a new scenario. There can only be two in the document. Only two will be graded." |
 | Q2 | Cap | Alef: "the cap is real. We can't have 11 code smells too. It can't be in the design document". The design report holds exactly two change scenarios and ten code smells. |
 | Q3 | What #659 removes | Only what #659 introduced: §4.3, §6.11, their index entries and summary-table row, the intro line, and the counts go back to two and ten. The existing *Since then* subsections of §4.1 and §4.2 stay. Alef: "yes, only what we introduced." |
-| Q4 | What #659 keeps | The extensions to existing sections: the §5.2 per-Bet subsection, folded under the existing Iteration 4 subsection; `Schedule` in §5.7; §6.7's status, with `bet_deadline` described as inlined instead of linking §6.11. Alef: "I think so." |
+| Q4 | What #659 keeps | The extensions to existing patterns: the §5.2 per-Bet subsection, folded under the existing Iteration 4 subsection, and `Schedule` in §5.7. Alef: "I think so." |
 | Q5 | The dropped content | Dropped. ADR 0016, the per-Bet grilling record and #630 already hold the decision, its alternatives and the Inline Method. Alef: "agree." |
 | Q6 | Writing the cap down | No. Alef: "I think this will not happen again. No need to add it." |
+| Q8 | §6.7's status | Reverted. Its analysis is pinned to `06aac94`, the bullets described later code, and the status stayed "Not implemented". `6-code-smells.md` leaves #659. Alef: "yes". |
 | Q7 | Amending the old decision | A dated note on Q4/Q8 of the per-Bet record, its wording kept, pointing here. #631 loses its §4.3 and §6.11 bullets, and both review threads get a reply. Alef: "sure". |
 
 ## 3. Glossary changes
