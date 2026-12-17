@@ -260,10 +260,16 @@ def progress(stories):
     ]
 
     def tally(group):
-        return {"done": sum(story["status"] == "Done" for story in group), "total": len(group)}
+        return {
+            "done": sum(story["status"] == "Done" for story in group),
+            "total": len(group),
+            "unknown": sum(story["status"] == UNKNOWN for story in group),
+        }
 
     outcomes = sorted({story["frontmatter"]["outcome"] for story in in_scope})
+    # An Unknown story in the denominator would deflate the figure, so progress is then not available.
     return {
+        "available": not any(story["status"] == UNKNOWN for story in in_scope),
         "overall": tally(in_scope),
         "outcomes": {o: tally([s for s in in_scope if s["frontmatter"]["outcome"] == o]) for o in outcomes},
     }
@@ -371,13 +377,20 @@ def untested(item):
 
 
 def stories_count(tally):
+    if tally["unknown"]:
+        return f"not available, {tally['unknown']} stories Unknown"
     return f"{tally['done']} of {tally['total']} stories"
 
 
 def render_progress(report):
     """The MVP progress block: overall and per outcome as "N of M stories", then each story's derived status."""
     unknown = [story["id"] for story in report["stories"] if story["status"] == UNKNOWN]
-    lines = ["## MVP progress", "", f"MVP progress: {stories_count(report['progress']['overall'])} Done.", ""]
+    overall = report["progress"]["overall"]
+    headline = (
+        f"MVP progress: {stories_count(overall)} Done." if report["progress"]["available"] else
+        f"MVP progress is not available: the issue states of {overall['unknown']} stories could not be read."
+    )
+    lines = ["## MVP progress", "", headline, ""]
     if unknown:
         lines += [f"Status unknown, issue not read: {', '.join(unknown)}.", ""]
     lines += ["| Outcome | Done |", "| --- | --- |"]

@@ -359,9 +359,24 @@ class StatusTest(unittest.TestCase):
             7: issue("CLOSED", "COMPLETED"),
         })
         self.assertEqual(self.report["progress"], {
-            "overall": {"done": 2, "total": 3},
-            "outcomes": {"O1": {"done": 1, "total": 2}, "O2": {"done": 1, "total": 1}},
+            "available": True,
+            "overall": {"done": 2, "total": 3, "unknown": 0},
+            "outcomes": {"O1": {"done": 1, "total": 2, "unknown": 0}, "O2": {"done": 1, "total": 1, "unknown": 0}},
         })
+
+    def test_progress_is_not_available_while_a_story_in_scope_is_unknown(self):
+        files = {1: story(1, "O1", status="Done"), 2: story(2, "O2", issue=2), 3: story(3, "O2", issue=3)}
+        self.statuses(files, {})
+        self.assertEqual(self.report["progress"], {
+            "available": False,
+            "overall": {"done": 1, "total": 3, "unknown": 2},
+            "outcomes": {"O1": {"done": 1, "total": 1, "unknown": 0}, "O2": {"done": 0, "total": 2, "unknown": 2}},
+        })
+        markdown = render_markdown(self.report)
+        self.assertIn("MVP progress is not available: the issue states of 2 stories could not be read.", markdown)
+        self.assertNotIn("1 of 3", markdown)
+        self.assertIn("| O1 | 1 of 1 stories |", markdown)
+        self.assertIn("| O2 | not available, 2 stories Unknown |", markdown)
 
     def test_the_markdown_shows_progress_as_stories_and_each_status(self):
         self.statuses({1: story(1, status="Done"), 2: story(2, "O2", issue=2)}, {2: issue(board="In progress")})

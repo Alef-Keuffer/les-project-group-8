@@ -167,7 +167,9 @@ Without that token, a story with an issue shows `Unknown`.
 MVP progress is the stories `Done` out of the stories that have an `outcome`
 and are not `Obsolete`, `Later` or labelled `stretch` (grilling Q2, Q25), per
 outcome and overall. Each figure is written "N of M stories", never a bare
-percentage. An `Obsolete` story's ACs are not gaps.
+percentage. While a story it would count is `Unknown`, the figure is not
+available: the summary says how many stories' issue states could not be read
+rather than show a deflated count. An `Obsolete` story's ACs are not gaps.
 
 ### The JSON output
 
@@ -181,8 +183,9 @@ percentage. An `Obsolete` story's ACs are not gaps.
 | `stories[].status` | The derived status: `Done`, `Obsolete`, `Later`, `Next`, `In progress` or `Unknown`. |
 | `stories[].stretch` | `true` when the story's issue is labelled `stretch`. |
 | `stories[].acs[]` | `id`, `superseded`, `live` (counted in the matrix), `manual` (the reason, or `null`) and `tests[]`, each with `suite` (`backend` or `e2e`), `name` and `result` (`passed`, `failed`, `skipped` or `no result yet`). |
-| `progress.overall` | `{"done": N, "total": M}` for the MVP. |
-| `progress.outcomes` | The same per outcome: `{"O1": {"done": N, "total": M}, …}`, for the outcomes with a story in scope. |
+| `progress.available` | `false` when a story in scope is `Unknown`: then `done` undercounts, so show no figure. |
+| `progress.overall` | `{"done": N, "total": M, "unknown": U}` for the MVP; `U` is the stories in scope that are `Unknown`. |
+| `progress.outcomes` | The same per outcome: `{"O1": {"done": N, "total": M, "unknown": U}, …}`, for the outcomes with a story in scope; an outcome with `U` above 0 has no figure. |
 | `gaps[]` | Each live AC with no test: `story`, `ac`, `manual`. |
 | `errors[]` | The messages that fail the check. |
 | `junit` | Per suite with results: the `key`, `run_id` and `head_sha` they came from. |
