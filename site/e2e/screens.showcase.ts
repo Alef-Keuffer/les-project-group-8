@@ -66,6 +66,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
 					});
 			});
 
+		// The Repository health line page with a day of the PR timeline opened from its bar (#647).
+		if (routes.includes('/lines/repository/'))
+			test('/lines/repository/ with a day open', async ({ page }, testInfo) => {
+				await page.goto('/lines/repository/');
+				const bar = page.locator('.chart a.col').last();
+				if (!(await bar.count())) return; // no snapshot, or no merge in the window
+				await bar.click();
+				const mobile = testInfo.project.name === 'mobile' ? '-mobile' : '';
+				await expect
+					.soft(page)
+					.toHaveScreenshot(`site-lines-repository-open-${colorScheme}${mobile}.png`, {
+						fullPage: true
+					});
+			});
+
 		// A rendered document's sections start collapsed; a link to one opens it (#644).
 		const doc = routes.find((route) => route.startsWith('/docs/'));
 		if (doc)

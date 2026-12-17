@@ -211,6 +211,25 @@ overall figure, and links it to the Release's "Product Increment" heading,
 where the block and the generated table render. It repeats nothing the table
 holds.
 
+### GitHub snapshot
+
+The publish job writes `snapshot.json` next to the other views
+([`scripts/github_snapshot.py`](../scripts/github_snapshot.py), ADR 0017), so
+the site shows GitHub's state without sending the reader there. Its window
+runs from the previous tag's commit (`iter-(N-1)` on tag `iter-N`, the last
+tag on `staging`) to the published commit. It holds: `pulls` and `issues`
+created or closed in the window (each pull request with its approvers other
+than the author), `board` (the iteration's board items with Status, Estimate
+and assignees), `runs` (Actions runs on `staging` and `main` created in the
+window), `compare` (the previous tag to this commit, with its commits) and
+`rules` (the rules in force on `main` and `staging`). Everything is read with
+`github.token`, the board alone with `PROJECT_TOKEN`. A part that cannot be
+read is `null`, its reason in `errors`; a snapshot that fails altogether is
+missing. Either shows on the site as a gap. A tag's snapshot is taken at its
+first publish; a rerun copies it back from `gh-pages`, so it never changes.
+The format is typed in [`site/src/lib/snapshot.ts`](../site/src/lib/snapshot.ts)
+(`version: 1`); read it through `view('snapshot.json')`.
+
 ### The site
 
 [`site/`](../site/) is a SvelteKit app with `@sveltejs/adapter-static`, the
@@ -285,6 +304,14 @@ ref.
   reason, if any, and a gap. The live ACs of Done stories with no test are
   the page's gaps. `traceability/`, the old explorer (grilling Q12), now
   redirects here.
+- **Repository health** (`lines/repository/`). From the
+  [GitHub snapshot](#github-snapshot) ([`health`](../site/src/lib/snapshot.ts)):
+  the pull requests merged in the window, how many someone other than the
+  author approved, their authors, and the issues closed; then a bar per day of
+  merges, each opening that day's pull requests below with author, base,
+  dates and approvers, and a secondary "GitHub ↗" link. Merged pull requests
+  with no approval, a part the snapshot could not read, or no snapshot at all
+  are the page's gaps.
 - **Product Vision** (`lines/vision/`). From the vision and MVP documents
   the claim's Product Vision section links, read at the tag
   ([`vision.ts`](../site/src/lib/vision.ts)): the vision board's fields (the

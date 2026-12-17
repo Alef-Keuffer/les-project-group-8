@@ -73,7 +73,7 @@ export const LINES: Line[] = [
 		key: 'repository',
 		title: 'Repository health (GitHub)',
 		claimHeading: 'Repository health',
-		pages: []
+		pages: [{ route: '/lines/repository', label: 'Repository health page' }]
 	},
 	{
 		n: 10,
