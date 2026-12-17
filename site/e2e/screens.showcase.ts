@@ -48,6 +48,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
 				.toHaveScreenshot(`site-home-line-open-${colorScheme}${mobile}.png`, { fullPage: true });
 		});
 
+		// The Acceptance Tests line page with a story opened from its heat cell, one AC's tests expanded (#642).
+		if (routes.includes('/lines/acceptance/'))
+			test('/lines/acceptance/ with a story open', async ({ page }, testInfo) => {
+				await page.goto('/lines/acceptance/');
+				await page.locator('.heat a.full').first().click();
+				await page.locator('details[open] .ac details summary').first().click();
+				const mobile = testInfo.project.name === 'mobile' ? '-mobile' : '';
+				await expect
+					.soft(page)
+					.toHaveScreenshot(`site-lines-acceptance-open-${colorScheme}${mobile}.png`, {
+						fullPage: true
+					});
+			});
+
 		// A rendered document's sections start collapsed; a link to one opens it (#644).
 		const doc = routes.find((route) => route.startsWith('/docs/'));
 		if (doc)

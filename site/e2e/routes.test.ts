@@ -24,6 +24,15 @@ describe('siteRoutes', () => {
 		]);
 		expect(siteRoutes(dir)).toEqual(['/', '/docs/adr/0017/', '/gallery/']);
 	});
+
+	it('skips a page that only redirects, which has nothing of its own to capture', () => {
+		const dir = build(['index.html', 'old/index.html']);
+		writeFileSync(
+			join(dir, 'old/index.html'),
+			'<head><meta http-equiv="refresh" content="0; url=../new/"></head>'
+		);
+		expect(siteRoutes(dir)).toEqual(['/']);
+	});
 });
 
 describe('screenName', () => {
