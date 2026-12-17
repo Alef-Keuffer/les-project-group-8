@@ -60,7 +60,7 @@ def test_creator_adds_a_text_bet_without_options(client, user_repo):
     [{"answer_type": "text", "options": ["A", "B"]}, {"answer_type": "number"}],
     ids=["text-with-options", "unknown-type"],
 )
-@pytest.mark.ac("28.1")
+@pytest.mark.no_ac("input validation: answer type and options must agree")
 def test_bet_with_an_invalid_answer_type_is_rejected(client, user_repo, pool_repo, fields):
     # Given an open Pool
     _, headers = sign_in(user_repo)
