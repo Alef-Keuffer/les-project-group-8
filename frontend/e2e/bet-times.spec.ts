@@ -1,8 +1,8 @@
 import { expect, test } from './ac-tags.ts';
 import type { Browser, Locator, Page } from '@playwright/test';
 import { waitForHydration } from './account.ts';
-import { addBet, betCard, closePool, createPool, GOALS, join, openManagePool, pickOutcome, resolve, setBetTimes, setPoolLockAt, WINNER } from './pool.ts';
-import { logInAsNewUser, seedBet, seedPool } from './seed.ts';
+import { addBet, betCard, closePool, createPool, GOALS, join, openManagePool, pickOutcome, resolve, setBetTimes, setPoolLockAt, WINNER, type NewBet } from './pool.ts';
+import { logInAsNewUser, seedBet, seedPool, seedUser } from './seed.ts';
 
 // US47: Per-Bet lock and deadline (ADR 0016). Every Pool closes 15 Jun 2030, 12:30 (createPool);
 // times the UI refuses, such as past ones, go through the database with setBetTimes.
@@ -10,6 +10,9 @@ import { logInAsNewUser, seedBet, seedPool } from './seed.ts';
 test.use({ timezoneId: 'Asia/Kolkata' });
 
 const PAST = '2026-05-31T12:00:00Z';
+// A Bet's own times in the browser's zone, as the form takes them: the day before the Pool closes.
+const BET_LOCK = '2030-06-14T18:00';
+const BET_DEADLINE = '2030-06-14T20:00';
 
 async function person(browser: Browser): Promise<{ page: Page; name: string }> {
 	const page = await (await browser.newContext()).newPage();
@@ -27,7 +30,7 @@ async function creatorsPool(page: Page): Promise<string> {
 }
 
 /** Fills the Add bet form's own times, then adds `bet`. */
-async function addBetWithTimes(page: Page, bet: typeof WINNER, times: { lock?: string; deadline?: string }): Promise<void> {
+async function addBetWithTimes(page: Page, bet: NewBet, times: { lock?: string; deadline?: string }): Promise<void> {
 	if (times.lock) await page.getByLabel('Bet pick lock (optional)').fill(times.lock);
 	if (times.deadline) await page.getByLabel('Bet deadline (optional)').fill(times.deadline);
 	await addBet(page, bet);
@@ -39,7 +42,7 @@ const pickForm = (card: Locator) => card.getByRole('combobox', { name: 'Your pic
 test('47.1 a Bet added with its own lock time and deadline shows them', { tag: '@ac:47.1' }, async ({ page }) => {
 	await creatorsPool(page);
 
-	await addBetWithTimes(page, WINNER, { lock: '2030-06-14T18:00', deadline: '2030-06-14T20:00' });
+	await addBetWithTimes(page, WINNER, { lock: BET_LOCK, deadline: BET_DEADLINE });
 
 	const card = betCard(page, WINNER.statement);
 	await expect(badge(card, 'Open')).toBeVisible();
@@ -59,8 +62,13 @@ test("47.2 a Bet time later than the Pool's deadline, or a Bet lock later than t
 	await page.getByRole('button', { name: 'Add bet' }).click();
 	await expect(form.getByText(/must be no later than the pool's deadline/)).toBeVisible();
 
-	await page.getByLabel('Bet pick lock (optional)').fill('2030-06-14T20:00');
-	await page.getByLabel('Bet deadline (optional)').fill('2030-06-14T18:00');
+	await page.getByLabel('Bet deadline (optional)').fill('');
+	await page.getByLabel('Bet pick lock (optional)').fill('2030-06-16T12:00');
+	await page.getByRole('button', { name: 'Add bet' }).click();
+	await expect(form.getByText(/'lock_at' must be no later than/)).toBeVisible();
+
+	await page.getByLabel('Bet pick lock (optional)').fill(BET_DEADLINE);
+	await page.getByLabel('Bet deadline (optional)').fill(BET_LOCK);
 	await page.getByRole('button', { name: 'Add bet' }).click();
 	await expect(form.getByText("Pick lock must be no later than the bet's deadline.")).toBeVisible();
 
@@ -72,7 +80,7 @@ test("47.3 when a Bet's own lock time passes, its Picks freeze while the Pool's 
 	browser
 }) => {
 	const path = await creatorsPool(page);
-	await addBetWithTimes(page, WINNER, { lock: '2030-06-14T18:00' });
+	await addBetWithTimes(page, WINNER, { lock: BET_LOCK });
 	await addBet(page, GOALS);
 	const ben = await person(browser);
 	await join(ben.page, path);
@@ -95,7 +103,7 @@ test("47.4 when a Bet's own deadline passes, it is closed and the Creator can re
 	browser
 }) => {
 	const path = await creatorsPool(page);
-	await addBetWithTimes(page, WINNER, { deadline: '2030-06-14T20:00' });
+	await addBetWithTimes(page, WINNER, { deadline: BET_DEADLINE });
 	await addBet(page, GOALS);
 	const ben = await person(browser);
 	await join(ben.page, path);
@@ -151,7 +159,7 @@ test("47.5 a Bet whose own times are later than the Pool's follows the Pool's ea
 
 test("47.7 before a Bet's deadline the Creator moves or clears its times; after it they can't", { tag: '@ac:47.7' }, async ({ page }) => {
 	const path = await creatorsPool(page);
-	await addBetWithTimes(page, WINNER, { lock: '2030-06-14T18:00', deadline: '2030-06-14T20:00' });
+	await addBetWithTimes(page, WINNER, { lock: BET_LOCK, deadline: BET_DEADLINE });
 	const card = betCard(page, WINNER.statement);
 
 	await card.getByRole('button', { name: 'Edit', exact: true }).click();
@@ -159,6 +167,7 @@ test("47.7 before a Bet's deadline the Creator moves or clears its times; after 
 	await card.getByRole('button', { name: 'Clear lock' }).click();
 	await card.getByRole('button', { name: 'Save changes' }).click();
 	await expect(card.getByRole('status').filter({ hasText: 'Changes saved.' })).toBeVisible();
+	await open(page, path);
 	await expect(card.getByText('Closes 15 Jun 2030, 10:00', { exact: true })).toBeVisible();
 	await expect(card.getByText(/^Picks lock /)).toHaveCount(0);
 
@@ -187,7 +196,7 @@ test("47.7 before a Bet's deadline the Creator moves or clears its times; after 
 
 test('47.8 a Pool with one closed Bet shows the Leaderboard to anyone', { tag: '@ac:47.8' }, async ({ page, browser }) => {
 	const path = await creatorsPool(page);
-	await addBetWithTimes(page, WINNER, { deadline: '2030-06-14T20:00' });
+	await addBetWithTimes(page, WINNER, { deadline: BET_DEADLINE });
 	await addBet(page, GOALS);
 	const ben = await person(browser);
 	await join(ben.page, path);
@@ -205,7 +214,8 @@ test('47.8 a Pool with one closed Bet shows the Leaderboard to anyone', { tag: '
 });
 
 test('47.9 a Bet made before this story has no times of its own and follows its Pool', { tag: '@ac:47.9' }, async ({ page }) => {
-	const creator = await logInAsNewUser(page);
+	const creator = await seedUser();
+	await logInAsNewUser(page);
 	// Straight to the database, as Bets were before US47: no lock_at or deadline of their own.
 	const poolId = await seedPool(creator.id, { deadlineInMs: 30 * 86_400_000 });
 	await seedBet(poolId, ['Home', 'Away'], WINNER.statement);
