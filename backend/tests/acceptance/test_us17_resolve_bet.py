@@ -21,6 +21,7 @@ def unresolved_bet(client, user_repo, pool_repo):
     return pool, bet, headers
 
 
+@pytest.mark.ac("17.1")
 def test_resolve_stores_the_winner(client, pool_repo, unresolved_bet):
     pool, bet, headers = unresolved_bet
     winner = bet["options"][1]["id"]
@@ -37,6 +38,7 @@ def test_resolve_stores_the_winner(client, pool_repo, unresolved_bet):
     assert pool_repo.get_pool(pool["id"]).find_bet(bet["id"]).resolution == ChoiceResolution(winner)
 
 
+@pytest.mark.ac("15.3", "17.2", "17.3")
 def test_reading_a_pool_includes_the_result(client, unresolved_bet):
     pool, bet, headers = unresolved_bet
     winner = bet["options"][0]["id"]
@@ -52,6 +54,7 @@ def test_reading_a_pool_includes_the_result(client, unresolved_bet):
 
 
 @pytest.mark.parametrize("same_pool", [True, False], ids=["same-pool", "other-pool"])
+@pytest.mark.ac("17.4")
 def test_outcome_from_another_bet_is_rejected(client, user_repo, pool_repo, same_pool):
     _, headers = sign_in(user_repo)
     pool = create_pool(client, headers)
@@ -74,6 +77,7 @@ def test_outcome_from_another_bet_is_rejected(client, user_repo, pool_repo, same
     {}, {"winning_outcome_id": str(uuid.uuid4())}, {"winning_outcome_id": "invalid"},
     {"winning_outcome_id": None}, {"winning_outcome_id": []}, [],
 ], ids=["missing", "unknown", "malformed", "null", "wrong-type", "non-object"])
+@pytest.mark.ac("17.5")
 def test_invalid_winner_leaves_the_bet_unchanged(client, pool_repo, unresolved_bet, payload):
     pool, bet, headers = unresolved_bet
     before = pool_repo.get_pool(pool["id"])

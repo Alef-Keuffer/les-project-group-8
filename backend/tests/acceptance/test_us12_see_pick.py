@@ -1,8 +1,11 @@
 """US12: See my own pick."""
 
+import pytest
+
 from tests.acceptance.steps import create_bet, create_pool, pick_payload, sign_in
 
 
+@pytest.mark.ac("10.2", "12.1")
 def test_my_saved_pick_is_highlighted_when_i_open_the_pool(
     client,
     user_repo,
@@ -37,6 +40,7 @@ def test_my_saved_pick_is_highlighted_when_i_open_the_pool(
     assert response.get_json()["picks"][0]["outcome_id"] == outcome["id"]
 
 
+@pytest.mark.ac("12.2")
 def test_open_pool_without_a_pick_offers_the_pick_action(
     client,
     user_repo,
@@ -64,6 +68,7 @@ def test_open_pool_without_a_pick_offers_the_pick_action(
     assert response.get_json() == {"picks": []}
 
 
+@pytest.mark.ac("11.2", "25.3")
 def test_bets_keep_independent_picks_and_pool_reads_exclude_other_pools(
     client,
     user_repo,
@@ -140,6 +145,7 @@ def test_bets_keep_independent_picks_and_pool_reads_exclude_other_pools(
     assert {pick["user_id"] for pick in picks} == {ana.id}
 
 
+@pytest.mark.no_ac("login guard from #35 on reading my Picks")
 def test_my_pick_without_login_is_rejected(
     client,
     user_repo,

@@ -36,6 +36,7 @@ def names(client, query, headers=None):
     return [pool["name"] for pool in response.get_json()]
 
 
+@pytest.mark.ac("39.1")
 def test_my_pools_are_the_ones_i_created_or_joined(client, pools):
     # 39.1 Given I am logged in
     _, headers, _ = pools
@@ -47,6 +48,7 @@ def test_my_pools_are_the_ones_i_created_or_joined(client, pools):
     assert mine == ["Ana open", "Ana closed", "Bruno open"]
 
 
+@pytest.mark.ac("37.7", "39.2", "39.3")
 def test_explore_holds_listed_pools_only(client, pools):
     # 39.2, 39.3 Given I am on home, logged in or not
     _, headers, _ = pools
@@ -67,6 +69,7 @@ def test_explore_holds_listed_pools_only(client, pools):
         ("scope=explore&status=closed", ["Bruno closed"]),
     ],
 )
+@pytest.mark.ac("39.4")
 def test_status_filter(client, pools, query, expected):
     # 39.4 Given either tab, When I pick Open, Closed or All, Then I see the matching Pools
     _, headers, _ = pools
@@ -82,12 +85,14 @@ def test_status_filter(client, pools, query, expected):
         ("role=created&status=open", ["Ana open"]),
     ],
 )
+@pytest.mark.ac("39.5")
 def test_role_filter(client, pools, query, expected):
     # 39.5 Given the My Pools tab, When I pick All, Created by me or Joined, Then I see the matching Pools
     _, headers, _ = pools
     assert names(client, f"scope=mine&{query}", headers) == expected
 
 
+@pytest.mark.no_ac("API contract: the list item shape")
 def test_list_items_carry_what_the_card_shows_and_no_bets(client, pools):
     ana, headers, ana_open = pools
 
@@ -107,12 +112,14 @@ def test_list_items_carry_what_the_card_shows_and_no_bets(client, pools):
     }
 
 
+@pytest.mark.no_ac("auth convention: My Pools needs a login")
 def test_my_pools_need_a_login(client, pools):
     response = client.get("/api/pools?scope=mine")
 
     assert (response.status_code, response.get_json()) == (401, {"error": "Authentication required."})
 
 
+@pytest.mark.no_ac("auth convention: a token with no User is 403")
 def test_my_pools_with_no_user_for_account_is_forbidden(client, pools):
     headers = bearer(token_for(str(uuid.uuid4())))
 
@@ -121,6 +128,7 @@ def test_my_pools_with_no_user_for_account_is_forbidden(client, pools):
     assert (response.status_code, response.get_json()) == (403, {"error": "No user exists for this account."})
 
 
+@pytest.mark.no_ac("auth edge case: Explore works for a token with no User")
 def test_explore_with_no_user_for_account_returns_listed_pools(client, pools):
     headers = bearer(token_for(str(uuid.uuid4())))
 
@@ -136,6 +144,7 @@ def test_explore_with_no_user_for_account_returns_listed_pools(client, pools):
         ("role=created", "Query parameter 'role' needs scope 'mine'."),
     ],
 )
+@pytest.mark.no_ac("input validation: bad query parameters")
 def test_bad_parameters_are_refused(client, pools, query, error):
     _, headers, _ = pools
 

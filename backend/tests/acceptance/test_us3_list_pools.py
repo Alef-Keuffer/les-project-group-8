@@ -3,10 +3,13 @@
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from pools.models import Pool, UserSummary
 from tests.acceptance.steps import pool_payload, sign_in
 
 
+@pytest.mark.ac("3.1")
 def test_list_is_empty_when_there_are_no_pools(client):
     # Given no pools exist
     # When I list the pools
@@ -17,6 +20,7 @@ def test_list_is_empty_when_there_are_no_pools(client):
     assert response.get_json() == []
 
 
+@pytest.mark.ac("3.2")
 def test_newest_pool_comes_first(
     client,
     user_repo,
@@ -41,6 +45,7 @@ def test_newest_pool_comes_first(
     assert [pool["name"] for pool in response.get_json()] == ["Second", "First"]
 
 
+@pytest.mark.ac("3.3")
 def test_pool_past_its_deadline_is_closed(
     client,
     pool_repo,

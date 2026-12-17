@@ -19,6 +19,7 @@ def creator_pool(client, user_repo):
     [(0, False), (2, False), (2, True)],
     ids=["empty", "open", "closed"],
 )
+@pytest.mark.ac("52.2")
 def test_creator_deletes_the_pool_and_its_unresolved_bets_and_picks(
     client, clock, creator_pool, user_repo, pool_repo, pick_repo, bet_count, closed
 ):
@@ -53,6 +54,7 @@ def test_creator_deletes_the_pool_and_its_unresolved_bets_and_picks(
 
 
 @pytest.mark.parametrize("answer_type", ["choice", "text"])
+@pytest.mark.ac("52.4")
 def test_any_resolved_bet_prevents_deletion(client, clock, creator_pool, answer_type):
     # Given a Pool with one resolved Bet and one unresolved Bet
     pool, creator = creator_pool
@@ -88,6 +90,7 @@ def test_any_resolved_bet_prevents_deletion(client, clock, creator_pool, answer_
 
 
 @pytest.mark.parametrize(("listed", "view"), [(True, "full"), (False, "preview")])
+@pytest.mark.no_ac("can_delete reaches the Creator only; API shape, no US52 AC names it")
 def test_only_the_creator_sees_deletion_eligibility(client, user_repo, listed, view):
     # Given a Pool and a viewer who did not create it
     _, creator = sign_in(user_repo)
@@ -103,6 +106,7 @@ def test_only_the_creator_sees_deletion_eligibility(client, user_repo, listed, v
         assert "can_delete" not in body
 
 
+@pytest.mark.ac("52.5")
 def test_only_the_creator_may_delete_an_unlisted_pool(client, user_repo):
     # Given an unlisted Pool and a User who did not create it
     _, creator = sign_in(user_repo)
@@ -122,6 +126,7 @@ def test_only_the_creator_may_delete_an_unlisted_pool(client, user_repo):
     ("status", "message"),
     [(401, "Authentication required."), (403, "No user exists for this account.")],
 )
+@pytest.mark.no_ac("API convention: 401 without a token, 403 for an Account with no User")
 def test_deletion_requires_a_signed_in_user(client, creator_pool, status, message):
     # Given a Pool and a caller without a registered identity
     pool, creator = creator_pool
@@ -137,6 +142,7 @@ def test_deletion_requires_a_signed_in_user(client, creator_pool, status, messag
 
 
 @pytest.mark.parametrize("pool_id", ["invalid", str(uuid4())])
+@pytest.mark.no_ac("API convention: 404 for an unknown or malformed Pool id")
 def test_missing_pool_returns_not_found(client, creator_pool, pool_id):
     # Given a signed-in Creator and an invalid or unknown Pool ID
     _, creator = creator_pool
@@ -149,6 +155,7 @@ def test_missing_pool_returns_not_found(client, creator_pool, pool_id):
     assert response.get_json() == {"error": "Pool not found."}
 
 
+@pytest.mark.ac("52.4")
 def test_deletion_refuses_a_resolution_written_after_the_pool_was_read(
     client, creator_pool, user_repo, pool_repo, pick_repo, monkeypatch
 ):
@@ -175,6 +182,7 @@ def test_deletion_refuses_a_resolution_written_after_the_pool_was_read(
     assert pick_repo.get(bet["id"], member.id) is not None
 
 
+@pytest.mark.no_ac("race: a Pool deleted after it was read gives 404")
 def test_deletion_reports_a_pool_deleted_after_it_was_read(client, creator_pool, pool_repo, monkeypatch):
     # Given a Pool removed by another request after the service has read it for deletion
     pool, creator = creator_pool

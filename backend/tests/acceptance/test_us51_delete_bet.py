@@ -17,6 +17,7 @@ def creator_pool(client, user_repo):
 
 
 @pytest.mark.parametrize("closed", [False, True], ids=["open", "closed"])
+@pytest.mark.ac("51.2")
 def test_creator_deletes_unresolved_bet_with_its_picks(
     client, clock, creator_pool, user_repo, pool_repo, pick_repo, closed
 ):
@@ -44,6 +45,7 @@ def test_creator_deletes_unresolved_bet_with_its_picks(
     assert repeated.get_json() == {"error": "Bet not found."}
 
 
+@pytest.mark.ac("51.1")
 def test_creator_sees_only_the_count_of_hidden_picks(
     client, creator_pool, user_repo, pool_repo, pick_repo, monkeypatch
 ):
@@ -71,6 +73,7 @@ def test_creator_sees_only_the_count_of_hidden_picks(
 
 
 @pytest.mark.parametrize("answer_type", ["choice", "text"])
+@pytest.mark.ac("51.4")
 def test_resolved_bet_returns_conflict(client, clock, creator_pool, answer_type):
     # Given the Creator's Bet with a published Resolution
     pool, creator = creator_pool
@@ -100,6 +103,7 @@ def test_resolved_bet_returns_conflict(client, clock, creator_pool, answer_type)
     assert stored_pool(client, pool, creator)["bets"][0]["resolution"] == resolved.get_json()["resolution"]
 
 
+@pytest.mark.ac("51.5")
 def test_only_the_creator_may_delete(client, creator_pool, user_repo, pool_repo):
     # Given a Bet whose Decider is a different User from the Creator
     pool, creator = creator_pool
@@ -121,6 +125,7 @@ def test_only_the_creator_may_delete(client, creator_pool, user_repo, pool_repo)
 
 
 @pytest.mark.parametrize("bet_id", ["invalid", str(uuid4())])
+@pytest.mark.no_ac("API convention: 404 for an unknown or malformed Bet id")
 def test_missing_bet_returns_not_found(client, creator_pool, bet_id):
     # Given an invalid or unknown Bet id
     _, creator = creator_pool
@@ -140,6 +145,7 @@ def test_missing_bet_returns_not_found(client, creator_pool, bet_id):
         ("delete", 404, "Bet not found."),
     ],
 )
+@pytest.mark.ac("51.4")
 def test_delete_checks_the_current_bet(
     client, creator_pool, pool_repo, monkeypatch, concurrent_change, status, message
 ):
