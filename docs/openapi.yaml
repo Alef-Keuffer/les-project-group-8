@@ -14,7 +14,7 @@ info:
     the earlier of its own and the Pool's (US47, ADR 0016). Their creator adds choice Bets with
     two to ten ordered options and radio/dropdown presentation, or text Bets that
     collect free-text answers. Each participant can save or replace one Pick per
-    Bet. Once the deadline has passed, signed-in Users who can read the Pool see everyone's Picks.
+    Bet. Once a Bet is revealed, signed-in Users who can read the Pool see everyone's Picks on it.
     While the Pool is open, its Creator can move the deadline, close picking
     at once, or approve pending Join requests; a Closed Pool never reopens. At
     any time, even after the deadline, the Creator can edit the Pool's name,
@@ -926,7 +926,7 @@ paths:
           description: >
             Invalid Pool, Bet or option; a blank or over-long text answer; the wrong
             answer field for the Bet's answer type, or both fields; a user_id in
-            the body; unrelated Bet/option references; a closed Pool or Bet; or a
+            the body; unrelated Bet/option references; a locked or closed Bet; or a
             body that is not a JSON object. The saved Pick is left unchanged.
           content:
             application/json:
@@ -942,12 +942,12 @@ paths:
                 blankText:
                   value:
                     error: "Field 'answer_text' cannot be empty."
-                lockedPool:
+                lockedBet:
                   value:
-                    error: "Picks are locked for this pool."
-                closedPool:
+                    error: "Picks are locked for this bet."
+                closedBet:
                   value:
-                    error: "Picks are closed for this pool."
+                    error: "Picks are closed for this bet."
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
         '403':
@@ -966,7 +966,7 @@ paths:
         '409':
           description: >
             The Bet's answer type or Outcomes changed while the Pick was being saved (US50),
-            or the Pool locked during the write and was unlocked before it was read again (US46).
+            or the Bet locked during the write and was unlocked before it was read again (US46, US47).
             Nothing is saved; trying again may succeed.
           content:
             application/json:
@@ -1040,13 +1040,13 @@ paths:
               examples:
                 locked:
                   value:
-                    error: "Picks are locked for this pool."
+                    error: "Picks are locked for this bet."
                 closed:
                   value:
-                    error: "Picks are closed for this pool."
+                    error: "Picks are closed for this bet."
                 resolved:
                   value:
-                    error: "Picks are closed for this bet."
+                    error: "This bet is already resolved."
 
   /pools/{pool_id}/bets/{bet_id}/resolve:
     post:
@@ -1094,7 +1094,7 @@ paths:
                     error: "Field 'winning_outcome_id' must be one of the bet's options."
                 tooEarly:
                   value:
-                    error: "This bet cannot be resolved before the pool deadline."
+                    error: "This bet cannot be resolved before its deadline."
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
         '403':
@@ -1913,7 +1913,8 @@ components:
         any other field (400). When the Bet has Picks, options and answer_type
         are refused with 409. For a text Bet (or when switching to text),
         options and presentation are refused with 400; switching from text to
-        choice requires valid options (400).
+        choice requires valid options (400). Sending only one of lock_at and
+        deadline checks it against the other's stored value (US47).
       minProperties: 1
       properties:
         statement:
@@ -2070,7 +2071,9 @@ components:
           type: integer
           minimum: 0
           description: >
-            How many Bets are closed and unresolved; returned only when the
+            How many Bets are closed and unresolved, counted by each Bet's
+            effective deadline even while the Pool is open or locked (US47);
+            returned only when the
             viewer is the Pool's Creator, omitted for everyone else (US54).
           example: 2
 
@@ -2119,7 +2122,9 @@ components:
           type: integer
           minimum: 0
           description: >
-            How many Bets are closed and unresolved; returned only when the
+            How many Bets are closed and unresolved, counted by each Bet's
+            effective deadline even while the Pool is open or locked (US47);
+            returned only when the
             viewer is the Pool's Creator, omitted for everyone else (US54).
           example: 2
 
