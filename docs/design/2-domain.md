@@ -1,6 +1,6 @@
 # 2. Domain discovery and modeling
 
-### 2.1. EventStorming results
+## 2.1. EventStorming results
 
 ![PoolWithFriends EventStorming board](../diagrams/eventstorming.drawio.svg)
 
@@ -67,7 +67,7 @@ associations:
   Leaderboards and Statistics are calculated from Picks and Resolutions, as the
   last two policies say.
 
-### 2.2. Domain model
+## 2.2. Domain model
 
 ![PoolWithFriends domain model](../diagrams/domain-model.svg)
 

@@ -5,12 +5,12 @@
 Each section describes the pattern at the commit cited there, then compares
 it with [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026) as the Iteration 4 snapshot.
 
-### 5.1. Strategy — validating a Pick's answer by the Bet's answer type
+## 5.1. Strategy — validating a Pick's answer by the Bet's answer type
 
 Implements the decision of [Scenario 2](4-change-scenarios.md#42-scenario-2--supporting-open-ended-bets-alongside-multiple-choice-bets-iteration-2).
 The implementation and figure below describe [`232377a`](https://github.com/MESW-LES-2627/les-project-group-8/tree/232377afd8229e2fc095c6ec842c3baa9a766341) (6 December 2026).
 
-#### Problem in context
+### Problem in context
 
 Two requests send a payload whose rules depend on the Bet's answer type: a
 Member's Pick and the Decider's Resolution. Each is checked against two kinds
@@ -40,7 +40,7 @@ Growing that into one branch per type means:
 The design question is how to add a pair of rules, one for the Pick and one
 for the Resolution, without changing how the Pool checks who may act and when.
 
-#### The pattern: selection and implementation
+### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied
 [Strategy](https://refactoring.guru/design-patterns/strategy). Reading what is submitted for a Bet is a family of algorithms with a variant per answer type, and which variant applies depends on the Bet. Each variant is a class behind one interface, and each Bet holds the one for its type. Choosing the strategy and using it happen in different places:
@@ -158,7 +158,7 @@ classDiagram
 strategy; `Pool` and the services only use the Bet.*
 [PlantUML source](../diagrams/3/answer-strategy.puml)
 
-#### Consequences and alternatives
+### Consequences and alternatives
 
 **Advantages.**
 
@@ -226,7 +226,7 @@ strategy; `Pool` and the services only use the Bet.*
   move only the parsing, which the strategy already holds, and make the
   answer type part of what a Bet is instead of something it holds.
 
-#### Iteration 4 — the same strategies under a new deadline rule
+### Iteration 4 — the same strategies under a new deadline rule
 
 US45 lets the Creator close picking early. A Member can therefore lose the
 right to submit an otherwise valid answer while the Bet's options and answer
@@ -240,11 +240,11 @@ are unchanged from `232377a`. Closing a Pool early changes **when** it accepts
 Picks and Resolutions. Each strategy still decides **what** makes a
 submission valid for its Bet.
 
-### 5.2. State — what a Pool and a Bet allow in each phase
+## 5.2. State — what a Pool and a Bet allow in each phase
 
 The implementation and figure below describe [`232377a`](https://github.com/MESW-LES-2627/les-project-group-8/tree/232377afd8229e2fc095c6ec842c3baa9a766341) (6 December 2026).
 
-#### Problem in context
+### Problem in context
 
 What a Pool allows depends on whether its deadline has passed, and what a Bet
 allows depends on whether it has its Resolution:
@@ -274,7 +274,7 @@ other still waiting for its Decider. A single Pool phase cannot distinguish
 them. Conversely, an unresolved Bet alone cannot say whether it is time to
 make a Pick or to publish the Resolution. Making a Pick and resolving a Bet each require both decisions.
 
-#### The pattern: selection and implementation
+### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied
 [State](https://refactoring.guru/design-patterns/state). What a Pool or a Bet allows changes with its phase. Each phase is a class behind one interface, and each action asks the current state instead of testing the phase. Deciding the state and using it happen in different places:
@@ -384,7 +384,7 @@ every call. At `232377a`, `now` is optional on `Pool.state`
 and `request_join`. A repeated pending request returns `None`.*
 [PlantUML source](../diagrams/3/pool-bet-state.puml) · [SVG](../diagrams/3/pool-bet-state.svg)
 
-#### Consequences and alternatives
+### Consequences and alternatives
 
 **Advantages.**
 
@@ -437,7 +437,7 @@ and `request_join`. A repeated pending request returns `None`.*
   could run late, and checking for a missed transition on every request
   would bring the deadline comparison back into the request path.
 
-#### Iteration 4 — which state decides each new action?
+### Iteration 4 — which state decides each new action?
 
 At the deadline, [`ClosedPoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/states.py#L77-L96) now reports [`CLOSED`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/states.py#L10-L12).
 [`Pool.state(now)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L168-L179) still derives one of two
@@ -458,7 +458,7 @@ action depends on whether it asks a new question of the state.
 Putting deletion on `PoolState` would have made both Pool phases consult
 the Bet to reach the same decision.
 
-### 5.3. Dependency Injection — choosing each service's collaborators in one place
+## 5.3. Dependency Injection — choosing each service's collaborators in one place
 
 The backend implementation and figure below describe [`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/tree/0a00d85b92a940f7a445c2c98d45cdc649957d08) (7 December 2026).
 
@@ -470,7 +470,7 @@ Sources:
 4. Mark Seemann, [Service Locator is an Anti-Pattern](https://blog.ploeh.dk/2010/02/03/ServiceLocatorisanAnti-Pattern/), 3 February 2010.
 5. Flask documentation, [Application Factories](https://flask.palletsprojects.com/en/stable/patterns/appfactories/).
 
-#### Problem in context
+### Problem in context
 
 The services need collaborators whose implementation depends on where the code
 runs:
@@ -492,7 +492,7 @@ so tests replaced it by patching the module
 The problem is choosing each implementation without the code that uses it
 knowing which one it got.
 
-#### The pattern: selection and implementation
+### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied Dependency Injection. A separate assembler gives each object the implementations it depends on, so the configuration of the services is apart from their use [1]. The assembler is a Composition Root, one place at the application's entry point where the object graph is composed [2], written by hand without a DI container, which Seemann calls Pure DI [3]. Configuring and using happen in different places:
 
@@ -578,7 +578,7 @@ classDiagram
 implementation; `PoolService` and `PickService` only use what they receive.*
 [PlantUML source](../diagrams/3/dependency-injection.puml)
 
-#### Consequences and alternatives
+### Consequences and alternatives
 
 **Advantages.**
 
@@ -624,7 +624,7 @@ implementation; `PoolService` and `PickService` only use what they receive.*
   services, three repositories, a verifier and a clock fit in one readable
   function [3].
 
-#### Iteration 4 — the clock reaches scoring
+### Iteration 4 — the clock reaches scoring
 
 US34 added Pool wins to a User's Record. A User can lead a Pool while a
 Bet still awaits its Resolution. To count that lead as a win, the Pool
@@ -642,14 +642,14 @@ Adding a fourth service that needs the clock required one more constructor
 argument. The caller of `create_app` still supplies a single clock, regardless
 of how many services use it.
 
-### 5.4. Layered Architecture — separating business rules from HTTP and storage
+## 5.4. Layered Architecture — separating business rules from HTTP and storage
 
 We introduced the layers in the first backend refactoring, on 21 October
 2026 (Iteration 0). We trace the split through Pool creation, then look at how the
 five backend modules share those responsibilities at
 [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026).
 
-#### Problem in context
+### Problem in context
 
 In Iteration 0 a Pool was a single question with two Outcomes. Even then,
 answering “Is this Pool still open?” took us into the Flask application.
@@ -682,7 +682,7 @@ or configuring a database. We also needed to exercise the real HTTP
 endpoints with predictable data. Tests needed temporary storage, but a
 deployment without credentials had to fail instead of falling back to it.
 
-#### The pattern: selection and implementation
+### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied **Layered Architecture** (Eric Evans,
 *Domain-Driven Design Reference*, 2015, Part II, “Layered Architecture”,
@@ -752,7 +752,7 @@ service and the rules for creating a Pool.
 appear in green. A validation failure stops the sequence before the first
 write.* [PlantUML source](../diagrams/3/layered-pool-creation.puml)
 
-#### Consequences and alternatives
+### Consequences and alternatives
 
 **What became easier to test?** We already had [direct tests of the domain](https://github.com/MESW-LES-2627/les-project-group-8/blob/aaf9b548bcc545cc275b786e205b6d1438ae9f6c/backend/tests/test_domain.py#L42-L55).
 Their [`NewPool.from_payload`](https://github.com/MESW-LES-2627/les-project-group-8/blob/aaf9b548bcc545cc275b786e205b6d1438ae9f6c/backend/pool_api/domain.py#L94-L100) called
@@ -833,7 +833,7 @@ shows where the model still depends on the user interface.
   to update the function. Keeping the same check in Python for early feedback
   would give us two versions of the rule to keep in step.
 
-#### Iteration 4 — how the backend layers fit together
+### Iteration 4 — how the backend layers fit together
 
 By Iteration 4, the backend had grown to [five modules](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/app.py#L38-L64).
 The same four layers still organize the work, although each module uses
@@ -912,7 +912,7 @@ setup are omitted.* [PlantUML source](../diagrams/3/layered-architecture.puml)
   to register the HTTP handlers. Renaming a request field changes the
   model, and importing the model still imports Flask.
 
-### 5.5. Aggregates — deciding which objects must change together
+## 5.5. Aggregates — deciding which objects must change together
 
 We first drew aggregates in the Iteration 0 EventStorming, and the code
 reached its current boundaries in Iteration 4. We follow how they formed,
@@ -920,7 +920,7 @@ then map the aggregates at [`b1216dd`](https://github.com/MESW-LES-2627/les-proj
 11 December 2026), the Iteration 4 snapshot. Each step of the timeline links
 to its own commit.
 
-#### Problem in context
+### Problem in context
 
 Our first boundaries came from the
 [Iteration 0 EventStorming board](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/docs/diagrams/Prediction-Pools-EventStorming-aligned.drawio.png),
@@ -955,7 +955,7 @@ that held its Outcomes and the winning Outcome. The first schema already had
 a [`picks` table that pointed at the Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/migrations/001_init.sql#L24-L31),
 which no code used yet.
 
-#### The pattern: selection and implementation
+### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied **Aggregates** (Eric Evans,
 *Domain-Driven Design Reference*, 2015, Part II, “Aggregates”, p. 16).
@@ -1034,7 +1034,7 @@ diamonds join the parts of the Pool aggregate. Dashed arrows are references
 by identity to another aggregate. Each repository loads and saves one root.*
 [PlantUML source](../diagrams/3/aggregates.puml)
 
-#### Consequences and alternatives
+### Consequences and alternatives
 
 **What became easier?**
 
@@ -1132,7 +1132,7 @@ decide, and only the Pick aggregate is written.*
   into a part the Pool holds, with no repository of its own, so the boundary
   and the transactions stay as they are. It is not implemented.
 
-#### Iteration 4 — how the aggregates hold up
+### Iteration 4 — how the aggregates hold up
 
 Iteration 4 gave the Pool many new rules: Join requests, Members, listed
 Pools, deadline changes, editing a Pool and deleting Bets. None needed a new
@@ -1181,7 +1181,7 @@ rules belong in `Pool.answer` and `Pool.reveal`, inside the root.
 keeps Rounds in pool management with the Pool as root, so a Round would sit
 between the Pool and its Bets, inside the same aggregate.
 
-### 5.6. Repositories — keeping the database behind collections of aggregates
+## 5.6. Repositories — keeping the database behind collections of aggregates
 
 We introduced repositories in the first backend refactoring, on 21 October
 2026 (Iteration 0), together with the layers of
@@ -1191,7 +1191,7 @@ at [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd
 snapshot. The last subsection looks at the move to Psycopg planned in
 Iteration 4, which relies on them.
 
-#### Problem in context
+### Problem in context
 
 Before the refactoring, the Flask handlers queried Supabase themselves.
 [`POST /api/pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/aaf9b548bcc545cc275b786e205b6d1438ae9f6c/backend/app.py#L178-L220)
@@ -1231,7 +1231,7 @@ We also needed the tests to run without a database, while a deployment
 without credentials had to fail
 ([§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)).
 
-#### The pattern: selection and implementation
+### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied **Repositories** (Eric Evans,
 *Domain-Driven Design Reference*, 2015, Part II, “Repositories”, p. 17).
@@ -1300,7 +1300,7 @@ repository and an in-memory fake implement each set. Only the Supabase
 repositories use the client from `shared/db.py`.*
 [PlantUML source](../diagrams/3/repositories.puml)
 
-#### Consequences and alternatives
+### Consequences and alternatives
 
 **What became easier?**
 
@@ -1380,7 +1380,7 @@ repositories use the client from `shared/db.py`.*
   explicit what each fake must offer, and give Evans's well-known interface
   a place in the code, without changing the repositories.
 
-#### Iteration 4 — the repositories as the path to Psycopg
+### Iteration 4 — the repositories as the path to Psycopg
 
 On 9 December the team recorded
 [ADR 0012](../adr/0012-flask-reaches-postgres-directly.md).
@@ -1436,7 +1436,7 @@ all-or-nothing will share the request's transaction. If the plan holds,
 the repositories will have hidden two query technologies behind the same
 methods, which is what Evans asks of them.
 
-### 5.7. Value Objects — describing answers, results and references without identity
+## 5.7. Value Objects — describing answers, results and references without identity
 
 Value objects arrived with the first backend refactoring, on 21 October
 2026 (Iteration 0), and later features added more. We list them with the
@@ -1444,7 +1444,7 @@ commit that introduced each one, then show how we use them at
 [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026), the Iteration 4
 snapshot.
 
-#### Problem in context
+### Problem in context
 
 Few objects in our model have to be told apart over time. A Pool, a Bet and
 a Pick keep their identity while their details change: when a User changes
@@ -1468,7 +1468,7 @@ questions of their own.
   a Resolution is a winning Outcome or a judgement of each text Pick. Without
   a type for each kind, every rule would check which of two fields is set.
 
-#### The pattern: selection and implementation
+### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied **Value Objects** (Eric Evans,
 *Domain-Driven Design Reference*, 2015, Part II, “Value Objects”, p. 12).
@@ -1522,7 +1522,7 @@ value. The value objects of the Record, the home list and Pool creation
 are left out.*
 [PlantUML source](../diagrams/3/value-objects.puml)
 
-#### Consequences and alternatives
+### Consequences and alternatives
 
 **What became easier?**
 
@@ -1576,7 +1576,7 @@ are left out.*
   already keys a Membership by its Pool and User, so an id of its own would
   add nothing the model uses.
 
-#### Iteration 4 — values for the new stories
+### Iteration 4 — values for the new stories
 
 Iteration 4 added no entity, and 9 of the 19 value objects come from it,
 counting `LeaderboardEntry`, which became one there. The new stories needed
@@ -1604,7 +1604,7 @@ visibility, settings that
 [ADR 0009](../adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md)
 introduces. Each is a new field in a value the repository already saves.
 
-### 5.8. Entities — what makes a User, Pool, Bet or Pick the same thing
+## 5.8. Entities — what makes a User, Pool, Bet or Pick the same thing
 
 Our model has four entities: User, Pool, Bet and Pick. How each one is
 identified was settled in Iteration 1, when Users began to take their id
@@ -1612,7 +1612,7 @@ from their Supabase Auth Account. We show where each identity comes from,
 then how the code keeps it at [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`,
 11 December 2026), the Iteration 4 snapshot.
 
-#### Problem in context
+### Problem in context
 
 Each of these objects changes while staying the same thing. A Pool is
 renamed, its deadline moves and it closes. A Bet gets its Resolution. A User
@@ -1638,7 +1638,7 @@ Three things made this hard to get right:
   nothing could tell two people apart. Once real Users existed, a request
   body that named a `user_id` would have let one User act for another.
 
-#### The pattern: selection and implementation
+### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied **Entities** (Eric Evans,
 *Domain-Driven Design Reference*, 2015, Part II, “Entities”, p. 11). Evans
@@ -1686,7 +1686,7 @@ is in orange, entities in grey and dark green, value objects in light green.
 Each arrow is a link by the User's id.*
 [PlantUML source](../diagrams/3/entities.puml)
 
-#### Consequences and alternatives
+### Consequences and alternatives
 
 **What became easier?**
 
@@ -1729,7 +1729,7 @@ Each arrow is a link by the User's id.*
   shows the cost: Users made through the removed `POST /api/users` had no
   Account, and had to be dealt with before the foreign key could be added.
 
-#### Iteration 4 — identity in the new stories
+### Iteration 4 — identity in the new stories
 
 Iteration 4 added no entity. Its stories rely on the identities above.
 
@@ -1746,7 +1746,7 @@ changes how the backend reaches Postgres but leaves Supabase Auth in place,
 so each User keeps its Account's id, and Pools, Bets and Picks keep the ids
 the database gives them.
 
-### 5.9. Facade — one door from the page server to Flask
+## 5.9. Facade — one door from the page server to Flask
 
 Every call the frontend makes to Flask goes through one module,
 [`lib/server/api.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/api.ts), which
@@ -1755,7 +1755,7 @@ API. We show when it was introduced and how the page server uses it at
 [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026), the Iteration 4
 snapshot.
 
-#### Problem in context
+### Problem in context
 
 The SvelteKit page server calls Flask for the browser, which
 [never calls the backend directly](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/env.ts#L4-L9).
@@ -1775,7 +1775,7 @@ handling in each load function and form action would tie every route to how
 Flask is reached, and a change to it, such as sending the token, would touch
 every route.
 
-#### The pattern: selection and implementation
+### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied
 [Facade](https://refactoring.guru/design-patterns/facade). A facade gives a
@@ -1826,7 +1826,7 @@ The operations grew with the stories: 2 at the end of Iteration 0, then 7,
 green, and the subsystem in orange.*
 [PlantUML source](../diagrams/3/facade.puml)
 
-#### Consequences and alternatives
+### Consequences and alternatives
 
 **What became easier?**
 
@@ -1894,7 +1894,7 @@ green, and the subsystem in orange.*
   the documented API. This needs a build step, and the OpenAPI file, which
   no tool derives from Flask today, would have to match Flask exactly.
 
-#### Iteration 4 — 14 new operations through the same door
+### Iteration 4 — 14 new operations through the same door
 
 Iteration 4 added 14 operations, more than the 11 of all earlier iterations
 together. `request` changed only to drop the logging (`bb1ece8`).
@@ -1920,7 +1920,7 @@ has the endpoint.
 reaches Postgres, not its REST API, so the facade and the routes stay as
 they are.
 
-### 5.10. Side-Effect-Free Functions — the Pool decides, the repository writes
+## 5.10. Side-Effect-Free Functions — the Pool decides, the repository writes
 
 The rules of the Pool aggregate and of scoring are operations that return a
 result and change nothing, since [`409466d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/409466d8a3169cd5a6f7b57be460ef7094e9d975) removed the
@@ -1929,7 +1929,7 @@ looks at
 [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026), the Iteration 4
 snapshot.
 
-#### Problem in context
+### Problem in context
 
 The rules of a request combine. Saving a Pick needs the User to be a
 Member, the Bet to belong to the Pool, the Pool to be open, the Bet to be
@@ -1966,7 +1966,7 @@ operations hard to predict without reading them:
 The problem is to keep rules that combine predictable: a caller should know
 what an operation returns and what it changes without reading how it works.
 
-#### The pattern: selection and implementation
+### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied **Side-Effect-Free Functions** (Eric
 Evans, *Domain-Driven Design Reference*, 2015, Part III, “Side-Effect-Free
@@ -2019,7 +2019,7 @@ left it. Services are in blue, the functions in green, the commands in
 orange, and the Bet in grey.*
 [PlantUML source](../diagrams/3/side-effect-free-functions.puml)
 
-#### Consequences and alternatives
+### Consequences and alternatives
 
 **What became easier?**
 
@@ -2076,7 +2076,7 @@ orange, and the Bet in grey.*
   time when it needs it, and two calls in one request could judge the same
   Pool at different instants.
 
-#### Iteration 4 — new stories as a function and a command
+### Iteration 4 — new stories as a function and a command
 
 `c19396f` came early in Iteration 4. The stories that followed put their
 rules in the Pool or the scores module, and their writes in the repository:

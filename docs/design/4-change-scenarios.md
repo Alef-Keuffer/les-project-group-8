@@ -1,13 +1,13 @@
 # 4. Future change scenarios: coupling, cohesion, and design decisions
 
-### 4.1. Scenario 1 — Multiple Rounds and the interaction between Pools and Picks (Iteration 1)
+## 4.1. Scenario 1 — Multiple Rounds and the interaction between Pools and Picks (Iteration 1)
 
 **First documented:** 2026-11-08
 ([`207e0cb`](https://github.com/MESW-LES-2627/les-project-group-8/commit/207e0cb9f61b89c276054db67bc2453d8cb97bd2)). The
 analysis describes the code at [`aec780d7`](https://github.com/MESW-LES-2627/les-project-group-8/tree/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d) (`main`, 8 November
 2026), and its code links point to that revision.
 
-#### Change scenario and design context
+### Change scenario and design context
 
 The application has two related domain areas: **managing competitions** and **recording participants' Picks**. Pool management defines a Pool, its Bets, their possible Outcomes and the deadline for accepting answers. Participation records each User's Pick for a Bet and allows them to change it while answering is open. These responsibilities are implemented in the `pools` and `picks` modules, coordinated by PoolService and PickService within the same Flask application.
 
@@ -26,7 +26,7 @@ We chose [US29](../iterations/1/i01.d003-user-stories.md#us29-organize-multiple-
 
 The relevant implementation boundaries are [PoolService](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/pools/service.py) and [PickService](https://github.com/MESW-LES-2627/les-project-group-8/blob/aec780d7f7aa34396ed6e05bfc8bb7a74a54d51d/backend/picks/service.py).
 
-#### Coupling and cohesion analysis
+### Coupling and cohesion analysis
 
 **Integration strength.** The current interaction combines model coupling, because PickService understands Pool, Bet and Outcome structures, and functional coupling, because it applies pool-related business rules. The validation operation moves this interaction towards contract coupling: PickService needs to understand the request and its success or rejection, while PoolService owns the rules behind that response. This reduces shared knowledge.
 
@@ -52,7 +52,7 @@ The last link stays unbalanced: the Pool pages know the shape of a Pool, which U
 
 Cohesion improves because PoolService owns competition availability rules and PickService owns participant answers. This follows Khononov's balance because strong relationships remain local within pool management, while less knowledge crosses into the Picks module.
 
-#### Alternatives, decision, and consequences
+### Alternatives, decision, and consequences
 
 We compared three options:
 
@@ -117,7 +117,7 @@ exposing Round internals. Existing Pools need the data migration above, which
 must keep their Picks and results. The repository, routes, pages and tests above
 change in the same release, because the API changes.
 
-#### Since then (`b1216dd`)
+### Since then (`b1216dd`)
 
 At [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026), Rounds are not
 built yet: the deadline is still [the Pool's](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L160).
@@ -132,14 +132,14 @@ Pool and each of its Bets a Pick lock, a deadline and a Reveal instead of one
 deadline. It is not built yet, but it changes the same rule, now inside
 `Pool.answer()` rather than in PickService.
 
-### 4.2. Scenario 2 — Supporting open-ended Bets alongside multiple-choice Bets (Iteration 2)
+## 4.2. Scenario 2 — Supporting open-ended Bets alongside multiple-choice Bets (Iteration 2)
 
 **First documented:** 2026-11-20
 ([`428778b`](https://github.com/MESW-LES-2627/les-project-group-8/commit/428778bdf1eec291c44569bbf21d91a9fd411a5c)). The
 analysis describes the code at [`58f3a2cb`](https://github.com/MESW-LES-2627/les-project-group-8/tree/58f3a2cb136bdc3def7e1a93b6a1df8117044ef2) (`main`, 20 November
 2026), and its code links point to that revision.
 
-#### Change scenario and design context
+### Change scenario and design context
 
 An organizer running a football prediction Pool may want to ask “Who will
 score first?” without listing every possible player. [US28](../iterations/2/i02.d003-user-stories.md#us28-create-and-answer-an-open-ended-bet--later)
@@ -164,7 +164,7 @@ invalid answer leaves the previous Pick intact. Before the deadline, a User
 can read only their own Picks. From the deadline onward, the existing reveal
 rule applies to both formats.
 
-#### Coupling and cohesion analysis
+### Coupling and cohesion analysis
 
 **Strength.** `PickService` is coupled to the Pool and Bet models because it
 traverses `pool.bets` and reads Bet options and resolution state. It also relies
@@ -228,7 +228,7 @@ answer and owns the common submission and visibility rules. The `scores`
 module calculates Records and ranks. Keeping one submission flow gives
 both formats the same identity, deadline, and replacement behavior.
 
-#### Alternatives, decision, and consequences
+### Alternatives, decision, and consequences
 
 We compared three options:
 
@@ -292,7 +292,7 @@ the saved Pick.
 An existing choice Bet and its saved Picks must still work through the
 same API after migration.
 
-#### Since then (`b1216dd`)
+### Since then (`b1216dd`)
 
 At [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026), open-ended Bets
 are built ([migration](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/migrations/20261125120000_open_ended_bets.sql)),

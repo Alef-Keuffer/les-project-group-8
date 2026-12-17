@@ -23,9 +23,9 @@ These links keep showing the code as reviewed after it changes.
 | 6.9 | Data Clumps | `(user_id, user_name)` in `scores` | Preserve Whole Object | Implemented |
 | 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method, Move Method | Not implemented |
 
-### 6.1. Comments — the deadline rule on `list_all_picks`
+## 6.1. Comments — the deadline rule on `list_all_picks`
 
-#### Location and evidence
+### Location and evidence
 
 [`PickService.list_all_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/picks/service.py#L41-L55)
 is public and returns every User's Picks in a Pool, whatever the deadline.
@@ -44,7 +44,7 @@ caller checks the deadline itself first:
 This is the [Comments](https://refactoring.guru/smells/comments) smell: the
 comment states a rule the code needs but does not enforce.
 
-#### Design consequences
+### Design consequences
 
 Three callers each check the deadline themselves before calling it, and the
 method trusts them. The only thing telling a fourth caller to do the same is the
@@ -56,7 +56,7 @@ only go through the three endpoints above. The method is public on purpose,
 because `scores` needs every Pick to count wins and losses, so making it private
 is not an option.
 
-#### Possible refactoring
+### Possible refactoring
 
 [Rename Method](https://refactoring.guru/rename-method), for example to
 `picks_after_deadline`, so the name carries the rule at every call site instead
@@ -76,7 +76,7 @@ prefers an exception when a user's action can cause the condition and the code
 can handle it. Here a request before the deadline causes it and each caller
 handles it, so the Pool raises an error instead of asserting.
 
-#### Implementation status
+### Implementation status
 
 Implemented. The method is now `picks_after_deadline`, and it returns
 `pool.reveal(...)`, so the Pool raises `PicksNotRevealed` before the deadline
@@ -86,9 +86,9 @@ and the comment is gone. The callers catch that error instead of reading
 calls it at any time, and returns the Creator only a count per former Member
 (US38).
 
-### 6.2. Data Class — `Pool`, `Bet` and `LeaderboardEntry`
+## 6.2. Data Class — `Pool`, `Bet` and `LeaderboardEntry`
 
-#### Location and evidence
+### Location and evidence
 
 [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/models.py#L88-L101)
 and [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/models.py#L104-L123)
@@ -107,7 +107,7 @@ services that read their fields, which is Feature Envy on the other side:
   ranks [`LeaderboardEntry`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/scores/models.py#L6-L12)
   objects whose `rank` starts at 0 and is set from outside, after sorting.
 
-#### Design consequences
+### Design consequences
 
 A Pool's rules exist only as sequences of calls in services. "Only the decider
 resolves, only after the deadline, only once" is checked by
@@ -121,7 +121,7 @@ or a Bet has a State object (`pool.state().require_pick()` and similar), and `Pi
 knows that a Bet has a Strategy. A caller should only have to ask the Pool to
 do something.
 
-#### Possible refactoring
+### Possible refactoring
 
 1. [Extract Method](https://refactoring.guru/extract-method) on each guard block
    in the services, then [Move Method](https://refactoring.guru/move-method)
@@ -147,7 +147,7 @@ was not truncated stays in `PickService`. For the Bet to build answers,
 tests for US10–US20, US29 and US33 pin the order through the HTTP API; only
 `tests/fakes.py` builds Bets differently.
 
-#### Implementation status
+### Implementation status
 
 Implemented, as a series of pull requests. The Bet holds its answer
 strategy ([§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
@@ -164,9 +164,9 @@ Pool's memberships. Code outside the Bet still branches on its answer type, as
 the disadvantages of
 [§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) list.
 
-### 6.3. Duplicate Code — `_utc_iso` and `_is_uuid`
+## 6.3. Duplicate Code — `_utc_iso` and `_is_uuid`
 
-#### Location and evidence
+### Location and evidence
 
 Two helpers exist twice, byte for byte ([Duplicate Code](https://refactoring.guru/smells/duplicate-code)):
 
@@ -177,7 +177,7 @@ Two helpers exist twice, byte for byte ([Duplicate Code](https://refactoring.gur
   [`pools/service.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/service.py#L162-L167)
   and [`users/service.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/users/service.py#L38-L43).
 
-#### Design consequences
+### Design consequences
 
 The timestamp format is part of the API: every timestamp is UTC and ends in `Z`.
 The tests pin it for Pools only
@@ -194,7 +194,7 @@ Both functions are short and have not changed so far, so this is the least
 costly smell here. It is listed because the format is a contract the frontend
 relies on, and its owner today is whichever copy changes first.
 
-#### Possible refactoring
+### Possible refactoring
 
 [Move Method](https://refactoring.guru/move-method) of one copy into `shared/`,
 removing the other: `is_uuid` next to the other input checks in
@@ -204,7 +204,7 @@ depends on no module, as [rule 3](../architecture.md#dependency-rules) requires.
 The risk is close to none. The strings must stay the same, which the US2
 deadline assertion and the malformed-id cases in the US18 tests check.
 
-#### Implementation status
+### Implementation status
 
 Partially implemented. Since
 [`7aec7f2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7aec7f26703e77a45e89ac6f8d11939106a5a959),
@@ -214,9 +214,9 @@ Since [`6698be9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/66
 which also return the id in its canonical form; `users` still calls `is_uuid`.
 `_utc_iso` still has two copies.
 
-### 6.4. Long Method — loading the Pool page
+## 6.4. Long Method — loading the Pool page
 
-#### Location and evidence
+### Location and evidence
 
 The Pool page's [`load()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L118-L202)
 is 85 lines long. It handles Pool errors and previews, coordinates three
@@ -225,7 +225,7 @@ helper, [`readPool()`](https://github.com/MESW-LES-2627/les-project-group-8/blob
 The remaining mix of request handling and response construction makes this a
 [Long Method](https://refactoring.guru/smells/long-method).
 
-#### Design consequences
+### Design consequences
 
 The shape of the page data is assembled separately for a
 [failed Pool request](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L132-L141),
@@ -238,7 +238,7 @@ and [the Picks fetch](https://github.com/MESW-LES-2627/les-project-group-8/blob/
 both clear cookies and reset `locals.session`. A change to session cleanup
 needs to reach both paths.
 
-#### Possible refactoring
+### Possible refactoring
 
 Use [Extract Method](https://refactoring.guru/extract-method) to move the Picks
 request and its error handling to `loadPicks()`. Extract the session cleanup
@@ -251,7 +251,7 @@ covers what the visitor sees. A focused loader test could verify that the
 preview starts none of the three requests and that a `401` on either fetch
 clears the session.
 
-#### Implementation status
+### Implementation status
 
 Implemented in
 [`fc3cc97`](https://github.com/MESW-LES-2627/les-project-group-8/commit/fc3cc97773e7eadde65245ed453498eed95a64b5).
@@ -262,9 +262,9 @@ delegates Pick loading to `loadPicks()`, uses `clearLocalSession()` for both
 cover the anonymous retry, the preview without follow-up requests, and the
 handling of Picks errors on the full page.
 
-### 6.5. Feature Envy — scoring knows how a Resolution determines correctness
+## 6.5. Feature Envy — scoring knows how a Resolution determines correctness
 
-#### Location and evidence
+### Location and evidence
 
 [`scores._is_correct()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/scores/models.py#L39-L44)
 inspects the Resolution type and compares a choice answer with the winning
@@ -276,7 +276,7 @@ reads only the data of the Pick and the Resolution. It is the scoring case of th
 branching outside the Bet described in
 [§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type).
 
-#### Design consequences
+### Design consequences
 
 Changing how a Resolution represents correctness requires checking both
 modules. For example, if the Pick service stops populating `is_correct` when it
@@ -285,7 +285,7 @@ though its Resolution still contains a judgement. The counting code treats a
 missing judgement as neither a win nor a loss, so the resulting totals can
 look valid.
 
-#### Possible refactoring
+### Possible refactoring
 
 Use [Move Method](https://refactoring.guru/move-method) to put the correctness
 rules in the existing
@@ -301,13 +301,13 @@ check published judgements and Record totals. The
 [US31 tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/tests/acceptance/test_us31_leaderboard.py#L26)
 cover ordering, ties and the empty Leaderboard before the deadline.
 
-#### Implementation status
+### Implementation status
 
 Not implemented.
 
-### 6.6. Feature Envy — the routes decide which 403 means an Account has no User
+## 6.6. Feature Envy — the routes decide which 403 means an Account has no User
 
-#### Location and evidence
+### Location and evidence
 
 Flask answers 403 both when the token's Account has no User and when a
 business rule refuses the request. Only
@@ -332,7 +332,7 @@ functions rather than methods, as `_is_correct()` does in
 they read belongs to an object, the `ApiError`, and that is where the
 catalog's treatment moves them.
 
-#### Design consequences
+### Design consequences
 
 The page server's knowledge of Flask's answers is meant to sit in the
 facade ([§5.9](5-design-patterns.md#59-facade--one-door-from-the-page-server-to-flask)), but this
@@ -342,7 +342,7 @@ form error, and no frontend test covers that redirect, so nothing would
 fail. The two pages with the looser rule also make a reader check which rule
 applies where.
 
-#### Possible refactoring
+### Possible refactoring
 
 1. [Extract Method](https://refactoring.guru/extract-method) on the
    condition, named for its purpose: the Account has no User. The catalog
@@ -365,7 +365,7 @@ new-Pool pages without changing what they do:
 pin Flask's wording. A route test that rejects a call with that 403 and
 expects `/no-user` would cover the frontend side.
 
-#### Implementation status
+### Implementation status
 
 Implemented in [`942632f`](https://github.com/MESW-LES-2627/les-project-group-8/commit/942632f67ee17e8f918cca09243a3e8632c4b86a).
 [`ApiError.noUser`](https://github.com/MESW-LES-2627/les-project-group-8/blob/942632f67ee17e8f918cca09243a3e8632c4b86a/frontend/src/lib/server/api.ts#L6-L25)
@@ -377,9 +377,9 @@ redirect itself yet. A later action, `disableResolveConfirm`
 checks a bare 403 again; [§6.10](#610-duplicate-code--repeated-action-session-and-error-handling-on-the-pool-page)
 lists it among the copies that drifted.
 
-### 6.7. Large Class — `Pool` handles lifecycle, bets, membership, and join requests
+## 6.7. Large Class — `Pool` handles lifecycle, bets, membership, and join requests
 
-#### Location and evidence
+### Location and evidence
 
 [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L156-L376)
 has 10 fields and 30 methods (220 lines).
@@ -423,14 +423,14 @@ US38 and `approve_all` from US49). They went into the root because they are
 rules of the Pool aggregate ([§5.5](5-design-patterns.md#55-aggregates--deciding-which-objects-must-change-together)),
 and nothing divided them inside it.
 
-#### Design consequences
+### Design consequences
 
 Every change to join requests, member management, bet lifecycle, or pool settings
 modifies the same class. Constructing a partial `Pool` for home-page listing
 hides that `decider` and `bets` are unpopulated there—calling `is_resolved` or
 `find_bet` on `PoolListItem.pool` would silently return wrong results.
 
-#### Possible refactoring
+### Possible refactoring
 
 We reached this proposal on 15 December 2026, when the group found this smell
 while reviewing these sections
@@ -476,13 +476,13 @@ must not change. Acceptance tests in `test_us35_request_to_join.py`,
 `test_us37_unlisted_pools.py`, `test_us38_manage_members.py`, and
 `test_us49_edit_pool_and_approve_all.py` cover these invariants.
 
-#### Implementation status
+### Implementation status
 
 Not implemented.
 
-### 6.8. Divergent Change — `Pool` and `Bet` parse raw HTTP JSON payloads inside domain methods
+## 6.8. Divergent Change — `Pool` and `Bet` parse raw HTTP JSON payloads inside domain methods
 
-#### Location and evidence
+### Location and evidence
 
 The Pool, its Bets and their answer strategies take the request's JSON body
 as a `dict` and read it themselves, in
@@ -506,14 +506,14 @@ API renames a field or changes the shape of a body.
 [§5.4](5-design-patterns.md#54-layered-architecture--separating-business-rules-from-http-and-storage)
 already says so: "Renaming a request field changes the model".
 
-#### Design consequences
+### Design consequences
 
 Each method mixes two kinds of check: the body's shape (a JSON object, the
 fields an endpoint reads, the type of each) and the rules of the Pool (who
 acts, what its state allows, a deadline in the future). Calling the Pool from
 anywhere but a route needs a `dict` with the exact wire keys.
 
-#### Possible refactoring
+### Possible refactoring
 
 Looking online for sources and discussions on where a request body should be
 read, we found a few opinions. Percival and Gregory check a message's syntax
@@ -547,7 +547,7 @@ Consulted online:
 2. Vladimir Khorikov, [Always valid vs not always valid domain model](https://enterprisecraftsmanship.com/posts/always-valid-vs-not-always-valid-domain-model/), 7 August 2017: section "Summary".
 3. Vladimir Khorikov, [Validation and DDD](https://enterprisecraftsmanship.com/posts/validation-and-ddd/), 13 September 2016: section "Solution 2: checking validity in the application services layer".
 
-#### Implementation status
+### Implementation status
 
 Implemented in
 [`685d5a6`](https://github.com/MESW-LES-2627/les-project-group-8/commit/685d5a68e3d18f372e953a119b15c6b80d84d502).
@@ -563,9 +563,9 @@ still checks 403, 409, then 400 for a value. The only test that changed is
 the case in `test_us18_resolve_only_as_decider.py` where a non-decider sends
 a body that is not a JSON object.
 
-### 6.9. Data Clumps — `(user_id, user_name)` in `scores`
+## 6.9. Data Clumps — `(user_id, user_name)` in `scores`
 
-#### Location and evidence
+### Location and evidence
 
 Three classes in [`scores/models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/scores/models.py) store the same
 two fields for a User, `user_id: str` and `user_name: str`:
@@ -578,7 +578,7 @@ the two fields back together as `{"id": …, "name": …}`. This is
 [Data Clumps](https://refactoring.guru/smells/data-clumps): the same group of
 fields appears in several places.
 
-#### Design consequences
+### Design consequences
 
 A User is shown the same way everywhere, by id and name, but `scores` keeps
 its own copy of that shape. If a User gained a field to show next to the name,
@@ -586,7 +586,7 @@ each of the three classes and the three places in the routes that build the
 JSON would change. Meanwhile [`Pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/models.py#L11-L21) and
 [`FormerMember`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/picks/models.py#L25-L29) already hold the whole `User`.
 
-#### Possible refactoring
+### Possible refactoring
 
 [Preserve Whole Object](https://refactoring.guru/preserve-whole-object):
 `Score`, `PlayedPools` and `UserRecord` hold the `User` instead of its
@@ -598,14 +598,14 @@ the one `Pick` already has: `User` also carries
 and Record tests (`test_us31_leaderboard.py`,
 `test_us32_record_across_pools.py`) pin the JSON, which does not change.
 
-#### Implementation status
+### Implementation status
 
 Implemented in
 [`6698be9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6698be967bb24a23220631bee62978f8c82bc96e).
 
-### 6.10. Duplicate Code — repeated action session and error handling on the Pool page
+## 6.10. Duplicate Code — repeated action session and error handling on the Pool page
 
-#### Location and evidence
+### Location and evidence
 
 The Pool page has ten form actions in
 [`pools/[id]/+page.server.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L265-L497).
@@ -636,7 +636,7 @@ action's URL after logging in (`loginPath(url)`), while `membershipAction`
 
 This is [Duplicate Code](https://refactoring.guru/smells/duplicate-code).
 
-#### Design consequences
+### Design consequences
 
 The copies have already drifted, and the drift is visible: an Account without
 a User who resolves a Bet or adds one sees an error on the form instead of the
@@ -645,7 +645,7 @@ change to how a session ends or where a visitor returns must be made in six
 places. The same 401 handling is also in the `account`, `pools/new` and
 `pools/[id]/members` actions, outside this smell.
 
-#### Possible refactoring
+### Possible refactoring
 
 [Extract Method](https://refactoring.guru/extract-method) and
 [Move Method](https://refactoring.guru/move-method): one function in
@@ -656,6 +656,6 @@ back to. `submitPoolChange` and the four inline copies go. The
 `frontend/e2e/` Pool tests cover the actions, and unit tests of the function
 would cover each status.
 
-#### Implementation status
+### Implementation status
 
 Not implemented.
