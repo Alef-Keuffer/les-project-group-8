@@ -16,15 +16,25 @@ info:
     While the Pool is open, its Creator can move the deadline, close picking
     at once, or approve pending Join requests; a Closed Pool never reopens. At
     any time, even after the deadline, the Creator can edit the Pool's name,
-    description and whether it is listed.
+    description, whether it is listed, its Pick visibility and its reveal time
+    (US48).
+    Pick visibility is one Pool-level setting: always, at the Bet's deadline
+    (the default, also for existing Pools), at the Pool's deadline, or at a set
+    reveal time. A Bet is revealed at the later of its deadline and the moment
+    that setting names, and a revealed Bet never hides again. Until a Bet is
+    revealed its Picks and Resolution are hidden from readers, except the
+    Creator/Decider sees a closed Bet's Picks and result; a viewer always sees
+    their own Pick. Reveal now reveals closed Bets at once and leaves open Bets
+    to reveal at their deadline.
     The Pool's Decider resolves each Bet once by choosing its winning Outcome
     or by classifying all its free-text answers. Published free-text judgements
     are visible to signed-in Users. Each Pool has a Leaderboard of its participants'
-    Records: wins and losses over its resolved Bets. A User's combined Record
-    sums that User's wins and losses over the Pools a caller selects. Users can
-    be searched by name publicly, and the list of Pools can be filtered by its
-    Creator or a Member (US41, US42). Rounds are outside this contract.
-  version: 0.10.0
+    Records: wins and losses over its revealed resolved Bets. A User's combined
+    Record sums that User's wins and losses over the Pools a caller selects.
+    Users can be searched by name publicly, and the list of Pools can be
+    filtered by its Creator or a Member (US41, US42). Rounds are outside this
+    contract.
+  version: 0.11.0
 
 servers:
   - url: http://127.0.0.1:5001/api
@@ -304,9 +314,11 @@ paths:
     post:
       summary: Create a new pool
       description: >
-        Creates an empty Pool with a name, optional description and future shared
-        deadline. The logged-in User becomes its creator and decider. Creator,
-        decider and Bet fields must not be supplied in the body.
+        Creates an empty Pool with a name, optional description, future shared
+        deadline, optional Pick visibility (default at_bet_deadline) and, only
+        with at_reveal_time, a future reveal time (US48). The logged-in User
+        becomes its creator and decider. Creator, decider and Bet fields must
+        not be supplied in the body.
       operationId: createPool
       security:
         - bearerAuth: []
@@ -324,7 +336,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/Pool'
         '400':
-          description: Validation error (e.g., identity or Bet fields, missing name, invalid description or past deadline).
+          description: >
+            Validation error (e.g., identity or Bet fields, missing name,
+            invalid description, invalid Pick visibility, missing or past
+            reveal time, a reveal time without at_reveal_time, or past deadline).
           content:
             application/json:
               schema:
@@ -342,6 +357,9 @@ paths:
                 emptyFields:
                   value:
                     error: "Field 'name' cannot be empty."
+                revealTimeNeeded:
+                  value:
+                    error: "Field 'reveal_at' is required when pick_visibility is 'at_reveal_time'."
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
         '403':
@@ -358,11 +376,14 @@ paths:
     get:
       summary: Get one pool
       description: >
-        Returns Pool metadata, its deadline-derived status, the viewer's
-        membership and its Bets with options in authored order. A viewer who
-        can't read the Pool (a non-Member of an unlisted Pool, logged out
-        included) gets a PoolPreview instead; `view` tells the two apart (US37).
-        The access token is optional: without one the viewer is not a Member.
+        Returns Pool metadata, its deadline-derived status, its Pick visibility
+        and reveal time, the viewer's membership and its Bets with options in
+        authored order. Each Bet says whether it is revealed; until then it
+        carries no Resolution except to the Creator/Decider once the Bet is
+        closed (US48). A viewer who can't read the Pool (a non-Member of an
+        unlisted Pool, logged out included) gets a PoolPreview instead; `view`
+        tells the two apart (US37). The access token is optional: without one
+        the viewer is not a Member.
       operationId: getPool
       security:
         - {}
@@ -401,7 +422,11 @@ paths:
         `deadline` moves earlier or later to any future time, and `lock_at` can
         be set (no later than the deadline) or cleared (`null`), both only
         before the deadline: a Closed Pool never reopens, because its Picks have
-        been seen (US45, US46, ADR 0009). Later stories add fields to this request.
+        been seen (US45, US46, ADR 0009). `pick_visibility` and `reveal_at` may
+        change at any time, even after the deadline (US48): at_reveal_time
+        needs a future reveal time; switching away from at_reveal_time clears
+        `reveal_at`; a change that would hide an already revealed Bet is
+        refused with 409.
       operationId: updatePool
       security:
         - bearerAuth: []
@@ -423,8 +448,10 @@ paths:
         '400':
           description: >
             An empty body, a field this request doesn't take, an invalid name,
-            description or listed value, an invalid or past deadline, or a
-            `lock_at` later than the deadline.
+            description, listed or pick_visibility value, an invalid or past
+            deadline, a `lock_at` later than the deadline, a missing or past
+            reveal time with at_reveal_time, or a reveal_at without
+            at_reveal_time.
           content:
             application/json:
               schema:
@@ -442,6 +469,9 @@ paths:
                 emptyBody:
                   value:
                     error: "Send at least one field to change."
+                revealTimeOnly:
+                  value:
+                    error: "Field 'reveal_at' is only accepted when pick_visibility is 'at_reveal_time'."
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
         '403':
@@ -454,7 +484,8 @@ paths:
             deadline; a Closed Pool never reopens (ADR 0009). Or another request
             changed the Pool's deadline or lock while this one was saving, and the
             Pool read again still allows the change; nothing is saved and trying
-            again may succeed (US46).
+            again may succeed (US46). Or the body's Pick visibility or reveal
+            time would hide a Bet that is already revealed (US48).
           content:
             application/json:
               schema:
@@ -466,6 +497,9 @@ paths:
                 changed:
                   value:
                     error: "This pool changed while it was being saved. Try again."
+                revealedBet:
+                  value:
+                    error: "A revealed bet can never be hidden again."
 
   /pools/{pool_id}/lock:
     post:
@@ -547,6 +581,40 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "This pool has a resolved bet."
+
+  /pools/{pool_id}/reveal:
+    post:
+      summary: Reveal now
+      description: >
+        The Creator (US48) sets the Pool's reveal moment to the server's current
+        time: every closed Bet reveals at once, and open Bets still reveal at
+        their deadline. A revealed Bet never hides again. With visibility
+        always every Bet is already revealed, so nothing changes. The body is
+        empty.
+      operationId: revealNow
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The Pool with its Pick visibility set to at_reveal_time and reveal_at now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+        '400':
+          description: A field in the body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
 
   /pools/{pool_id}/close:
     post:
@@ -709,48 +777,6 @@ paths:
                   value:
                     error: "Outcomes and answer type cannot be changed while picks are locked."
 
-  /pools/{pool_id}/picks:
-    get:
-      summary: List the Picks in a Pool
-      description: >
-        Strictly before the deadline, returns only the logged-in User's Picks
-        (US16). From the deadline on, returns every User's Picks for the Bets in
-        this Pool (US15), which is also how a client finds who picked a Bet's
-        winning Outcome (US23). The array is empty for an empty Pool or no Picks.
-        A User who can't read the Pool gets 404, as for an unknown Pool (US37).
-      operationId: listPicks
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/PoolId'
-      responses:
-        '200':
-          description: The visible Picks for this Pool.
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - picks
-                properties:
-                  picks:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Pick'
-        '401':
-          $ref: '#/components/responses/AuthenticationRequired'
-        '403':
-          $ref: '#/components/responses/NoUserForAccount'
-        '404':
-          description: Unknown pool id, or an unlisted Pool the User is not a Member of.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                error: "Pool not found."
-
-  /bets/{bet_id}:
     delete:
       summary: Delete a Bet
       description: >
@@ -792,6 +818,54 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "This bet is already resolved."
+
+  /pools/{pool_id}/picks:
+    get:
+      summary: List the Picks in a Pool
+      description: >
+        Always returns the logged-in User's own Pick (US12, US48). On revealed
+        Bets it returns every User's Picks (US15), which is also how a client
+        finds who picked a Bet's winning Outcome (US23). The Creator/Decider
+        also sees every Pick on a closed, unrevealed Bet, to resolve it, while
+        nobody else sees other Users' Picks before the reveal (US48). With Pick
+        visibility always, everyone who can read the Pool sees Picks at once; a
+        resolved Pick whose result is still hidden carries `results_at_reveal`.
+        The array is empty for an empty Pool or no visible Picks. A User who
+        can't read the Pool gets 404, as for an unknown Pool (US37).
+      operationId: listPicks
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The visible Picks for this Pool.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - picks
+                properties:
+                  picks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pick'
+        '401':
+          description: The supplied Bearer token is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Unknown pool id, or an unlisted Pool the viewer cannot read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Pool not found."
 
   /pools/{pool_id}/bets/{bet_id}/picks:
     post:
@@ -883,9 +957,12 @@ paths:
       summary: Resolve a Bet
       description: >
         Only the Pool's decider may resolve, only once the Pool deadline has
-        passed (at or after it), and only once per Bet. For choice Bets the winner
-        must be one of this Bet's Outcomes. For text Bets the request must
-        classify every submitted Pick. An empty Bet takes an empty judgement map.
+        passed (at or after it), and only once per Bet. A Bet may be resolved
+        before it is revealed; until the reveal its Resolution is hidden from
+        readers and counts in no Record or Leaderboard (US48). For choice Bets
+        the winner must be one of this Bet's Outcomes. For text Bets the request
+        must classify every submitted Pick. An empty Bet takes an empty judgement
+        map.
       operationId: resolveBet
       security:
         - bearerAuth: []
@@ -953,8 +1030,8 @@ paths:
       summary: Get a pool's Leaderboard
       description: >
         One Record per User with a Pick in this Pool. Each correct Pick adds one
-        win and each incorrect Pick adds one loss. Only resolved Bets count.
-        Ordered by most wins, then fewest
+        win and each incorrect Pick adds one loss. Only resolved Bets that are
+        revealed count (US48). Ordered by most wins, then fewest
         losses; Users with equal wins and losses share a rank (1, 2, 2, 4).
         Empty while the Pool is OPEN, so nobody sees who has picked before the
         deadline. Readable by whoever can read the Pool, like getPool (US22,
@@ -1404,7 +1481,8 @@ paths:
       description: >
         The Pools past their deadline where the User has at least one Pick and
         that the viewer can read, each once, ordered by name: the Pools the
-        Record page offers to select (US34). Having a Pick is what counts, not
+        Record page offers to select (US34). Their unrevealed Bets count in no
+        Record figures until revealed (US48). Having a Pick is what counts, not
         being a Member. Public, like
         getUserRecord: an unlisted Pool appears only to its Members, even when
         the viewer is that User (US37). `listed` and `viewer_played` let the
@@ -1584,10 +1662,36 @@ components:
           type: string
           format: date-time
           description: Optional pick lock time, no later than the deadline.
+        pick_visibility:
+          $ref: '#/components/schemas/PickVisibility'
+        reveal_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            ISO-8601 UTC timestamp for the reveal. Required and in the future
+            when pick_visibility is at_reveal_time; must be null or omitted
+            otherwise (US48).
+          example: "2030-06-08T20:00:00Z"
         listed:
           type: boolean
           default: false
           description: Whether the Pool is listed, so anyone can find and read it (US37).
+
+    PickVisibility:
+      type: string
+      description: >
+        When a Pool's readers see everyone's Picks and a Bet's Resolution
+        (US48, ADR 0009). A Bet reveals at the later of its deadline and the
+        moment this setting names; with always Picks show from the start and
+        results once the Bet is resolved. Defaults to at_bet_deadline, also for
+        Pools made before US48.
+      enum:
+        - always
+        - at_bet_deadline
+        - at_pool_deadline
+        - at_reveal_time
+      example: at_bet_deadline
 
     UpdatePoolRequest:
       type: object
@@ -1626,6 +1730,19 @@ components:
             deadline. Send `null` to clear it so Picks lock at the deadline.
             Changeable only before the deadline (409) (US46, ADR 0009).
           example: "2030-06-08T18:00:00Z"
+        pick_visibility:
+          $ref: '#/components/schemas/PickVisibility'
+        reveal_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            Required and in the future when pick_visibility is at_reveal_time;
+            switching pick_visibility away from at_reveal_time clears it, and a
+            null value is accepted as clearing it otherwise. A non-null value
+            without at_reveal_time is refused (400). Refused with 409 if this
+            change would hide a Bet that is already revealed (US48).
+          example: "2030-06-08T20:00:00Z"
 
     CreateBetRequest:
       type: object
@@ -1726,6 +1843,8 @@ components:
         - description
         - deadline
         - lock_at
+        - pick_visibility
+        - reveal_at
         - status
         - creator
         - decider
@@ -1758,6 +1877,14 @@ components:
           format: date-time
           nullable: true
           description: Optional Pick lock; null means Picks lock at the deadline (US46).
+          example: null
+        pick_visibility:
+          $ref: '#/components/schemas/PickVisibility'
+        reveal_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Set only when pick_visibility is at_reveal_time (US48).
           example: null
         status:
           type: string
@@ -1968,6 +2095,7 @@ components:
         - options
         - winning_outcome_id
         - resolution
+        - revealed
         - created_at
       properties:
         id:
@@ -2030,7 +2158,18 @@ components:
                 type:
                   type: string
                   enum: [text]
-          description: Null until the Bet is resolved.
+          description: >
+            Null until the Bet is resolved, and while an unrevealed Bet's result
+            is hidden from the viewer (US48).
+        revealed:
+          type: boolean
+          description: >
+            Whether this Bet's Picks and result are public to readers (US48).
+            With Pick visibility always this is true from the start; otherwise
+            it turns true at the later of the Bet's deadline and the moment the
+            Pool's visibility names, or when Reveal now is used. The Creator may
+            still see a closed, unrevealed Bet's result.
+          example: false
         created_at:
           type: string
           format: date-time
@@ -2231,6 +2370,7 @@ components:
         - answer_text
         - created_at
         - former_member
+        - results_at_reveal
       properties:
         id:
           type: string
@@ -2267,6 +2407,13 @@ components:
         former_member:
           type: boolean
           description: The Pick's User is no longer a Member of its Pool (US38).
+        results_at_reveal:
+          type: boolean
+          description: >
+            True when this Pick's Bet is resolved but the result is still
+            hidden from the viewer until the reveal (US48); the UI shows
+            "Resolved: results at the reveal".
+          example: false
 
     FormerMember:
       type: object

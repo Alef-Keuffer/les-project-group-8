@@ -192,7 +192,7 @@ test('the creator adds a free-text Bet, answers it, and changes the answer after
 	await expect(card.getByText('Saved: Bruno')).toBeVisible();
 });
 
-test('the Decider resolves answered and empty text Bets and signed-in Users see the judgements (33.1, 33.8)', async ({
+test('the Decider resolves answered and empty text Bets and readers see the judgements (33.1, 33.8)', async ({
 	page, browser
 }) => {
 	const statement = 'Who scores the winner?';
@@ -212,7 +212,10 @@ test('the Decider resolves answered and empty text Bets and signed-in Users see 
 	const signedOut = await browser.newPage();
 	await signedOut.goto(path);
 	const signedOutCard = betCard(signedOut, statement);
-	await expect(signedOutCard.getByRole('heading', { name: "Everyone's answers" })).toHaveCount(0);
+	const signedOutAnswers = signedOutCard.getByRole('region', { name: "Everyone's answers" });
+	await expect(signedOutAnswers.getByRole('listitem').filter({ hasText: ana.name })).toContainText('Porto');
+	await expect(signedOutAnswers.getByRole('listitem').filter({ hasText: bruno.name })).toContainText('Benfica');
+	await expect(signedOutAnswers.getByText(/^(Correct|Incorrect)$/)).toHaveCount(0);
 
 	await page.reload();
 	await waitForHydration(page);
@@ -231,7 +234,8 @@ test('the Decider resolves answered and empty text Bets and signed-in Users see 
 
 	await signedOut.reload();
 	await expect(signedOutCard.getByRole('status')).toHaveText('Resolved');
-	await expect(signedOutCard.getByRole('heading', { name: "Everyone's answers" })).toHaveCount(0);
+	await expect(signedOutAnswers.getByRole('listitem').filter({ hasText: ana.name })).toContainText('Porto Correct');
+	await expect(signedOutAnswers.getByRole('listitem').filter({ hasText: bruno.name })).toContainText('Benfica Incorrect');
 	const signedOutEmptyCard = betCard(signedOut, emptyStatement);
 	await expect(signedOutEmptyCard.getByRole('status')).toHaveText('Resolved');
 	await expect(signedOut.getByRole('row').filter({ hasText: ana.name }).locator('th, td')).toHaveText([

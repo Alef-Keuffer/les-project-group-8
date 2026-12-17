@@ -81,7 +81,7 @@ flowchart LR
   RS -->|"get_pool(), publish_resolution()"| PS
   RS -->|"pick_ids_to_judge()"| PKS
   SS -->|"get_pool()"| PS
-  SS -->|"picks_after_deadline(pool)"| PKS
+  SS -->|"all_picks(pool)"| PKS
   SS -->|"get_user()"| US
   PKS -->|"get_pool()"| PS
   URepo --> Supabase[(Supabase Postgres)]
@@ -140,12 +140,13 @@ The Pool is the aggregate root for authoring ([ADR 0004](adr/0004-pools-contain-
 deadline. Bets and Outcomes stay in `pools/`; each Bet owns its statement,
 2–10 ordered options and radio/dropdown presentation. Pool reads include its Bets.
 
-**The Creator moves the deadline, or closes picking now** (US45). `PATCH /api/pools/{pool_id}`
-and `POST /api/pools/{pool_id}/close` take the same path through `PoolService`: it reads the
-Pool and the clock once, asks the Pool what changes (`Pool.changes_from()` or
-`Pool.close_picking()`, which return a `PoolChanges`), and saves it with
-`update_pool()`. Closing early only sets the deadline to now, so the Pool's state turns
-Closed with no other write ([ADR 0009](adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md)).
+**The Creator moves the deadline, closes picking now, or reveals now** (US45, US48).
+`PATCH /api/pools/{pool_id}` and `POST /api/pools/{pool_id}/close` take the same path
+through `PoolService`: it reads the Pool and the clock once, asks the Pool what changes
+(`Pool.changes_from()`, `Pool.close_picking()` or `Pool.reveal_now()`, which return a
+`PoolChanges`), and saves it with `update_pool()`. Closing early only sets the deadline
+to now, so the Pool's state turns Closed with no other write
+([ADR 0009](adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md)).
 Both ask the Pool's state first, and a Closed Pool refuses with 409. The repository saves a new
 deadline only while the stored one is still ahead (`deadline > now`), so a Pool that closed
 after it was read is never reopened. Later stories add their fields to `PoolChanges` and the
@@ -158,6 +159,20 @@ each lock change in its `UPDATE` (the deadline still ahead, a lock not yet passe
 now, and `lock_at <= deadline`). The Pick write checks the lock, or with none the deadline,
 on the Pool row it first locks `FOR SHARE`. Then it locks the Bet and checks the answer as
 described below.
+
+**Pick visibility and the reveal** (US48) are one Pool-level setting: `always`,
+`at_bet_deadline` (the default, also for existing Pools), `at_pool_deadline`, or
+`at_reveal_time` with a nullable `reveal_at` timestamp. `Pool.bet_revealed()` works out
+from times whether a Bet is revealed: always, or `now` at least the later of the Bet's
+deadline (today the Pool's) and the moment the visibility names. Revealing early sets
+the visibility to `at_reveal_time` and `reveal_at` to now, so closed Bets reveal at once
+and open Bets at their deadline. A PATCH that would hide an already revealed Bet is
+refused with 409, and `update_pool()` repeats the check in its `UPDATE` so a concurrent
+Reveal now or passing deadline cannot be overwritten; revealedness is never stored.
+`Pool.reveals_bet_to()` lets readers see only revealed Bets, except the Creator/Decider
+on closed Bets (to resolve them), and every viewer always keeps their own Picks.
+`bet_to_json()` gates `resolution` and `winning_outcome_id` behind that check and carries
+`revealed`; Picks carry `results_at_reveal` for a resolved Pick whose result is still hidden.
 
 **The Creator edits a Bet before the deadline** (US50, US46). `PATCH /api/bets/{bet_id}` reads the
 body into a `BetChangesInput`, and `Pool.bet_changes_from()` checks it against the Pool's state
@@ -252,10 +267,12 @@ different Pool, or the option does not belong to that Bet.
 The repository upserts on `(bet_id, user_id)`, so changing a Pick replaces the
 previous answer instead of adding a second one.
 `GET /api/pools/{pool_id}/picks` requires authentication and returns `{picks: [...]}`
-for the Bets of that Pool. While the Pool is open, only the logged-in User's Picks
-are returned. At or after the deadline, it returns all participants' Picks,
-including their display names (US16). The array is empty when there are no Picks
-visible to the caller. This behavior is implemented by `PickService.list_picks()`.
+for the Bets of that Pool. It always returns the logged-in User's own Picks (US12,
+US48); everyone's Picks on a Bet show once that Bet is revealed, or to the
+Creator/Decider once it is closed (US15, US16, US48). Before the reveal, a resolved
+Pick carries `results_at_reveal` and hides `is_correct`. The array is empty when there
+are no Picks visible to the caller. This behavior is implemented by
+`PickService.list_picks()`.
 
 A `user_id` in the body is refused, just like `creator_id` when creating a pool,
 so a client cannot impersonate another User by changing an id.
@@ -299,23 +316,22 @@ so a client cannot impersonate another User by changing an id.
 `picks/` and `scores/` are worked examples of these four steps. `scores/` has no
 table of its own, so it has no repository or fake: `ScoreService` reads the Pool
 through `PoolService`, the User through `UserService.get_user()` and every Pick
-through `PickService.picks_after_deadline()`, which returns them through
-`Pool.reveal()`: before the deadline the Pool raises `PicksNotRevealed`, so no
-caller can read another User's Picks early (US16). The authenticated Pick route
-uses `list_picks()`, which falls back to the caller's own Picks. Removing a Member can delete
+through `PickService.all_picks()`. The authenticated Pick route uses `list_picks()`,
+which keeps only the caller's own Picks before a Bet is revealed (US16, US48).
+Removing a Member can delete
 their Picks, so `PickService` runs it (US38): `Pool.remove()` checks the rules, `PoolService`
 deletes the membership, then the Picks go if the Creator asked. The public leaderboard
 is empty while the Pool is OPEN (AC 31.6). `ScoreService` only loads; the
 counting and ranking live in `scores/models.py`. After the deadline, the
 leaderboard includes Users
-with Picks and counts wins and losses only on Bets with a Resolution. It
-orders by wins descending and losses ascending, sharing competition ranks for
+with Picks and counts wins and losses only on revealed Bets with a Resolution
+(US48). It orders by wins descending and losses ascending, sharing competition ranks for
 equal Records (1, 2, 2, 4). `GET /api/users/{user_id}/record?pool=…` applies the
 same counting to one User over the Pools the caller selects: unknown Pools and
 Pools still OPEN are rejected (404/409), a repeated Pool counts once, and the
 response names each selected Pool (US32). It also counts the User's Pool wins:
-among the selected Pools that `Pool.is_resolved()` accepts, those whose
-Leaderboard has the User first, alone or tied. `GET /api/users/{user_id}/record/pools`
+among the selected Pools that `Pool.is_pool_win_eligible()` accepts (resolved and
+every Bet revealed, US48), those whose Leaderboard has the User first, alone or tied. `GET /api/users/{user_id}/record/pools`
 lists the Pools the page offers to select (US34): `PickService` finds the Pools
 the User has Picks in, `PoolService.read_pools()` loads them in one read and drops
 those the viewer cannot read, and `ScoreService` keeps the closed ones, marking
@@ -334,8 +350,10 @@ Picks. `PoolService.publish_resolution()` then writes either
 `winning_outcome_id` or the whole `text_judgements` map in one conditional
 update on `bets` (`where resolved = false`, a generated column), so a second
 confirmation finds no unresolved row and gets 409.
-Its route returns the resolved Bet with `pools.serializers.bet_to_json`, the
-same JSON as the pool routes.
+Resolution is allowed before a Bet is revealed; until the reveal its result and
+judgements are hidden from everyone but the Creator, and it counts in no Record
+or Leaderboard (US48). Its route returns the resolved Bet with
+`pools.serializers.bet_to_json`, the same JSON as the pool routes.
 
 ## Not done yet (on purpose)
 

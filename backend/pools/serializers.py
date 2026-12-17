@@ -22,10 +22,20 @@ def pool_to_json(
         "description": pool.description,
         "deadline": _utc_iso(pool.deadline),
         "lock_at": _utc_iso(pool.lock_at) if pool.lock_at is not None else None,
+        "pick_visibility": pool.pick_visibility.value,
+        "reveal_at": _utc_iso(pool.reveal_at) if pool.reveal_at is not None else None,
         "status": pool.status(now).value,
         "creator": _user_to_json(pool.creator),
         "decider": _user_to_json(pool.decider),
-        "bets": [bet_to_json(bet, pick_count=counts.get(bet.id)) for bet in pool.bets],
+        "bets": [
+            bet_to_json(
+                bet,
+                pick_count=counts.get(bet.id),
+                revealed=pool.bet_revealed(bet, now),
+                show_resolution=pool.reveals_bet_to(bet, viewer_id, now),
+            )
+            for bet in pool.bets
+        ],
         "created_at": _utc_iso(pool.created_at),
         "listed": pool.listed,
         "membership": pool.membership_of(viewer_id).value,
@@ -92,17 +102,25 @@ def join_request_to_json(membership: Membership) -> dict:
     return {"user": _user_to_json(membership.user), "created_at": _utc_iso(membership.created_at)}
 
 
-def bet_to_json(bet: Bet, *, pick_count: int | None = None) -> dict:
+def bet_to_json(
+    bet: Bet,
+    *,
+    pick_count: int | None = None,
+    revealed: bool = False,
+    show_resolution: bool = False,
+) -> dict:
+    resolution = bet.resolution if show_resolution else None
     return {
         "id": bet.id,
         "pool_id": bet.pool_id,
         "statement": bet.statement,
         "answer_type": bet.answer_type.value,
         "presentation": bet.presentation.value,
-        "resolution": _resolution_to_json(bet.resolution),
+        "resolution": _resolution_to_json(resolution),
         "winning_outcome_id": (
-            bet.resolution.winning_outcome_id if isinstance(bet.resolution, ChoiceResolution) else None
+            resolution.winning_outcome_id if isinstance(resolution, ChoiceResolution) else None
         ),
+        "revealed": revealed,
         "options": [{"id": option.id, "label": option.label} for option in bet.options],
         "created_at": _utc_iso(bet.created_at),
         **({"pick_count": pick_count} if pick_count is not None else {}),

@@ -159,15 +159,13 @@ async function readPool(poolId: string, locals: App.Locals, cookies: Cookies): P
 async function loadPicks(poolId: string, locals: App.Locals, cookies: Cookies) {
 	let picks: Pick[] = [];
 	let pickLoadError: string | null = null;
-	if (locals.session) {
-		try {
-			picks = await listPicks(poolId, locals.session.access_token);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 401) {
-				clearLocalSession(locals, cookies);
-			} else if (!(err instanceof ApiError && err.status === 403)) {
-				pickLoadError = err instanceof Error ? err.message : 'Could not load picks.';
-			}
+	try {
+		picks = await listPicks(poolId, locals.session?.access_token);
+	} catch (err) {
+		if (err instanceof ApiError && err.status === 401) {
+			clearLocalSession(locals, cookies);
+		} else if (!(err instanceof ApiError && err.status === 403)) {
+			pickLoadError = err instanceof Error ? err.message : 'Could not load picks.';
 		}
 	}
 	return { picks, pickLoadError };

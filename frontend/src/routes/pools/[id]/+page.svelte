@@ -11,6 +11,7 @@
 	import { secondaryButtonClass } from '#lib/form.ts';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { isClosingSoon } from '#lib/format.ts';
+	import { pickVisibilitySummary } from '#lib/pool.ts';
 	import { recordHref } from '#lib/record.ts';
 	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
@@ -69,6 +70,13 @@
 				<p class="font-mono text-xs text-[var(--text-muted)]">Deadline <LocalTime iso={pool.deadline} /></p>
 				{#if pool.view === 'full' && pool.lock_at}
 					<p class="font-mono text-xs text-[var(--warn)]">Picks lock <LocalTime iso={pool.lock_at} /></p>
+				{/if}
+				{#if pool.view === 'full'}
+					<p class="font-mono text-xs text-[var(--text-muted)]">
+						Picks show {pickVisibilitySummary(pool.pick_visibility)}{#if pool.pick_visibility ===
+							'at_reveal_time' && pool.reveal_at}
+							· Reveal <LocalTime iso={pool.reveal_at} />{/if}
+					</p>
 				{/if}
 				<p class="text-xs text-[var(--text-subtle)]">
 					By <a href={recordHref(pool.creator.id)} class="hover:underline">{pool.creator.name}</a>

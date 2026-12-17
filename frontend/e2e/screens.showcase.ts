@@ -145,6 +145,16 @@ test('every screen', async ({ page, browser }) => {
 	await screen(page, '/account', 'account.png');
 	await screen(page, '/pools/new', 'new-pool.png');
 
+	// Skipped against the base app, which has no scheduled reveal.
+	const visibility = page.getByLabel('Pick visibility');
+	if (await visibility.count()) {
+		await page.getByLabel('Deadline').fill('2030-06-15T12:30');
+		await visibility.selectOption('at_reveal_time');
+		await page.getByLabel('Reveal time').fill('2030-06-15T12:00');
+		const warning = page.getByText('Choose Always to show picks while a Bet is open.', { exact: false });
+		await expect(warning).toBeVisible();
+		await expect.soft(page).toHaveScreenshot('reveal-before-deadline.png', { fullPage: true });
+	}
 
 	const open = await createPool(page, 'Weekend derby', 'Saturday’s derby, before kick-off.');
 	await addBet(page, WINNER);
@@ -263,5 +273,22 @@ test('every screen', async ({ page, browser }) => {
 	const invite = page.getByRole('region', { name: 'Pool created' });
 	if (await invite.count()) {
 		await expect.soft(invite).toHaveScreenshot('unlisted-pool-invite.png');
+	}
+
+	// US48: the Reveal now confirm step on a closed, unrevealed Pool. Skipped against the base app.
+	const hidden = await createPool(page, 'Hidden results', 'Revealed early by the Creator.', {
+		pickVisibility: 'at_reveal_time',
+		revealAt: '2030-06-15T13:30'
+	});
+	await addBet(page, WINNER);
+	await closePool(hidden);
+	await page.goto(hidden);
+	await waitForHydration(page);
+	const hiddenManage = await openManagePool(page);
+	const revealButton = hiddenManage.getByRole('button', { name: 'Reveal now' });
+	if (await revealButton.count()) {
+		await revealButton.click();
+		await expect.soft(page).toHaveScreenshot('reveal-now-confirmation.png', { fullPage: true });
+		await hiddenManage.getByRole('form', { name: 'Reveal now?' }).getByRole('button', { name: 'Cancel' }).click();
 	}
 });
