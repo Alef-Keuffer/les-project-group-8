@@ -43,10 +43,13 @@ _BET_COLUMNS = (
     " ARRAY(SELECT o.label FROM outcomes o WHERE o.bet_id = b.id ORDER BY o.position, o.id) AS outcome_labels"
 )
 
+def _bet_deadline(pool_deadline: str = "p.deadline") -> str:
+    """A Bet's effective deadline from `b` (bets), clamped by its Pool's (`pool_deadline`)."""
+    return f"LEAST(b.deadline, {pool_deadline})"
+
+
 # A Bet's effective deadline and Pick lock, from `b` (bets) joined to `p` (its Pool): each of its own
 # times clamped by the Pool's, as `Pool.bet_schedule` (ADR 0016). LEAST skips the NULLs.
-def _bet_deadline(pool_deadline: str = "p.deadline") -> str:
-    return f"LEAST(b.deadline, {pool_deadline})"
 
 
 _BET_DEADLINE = _bet_deadline()

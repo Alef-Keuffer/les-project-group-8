@@ -7,6 +7,7 @@ import pytest
 from tests.acceptance.steps import (
     BET_KEYS,
     CREATOR_POOL_KEYS,
+    CREATOR_POOL_SUMMARY_KEYS,
     create_bet,
     create_pool,
     iso,
@@ -14,12 +15,6 @@ from tests.acceptance.steps import (
     pick_payload,
     sign_in,
 )
-
-# The OpenAPI `PoolSummary` fields Home's list shows the Creator (US54).
-CREATOR_POOL_SUMMARY_KEYS = {
-    "id", "name", "description", "deadline", "status", "creator", "listed", "membership", "bet_count",
-    "awaiting_resolution_count",
-}
 
 
 @pytest.fixture
@@ -372,11 +367,12 @@ def test_an_open_pool_counts_a_closed_unresolved_bet_as_awaiting_resolution(clie
 
 @pytest.mark.ac("47.8")
 def test_the_leaderboard_appears_once_any_bet_is_closed(client, derby, clock, now):
-    # Given an open Pool with a Bet that has its own deadline, and Bruno's Pick on it
+    # Given an open Pool with a Bet that has its own deadline, Bruno's Pick on it, and Ana's only on an open Bet
     pool, ana, bruno = derby
     early = _bet(client, pool, ana, deadline=now + timedelta(hours=1))
-    _bet(client, pool, ana)
+    other = _bet(client, pool, ana)
     assert _pick(client, pool, early, bruno).status_code == 201
+    assert _pick(client, pool, other, ana).status_code == 201
 
     # Then there is no Leaderboard before any Bet closes
     assert client.get(f"/api/pools/{pool['id']}/leaderboard").get_json() == []
@@ -385,7 +381,8 @@ def test_the_leaderboard_appears_once_any_bet_is_closed(client, derby, clock, no
     clock.now = now + timedelta(hours=1)
     assert _resolve(client, pool, early, ana).status_code == 200
 
-    # Then anyone sees the Leaderboard, in the OpenAPI LeaderboardEntry shape, while the Pool is still open
+    # Then anyone sees the Leaderboard, in the OpenAPI LeaderboardEntry shape, while the Pool is still open,
+    # with no one whose Picks are all on open Bets
     (entry,) = client.get(f"/api/pools/{pool['id']}/leaderboard").get_json()
     assert set(entry) == {"user", "wins", "losses", "rank", "former_member"}
     assert (entry["user"]["name"], entry["wins"], entry["losses"], entry["rank"]) == ("Bruno", 1, 0, 1)

@@ -302,7 +302,11 @@ class Pool:
 
         Stored as the Creator set them, so moving the Pool's times never rewrites them (US47).
         """
-        return Schedule(bet.lock_at, bet.deadline or self.deadline).within(self.schedule)
+        return self.schedule_for(bet.lock_at, bet.deadline)
+
+    def schedule_for(self, lock_at: datetime | None, deadline: datetime | None) -> Schedule:
+        """A Bet's effective Schedule from its own times alone, for a reader with no `Bet` (US47)."""
+        return Schedule(lock_at, deadline or self.deadline).within(self.schedule)
 
     def bet_state(self, bet: Bet, now: datetime) -> BetState:
         """What `bet` allows now, derived on every call and never stored (ADR 0016)."""

@@ -6,13 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from tests.acceptance.steps import create_pool, join, sign_in
-
-POOL_SUMMARY_KEYS = {
-    "id", "name", "description", "deadline", "status", "creator", "listed", "membership", "bet_count",
-}
-# Only the Creator sees how many Bets await resolution (US54).
-CREATOR_POOL_SUMMARY_KEYS = POOL_SUMMARY_KEYS | {"awaiting_resolution_count"}
+from tests.acceptance.steps import CREATOR_POOL_SUMMARY_KEYS, POOL_SUMMARY_KEYS, create_pool, join, sign_in
 
 
 def names(client, params, headers=None):

@@ -1131,8 +1131,9 @@ paths:
         revealed count (US48). Ordered by most wins, then fewest
         losses; Users with equal wins and losses share a rank (1, 2, 2, 4).
         Empty until one of the Pool's Bets is closed, by its effective deadline
-        (US47), so nobody sees who has picked before then. Readable by whoever can read the Pool, like getPool (US22,
-        US24, US31); anyone else gets 404, as for an unknown Pool (US37).
+        (US47), and shows only Users with a Pick on a closed Bet, so nobody
+        sees who has picked on an open one. Readable by whoever can read the
+        Pool, like getPool (US22, US24, US31); anyone else gets 404, as for an unknown Pool (US37).
       operationId: getLeaderboard
       security:
         - {}

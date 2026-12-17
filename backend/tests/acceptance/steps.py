@@ -25,6 +25,11 @@ POOL_KEYS = {
     "status", "creator", "decider", "bets", "created_at", "listed", "membership", "members",
 }
 CREATOR_POOL_KEYS = POOL_KEYS | {"awaiting_resolution_count", "can_delete"}
+# The required fields of the OpenAPI `PoolSummary` schema; only the Creator sees the awaiting count (US54).
+POOL_SUMMARY_KEYS = {
+    "id", "name", "description", "deadline", "status", "creator", "listed", "membership", "bet_count",
+}
+CREATOR_POOL_SUMMARY_KEYS = POOL_SUMMARY_KEYS | {"awaiting_resolution_count"}
 # The required fields of the OpenAPI `Bet` schema.
 BET_KEYS = {
     "id", "pool_id", "statement", "answer_type", "presentation", "resolution", "winning_outcome_id",

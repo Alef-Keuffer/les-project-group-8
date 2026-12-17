@@ -6,26 +6,15 @@ import pytest
 
 from tests.acceptance.steps import (
     CREATOR_POOL_KEYS,
+    CREATOR_POOL_SUMMARY_KEYS,
     POOL_KEYS,
+    POOL_SUMMARY_KEYS,
     create_bet,
     create_pool,
     iso,
     join,
     sign_in,
 )
-
-POOL_SUMMARY_KEYS = {
-    "id",
-    "name",
-    "description",
-    "deadline",
-    "status",
-    "creator",
-    "listed",
-    "membership",
-    "bet_count",
-}
-CREATOR_POOL_SUMMARY_KEYS = POOL_SUMMARY_KEYS | {"awaiting_resolution_count"}
 
 
 @pytest.fixture
