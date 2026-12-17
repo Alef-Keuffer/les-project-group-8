@@ -46,7 +46,7 @@ async function expectSavedPick(page: Page, statement: string, label: string): Pr
 	await expect(betCard(page, statement).getByRole('status')).toHaveText(`Saved: ${label}`);
 }
 
-test('a new Pool is created empty and its page shows its name, description and deadline', async ({
+test('a new Pool is created empty and its page shows its name, description and deadline', { annotation: { type: 'no-ac', description: 'checks the new Pool\'s page; AC 2.1 is checked against the API' } }, async ({
 	page
 }) => {
 	await signUp(page);
@@ -59,7 +59,7 @@ test('a new Pool is created empty and its page shows its name, description and d
 	await expect(page.getByText('No bets yet.', { exact: true })).toBeVisible();
 });
 
-test('the creator saves Picks on a radio and a dropdown Bet, then changes one after a reload', async ({
+test('10.2, 11.2 the creator saves Picks on a radio and a dropdown Bet, then changes one after a reload', { tag: ['@ac:10.2', '@ac:11.2'] }, async ({
 	page
 }) => {
 	await signUp(page);
@@ -85,7 +85,7 @@ test('the creator saves Picks on a radio and a dropdown Bet, then changes one af
 	await expect(dropdown(page).locator('option:checked')).toHaveText('2–3');
 });
 
-test('a later choice saves after the in-flight choice, and is the one restored on reload', async ({ page }) => {
+test('a later choice saves after the in-flight choice, and is the one restored on reload', { annotation: { type: 'no-ac', description: 'guards the order of overlapping Pick saves, which no story has an AC for' } }, async ({ page }) => {
 	await signUp(page);
 	const { path } = await createPool(page);
 	await addBet(page, RADIO);
@@ -107,7 +107,7 @@ test('a later choice saves after the in-flight choice, and is the one restored o
 	await expectSavedPick(page, RADIO.statement, 'Draw');
 });
 
-test('retry saves the same choice after the network request fails', async ({ page }) => {
+test('retry saves the same choice after the network request fails', { annotation: { type: 'no-ac', description: 'guards retrying a failed Pick save, which no story has an AC for' } }, async ({ page }) => {
 	await signUp(page);
 	const { path } = await createPool(page);
 	await addBet(page, RADIO);

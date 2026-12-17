@@ -5,7 +5,7 @@ import { editSession, logIn, signUp } from './account.ts';
 const logOutButton = (page: Page) =>
 	page.getByRole('banner').getByRole('button', { name: 'Log out' });
 
-test('an existing Account logs in and stays logged in after a reload', async ({ page }) => {
+test('an existing Account logs in and stays logged in after a reload', { annotation: { type: 'no-ac', description: 'no story has an AC for logging in' } }, async ({ page }) => {
 	const { email, name } = await signUp(page);
 	await logOutButton(page).click();
 	await expect(logOutButton(page)).toBeHidden();
@@ -20,7 +20,7 @@ test('an existing Account logs in and stays logged in after a reload', async ({ 
 	await expect(page.getByRole('banner').getByText(name, { exact: true })).toBeVisible();
 });
 
-test('logging out ends the session', async ({ page }) => {
+test('logging out ends the session', { annotation: { type: 'no-ac', description: 'no story has an AC for logging out' } }, async ({ page }) => {
 	await signUp(page);
 	await logOutButton(page).click();
 
@@ -30,7 +30,7 @@ test('logging out ends the session', async ({ page }) => {
 	await expect(page).toHaveURL(/\/login\?/);
 });
 
-test('an expired session that cannot be renewed is sent to login', async ({ page, context }) => {
+test('an expired session that cannot be renewed is sent to login', { annotation: { type: 'no-ac', description: 'guards session renewal, which no story has an AC for' } }, async ({ page, context }) => {
 	await signUp(page);
 	await editSession(context, (session) => {
 		session.expires_at = Math.floor(Date.now() / 1000) - 60;
@@ -41,7 +41,7 @@ test('an expired session that cannot be renewed is sent to login', async ({ page
 	await expect(page).toHaveURL(/\/login\?/);
 });
 
-test('a session with a forged access token is sent to login', async ({ page, context }) => {
+test('a session with a forged access token is sent to login', { annotation: { type: 'no-ac', description: 'guards the frontend\'s token check; AC 2.9 checks the API\'s' } }, async ({ page, context }) => {
 	await signUp(page);
 	await editSession(context, (session) => {
 		const [header, payload, signature] = session.access_token.split('.');

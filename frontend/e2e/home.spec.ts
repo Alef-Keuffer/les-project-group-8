@@ -105,7 +105,7 @@ test('39.4 Open, Closed and All filter either tab, and survive a reload', { tag:
 	expect(await shown(ana, all)).toEqual([names.anaOpen, names.benListed]);
 });
 
-test('status and role chips filter client-side with URL sync and browser history, while tab switches load from server (#521)', async ({ browser }) => {
+test('status and role chips filter client-side with URL sync and browser history, while tab switches load from server (#521)', { annotation: { type: 'no-ac', description: 'guards client-side filtering and history (#521); AC 39.4 has its own test' } }, async ({ browser }) => {
 	const { ana, names } = await pools(browser);
 	const all = Object.values(names);
 	await open(ana, '/');
@@ -188,7 +188,7 @@ test('status and role chips filter client-side with URL sync and browser history
 	expect(await shown(ana, all)).toEqual([names.anaClosed]);
 });
 
-test('both lists default to Pools accepting Picks before newer closed Pools', async ({ page }) => {
+test('both lists default to Pools accepting Picks before newer closed Pools', { annotation: { type: 'no-ac', description: 'checks the default sort, which no story has an AC for' } }, async ({ page }) => {
 	await signUp(page);
 	const accepting = unique('Zebra picks');
 	const closed = unique('Alpine closed');

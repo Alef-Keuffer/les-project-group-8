@@ -45,7 +45,7 @@ test('37.1, 37.7 a new Pool is unlisted unless ticked, and only listed Pools are
 	await expect(page.getByRole('link', { name: hidden, exact: true })).toHaveCount(0);
 });
 
-test('offers a clean invitation link after creating an unlisted Pool', async ({ browser, page }) => {
+test('7.1 offers a clean invitation link after creating an unlisted Pool', { tag: '@ac:7.1' }, async ({ browser, page }) => {
 	await signUp(page);
 	await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 	const path = await createPool(page, uniqueName('Friends pool'), '', { listed: false });

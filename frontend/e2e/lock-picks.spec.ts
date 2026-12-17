@@ -56,7 +56,7 @@ test('46.1 setting a lock time no later than the deadline shows it on the Pool, 
 	await expect(badge(page, 'Locked')).toBeVisible();
 });
 
-test('saves an optional pick lock from the creation screen', async ({ page }) => {
+test('saves an optional pick lock from the creation screen', { annotation: { type: 'no-ac', description: 'checks the lock on the creation screen; AC 46.1 sets it in Edit Pool' } }, async ({ page }) => {
 	await signUp(page);
 	await open(page, '/pools/new');
 	await page.getByLabel('Name').fill('Derby at kickoff');
