@@ -97,6 +97,7 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts -p 'test_traceability.py'
           python3 -m unittest discover -s scripts -p 'test_publish_views.py'
+          python3 -m unittest discover -s scripts -p 'test_product_increment.py'
 
       # The same generator as the Traceability check, with the story issues and board read through PROJECT_TOKEN.
       - name: Generate the views
@@ -121,6 +122,11 @@ jobs:
             > "$RUNNER_TEMP/matrix.md" && status=0 || status=$?
           cat "$RUNNER_TEMP/matrix.md" >> "$GITHUB_STEP_SUMMARY"
           [ "$status" = 0 ] || exit "$status"
+          # The Product Increment first: publish_views.py puts it in the Release body when it is there.
+          github=()
+          [ -n "$PROJECT_TOKEN" ] && github=(--github)
+          GH_TOKEN=${PROJECT_TOKEN:-$GH_TOKEN} python3 scripts/product_increment.py "$OUT/traceability.json" "$OUT" \
+            --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${github[@]}"
           python3 scripts/publish_views.py "$OUT/traceability.json" "$OUT" \
             --ref "$GITHUB_REF_NAME" --sha "$GITHUB_SHA" --run-url "$RUN_URL" --repo "$GITHUB_REPOSITORY"
 
@@ -176,10 +182,10 @@ jobs:
               exit 1
             fi
             gh release edit "$tag" --notes-file "$OUT/views.md"
-            gh release upload "$tag" "$OUT/traceability.json" "$OUT/badge.svg" --clobber
+            gh release upload "$tag" "$OUT/traceability.json" "$OUT/badge.svg" "$OUT/increment.json" --clobber
           else
             gh release create "$tag" "${draft[@]}" --verify-tag --title "Iteration ${tag#iter-}" --notes-file "$OUT/views.md" \
-              "$OUT/traceability.json" "$OUT/badge.svg"
+              "$OUT/traceability.json" "$OUT/badge.svg" "$OUT/increment.json"
           fi
           pages="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
           echo "Published $tag at $GITHUB_SHA (run $GITHUB_RUN_ID): $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag and $pages/$tag/" \

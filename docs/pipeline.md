@@ -101,7 +101,7 @@ Besides the tests, CI does the following.
 
 [`publish.yml`](../.github/workflows/publish.yml) publishes the views that are
 generated, never committed ([ADR 0014](adr/0014-generated-views-are-published-never-committed.md)):
-the MVP progress, the AC-to-test matrix, the story index and the epic map.
+the [Product Increment](#product-increment), the MVP progress, the AC-to-test matrix, the story index and the epic map.
 
 | Ref | Pages directory | Release |
 | --- | --- | --- |
@@ -130,6 +130,8 @@ after it, an admin sets Settings > Pages to deploy from the `gh-pages` branch,
    with `--json` on the reused results, or on the results the called suites
    uploaded in this run, even if they failed. It fails, publishing nothing,
    when the generator reports errors. Then
+   [`scripts/product_increment.py`](../scripts/product_increment.py) writes the
+   [Product Increment](#product-increment) and
    [`scripts/publish_views.py`](../scripts/publish_views.py) writes the
    directory and the job pushes it to `gh-pages`. On a tag, it creates the
    Release, or replaces the body and assets of an existing one that this
@@ -142,10 +144,42 @@ Each directory holds:
 
 | File | Content |
 | --- | --- |
-| `views.md` | The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite's results run and commit, then the MVP progress, the matrix, the story index and the epic map. |
+| `views.md` | The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite's results run and commit, then the Product Increment, the MVP progress, the matrix, the story index and the epic map. |
 | `traceability.json` | The [JSON output](#the-json-output). Also a Release asset. |
 | `badge.svg` | MVP progress, "N of M stories" or "not available". Also a Release asset. The claim embeds it from Pages ([evaluation](evaluation.md#rules-that-cap-scores)). |
+| `increment.md` | The [Product Increment](#product-increment): the MVP progress block, then "Delivered in `<ref>`". |
+| `increment.json` | The same as JSON: `ref`, `progress` (as in [the JSON output](#the-json-output)), `board` (`title`, `url`), `gallery` and `delivered[]`, each with `id`, `title`, `issue`, `outcome`, `status`, `route`, `gif` and `debt[]` (`number`, `title`); `delivered` is `null` when the board could not be read. Also a Release asset. |
 | `index.html` | A plain page linking the files above, until the site app exists. |
+
+### Product Increment
+
+[`scripts/product_increment.py`](../scripts/product_increment.py) generates the
+Product Increment (grilling Q3, Q28). It opens with a short block, the MVP
+progress overall and per outcome as "N of M stories". Under a `<details>`
+"See more" comes the "Delivered in `<ref>`" table, one row per story issue on
+the iteration's board: for tag `iter-N` the "Group 8 — Iteration N" board,
+otherwise the open one with the highest number. Each row has:
+
+| Column | From |
+| --- | --- |
+| Story | The story file at the ref and its issue. |
+| Outcome, Status | The story file's `outcome` and the [derived status](#story-status-and-mvp-progress). |
+| Where to see it | The story file's `route`. |
+| GIF | The [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md), by story id, pinned to the `screenshots` commit it was read at. |
+| Known debt | The story issue's open sub-issues labelled `debt` ([when to use it](agents/issue-tracker.md#known-debt)). |
+
+It reads the board, the sub-issues and the gallery through `gh` with
+`PROJECT_TOKEN`. Without the token, or when GitHub cannot be read, the table
+says it is not available; the block still shows.
+
+Only the review verdict is hand-written: one of "accept", "accept with debt" or
+"a different product" ([evaluation](evaluation.md#6-product-increment-bound)),
+with its reason, in the "Product Increment" section of
+`docs/iterations/N/CLAIM.md`. That section embeds the badge, which quotes the
+overall figure, and links it to
+`https://mesw-les-2627.github.io/les-project-group-8/iter-N/increment.md`,
+which holds the block and the generated table. It repeats nothing the table
+holds.
 
 ## Ruleset
 
