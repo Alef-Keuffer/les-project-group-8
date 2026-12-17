@@ -31,6 +31,7 @@ from pools.models import (
     UserSummary,
     oldest_first,
 )
+from shared.clock import Clock
 from users.models import User
 
 
@@ -183,6 +184,8 @@ class FakePoolRepository:
             description=new_pool.description,
             deadline=new_pool.deadline,
             lock_at=new_pool.lock_at,
+            pick_visibility=new_pool.pick_visibility,
+            reveal_at=new_pool.reveal_at,
             creator=new_pool.creator,
             decider=new_pool.decider,
             created_at=datetime.now(timezone.utc),
@@ -205,6 +208,15 @@ class FakePoolRepository:
             return None
         if isinstance(changes.lock_at, datetime) and changes.deadline is None and pool.deadline < changes.lock_at:
             return None
+        if changes_timing or changes.pick_visibility is not None or changes.reveal_at is not UNSET:
+            proposed = replace(
+                pool,
+                deadline=changes.deadline if changes.deadline is not None else pool.deadline,
+                pick_visibility=changes.pick_visibility or pool.pick_visibility,
+                reveal_at=pool.reveal_at if changes.reveal_at is UNSET else changes.reveal_at,
+            )
+            if any(pool.bet_revealed(bet, now) and not proposed.bet_revealed(bet, now) for bet in pool.bets):
+                return None
         if changes.name is not None:
             pool.name = changes.name
         if changes.description is not None:
@@ -215,6 +227,10 @@ class FakePoolRepository:
             pool.deadline = changes.deadline
         if changes.lock_at is not UNSET:
             pool.lock_at = changes.lock_at
+        if changes.pick_visibility is not None:
+            pool.pick_visibility = changes.pick_visibility
+        if changes.reveal_at is not UNSET:
+            pool.reveal_at = changes.reveal_at
         return self.get_pool(pool_id)
 
     def delete_pool(self, pool_id: str, creator_id: str) -> bool:
@@ -390,6 +406,15 @@ class FakePickRepository:
     def text_pick_ids_for_resolution(self, bet_id: str) -> tuple[set[str], int]:
         picks = self.list_all_picks((bet_id,))
         return {pick.id for pick in picks if isinstance(pick.answer, TextAnswer)}, len(picks)
+
+    def withdraw_pick(self, pool_id: str, bet_id: str, user_id: str, clock: Clock) -> bool | None:
+        pool = next((pool for pool in self._pools.pools if pool.id == pool_id), None)
+        if pool is None or clock() >= (pool.lock_at or pool.deadline):
+            return None
+        bet = pool.find_bet(bet_id)
+        if bet is None or bet.resolution is not None or pool.membership_of(user_id) != MembershipStatus.MEMBER:
+            return None
+        return bool(self.delete_user_picks((bet_id,), user_id))
 
     def create_or_replace(
         self,

@@ -1,7 +1,8 @@
 import { expect, test } from './ac-tags.ts';
 import type { Browser, Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, join, openManagePool, pickOutcome, WINNER } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // US45: Change the deadline and close picking early (ADR 0009).
 
@@ -13,7 +14,7 @@ const CLOSED_FOR_GOOD = 'This pool is closed, and a closed pool never reopens.';
 
 async function person(browser: Browser): Promise<{ page: Page; name: string; email: string }> {
 	const page = await (await browser.newContext()).newPage();
-	return { page, ...(await signUp(page)) };
+	return { page, ...(await logInAsNewUser(page)) };
 }
 
 async function open(page: Page, path: string): Promise<void> {
@@ -21,9 +22,9 @@ async function open(page: Page, path: string): Promise<void> {
 	await waitForHydration(page);
 }
 
-/** Signs up the Creator on `page` and leaves it on their new listed Pool, open until 2030. */
+/** Logs the Creator in on `page` and leaves it on their new listed Pool, open until 2030. */
 async function creatorsPool(page: Page): Promise<string> {
-	await signUp(page);
+	await logInAsNewUser(page);
 	return createPool(page, `Derby ${crypto.randomUUID().slice(0, 8)}`, '');
 }
 

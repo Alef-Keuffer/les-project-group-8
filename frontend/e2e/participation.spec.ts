@@ -1,7 +1,8 @@
 import { expect, test } from './ac-tags.ts';
 import type { Browser, Page } from '@playwright/test';
-import { logIn, newAccount, signUp, waitForHydration } from './account.ts';
+import { logIn, waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, pickOutcome, WINNER } from './pool.ts';
+import { logInAsNewUser, seedUser } from './seed.ts';
 
 // US35: Request to join and leave a Pool (ADR 0011). 35.11, the backfill, is checked on the
 // migration itself: run.sh starts from an empty database.
@@ -12,7 +13,7 @@ const requestsPanel = (page: Page) => page.getByRole('region', { name: 'Join req
 /** A User in a browser of their own. */
 async function person(browser: Browser): Promise<{ page: Page; name: string; email: string }> {
 	const page = await (await browser.newContext()).newPage();
-	const account = await signUp(page);
+	const account = await logInAsNewUser(page);
 	return { page, ...account };
 }
 
@@ -134,10 +135,7 @@ test('35.7 a Member leaves and keeps their pick', { tag: '@ac:35.7' }, async ({ 
 
 test('35.8 a logged-out visitor logs in and comes back to ask to join', { tag: '@ac:35.8' }, async ({ browser, page }) => {
 	const { path } = await anaAndBen(browser);
-	const ben = newAccount();
-	await signUp(page, ben);
-	await page.getByRole('button', { name: 'Log out' }).click();
-	await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toBeVisible();
+	const ben = await seedUser();
 
 	await open(page, path);
 	await membership(page).getByRole('link', { name: 'Request to join' }).click();

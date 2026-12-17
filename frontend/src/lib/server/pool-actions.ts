@@ -1,7 +1,7 @@
 import { fail, redirect, type Cookies } from '@sveltejs/kit';
 import { poolFormError, readPoolForm, validatePoolUpdate, type PoolFormValues } from '#lib/pool.ts';
 import { loginPath } from '#lib/redirect.ts';
-import { ApiError, closePicking, deletePool, lockPicks, updatePool } from './api.ts';
+import { ApiError, closePicking, deletePool, lockPicks, revealNow, updatePool } from './api.ts';
 import { endSession } from './session.ts';
 
 export const poolPath = ({ params }: { params: { id: string } }) => `/pools/${params.id}`;
@@ -44,7 +44,7 @@ export async function submitPoolChange<Fields extends { action: string }>(
 }
 
 async function changePool(
-	action: 'updatePool' | 'closePicking' | 'lockPicks',
+	action: 'updatePool' | 'closePicking' | 'lockPicks' | 'revealNow',
 	event: PoolEvent,
 	call: (accessToken: string) => Promise<unknown>,
 	values?: PoolFormValues
@@ -72,6 +72,8 @@ export const managePoolActions = {
 	closePicking: (event: PoolEvent) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
 
 	lockPicks: (event: PoolEvent) => changePool('lockPicks', event, (token) => lockPicks(event.params.id, token)),
+
+	revealNow: (event: PoolEvent) => changePool('revealNow', event, (token) => revealNow(event.params.id, token)),
 
 	deletePool: async (event: PoolEvent) => {
 		const failure = await submitPoolChange(
