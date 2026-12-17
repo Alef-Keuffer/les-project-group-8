@@ -1,16 +1,13 @@
 import { error } from '@sveltejs/kit';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { claimPath } from '#lib/claim.ts';
+import { claimFile } from '#lib/line.server.ts';
 import { apiReference, claimApis } from '#lib/openapi.ts';
 import { ref, repo, root, target } from '#lib/env.ts';
 
 /** Every OpenAPI file this ref's claim links that exists in the checkout (the tag, or the staging commit). */
 function apis(): string[] {
-	const claims = readdirSync(join(root, 'docs/iterations'))
-		.map((n) => `docs/iterations/${n}/CLAIM.md`)
-		.filter((p) => existsSync(join(root, p)));
-	const path = claimPath(claims, ref);
+	const path = claimFile();
 	if (!path) return [];
 	return claimApis(readFileSync(join(root, path), 'utf8'), { repo, target, path }).filter((p) =>
 		existsSync(join(root, p))

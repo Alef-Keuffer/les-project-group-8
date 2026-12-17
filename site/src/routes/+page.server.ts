@@ -1,21 +1,16 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { claimPage, claimPath } from '#lib/claim.ts';
-import { ref, repo, root, target, viewsDir } from '#lib/env.ts';
+import { claimPage } from '#lib/claim.ts';
+import { repo, root, target, viewsDir } from '#lib/env.ts';
 import { gallery } from '#lib/gallery.ts';
 import { glance } from '#lib/glance.ts';
 import { environments, JOURNEY } from '#lib/hero.ts';
+import { claimFile } from '#lib/line.server.ts';
 import { ledger } from '#lib/lines.ts';
 import { view } from '#lib/views.ts';
 
 export function load() {
-	const claims = readdirSync(join(root, 'docs/iterations')).map(
-		(n) => `docs/iterations/${n}/CLAIM.md`
-	);
-	const path = claimPath(
-		claims.filter((p) => existsSync(join(root, p))),
-		ref
-	);
+	const path = claimFile();
 	const viewsFile = viewsDir && join(viewsDir, 'views.md');
 	const views = viewsFile && existsSync(viewsFile) ? readFileSync(viewsFile, 'utf8') : '';
 	// Views other generators wrote next to views.md, when they ran (backlog.md needs PROJECT_TOKEN).
