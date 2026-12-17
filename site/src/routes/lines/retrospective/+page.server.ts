@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { retroChain } from '#lib/retro.ts';
+import { lineClaim } from '#lib/line.server.ts';
+import { nextAction, retroChain } from '#lib/retro.ts';
 import { repo, root, target } from '#lib/env.ts';
 
 export function load() {
@@ -13,5 +14,10 @@ export function load() {
 		.filter((r) => existsSync(join(root, r.path)))
 		.sort((a, b) => a.iteration - b.iteration)
 		.map((r) => ({ ...r, text: readFileSync(join(root, r.path), 'utf8') }));
-	return { actions: retroChain(retros, { repo, target }) };
+	return {
+		...lineClaim('retrospective'),
+		actions: retroChain(retros, { repo, target }),
+		next: nextAction(retros, { repo, target }),
+		latest: retros.at(-1)?.iteration ?? null
+	};
 }

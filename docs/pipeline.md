@@ -360,13 +360,19 @@ ref.
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.
-- **Retrospective chain** (`/retrospectives/`, grilling Q12). Every
-  `I<N>-DD<k>` action in a retrospective's "Do differently" table, and every
-  previous action its "What went well" table rates
-  ([format](templates/retrospective.md)), with its outcome linked to that
-  row's table in iteration N+1. A carried-forward action links back to its old
-  id. An action not yet rated shows no outcome. The parser is
-  [`site/src/lib/retro.ts`](../site/src/lib/retro.ts).
+- **Sprint Retrospective** (`lines/retrospective/`, grilling Q12). The
+  retrospective chain: every `I<N>-DD<k>` action in a retrospective's "Do
+  differently" table, and every previous action its "What went well" table
+  rates ([format](templates/retrospective.md)), grouped by iteration, with its
+  Problem, Evidence and Owner, its outcome linked to that row's table in
+  iteration N+1, and its change: the `iter-N...iter-(N+1)` compare, up to this
+  build's commit while N+1 is the latest retrospective's iteration. A field the
+  retrospective does not record (iteration 3 wrote its actions as bullets)
+  shows as "not recorded" and is a gap, as are the previous iteration's
+  unrated actions and a latest retrospective with no `**Next action:**`. The
+  summary names the latest real next action. A carried-forward action links
+  back to its old id. `retrospectives/`, the old chain, redirects here. The
+  parser is [`site/src/lib/retro.ts`](../site/src/lib/retro.ts).
 - **Story gallery** (`/gallery/`, grilling Q12). Each story's recording from
   the `screenshots` branch the [Stories workflow](../.github/workflows/stories.yml)
   writes, as `scripts/product_increment.py` read it into `increment.json`'s
