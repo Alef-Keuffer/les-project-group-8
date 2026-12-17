@@ -4,6 +4,7 @@
 	import BetPicks from '#lib/components/BetPicks.svelte';
 	import CorrectPickers from '#lib/components/CorrectPickers.svelte';
 	import DeleteBetControl from '#lib/components/DeleteBetControl.svelte';
+	import EditBetControl from '#lib/components/EditBetControl.svelte';
 	import ResolveControl from '#lib/components/ResolveControl.svelte';
 	import { choiceInputClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
 	import { getWinningOutcomeId } from '#lib/pool.ts';
@@ -65,6 +66,7 @@
 			</span>
 		{/if}
 	</div>
+	<EditBetControl {bet} {poolStatus} />
 	{#if form?.error}
 		<p
 			role="alert"

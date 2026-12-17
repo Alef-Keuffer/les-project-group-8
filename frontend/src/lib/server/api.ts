@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, CurrentUser, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdateMeInput, UpdatePoolInput, UserRecord } from '#lib/types.ts';
+import type { Bet, CurrentUser, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdateBetInput, UpdateMeInput, UpdatePoolInput, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -90,12 +90,16 @@ async function request<T>(
 	return data as T;
 }
 
-/** Home's list (US39); `mine` needs the User's token. Explore, the listed Pools, is the default. */
+/** Home's list (US39, searched by name in US40, filtered by Creator in US41 and Member in US42); `mine` needs the User's token. */
 export function listPools(query: Partial<PoolQuery> = {}, accessToken?: string): Promise<PoolSummary[]> {
 	const params = new URLSearchParams();
 	if (query.scope) params.set('scope', query.scope);
 	if (query.status) params.set('status', query.status);
 	if (query.scope === 'mine' && query.role) params.set('role', query.role);
+	if (query.name) params.set('name', query.name);
+	if (query.regex) params.set('regex', 'true');
+	if (query.creator) params.set('creator', query.creator);
+	if (query.member) params.set('member', query.member);
 	const search = params.size ? `?${params}` : '';
 	return request<PoolSummary[]>(`/pools${search}`, { accessToken });
 }
@@ -198,6 +202,12 @@ export function listPlayedPools(userId: string, accessToken?: string): Promise<P
 	return request<PlayedPools>(`/users/${encodeURIComponent(userId)}/record/pools`, { accessToken });
 }
 
+/** Public User name search for the Creator and Member type-aheads: 2+ characters, at most 10 Users (US41). */
+export function searchUsers(name: string): Promise<UserSummary[]> {
+	const query = new URLSearchParams({ name });
+	return request<UserSummary[]>(`/users?${query}`);
+}
+
 /** The User the access token belongs to, including personal settings (US53). */
 export function getCurrentUser(accessToken: string): Promise<CurrentUser> {
 	return request<CurrentUser>('/me', { accessToken });
@@ -245,6 +255,15 @@ export function createBet(
 ): Promise<Bet> {
 	return request<Bet>(`/pools/${encodeURIComponent(poolId)}/bets`, {
 		method: 'POST',
+		body: input,
+		accessToken
+	});
+}
+
+/** The Creator's changes to an open Bet; with Picks, only statement and presentation change (US50). */
+export function updateBet(betId: string, input: UpdateBetInput, accessToken: string): Promise<Bet> {
+	return request<Bet>(`/bets/${encodeURIComponent(betId)}`, {
+		method: 'PATCH',
 		body: input,
 		accessToken
 	});

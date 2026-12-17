@@ -145,6 +145,50 @@ class NewBet:
     answer_type: AnswerType = AnswerType.CHOICE
 
 
+class BetHasPicks(ConflictError):
+    """A Bet's Outcomes and answer type cannot change once it has Picks (US50).
+
+    A flag for now: when US46 adds the Pick lock, this becomes a Bet state's rule (ADR 0009).
+    """
+
+    def __init__(self) -> None:
+        super().__init__("Outcomes and answer type cannot be changed once a bet has picks.")
+
+
+@dataclass(frozen=True)
+class BetChangesInput:
+    """A Bet's changes as a request sends them, checked only for type; None when left out (US50)."""
+
+    statement: str | None = None
+    answer_type: AnswerType | None = None
+    options: tuple[str, ...] | None = None
+    presentation: BetPresentation | None = None
+
+    @property
+    def changes_structure(self) -> bool:
+        """Whether it sends Outcomes or an answer type, which a Bet with Picks refuses, even unchanged."""
+        return _changes_structure(self.answer_type, self.options)
+
+
+@dataclass(frozen=True)
+class BetChanges:
+    """What the Creator changes in a Bet, for the repository to save; None keeps the current value (US50)."""
+
+    statement: str | None = None
+    answer_type: AnswerType | None = None
+    options: tuple[str, ...] | None = None
+    presentation: BetPresentation | None = None
+
+    @property
+    def changes_structure(self) -> bool:
+        """Whether it changes the Bet's Outcomes or answer type, saved only while the Bet has no Picks."""
+        return _changes_structure(self.answer_type, self.options)
+
+
+def _changes_structure(answer_type: AnswerType | None, options: tuple[str, ...] | None) -> bool:
+    return answer_type is not None or options is not None
+
+
 @dataclass
 class Bet:
     id: str
@@ -232,6 +276,25 @@ class Pool:
             raise ForbiddenError("Only the pool's creator can add bets.")
         self.state(now).require_bet_creation()
         return new_bet(fields)
+
+    def bet_changes_from(
+        self, bet_id: str, fields: BetChangesInput, by: User, now: datetime, has_picks: bool
+    ) -> BetChanges:
+        """Return what `by` changes in one of this Pool's Bets from `fields`, for the repository to save (US50).
+
+        The checks run in this order because it decides the status code of a
+        request that breaks several rules: 404, 403, 409, then 400 for a value.
+        The body's shape was checked before, when it was read. A resolved Bet
+        needs no check of its own: only a Closed Pool has one, and it refuses first.
+        """
+        bet = self.find_bet(bet_id)
+        if bet is None:
+            raise NotFoundError("Bet not found.")
+        self._require_editor(by)
+        self.state(now).require_bet_edit()
+        if has_picks and fields.changes_structure:
+            raise BetHasPicks()
+        return _bet_changes(fields, current_type=bet.answer_type)
 
     def require_bet_deletion(self, bet_id: str, by: User) -> None:
         if by.id != self.creator.id:
@@ -436,17 +499,40 @@ def _future_deadline(deadline: datetime | None, now: datetime) -> datetime:
 
 def new_bet(fields: BetInput) -> NewBet:
     statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
-    if fields.answer_type == AnswerType.TEXT:
-        for field in ("options", "presentation"):
-            if getattr(fields, field) is not None:
-                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
-        return NewBet(statement=statement, options=(), answer_type=fields.answer_type)
-    return NewBet(
-        statement=statement,
-        options=_options(fields.options),
-        presentation=fields.presentation or BetPresentation.RADIO,
-        answer_type=fields.answer_type,
+    options, presentation = _answer_fields(fields.answer_type, fields.options, fields.presentation)
+    return NewBet(statement=statement, options=options, presentation=presentation, answer_type=fields.answer_type)
+
+
+def _bet_changes(fields: BetChangesInput, current_type: AnswerType) -> BetChanges:
+    """The changes in `fields` to a Bet of `current_type`, checked with the rules of a new Bet (US50)."""
+    statement = None
+    if fields.statement is not None:
+        statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
+    answer_type = fields.answer_type or current_type
+    if answer_type != current_type:
+        # A new answer type takes its Outcomes and presentation as a new Bet of that type would.
+        options, presentation = _answer_fields(answer_type, fields.options, fields.presentation)
+    elif answer_type == AnswerType.TEXT:
+        _answer_fields(answer_type, fields.options, fields.presentation)
+        options, presentation = None, None
+    else:
+        options = _options(fields.options) if fields.options is not None else None
+        presentation = fields.presentation
+    return BetChanges(
+        statement=statement, answer_type=fields.answer_type, options=options, presentation=presentation
     )
+
+
+def _answer_fields(
+    answer_type: AnswerType, options: tuple[str, ...] | None, presentation: BetPresentation | None
+) -> tuple[tuple[str, ...], BetPresentation]:
+    """The Outcomes and presentation of a Bet of `answer_type`; a text Bet takes neither."""
+    if answer_type == AnswerType.TEXT:
+        for field, value in (("options", options), ("presentation", presentation)):
+            if value is not None:
+                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
+        return (), BetPresentation.RADIO
+    return _options(options), presentation or BetPresentation.RADIO
 
 
 def _options(raw: tuple[str, ...] | None) -> tuple[str, ...]:
