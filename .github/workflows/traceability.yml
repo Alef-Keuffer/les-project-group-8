@@ -1,7 +1,8 @@
 name: Traceability
 
 # The AC-to-test matrix (grilling Q9, Q17, Q22): scripts/traceability.py reads docs/stories/, the tests' AC ids and,
-# when they exist, the JUnit artifacts of this tree's key, and writes the matrix to the job summary. It fails on a
+# when they exist, the JUnit artifacts of this tree's key, and writes the matrix to the job summary, after each story's
+# derived status and the MVP progress (Q2, Q25, Q26). It fails on a
 # test naming an unknown or superseded AC, or a story file missing a required field. It never waits on the test
 # workflows: a suite whose results are not uploaded yet shows "no result yet".
 on:
@@ -78,10 +79,15 @@ jobs:
           done
           echo "args=${args[*]}" >> "$GITHUB_OUTPUT"
 
+      # The story issues and the iteration board give each story's derived status and the MVP progress; only
+      # PROJECT_TOKEN can read an organization's board (docs/agents/issue-tracker.md). Without it (a fork's PR),
+      # stories with an issue show "Unknown".
       - name: Build the matrix
         env:
           ARGS: ${{ steps.junit.outputs.args }}
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
         run: |
+          [ -n "$GH_TOKEN" ] && ARGS="$ARGS --github"
           # shellcheck disable=SC2086 # ARGS holds several words; RUNNER_TEMP has no spaces
           python3 scripts/traceability.py $ARGS > "$RUNNER_TEMP/traceability.md" \
             && status=0 || status=$?

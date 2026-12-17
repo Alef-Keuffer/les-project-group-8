@@ -79,6 +79,8 @@ Besides the tests, CI does the following.
   AC id cell is not a valid id, or an AC id belongs to another story or is
   listed twice. An AC with no test is a gap, not a failure; the story file's
   `manual:` field can give the reason it is checked by hand.
+  Above the matrix, the summary shows each story's [derived status](#story-status-and-mvp-progress)
+  and the MVP progress, overall and per outcome, each as "N of M stories".
 - **Docs dead-link check.** [`docs-links.yml`](../.github/workflows/docs-links.yml)
   checks every local link and `#anchor` in every Markdown file. Links to the
   `iter-N` tags resolve to the checkout, so a claim's permalinks are checked
@@ -142,3 +144,45 @@ in the Actions tab.
    if `backend/` changed, after which Render deploys `les-backend`.
 4. Tag `iter-N` goes on that merge commit on `main`, so the tag is what
    production runs. No manual script deploys anything.
+
+## Story status and MVP progress
+
+[`scripts/traceability.py`](../scripts/traceability.py) derives each story's
+status; nobody types it (grilling Q15, Q26). With `--github`, it reads the
+story issues and the current iteration's project (the open "Group 8 —
+Iteration" project with the highest number) through `gh`, with the
+`PROJECT_TOKEN` secret in CI ([board access](agents/issue-tracker.md#board-access-from-workflows-project_token)).
+Without that token, a story with an issue shows `Unknown`.
+
+| Story | Status |
+| --- | --- |
+| Issue closed as completed | `Done` |
+| Issue closed as not planned (or as a duplicate) | `Obsolete` |
+| Issue open, labelled `stretch` | `Later` |
+| Issue open, not on the current iteration's project, or `Not Planned` there | `Later` |
+| Issue open, `To do` on the current iteration's project | `Next` |
+| Issue open, `In progress`, `In review` or `Done` on it | `In progress` |
+| No `issue:` in the story file | its frozen `status:` |
+
+MVP progress is the stories `Done` out of the stories that have an `outcome`
+and are not `Obsolete`, `Later` or labelled `stretch` (grilling Q2, Q25), per
+outcome and overall. Each figure is written "N of M stories", never a bare
+percentage. An `Obsolete` story's ACs are not gaps.
+
+### The JSON output
+
+`--json <file>` writes what the publish job and the site read:
+
+| Field | Value |
+| --- | --- |
+| `stories[]` | One per `docs/stories/USn.md`, in id order. |
+| `stories[].id`, `.title` | `US58`, `Confirm my email`. |
+| `stories[].frontmatter` | The story file's frontmatter as strings (`outcome`, `epic`, `issue`, `route`, `amends`, a legacy `status`), without `manual`. |
+| `stories[].status` | The derived status: `Done`, `Obsolete`, `Later`, `Next`, `In progress` or `Unknown`. |
+| `stories[].stretch` | `true` when the story's issue is labelled `stretch`. |
+| `stories[].acs[]` | `id`, `superseded`, `live` (counted in the matrix), `manual` (the reason, or `null`) and `tests[]`, each with `suite` (`backend` or `e2e`), `name` and `result` (`passed`, `failed`, `skipped` or `no result yet`). |
+| `progress.overall` | `{"done": N, "total": M}` for the MVP. |
+| `progress.outcomes` | The same per outcome: `{"O1": {"done": N, "total": M}, …}`, for the outcomes with a story in scope. |
+| `gaps[]` | Each live AC with no test: `story`, `ac`, `manual`. |
+| `errors[]` | The messages that fail the check. |
+| `junit` | Per suite with results: the `key`, `run_id` and `head_sha` they came from. |
