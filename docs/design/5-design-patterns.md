@@ -458,7 +458,7 @@ action depends on whether it asks a new question of the state.
 Putting deletion on `PoolState` would have made both Pool phases consult
 the Bet to reach the same decision.
 
-### Iteration 4: moving the phase to the Bet
+#### Moving the phase to the Bet (US47)
 
 US47 gives each Bet its own Pick lock and deadline, so a Bet can be locked
 or closed while its Pool is still open
@@ -576,9 +576,8 @@ in the actions* applies less: `resolve` asked the Bet's state and then the
 Pool's, and now asks one state, so `bet_state` sets the order by testing the
 Resolution first.
 
-One new cost: the SQL guards repeat the time rule that `Schedule.phase`
-holds, as the last link of the
-coupling table in [Scenario 3](4-change-scenarios.md#43-scenario-3--per-bet-lock-and-deadline-iteration-4) shows.
+One new cost: the SQL guards in the repository repeat the time rule that
+`Schedule.phase` holds.
 
 ## 5.3. Dependency Injection — choosing each service's collaborators in one place
 
@@ -1742,7 +1741,7 @@ holds that pair. It is a value object for the same reasons as the others:
   [`phase(now)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/schedule.py#L21-L27)
   is the comparison of the times with the clock that the Pool's and the
   Bet's states both derive from
-  ([§5.2](#iteration-4-moving-the-phase-to-the-bet)). Before
+  ([§5.2](#moving-the-phase-to-the-bet-us47)). Before
   [`389cddb`](https://github.com/MESW-LES-2627/les-project-group-8/commit/389cddb381b320a486a6d86a7f5a1f681e775051)
   it was written inline in `Pool.state`.
 - *Its operations are side-effect-free functions*
