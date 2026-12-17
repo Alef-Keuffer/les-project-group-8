@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { logIn, signUp, waitForHydration } from './account.ts';
 import { addBet, addTextBet, answerText, backToPool, betCard, closePool, createPool, GOALS, join, openManagePool, pick, pinJoinRequestTime, resolve, resolveText, SCORER, WINNER } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // Fixed names, fixed deadlines, a frozen browser clock and one zone: two runs of the same code
 // give identical images. Server-generated timestamps rendered in the UI (such as Join requests'
@@ -26,7 +27,7 @@ async function pickAs(
 ): Promise<void> {
 	const context = await browser.newContext();
 	const page = await context.newPage();
-	await signUp(page, account);
+	await logInAsNewUser(page, account);
 	await join(page, path);
 	await pick(page, winner, goals);
 	await answerText(page, SCORER, scorer);
@@ -114,17 +115,46 @@ async function captureEditBet(page: Page, statement: string, name: string): Prom
 	}
 }
 
+test('email confirmation states', async ({ page }) => {
+	await page.goto('/signup');
+	await waitForHydration(page);
+	// The screenshot workflow runs these specs against the base app too, before US58.
+	const confirmationSignUp = page.locator('form[action="?/signUp"]');
+	test.skip((await confirmationSignUp.count()) === 0, 'The base app has no email confirmation flow.');
+
+	const account = await signUp(page, { email: 'unconfirmed@example.test', name: 'Rita Silva' });
+	const resend = page.getByRole('button', { name: 'Resend email' });
+	await expect(resend).toBeVisible();
+	await expect.soft(page).toHaveScreenshot('signup-check-inbox.png', { fullPage: true });
+
+	await page.goto('/login');
+	await logIn(page, account.email);
+	await expect(page.getByText('Confirm your email first.')).toBeVisible();
+	await expect(resend).toBeVisible();
+	await expect.soft(page).toHaveScreenshot('login-confirm-email-first.png', { fullPage: true });
+});
+
 test('every screen', async ({ page, browser }) => {
-	test.slow(); // three sign-ups and two Pools through the UI
+	test.slow(); // three logins and two Pools through the UI
 	await screen(page, '/signup', 'signup.png');
 	await screen(page, '/forgot-password', 'forgot-password.png');
 	await screen(page, '/reset-password', 'reset-password.png');
 	await screen(page, '/auth/confirm?type=recovery', 'auth-confirm-expired.png');
 	await screen(page, '/no-user', 'no-user.png');
-	await signUp(page, ANA);
+	await logInAsNewUser(page, ANA);
 	await screen(page, '/account', 'account.png');
 	await screen(page, '/pools/new', 'new-pool.png');
 
+	// Skipped against the base app, which has no scheduled reveal.
+	const visibility = page.getByLabel('Pick visibility');
+	if (await visibility.count()) {
+		await page.getByLabel('Deadline').fill('2030-06-15T12:30');
+		await visibility.selectOption('at_reveal_time');
+		await page.getByLabel('Reveal time').fill('2030-06-15T12:00');
+		const warning = page.getByText('Choose Always to show picks while a Bet is open.', { exact: false });
+		await expect(warning).toBeVisible();
+		await expect.soft(page).toHaveScreenshot('reveal-before-deadline.png', { fullPage: true });
+	}
 
 	const open = await createPool(page, 'Weekend derby', 'Saturday’s derby, before kick-off.');
 	await addBet(page, WINNER);
@@ -237,5 +267,33 @@ test('every screen', async ({ page, browser }) => {
 	const invite = page.getByRole('region', { name: 'Pool created' });
 	if (await invite.count()) {
 		await expect.soft(invite).toHaveScreenshot('unlisted-pool-invite.png');
+	}
+
+	// US48: the Reveal now confirm step on a closed, unrevealed Pool. Skipped against the base app.
+	const hidden = await createPool(page, 'Hidden results', 'Revealed early by the Creator.', {
+		pickVisibility: 'at_reveal_time',
+		revealAt: '2030-06-15T13:30'
+	});
+	await addBet(page, WINNER);
+	await closePool(hidden);
+	await page.goto(hidden);
+	await waitForHydration(page);
+	const hiddenManage = await openManagePool(page);
+	const revealButton = hiddenManage.getByRole('button', { name: 'Reveal now' });
+	if (await revealButton.count()) {
+		await revealButton.click();
+		await expect.soft(page).toHaveScreenshot('reveal-now-confirmation.png', { fullPage: true });
+		await hiddenManage.getByRole('form', { name: 'Reveal now?' }).getByRole('button', { name: 'Cancel' }).click();
+	}
+
+	// US56: Withdraw on the saved Pick. Skipped against the base app, which has no Withdraw.
+	await page.goto(open);
+	await waitForHydration(page);
+	const withdraw = winnerCard.getByRole('button', { name: 'Withdraw', exact: true });
+	if (await withdraw.count()) {
+		await expect.soft(winnerCard).toHaveScreenshot('pick-withdraw-available.png');
+		await withdraw.click();
+		await expect(winnerCard.getByRole('status')).toHaveText('Pick withdrawn.');
+		await expect.soft(winnerCard).toHaveScreenshot('pick-withdrawn.png');
 	}
 });

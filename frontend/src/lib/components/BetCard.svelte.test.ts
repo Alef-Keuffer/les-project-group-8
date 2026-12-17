@@ -16,6 +16,7 @@ const bet: Bet = {
 	answer_type: 'choice',
 	presentation: 'radio',
 	resolution: null,
+	revealed: false,
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' }
@@ -23,7 +24,7 @@ const bet: Bet = {
 	created_at: ''
 };
 const user = { id: 'u1', name: 'Ana' };
-const pick: Pick = { id: 'k1', bet_id: 'b1', user_id: 'u1', user, outcome_id: 'o2', answer_text: null, created_at: '', former_member: false };
+const pick: Pick = { id: 'k1', bet_id: 'b1', user_id: 'u1', user, outcome_id: 'o2', answer_text: null, created_at: '', former_member: false, results_at_reveal: false };
 const textBet: Bet = { ...bet, answer_type: 'text', options: [] };
 const answer: Pick = { ...pick, outcome_id: null, answer_text: 'Ronaldo' };
 const base = { bet, poolStatus: 'OPEN' as const, loggedIn: true, user, loginHref: '/login?next=/pools/p1' };
@@ -58,6 +59,40 @@ describe('BetCard', () => {
 			await expect.element(screen.getByRole('radio', { name: 'Porto', exact: true })).not.toBeChecked();
 			await expect.element(screen.getByText('Saved: Benfica')).toBeVisible();
 			await expect.element(screen.getByRole('button', { name: 'Change pick' })).not.toBeInTheDocument();
+		});
+
+		it('withdraws the saved Pick and lets the Member choose again (56.1)', async () => {
+			const screen = await render(BetCard, { ...base, pick });
+			await screen.getByRole('button', { name: 'Withdraw', exact: true }).click();
+			expect(submittedAction).toHaveBeenLastCalledWith('?/withdrawPick');
+			await expect.element(screen.getByRole('button', { name: 'Withdrawing…' })).toBeDisabled();
+
+			await finishSubmit('success', () => screen.rerender({ pick: undefined, form: { withdrawn: true } }));
+			await expect.element(screen.getByRole('status')).toHaveTextContent('Pick withdrawn.');
+			await expect.element(screen.getByRole('button', { name: 'Withdraw', exact: true })).not.toBeInTheDocument();
+			await expect.element(screen.getByRole('radio', { name: 'Porto' })).not.toBeChecked();
+			await expect.element(screen.getByRole('radio', { name: 'Benfica' })).not.toBeChecked();
+			await screen.getByRole('radio', { name: 'Porto' }).click();
+			expect(submittedAction).toHaveBeenLastCalledWith('?/pick');
+		});
+
+		it('keeps the saved Pick and hides Withdraw when the API reports a lock (56.2)', async () => {
+			const screen = await render(BetCard, { ...base, pick });
+			await screen.getByRole('button', { name: 'Withdraw', exact: true }).click();
+			await finishSubmit('failure', () => screen.rerender({ form: { error: 'Picks are locked for this pool.' } }));
+			expect(invalidateAll).toHaveBeenCalledOnce();
+			await screen.rerender({ poolStatus: 'LOCKED' });
+			await expect.element(screen.getByRole('alert')).toHaveTextContent('Picks are locked for this pool.');
+			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();
+			await expect.element(screen.getByRole('button', { name: 'Withdraw', exact: true })).not.toBeInTheDocument();
+		});
+
+		it.each([
+			['a Member without a saved Pick', undefined, true],
+			['a Former Member with a saved Pick', { ...pick, former_member: true }, false]
+		] as const)('hides Withdraw for %s', async (_, savedPick, member) => {
+			const screen = await render(BetCard, { ...base, pick: savedPick, member });
+			await expect.element(screen.getByRole('button', { name: 'Withdraw', exact: true })).not.toBeInTheDocument();
 		});
 
 		it('offers a dropdown when the Bet asks for one', async () => {
@@ -142,6 +177,16 @@ describe('BetCard', () => {
 			await expect.element(screen.getByText('Saved: Ronaldo')).toBeVisible();
 			await expect.element(screen.getByRole('button', { name: 'Change answer' })).toBeVisible();
 			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
+		});
+
+		it('clears the free-text answer after withdrawal', async () => {
+			const screen = await render(BetCard, { ...base, bet: textBet, pick: answer });
+			await screen.getByRole('textbox', { name: 'Your answer' }).fill('Messi');
+			await screen.getByRole('button', { name: 'Withdraw', exact: true }).click();
+			await finishSubmit('success', () => screen.rerender({ pick: undefined, form: { withdrawn: true } }));
+			await expect.element(screen.getByRole('textbox', { name: 'Your answer' })).toHaveValue('');
+			await expect.element(screen.getByRole('status')).toHaveTextContent('Answer withdrawn.');
+			await expect.element(screen.getByRole('button', { name: 'Save answer' })).toBeEnabled();
 		});
 
 		it('keeps the typed answer and shows the error after a failed save', async () => {
@@ -241,6 +286,21 @@ describe('BetCard', () => {
 				bet: { ...bet, resolution: { type: 'choice', winning_outcome_id: 'o1' } }
 			});
 			await expect.element(screen.getByText('Awaiting resolution')).not.toBeInTheDocument();
+		});
+
+		it('tells a Member their resolved Pick waits for the reveal (48.8)', async () => {
+			const screen = await render(BetCard, {
+				...closed,
+				pick: { ...pick, results_at_reveal: true },
+				bet: { ...bet, revealed: false }
+			});
+			await expect.element(screen.getByText('Resolved: results at the reveal')).toBeVisible();
+			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();
+		});
+
+		it('does not show the reveal message when the result is already public', async () => {
+			const screen = await render(BetCard, { ...closed, pick });
+			await expect.element(screen.getByText('Resolved: results at the reveal')).not.toBeInTheDocument();
 		});
 	});
 });

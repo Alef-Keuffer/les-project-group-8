@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import { addTextBet, answerText, closePool, join, resolveText } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // Every spec here runs in Asia/Kolkata (non-UTC), so deadline checks verify local time display.
 test.use({ timezoneId: 'Asia/Kolkata' });
@@ -48,7 +49,7 @@ async function expectSavedPick(page: Page, statement: string, label: string): Pr
 test('a new Pool is created empty and its page shows its name, description and deadline', async ({
 	page
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const { name } = await createPool(page, 'Weekend football');
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
@@ -61,7 +62,7 @@ test('a new Pool is created empty and its page shows its name, description and d
 test('the creator saves Picks on a radio and a dropdown Bet, then changes one after a reload', async ({
 	page
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	await createPool(page);
 	await addBet(page, RADIO);
 	await addBet(page, DROPDOWN);
@@ -85,7 +86,7 @@ test('the creator saves Picks on a radio and a dropdown Bet, then changes one af
 });
 
 test('a later choice saves after the in-flight choice, and is the one restored on reload', async ({ page }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const { path } = await createPool(page);
 	await addBet(page, RADIO);
 	const firstRequest = Promise.withResolvers<void>();
@@ -107,7 +108,7 @@ test('a later choice saves after the in-flight choice, and is the one restored o
 });
 
 test('retry saves the same choice after the network request fails', async ({ page }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const { path } = await createPool(page);
 	await addBet(page, RADIO);
 	await page.route((url) => url.pathname === path && url.searchParams.has('/pick'), (route) => route.abort(), { times: 1 });
@@ -124,7 +125,7 @@ test('before the deadline, another User sees neither the creator\'s Picks nor th
 	page,
 	browser
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const { path } = await createPool(page);
 	await addBet(page, RADIO);
 	await radio(page, 'Home').check();
@@ -132,7 +133,7 @@ test('before the deadline, another User sees neither the creator\'s Picks nor th
 
 	const context = await browser.newContext();
 	const other = await context.newPage();
-	const { name: otherName } = await signUp(other);
+	const { name: otherName } = await logInAsNewUser(other);
 	await join(other, path);
 	await expect(betCard(other, RADIO.statement)).toBeVisible();
 	await expect(radio(other, 'Home')).not.toBeChecked();
@@ -156,7 +157,7 @@ test('before the deadline, another User sees neither the creator\'s Picks nor th
 test('a dropdown Bet lists its Outcomes in order in a labelled dropdown with none selected (27.2)', async ({
 	page
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	await createPool(page);
 	await addBet(page, DROPDOWN);
 
@@ -168,7 +169,7 @@ test('the creator adds a free-text Bet, answers it, and changes the answer after
 	page
 }) => {
 	const statement = 'Who scores first?';
-	await signUp(page);
+	await logInAsNewUser(page);
 	await createPool(page);
 	await page.getByLabel('Bet statement').fill(statement);
 	await page.getByLabel('Free text').check();
@@ -191,19 +192,19 @@ test('the creator adds a free-text Bet, answers it, and changes the answer after
 	await expect(card.getByText('Saved: Bruno')).toBeVisible();
 });
 
-test('the Decider resolves answered and empty text Bets and signed-in Users see the judgements (33.1, 33.8)', async ({
+test('the Decider resolves answered and empty text Bets and readers see the judgements (33.1, 33.8)', async ({
 	page, browser
 }) => {
 	const statement = 'Who scores the winner?';
 	const emptyStatement = 'Who makes the final pass?';
-	const ana = await signUp(page);
+	const ana = await logInAsNewUser(page);
 	const { path } = await createPool(page);
 	await addTextBet(page, statement);
 	await answerText(page, statement, 'Porto');
 	await addTextBet(page, emptyStatement);
 
 	const participant = await browser.newPage();
-	const bruno = await signUp(participant);
+	const bruno = await logInAsNewUser(participant);
 	await join(participant, path);
 	await answerText(participant, statement, 'Benfica');
 
@@ -211,7 +212,10 @@ test('the Decider resolves answered and empty text Bets and signed-in Users see 
 	const signedOut = await browser.newPage();
 	await signedOut.goto(path);
 	const signedOutCard = betCard(signedOut, statement);
-	await expect(signedOutCard.getByRole('heading', { name: "Everyone's answers" })).toHaveCount(0);
+	const signedOutAnswers = signedOutCard.getByRole('region', { name: "Everyone's answers" });
+	await expect(signedOutAnswers.getByRole('listitem').filter({ hasText: ana.name })).toContainText('Porto');
+	await expect(signedOutAnswers.getByRole('listitem').filter({ hasText: bruno.name })).toContainText('Benfica');
+	await expect(signedOutAnswers.getByText(/^(Correct|Incorrect)$/)).toHaveCount(0);
 
 	await page.reload();
 	await waitForHydration(page);
@@ -230,7 +234,8 @@ test('the Decider resolves answered and empty text Bets and signed-in Users see 
 
 	await signedOut.reload();
 	await expect(signedOutCard.getByRole('status')).toHaveText('Resolved');
-	await expect(signedOutCard.getByRole('heading', { name: "Everyone's answers" })).toHaveCount(0);
+	await expect(signedOutAnswers.getByRole('listitem').filter({ hasText: ana.name })).toContainText('Porto Correct');
+	await expect(signedOutAnswers.getByRole('listitem').filter({ hasText: bruno.name })).toContainText('Benfica Incorrect');
 	const signedOutEmptyCard = betCard(signedOut, emptyStatement);
 	await expect(signedOutEmptyCard.getByRole('status')).toHaveText('Resolved');
 	await expect(signedOut.getByRole('row').filter({ hasText: ana.name }).locator('th, td')).toHaveText([

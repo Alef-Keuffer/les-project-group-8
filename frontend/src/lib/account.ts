@@ -7,6 +7,10 @@ export const PASSWORD_MIN = 6;
 /** Neutral confirmation shown on forgot-password for any address (US57, Q5). */
 export const RESET_SENT_MESSAGE = 'If an Account exists for that address, we sent a link.';
 
+/** Shown after sign-up for a new address and a used one alike (US58, 58.1, 58.2). */
+export const CHECK_INBOX_MESSAGE =
+	'Check your inbox (if you already have an Account, log in or reset your password)';
+
 /** Checks a password against the shared minimum length; returns an error message or null. */
 export function validatePassword(password: string): string | null {
 	if (password.length < PASSWORD_MIN) {

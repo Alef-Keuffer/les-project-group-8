@@ -20,6 +20,7 @@ const editableBet: Bet = {
 	answer_type: 'choice',
 	presentation: 'dropdown',
 	resolution: null,
+	revealed: false,
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' },

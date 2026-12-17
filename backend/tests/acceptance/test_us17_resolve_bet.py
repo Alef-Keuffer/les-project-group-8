@@ -31,6 +31,7 @@ def test_resolve_stores_the_winner(client, pool_repo, unresolved_bet):
     assert response.status_code == 200
     assert response.get_json() == {
         **bet,
+        "revealed": True,
         "resolution": {"type": "choice", "winning_outcome_id": winner},
         "winning_outcome_id": winner,
     }

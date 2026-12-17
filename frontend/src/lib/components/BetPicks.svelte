@@ -9,10 +9,24 @@
 	const isText = $derived(bet.answer_type === 'text');
 	const winner = $derived(getWinningOutcome(bet));
 	const picks = $derived<Pick[]>((page.data.picks ?? []).filter((pick: Pick) => pick.bet_id === bet.id));
+	const privileged = $derived(
+		Boolean(
+			page.data.pool &&
+				page.data.user &&
+				(page.data.pool.creator?.id === page.data.user.id ||
+					page.data.pool.decider?.id === page.data.user.id)
+		)
+	);
+	const closed = $derived(
+		page.data.pool?.status === 'CLOSED' || page.data.pool?.status === 'RESOLVED'
+	);
+	// US48: everyone's Picks show once the Bet is revealed, or to the Creator/Decider once it is closed.
 	const showPicks = $derived(
-		(page.data.pool?.status === 'CLOSED' || page.data.pool?.status === 'RESOLVED') &&
-		page.data.user &&
-		!page.data.pickLoadError
+		Boolean(
+			page.data.pool &&
+				!page.data.pickLoadError &&
+				(bet.revealed || (privileged && closed))
+		)
 	);
 	// The winner leads; the other outcomes keep the order the Creator gave them.
 	const outcomes = $derived(winner ? [winner, ...bet.options.filter((option) => option.id !== winner.id)] : bet.options);
