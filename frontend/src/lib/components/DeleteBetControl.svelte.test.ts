@@ -20,6 +20,7 @@ const bet: Bet = {
 	answer_type: 'choice',
 	presentation: 'radio',
 	resolution: null,
+	revealed: false,
 	options: [{ id: 'o1', label: 'Porto' }, { id: 'o2', label: 'Benfica' }],
 	created_at: '',
 	pick_count: 2

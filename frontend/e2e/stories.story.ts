@@ -1,7 +1,8 @@
 import { test as base, expect, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
-import { PASSWORD, signUp, waitForHydration } from './account.ts';
+import { PASSWORD, waitForHydration } from './account.ts';
 import { emailCount, linkInEmail } from './mail.ts';
 import { addBet, addTextBet, answerText, backToPool, betCard, closePool, createPool, GOALS, join, openManagePool, pick, pickOutcome, resolve, resolveText, SCORER, WINNER, type NewBet } from './pool.ts';
+import { logInAsNewUser, seedUser } from './seed.ts';
 
 // One test per Done user story with a UI, titled `USn …`: stories.yml turns each recording
 // into stories/USn.gif. Obsolete and Later stories get none. Only the page from `record()`
@@ -36,7 +37,7 @@ function people() {
 async function offCamera(browser: Browser, account: { email: string; name: string }, act: (page: Page) => Promise<void>) {
 	const context = await browser.newContext();
 	const page = await context.newPage();
-	await signUp(page, account);
+	await logInAsNewUser(page, account);
 	await act(page);
 	await context.close();
 }
@@ -70,13 +71,12 @@ test('US1 Create an account', async ({ record }) => {
 	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await page.getByLabel('Name').fill(' Ana ');
 	await page.getByRole('button', { name: 'Sign up' }).click();
-	await page.waitForURL('/');
-	await expect(page.getByRole('banner').getByText('Ana', { exact: true })).toBeVisible();
+	await expect(page.getByText('Check your inbox')).toBeVisible(); // confirmed by email since US58
 });
 
 test('US2 Create a two-option pool', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const penalties: NewBet = { statement: 'Will it go to penalties?', options: ['Yes', 'No'], presentation: 'Radio buttons' };
 	await poolWith(page, 'Weekend derby', [penalties]);
 	await expect(page.getByText('Open', { exact: true })).toBeVisible();
@@ -86,7 +86,7 @@ test('US2 Create a two-option pool', async ({ record }) => {
 
 test('US3 See the pools', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	await closePool(await createPool(page, 'Spring league', 'The older one, already closed.'));
 	await createPool(page, 'Autumn cup', 'The newest one, still open.');
 	await open(page, '/');
@@ -100,7 +100,7 @@ test('US3 See the pools', async ({ record }) => {
 
 test('US5 See who I am', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	await expect(page.getByRole('banner').getByText('Ana Silva')).toBeVisible();
 	await page.reload();
 	await expect(page.getByRole('banner').getByText('Ana Silva')).toBeVisible();
@@ -108,7 +108,7 @@ test('US5 See who I am', async ({ record }) => {
 
 test('US6 Set a deadline in my local time', async ({ record }) => {
 	const page = await record({ timezoneId: 'America/New_York' });
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	await createPool(page, 'Weekend derby', 'Closes at 12:30 in New York.'); // 2030-06-15T12:30 local
 	await expect(page.getByText('Deadline 15 Jun 2030, 12:30')).toBeVisible();
 });
@@ -128,7 +128,7 @@ test('US7 Share a pool link', async ({ record, browser }) => {
 
 test('US8 Open a single pool', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	await poolWith(page, 'Derby day');
 	await open(page, '/');
 	const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Derby day' }) });
@@ -140,7 +140,7 @@ test('US8 Open a single pool', async ({ record }) => {
 
 test('US9 See a pool’s status on its page', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await expect(page.getByText('Open', { exact: true })).toBeVisible();
 	await closePool(path);
@@ -151,7 +151,7 @@ test('US9 See a pool’s status on its page', async ({ record }) => {
 
 test('US10 Pick an outcome', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await pickOutcome(page, WINNER.statement, 'Home');
 	await open(page, path);
@@ -160,7 +160,7 @@ test('US10 Pick an outcome', async ({ record }) => {
 
 test('US11 Change my pick before the deadline', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await pickOutcome(page, WINNER.statement, 'Home');
 	await pickOutcome(page, WINNER.statement, 'Away');
@@ -170,7 +170,7 @@ test('US11 Change my pick before the deadline', async ({ record }) => {
 
 test('US12 See my own pick', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await expect(betCard(page, WINNER.statement).getByRole('radio',{ name: 'Home', exact: true })).toBeVisible();
 	await pickOutcome(page, WINNER.statement, 'Home');
@@ -181,7 +181,7 @@ test('US12 See my own pick', async ({ record }) => {
 
 test('US13 Be refused a pick after the deadline', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await pickOutcome(page, WINNER.statement, 'Home');
 	await closePool(path); // while the page still offers the pick
@@ -194,7 +194,7 @@ test('US13 Be refused a pick after the deadline', async ({ record }) => {
 test('US15 See everyone’s picks after the deadline', async ({ record, browser }) => {
 	const { ana, ben } = people();
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await pickOutcome(page, WINNER.statement, 'Home');
 	await offCamera(browser, ben, async (other) => {
@@ -217,7 +217,7 @@ test('US16 Not see others’ picks before the deadline', async ({ record, browse
 		await pickOutcome(other, WINNER.statement, 'Home');
 	});
 	const page = await record();
-	await signUp(page, ben);
+	await logInAsNewUser(page, ben);
 	await join(page, path);
 	await pickOutcome(page, WINNER.statement, 'Away');
 	await expect(page.getByRole('heading', { name: "Everyone's picks" })).toHaveCount(0);
@@ -225,7 +225,7 @@ test('US16 Not see others’ picks before the deadline', async ({ record, browse
 
 test('US17 Resolve a Bet by choosing the winner', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await pickOutcome(page, WINNER.statement, 'Home');
 	await closePool(path);
@@ -242,7 +242,7 @@ test('US18 Resolve only as the decider', async ({ record, browser }) => {
 	});
 	await closePool(path);
 	const page = await record();
-	await signUp(page, ben);
+	await logInAsNewUser(page, ben);
 	await open(page, path);
 	await expect(page.getByText('Closed', { exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Resolve bet' })).toHaveCount(0);
@@ -250,7 +250,7 @@ test('US18 Resolve only as the decider', async ({ record, browser }) => {
 
 test('US19 Resolve only after the deadline', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await expect(page.getByRole('button', { name: 'Resolve bet' })).toHaveCount(0);
 	await closePool(path);
@@ -260,7 +260,7 @@ test('US19 Resolve only after the deadline', async ({ record }) => {
 
 test('US20 Resolve a Bet only once', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await closePool(path);
 	await open(page, path);
@@ -272,7 +272,7 @@ test('US20 Resolve a Bet only once', async ({ record }) => {
 
 test('US22 See my wins and losses', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby');
 	await pick(page, 'Home', '2–3');
 	await closePool(path);
@@ -285,7 +285,7 @@ test('US22 See my wins and losses', async ({ record }) => {
 test('US23 See the correct pickers on a resolved Bet', async ({ record, browser }) => {
 	const { ana, ben, cleo } = people();
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await pickOutcome(page, WINNER.statement, 'Home');
 	await offCamera(browser, ben, async (other) => {
@@ -310,11 +310,11 @@ test('US24 See another user’s record in a pool', async ({ record, browser }) =
 	// Ana, the decider, stays logged in off camera to resolve after Ben has picked.
 	const anaContext = await browser.newContext();
 	const anaPage = await anaContext.newPage();
-	await signUp(anaPage, ana);
+	await logInAsNewUser(anaPage, ana);
 	const path = await poolWith(anaPage, 'Weekend derby');
 	await pick(anaPage, 'Home', '2–3');
 	const page = await record();
-	await signUp(page, ben);
+	await logInAsNewUser(page, ben);
 	await join(page, path);
 	await pick(page, 'Away', '2–3');
 	await closePool(path);
@@ -329,7 +329,7 @@ test('US24 See another user’s record in a pool', async ({ record, browser }) =
 
 test('US25 Create a pool as a group of Bets', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby');
 	await pick(page, 'Home', '2–3');
 	await open(page, path);
@@ -339,7 +339,7 @@ test('US25 Create a pool as a group of Bets', async ({ record }) => {
 
 test('US26 Create a multiple-choice Bet with n options', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const scorer: NewBet = {
 		statement: 'Who scores first?',
 		options: ['Silva', 'Costa', 'Dias', 'Nobody'],
@@ -352,7 +352,7 @@ test('US26 Create a multiple-choice Bet with n options', async ({ record }) => {
 
 test('US27 Display multiple choice as a dropdown', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby', [GOALS]);
 	await open(page, path);
 	const dropdown = betCard(page, GOALS.statement).getByRole('combobox', { name: 'Your pick' });
@@ -370,7 +370,7 @@ test('US28 Create and answer an open-ended Bet', async ({ record, browser }) => 
 		await expect(card.getByText(`Saved: ${text}`)).toBeVisible();
 	};
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await poolWith(page, 'Weekend derby', []);
 	await page.getByLabel('Bet statement').fill(statement);
 	await page.getByLabel('Free text').check();
@@ -389,7 +389,7 @@ test('US28 Create and answer an open-ended Bet', async ({ record, browser }) => 
 
 test('US30 Rename my User', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await createPool(page, 'Weekend derby', 'Saturday’s derby, before kick-off.');
 	const header = page.getByRole('banner');
 	await header.getByRole('link', { name: 'Ana Silva', exact: true }).click();
@@ -405,7 +405,7 @@ test('US30 Rename my User', async ({ record }) => {
 test('US31 See a pool’s leaderboard', async ({ record, browser }) => {
 	const { ana, ben, cleo } = people();
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await poolWith(page, 'Cup final');
 	await pick(page, 'Home', '2–3');
 	// After resolving: Ana 2–0, Ben 1–1, Cleo 0–2, so no tie leaves the order to chance.
@@ -431,7 +431,7 @@ test('US31 See a pool’s leaderboard', async ({ record, browser }) => {
 test('US33 Resolve an open-ended Bet', async ({ record, browser }) => {
 	const { ana, ben } = people();
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await poolWith(page, 'Weekend derby', []);
 	await addTextBet(page, SCORER);
 	await answerText(page, SCORER, 'The number 9');
@@ -458,10 +458,10 @@ test('US35 Request to join and leave a Pool', async ({ record, browser }) => {
 	// Ana, the Creator, stays logged in off camera to approve Ben's request.
 	const anaContext = await browser.newContext();
 	const anaPage = await anaContext.newPage();
-	await signUp(anaPage, ana);
+	await logInAsNewUser(anaPage, ana);
 	const path = await poolWith(anaPage, 'Weekend derby', [WINNER]);
 	const page = await record();
-	await signUp(page, ben);
+	await logInAsNewUser(page, ben);
 	await open(page, path);
 	const membership = page.getByRole('region', { name: 'Membership' });
 	await membership.getByRole('button', { name: 'Request to join' }).click();
@@ -487,7 +487,7 @@ test('US37 Unlisted Pools', async ({ record, browser }) => {
 		await addBet(anaPage, WINNER);
 	});
 	const page = await record();
-	await signUp(page, ben);
+	await logInAsNewUser(page, ben);
 	await expect(page.getByRole('link', { name: 'Friends-only derby', exact: true })).toHaveCount(0);
 	await open(page, path);
 	await expect(page.getByText('This pool is unlisted. Only its members can see its bets and leaderboard.')).toBeVisible();
@@ -499,7 +499,7 @@ test('US37 Unlisted Pools', async ({ record, browser }) => {
 test('US38 Manage Members', async ({ record, browser }) => {
 	const { ana, ben } = people();
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await offCamera(browser, ben, async (benPage) => {
 		await join(benPage, path);
@@ -522,7 +522,7 @@ test('US39 See My Pools and Explore on home', async ({ record, browser }) => {
 		await createPool(benPage, 'Open league', 'Anyone can ask to join.', { listed: true });
 	});
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	await closePool(await createPool(page, 'Last season', 'Our closed one.', { listed: false }));
 	await createPool(page, 'This season', 'Our open one.', { listed: false });
 	await open(page, '/');
@@ -538,7 +538,7 @@ test('US39 See My Pools and Explore on home', async ({ record, browser }) => {
 
 test('US40 Search Pools by name', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	await createPool(page, 'World Cup', 'The big one.', { listed: true });
 	await createPool(page, 'Euro', 'The other one.', { listed: true });
 	await open(page, '/');
@@ -615,7 +615,7 @@ test('US42 Filter Pools by Member', async ({ record, browser }) => {
 test('US45 Change the deadline and close picking early', async ({ record, browser }) => {
 	const { ana, ben } = people();
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await offCamera(browser, ben, async (other) => {
 		await join(other, path);
@@ -638,7 +638,7 @@ test('US45 Change the deadline and close picking early', async ({ record, browse
 
 test('US32 See a record over several pools', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 
 	const winterCup = await poolWith(page, 'Winter cup', [WINNER]);
 	await pickOutcome(page, WINNER.statement, 'Home');
@@ -665,7 +665,7 @@ test('US32 See a record over several pools', async ({ record }) => {
 test('US34 See a User’s Record over the Pools they played', async ({ record, browser }) => {
 	const { ana, ben } = people();
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const cupFinal = await poolWith(page, 'Cup final', [WINNER]);
 	await pickOutcome(page, WINNER.statement, 'Home');
 	// Ben plays the Cup final with Ana, and wins a league of his own that she never played.
@@ -693,9 +693,9 @@ test('US34 See a User’s Record over the Pools they played', async ({ record, b
 	await expect(page.getByRole('link', { name: 'Edit account' })).toBeVisible();
 });
 
-test('US57 Reset my password', async ({ record, browser }) => {
+test('US57 Reset my password', async ({ record }) => {
 	const { ana } = people();
-	await offCamera(browser, ana, async () => {}); // an Account whose password Ana forgot
+	await seedUser(ana);
 	const page = await record();
 	await open(page, '/login');
 	await page.getByRole('link', { name: 'Forgot password?' }).click();
@@ -717,7 +717,7 @@ test('US57 Reset my password', async ({ record, browser }) => {
 test('US49 Edit a Pool', async ({ record, browser }) => {
 	const { ana, ben, cleo } = people();
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await createPool(page, 'Weekend derby', 'First half only.', { listed: false });
 	await addBet(page, WINNER);
 
@@ -754,7 +754,7 @@ test('US49 Edit a Pool', async ({ record, browser }) => {
 test('US51 Delete a Bet', async ({ record, browser }) => {
 	const page = await record();
 	const { ana, ben } = people();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER, GOALS]);
 	await offCamera(browser, ben, async (member) => {
 		await join(member, path);
@@ -775,7 +775,7 @@ test('US51 Delete a Bet', async ({ record, browser }) => {
 test('US46 Lock picks', async ({ record, browser }) => {
 	const { ana, ben } = people();
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await poolWith(page, 'Kickoff lock', [WINNER]);
 	await offCamera(browser, ben, async (member) => {
 		await join(member, path);
@@ -801,7 +801,7 @@ test('US46 Lock picks', async ({ record, browser }) => {
 test('US52 Delete a Pool', async ({ record, browser }) => {
 	const page = await record();
 	const { ana, ben } = people();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const poolName = 'Thursday derby';
 	const path = await poolWith(page, poolName);
 	await offCamera(browser, ben, async (member) => {
@@ -825,7 +825,7 @@ test('US52 Delete a Pool', async ({ record, browser }) => {
 test('US50 Edit a Bet', async ({ record, browser }) => {
 	const { ana, ben } = people();
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await createPool(page, 'Weekend derby', 'Before kick-off.');
 	await addBet(page, WINNER);
 
@@ -860,7 +860,7 @@ test('US50 Edit a Bet', async ({ record, browser }) => {
 test('US53 Confirm before Resolution', async ({ record }) => {
 	const { ana } = people();
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await poolWith(page, 'Cup final', [WINNER, GOALS]);
 	await closePool(path);
 	await open(page, path);
@@ -898,7 +898,7 @@ test('US53 Confirm before Resolution', async ({ record }) => {
 test('US54 Bets awaiting Resolution and Resolved Pools', async ({ record }) => {
 	const { ana } = people();
 	const page = await record();
-	await signUp(page, ana);
+	await logInAsNewUser(page, ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER, GOALS]);
 	await closePool(path);
 
@@ -932,11 +932,74 @@ test('US54 Bets awaiting Resolution and Resolved Pools', async ({ record }) => {
 
 test('US55 Warn about a Pool with no Bets', async ({ record }) => {
 	const page = await record();
-	await signUp(page, people().ana);
+	await logInAsNewUser(page, people().ana);
 	const path = await createPool(page, 'Weekend derby', 'Saturday’s derby, before kick-off.');
 	await open(page, path);
 	const warning = page.getByText('This pool has no bets yet. Add a bet before sharing it.');
 	await expect(warning).toBeVisible();
 	await addBet(page, WINNER);
 	await expect(warning).toHaveCount(0);
+});
+
+test('US48 Pick visibility and reveal', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	const page = await record();
+	await logInAsNewUser(page, ana);
+	const path = await createPool(page, 'Cup final', 'Saturday’s derby, before kick-off.', {
+		pickVisibility: 'at_reveal_time',
+		revealAt: '2030-06-15T13:30'
+	});
+	await addBet(page, WINNER);
+	await addBet(page, GOALS);
+	await offCamera(browser, ben, async (member) => {
+		await join(member, path);
+		await pickOutcome(member, WINNER.statement, 'Away');
+		await pickOutcome(member, GOALS.statement, '0–1');
+	});
+	await closePool(path);
+	await open(page, path);
+	await expect(page.getByText('Picks show at the reveal time', { exact: false })).toBeVisible();
+	const card = betCard(page, WINNER.statement);
+	await expect(card.getByRole('region', { name: "Everyone's picks" })).toBeVisible();
+	await resolve(page, WINNER.statement, 'Away');
+
+	const manage = await openManagePool(page);
+	await manage.getByRole('button', { name: 'Reveal now' }).click();
+	await manage.getByRole('form', { name: 'Reveal now?' }).getByRole('button', { name: 'Confirm reveal' }).click();
+	await expect(manage.getByRole('button', { name: 'Reveal now' })).toHaveCount(0);
+	await backToPool(page, path);
+	await expect(card.getByRole('region', { name: "Everyone's picks" })).toBeVisible();
+	await leaderboard(page);
+});
+
+test('US58 Confirm my email', async ({ record }) => {
+	const { ana } = people();
+	const page = await record();
+	await open(page, '/signup');
+	await page.getByLabel('Email').fill(ana.email);
+	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+	await page.getByLabel('Name').fill(ana.name);
+	await page.getByRole('button', { name: 'Sign up' }).click();
+	await expect(page.getByText('Check your inbox')).toBeVisible();
+	await open(page, await linkInEmail(ana.email)); // the link in the email
+	await page.getByRole('button', { name: 'Confirm my email' }).click();
+	await page.waitForURL('/');
+	await expect(page.getByRole('banner').getByText(ana.name, { exact: true })).toBeVisible();
+});
+
+test('US56 Withdraw a Pick', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	let path = '';
+	await offCamera(browser, ana, async (creator) => {
+		path = await poolWith(creator, 'Weekend derby', [WINNER]);
+	});
+
+	const page = await record();
+	await logInAsNewUser(page, ben);
+	await join(page, path);
+	await pickOutcome(page, WINNER.statement, 'Home');
+	const card = betCard(page, WINNER.statement);
+	await card.getByRole('button', { name: 'Withdraw', exact: true }).click();
+	await expect(card.getByRole('status')).toHaveText('Pick withdrawn.');
+	await pickOutcome(page, WINNER.statement, 'Away');
 });
