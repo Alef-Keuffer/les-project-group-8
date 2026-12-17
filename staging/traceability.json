@@ -2762,7 +2762,7 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[17fb8fd7-fc38-41b8-af80-0ba12165a28f]",
+              "name": "tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[856882ed-c2ae-4b5d-bddb-742fdd2c1a64]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us31_leaderboard.py"
             },
@@ -2912,7 +2912,7 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[aa85af66-c10a-42fe-9f66-bf627af19553]",
+              "name": "tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[7ea7c12b-4d03-4ab5-91d9-a987cc4bd527]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us32_record_across_pools.py"
             },
@@ -5209,66 +5209,66 @@
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "47.2",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "47.3",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "47.4",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "47.5",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "47.6",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "47.7",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "47.8",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "47.9",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         }
       ],
-      "status": "Obsolete",
+      "status": "In progress",
       "stretch": false
     },
     {
@@ -6818,7 +6818,7 @@
     "available": true,
     "overall": {
       "done": 45,
-      "total": 45,
+      "total": 46,
       "unknown": 0
     },
     "outcomes": {
@@ -6829,7 +6829,7 @@
       },
       "O2": {
         "done": 13,
-        "total": 13,
+        "total": 14,
         "unknown": 0
       },
       "O3": {
@@ -6959,15 +6959,60 @@
       "story": "US35",
       "ac": "35.11",
       "manual": null
+    },
+    {
+      "story": "US47",
+      "ac": "47.1",
+      "manual": null
+    },
+    {
+      "story": "US47",
+      "ac": "47.2",
+      "manual": null
+    },
+    {
+      "story": "US47",
+      "ac": "47.3",
+      "manual": null
+    },
+    {
+      "story": "US47",
+      "ac": "47.4",
+      "manual": null
+    },
+    {
+      "story": "US47",
+      "ac": "47.5",
+      "manual": null
+    },
+    {
+      "story": "US47",
+      "ac": "47.6",
+      "manual": null
+    },
+    {
+      "story": "US47",
+      "ac": "47.7",
+      "manual": null
+    },
+    {
+      "story": "US47",
+      "ac": "47.8",
+      "manual": null
+    },
+    {
+      "story": "US47",
+      "ac": "47.9",
+      "manual": null
     }
   ],
   "errors": [],
   "junit": {
     "backend": {
       "key": "e8887299392653d8d997fcd14d3cbf7b0a3dada5",
-      "run_id": "50113315428",
-      "head_sha": "b5639f40fbd85aa57177793592808d9372851fc5",
-      "event": "pull_request"
+      "run_id": "50115214030",
+      "head_sha": "e181689380d58a48d39df137e608862163757a61",
+      "event": "push"
     },
     "e2e": {
       "key": "e8887299392653d8d997fcd14d3cbf7b0a3dada5",

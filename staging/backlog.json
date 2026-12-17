@@ -992,7 +992,9 @@
       "title": "Make the Technical work view show only technical work, grouped by parent",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/612",
       "estimate": 1,
-      "assignees": [],
+      "assignees": [
+        "Alef-Keuffer"
+      ],
       "blocked_by": [
         {
           "number": 611,

@@ -552,6 +552,14 @@
    },
    "carryOver": [
     {
+     "number": 413,
+     "title": "US47: Per-Bet lock and deadline",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/413",
+     "kind": "value",
+     "group": "planned",
+     "points": 19.0
+    },
+    {
      "number": 295,
      "title": "Add an error page for 404s and other errors",
      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/295",
@@ -710,14 +718,6 @@
      "kind": "enabling",
      "group": "added",
      "points": 1.0
-    },
-    {
-     "number": 622,
-     "title": "Remove the redundant \"At the bet's deadline\" Pick visibility",
-     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/622",
-     "kind": "enabling",
-     "group": "added",
-     "points": null
     }
    ],
    "dropped": [
@@ -738,20 +738,20 @@
      "points": 12.0
     },
     {
-     "number": 413,
-     "title": "US47: Per-Bet lock and deadline",
-     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/413",
-     "kind": "value",
-     "group": "planned",
-     "points": 19.0
-    },
-    {
      "number": 344,
      "title": "US36: Approval-only Pools",
      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/344",
      "kind": "value",
      "group": "planned",
      "points": 15.0
+    },
+    {
+     "number": 622,
+     "title": "Remove the redundant \"At the bet's deadline\" Pick visibility",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/622",
+     "kind": "enabling",
+     "group": "added",
+     "points": null
     }
    ],
    "flow": [
