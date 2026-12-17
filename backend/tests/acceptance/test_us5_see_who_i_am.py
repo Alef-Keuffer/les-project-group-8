@@ -14,6 +14,7 @@ from tests.acceptance.steps import (
 )
 
 
+@pytest.mark.no_ac("#35 criterion: a valid token for an existing User gets 200 {id, name}")
 def test_logged_in_user_gets_their_id_and_name(client, user_repo):
     # Given I am logged in as Ana
     ana, headers = sign_in(user_repo, name="Ana")
@@ -30,6 +31,7 @@ def test_logged_in_user_gets_their_id_and_name(client, user_repo):
     }
 
 
+@pytest.mark.no_ac("#35 criterion: a missing token gets 401")
 def test_request_without_token_is_rejected(client):
     # Given I am not logged in
     # When I ask who I am without a token
@@ -41,6 +43,7 @@ def test_request_without_token_is_rejected(client):
 
 
 @pytest.mark.parametrize("authorization", ["Bearer", "Bearer   ", "Basic YW5hOnB3", "Bearer not-a-jwt", "token"])
+@pytest.mark.no_ac("#35 criterion: a malformed Authorization header gets 401")
 def test_malformed_authorization_header_is_rejected(client, authorization):
     # Given an Authorization header that does not carry a usable bearer token
     # When I ask who I am
@@ -52,6 +55,7 @@ def test_malformed_authorization_header_is_rejected(client, authorization):
 
 
 @pytest.mark.parametrize("make_token", [expired_token, wrong_audience_token, forged_token])
+@pytest.mark.no_ac("#35 criterion: an expired, wrong-audience or forged token gets 401")
 def test_invalid_token_is_rejected(client, user_repo, make_token):
     # Given Ana exists but my token is expired, meant for another audience, or signed by another key
     ana, _ = sign_in(user_repo, name="Ana")
@@ -64,6 +68,7 @@ def test_invalid_token_is_rejected(client, user_repo, make_token):
     assert response.get_json() == {"error": "Authentication required."}
 
 
+@pytest.mark.no_ac("#35 criterion: a valid token whose sub has no User gets 403")
 def test_valid_token_without_a_user_is_forbidden(client):
     # Given a valid token for an Account that has no User
     headers = bearer(token_for(str(uuid.uuid4())))

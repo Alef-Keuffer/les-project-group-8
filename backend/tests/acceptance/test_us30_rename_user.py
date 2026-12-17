@@ -12,6 +12,7 @@ from tests.acceptance.steps import create_pool, leaderboard, seed_pick, sign_in
     [("A", "A"), (" Ana ", "Ana"), ("  " + "n" * 80 + "  ", "n" * 80)],
     ids=["one-character", "saved-name", "eighty-characters"],
 )
+@pytest.mark.ac("30.1", "30.2")
 def test_names_of_1_to_80_characters_after_trimming_are_accepted(
     client, user_repo, submitted, saved
 ):
@@ -35,6 +36,7 @@ def test_names_of_1_to_80_characters_after_trimming_are_accepted(
     ],
     ids=["whitespace", "eighty-one-characters"],
 )
+@pytest.mark.ac("30.3")
 def test_invalid_names_are_rejected_and_the_previous_name_remains(
     client, user_repo, name, error
 ):
@@ -53,6 +55,7 @@ def test_invalid_names_are_rejected_and_the_previous_name_remains(
     assert user_repo.get(ana.id).name == "Ana"
 
 
+@pytest.mark.ac("30.4", "30.5")
 def test_rename_updates_every_display_and_keeps_my_participation(
     client, user_repo, pool_repo, pick_repo
 ):
@@ -103,6 +106,7 @@ def test_rename_updates_every_display_and_keeps_my_participation(
     ] == [(1, 0)]
 
 
+@pytest.mark.ac("30.6")
 def test_only_the_logged_in_user_can_rename_themselves(client, user_repo):
     # Given Ana has a saved name and Bruno is a different signed-in User
     ana, _ = sign_in(user_repo, name="Ana")

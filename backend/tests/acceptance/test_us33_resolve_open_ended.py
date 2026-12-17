@@ -42,6 +42,7 @@ def record(client, pool, user):
     return response.get_json()["wins"], response.get_json()["losses"]
 
 
+@pytest.mark.ac("33.1")
 def test_decider_publishes_judgements_at_the_deadline(client, user_repo, pool_repo, clock, scenario):
     # 33.1 Given a Pool reaches its deadline with text answers on two Bets
     pool, bet, decider, participants = scenario
@@ -80,6 +81,7 @@ def test_decider_publishes_judgements_at_the_deadline(client, user_repo, pool_re
         (set(), [(0, 1), (0, 1), (0, 1), (0, 0)]),
     ], ids=["33.2-equivalent-correct-answers", "33.3-no-correct-answers"],
 )
+@pytest.mark.ac("33.2", "33.3")
 def test_classified_answers_count_once_in_records(
     client, pool_repo, clock, scenario, correct_names, expected,
 ):
@@ -111,6 +113,7 @@ def resolution_snapshot(client, pool, bet, decider, participants):
 
 
 @pytest.mark.parametrize("invalid", ["missing", "foreign", "non-boolean", "empty"])
+@pytest.mark.ac("33.4")
 def test_invalid_judgements_leave_bet_and_records_unchanged(
     client, pool_repo, clock, scenario, invalid,
 ):
@@ -139,6 +142,7 @@ def test_invalid_judgements_leave_bet_and_records_unchanged(
     assert resolution_snapshot(client, pool, bet, decider, participants) == before
 
 
+@pytest.mark.ac("33.4")
 def test_capped_pick_response_does_not_allow_partial_resolution(
     client, pool_repo, pick_repo, monkeypatch, clock, scenario,
 ):
@@ -154,6 +158,7 @@ def test_capped_pick_response_does_not_allow_partial_resolution(
     assert resolution_snapshot(client, pool, bet, decider, participants) == before
 
 
+@pytest.mark.ac("33.5")
 def test_decider_cannot_resolve_before_the_deadline(client, pool_repo, clock, scenario):
     # 33.5 Given the Pool is one microsecond before the deadline
     pool, bet, decider, participants = scenario
@@ -178,6 +183,7 @@ def test_decider_cannot_resolve_before_the_deadline(client, pool_repo, clock, sc
 @pytest.mark.parametrize(
     "signed_in, status", [(False, 401), (True, 403)], ids=["signed-out", "non-decider"],
 )
+@pytest.mark.ac("33.6")
 def test_only_the_decider_can_resolve(
     client, user_repo, pool_repo, clock, scenario, signed_in, status,
 ):
@@ -196,6 +202,7 @@ def test_only_the_decider_can_resolve(
     assert resolution_snapshot(client, pool, bet, decider, participants) == before
 
 
+@pytest.mark.ac("33.7")
 def test_published_judgements_cannot_be_changed(client, pool_repo, clock, scenario):
     # 33.7 Given a Bet has already been resolved with mixed judgements
     pool, bet, decider, participants = scenario
@@ -214,6 +221,7 @@ def test_published_judgements_cannot_be_changed(client, pool_repo, clock, scenar
     assert resolution_snapshot(client, pool, bet, decider, participants) == before
 
 
+@pytest.mark.ac("33.8")
 def test_decider_can_resolve_a_bet_with_no_answers(client, pool_repo, clock, scenario):
     # 33.8 Given a closed Bet has no answers and a separate Bet already contributes to Records
     pool, answered_bet, decider, participants = scenario
@@ -239,6 +247,7 @@ def test_decider_can_resolve_a_bet_with_no_answers(client, pool_repo, clock, sce
     )
 
 
+@pytest.mark.ac("33.7")
 def test_concurrent_confirmation_cannot_overwrite_the_first(client, pool_repo, monkeypatch, clock, scenario):
     pool, bet, decider, participants = scenario
     freeze_clock(clock, pool_repo, 0)

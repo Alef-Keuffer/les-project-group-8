@@ -38,6 +38,7 @@ def resolve_again(client, pool, bet, headers):
     )
 
 
+@pytest.mark.ac("20.1")
 def test_resolving_a_resolved_bet_conflicts(client, resolved_bet):
     # Given a Bet that already has a winner
     pool, bet, headers, _ = resolved_bet
@@ -50,6 +51,7 @@ def test_resolving_a_resolved_bet_conflicts(client, resolved_bet):
     assert response.get_json() == {"error": "This bet is already resolved."}
 
 
+@pytest.mark.ac("20.2")
 def test_a_second_resolution_keeps_the_first_winner(client, pool_repo, resolved_bet):
     # Given a Bet that already has a winner
     pool, bet, headers, winner = resolved_bet
@@ -61,6 +63,7 @@ def test_a_second_resolution_keeps_the_first_winner(client, pool_repo, resolved_
     assert pool_repo.get_pool(pool["id"]).find_bet(bet["id"]).resolution == ChoiceResolution(winner)
 
 
+@pytest.mark.ac("20.3")
 def test_a_resolved_bet_stays_resolved(client, resolved_bet):
     # Given a Bet that already has a winner
     pool, bet, headers, winner = resolved_bet
@@ -75,6 +78,7 @@ def test_a_resolved_bet_stays_resolved(client, resolved_bet):
     assert body["bets"][0]["resolution"] == {"type": "choice", "winning_outcome_id": winner}
 
 
+@pytest.mark.ac("20.1")
 def test_a_resolved_bet_conflicts_before_the_deadline(client, user_repo, pool_repo):
     # Given a Bet with a winner in a Pool whose deadline is still ahead
     _, headers = sign_in(user_repo)

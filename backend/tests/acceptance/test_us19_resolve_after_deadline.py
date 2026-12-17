@@ -28,6 +28,7 @@ def resolve(client, pool, bet, headers):
     )
 
 
+@pytest.mark.ac("19.1")
 def test_resolving_before_the_deadline_is_rejected(client, pool_repo, open_bet):
     # Given a Pool whose deadline is in the future
     pool, bet, headers = open_bet
@@ -44,6 +45,7 @@ def test_resolving_before_the_deadline_is_rejected(client, pool_repo, open_bet):
     assert tuple(pool_repo.pools) == before
 
 
+@pytest.mark.ac("19.2")
 def test_resolving_after_the_deadline_is_accepted(client, pool_repo, open_bet):
     # Given a Pool whose deadline has passed
     pool, bet, headers = open_bet
@@ -63,6 +65,7 @@ def test_resolving_after_the_deadline_is_accepted(client, pool_repo, open_bet):
     }
 
 
+@pytest.mark.ac("19.3")
 def test_resolving_at_the_deadline_is_accepted(client, pool_repo, open_bet):
     # Given a Pool whose deadline is exactly now
     pool, bet, headers = open_bet

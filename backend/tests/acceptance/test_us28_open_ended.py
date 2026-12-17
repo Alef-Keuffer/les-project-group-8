@@ -37,6 +37,7 @@ def freeze_clock(clock, pool_repo, offset):
     clock.now = pool_repo.pools[0].deadline + timedelta(microseconds=offset)
 
 
+@pytest.mark.ac("28.1")
 def test_creator_adds_a_text_bet_without_options(client, user_repo):
     # 28.1 Given I am the creator of an open Pool
     _, headers = sign_in(user_repo)
@@ -59,6 +60,7 @@ def test_creator_adds_a_text_bet_without_options(client, user_repo):
     [{"answer_type": "text", "options": ["A", "B"]}, {"answer_type": "number"}],
     ids=["text-with-options", "unknown-type"],
 )
+@pytest.mark.no_ac("input validation: answer type and options must agree")
 def test_bet_with_an_invalid_answer_type_is_rejected(client, user_repo, pool_repo, fields):
     # Given an open Pool
     _, headers = sign_in(user_repo)
@@ -76,6 +78,7 @@ def test_bet_with_an_invalid_answer_type_is_rejected(client, user_repo, pool_rep
     assert pool_repo.pools[0].bets == ()
 
 
+@pytest.mark.ac("28.2")
 def test_non_creator_cannot_add_a_text_bet(client, user_repo, pool_repo):
     # 28.2 Given an open Pool exists
     _, ana_headers = sign_in(user_repo, name="Ana")
@@ -94,6 +97,7 @@ def test_non_creator_cannot_add_a_text_bet(client, user_repo, pool_repo):
     assert pool_repo.pools[0].bets == ()
 
 
+@pytest.mark.ac("28.3")
 def test_text_answer_is_saved_and_shown_after_reload(client, user_repo, pick_repo):
     # 28.3 Given I am signed in and an open-ended Bet is open
     ana, headers = sign_in(user_repo)
@@ -118,6 +122,7 @@ def test_text_answer_is_saved_and_shown_after_reload(client, user_repo, pick_rep
     [("  A  ", "A"), (" " + "x" * 500 + "\n", "x" * 500), ("😀" * 500, "😀" * 500)],
     ids=["1", "500", "500-emoji"],
 )
+@pytest.mark.ac("28.4")
 def test_answers_of_1_and_500_code_points_are_kept_as_plain_text(
     client, user_repo, pick_repo, submitted, stored,
 ):
@@ -146,6 +151,7 @@ def test_answers_of_1_and_500_code_points_are_kept_as_plain_text(
     ],
     ids=["whitespace", "501", "nul", "lone-surrogate", "choice-field"],
 )
+@pytest.mark.ac("28.5")
 def test_invalid_answer_keeps_the_saved_one(client, user_repo, pick_repo, payload):
     # 28.5 Given I have a saved answer on an open Bet
     ana, headers = sign_in(user_repo)
@@ -165,6 +171,7 @@ def test_invalid_answer_keeps_the_saved_one(client, user_repo, pick_repo, payloa
 
 
 @pytest.mark.parametrize("with_outcome", [False, True], ids=["text-only", "both-fields"])
+@pytest.mark.ac("28.5")
 def test_choice_bet_refuses_a_text_answer(client, user_repo, pick_repo, with_outcome):
     # 28.5 in the other direction: a text answer cannot replace a choice Pick
     ana, headers = sign_in(user_repo)
@@ -181,6 +188,7 @@ def test_choice_bet_refuses_a_text_answer(client, user_repo, pick_repo, with_out
     assert pick_repo.get(bet["id"], ana.id).answer == ChoiceAnswer(outcome_id)
 
 
+@pytest.mark.ac("28.6")
 def test_replacing_an_answer_changes_only_mine(client, user_repo, pick_repo):
     # 28.6 Given I have a saved answer and the deadline is in the future
     ana, ana_headers = sign_in(user_repo, name="Ana")
@@ -202,6 +210,7 @@ def test_replacing_an_answer_changes_only_mine(client, user_repo, pick_repo):
 
 
 @pytest.mark.parametrize("offset", [0, 1], ids=["at", "after"])
+@pytest.mark.ac("28.7")
 def test_nothing_changes_at_or_after_the_deadline(
     client, user_repo, pool_repo, pick_repo, clock, offset,
 ):
@@ -230,6 +239,7 @@ def test_nothing_changes_at_or_after_the_deadline(
     assert pick_repo.get(bet["id"], bruno.id) is None
 
 
+@pytest.mark.ac("28.8")
 def test_other_answers_stay_hidden_before_the_deadline(client, user_repo):
     # 28.8 Given Ana and Bruno have answers before the deadline
     ana, ana_headers = sign_in(user_repo, name="Ana")
@@ -247,6 +257,7 @@ def test_other_answers_stay_hidden_before_the_deadline(client, user_repo):
     assert [(pick["user"]["id"], pick["answer_text"]) for pick in visible] == [(ana.id, "Ronaldo")]
 
 
+@pytest.mark.ac("28.9")
 def test_answers_are_revealed_from_the_deadline(client, user_repo, pool_repo, clock):
     # 28.9 Given Ana and Bruno have answers, and another Bet has none
     ana, ana_headers = sign_in(user_repo, name="Ana")
@@ -271,6 +282,7 @@ def test_answers_are_revealed_from_the_deadline(client, user_repo, pool_repo, cl
     assert [pick for pick in visible if pick["bet_id"] == empty["id"]] == []
 
 
+@pytest.mark.ac("28.10")
 def test_answer_cannot_be_saved_for_someone_else(client, user_repo, pick_repo):
     # 28.10 Given Ana has an answer
     ana, ana_headers = sign_in(user_repo, name="Ana")
@@ -295,6 +307,7 @@ def test_answer_cannot_be_saved_for_someone_else(client, user_repo, pick_repo):
     assert len(pick_repo.picks) == 1
 
 
+@pytest.mark.no_ac("a text Bet refuses a choice-style winning Outcome; no AC names it")
 def test_text_bet_cannot_be_resolved_by_selecting_a_winning_outcome(client, user_repo, pool_repo, clock):
     _, headers = sign_in(user_repo)
     pool = create_pool(client, headers)
@@ -311,6 +324,7 @@ def test_text_bet_cannot_be_resolved_by_selecting_a_winning_outcome(client, user
     assert pool_repo.pools[0].bets[0].resolution is None
 
 
+@pytest.mark.ac("22.3", "22.4")
 def test_unresolved_text_picks_count_as_neither_win_nor_loss(client, user_repo, pool_repo, clock):
     ana, headers = sign_in(user_repo)
     pool = create_pool(client, headers)

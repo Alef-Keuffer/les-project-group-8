@@ -9,6 +9,7 @@ from tests.acceptance.steps import create_bet, create_pool, join, pick_payload, 
 
 
 @pytest.mark.parametrize("offset", [-1, 0, 1], ids=["before", "at", "after"])
+@pytest.mark.ac("15.1", "15.4", "16.1", "16.2", "16.3")
 def test_visibility_changes_exactly_at_deadline(
     client, user_repo, pool_repo, clock, offset,
 ):
@@ -39,6 +40,7 @@ def test_visibility_changes_exactly_at_deadline(
     assert len(picks) == len(expected)
 
 
+@pytest.mark.ac("15.2")
 def test_closed_pool_without_picks_returns_empty_list(client, user_repo, pool_repo):
     _, headers = sign_in(user_repo)
     pool = create_pool(client, headers)

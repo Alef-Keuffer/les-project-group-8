@@ -9,6 +9,7 @@ from tests.acceptance.steps import bearer, create_pool, sign_in, token_for
 CURRENT_USER_KEYS = {"id", "name", "confirm_before_resolution"}
 
 
+@pytest.mark.ac("53.6")
 def test_me_returns_confirm_before_resolution_on_by_default(client, user_repo):
     # Given a signed-in User who has never changed the setting
     ana, headers = sign_in(user_repo, name="Ana")
@@ -23,6 +24,7 @@ def test_me_returns_confirm_before_resolution_on_by_default(client, user_repo):
     assert body == {"id": ana.id, "name": "Ana", "confirm_before_resolution": True}
 
 
+@pytest.mark.no_ac("privacy: public UserSummary hides the setting")
 def test_public_user_summary_does_not_expose_confirm_before_resolution(client, user_repo):
     # Given Ana creates a listed Pool
     ana, headers = sign_in(user_repo, name="Ana")
@@ -38,6 +40,7 @@ def test_public_user_summary_does_not_expose_confirm_before_resolution(client, u
     assert detail["decider"] == {"id": ana.id, "name": "Ana"}
 
 
+@pytest.mark.ac("53.6")
 def test_user_can_toggle_confirm_before_resolution_off_and_on_without_affecting_others(
     client, user_repo
 ):
@@ -84,6 +87,7 @@ def test_user_can_toggle_confirm_before_resolution_off_and_on_without_affecting_
     assert client.get("/api/me", headers=ana_headers).get_json()["confirm_before_resolution"] is True
 
 
+@pytest.mark.ac("53.6")
 def test_updating_name_and_setting_together_and_separately_preserves_omitted_fields(
     client, user_repo
 ):
@@ -146,6 +150,7 @@ def test_updating_name_and_setting_together_and_separately_preserves_omitted_fie
         "extra-field",
     ],
 )
+@pytest.mark.no_ac("input validation on PATCH /api/me")
 def test_invalid_patch_me_payloads_are_rejected_without_changing_user(
     client, user_repo, payload, error
 ):
@@ -166,6 +171,7 @@ def test_invalid_patch_me_payloads_are_rejected_without_changing_user(
 
 
 @pytest.mark.parametrize("identity_field", ["id", "user_id"])
+@pytest.mark.no_ac("security: PATCH /api/me refuses identity fields")
 def test_identity_fields_in_patch_me_body_are_rejected(client, user_repo, identity_field):
     # Given Ana and Bruno are both signed-in Users
     ana, _ = sign_in(user_repo, name="Ana")
@@ -185,6 +191,7 @@ def test_identity_fields_in_patch_me_body_are_rejected(client, user_repo, identi
     assert user_repo.get(bruno.id).confirm_before_resolution is True
 
 
+@pytest.mark.no_ac("API convention: 401 without a token, 403 for an Account with no User")
 def test_patch_me_requires_authentication_and_existing_user(client):
     # Given no token
     unauthenticated = client.patch("/api/me", json={"confirm_before_resolution": False})

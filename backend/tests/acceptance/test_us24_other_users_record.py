@@ -23,6 +23,7 @@ def viewer_and_other(client, user_repo):
         pytest.param((1, 0), (1, 0), [("viewer", 1), ("other", 1)], id="identical-share-rank"),
     ],
 )
+@pytest.mark.ac("24.1")
 def test_other_users_wins_and_losses_are_shown(
     client, pool_repo, pick_repo, viewer_and_other, viewer_record, other_record, expected
 ):
@@ -37,6 +38,7 @@ def test_other_users_wins_and_losses_are_shown(
     assert leaderboard(client, pool_repo, pool) == expected_rows
 
 
+@pytest.mark.ac("24.2")
 def test_other_user_without_resolved_picks_has_zero_record(client, pool_repo, pick_repo, viewer_and_other):
     # AC 24.2
     viewer, other, headers, pool = viewer_and_other
@@ -46,6 +48,7 @@ def test_other_user_without_resolved_picks_has_zero_record(client, pool_repo, pi
     assert leaderboard(client, pool_repo, pool) == [record(viewer, 1, 0, rank=1), record(other, 0, 0, rank=2)]
 
 
+@pytest.mark.ac("24.3")
 def test_other_user_without_picks_in_this_pool_is_absent(client, pool_repo, pick_repo, viewer_and_other):
     # AC 24.3: their Picks in another Pool do not count here.
     viewer, other, headers, pool = viewer_and_other
