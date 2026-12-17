@@ -89,6 +89,7 @@ def text_bet(client, pool, headers, statement="Who scores?"):
 # AC 48.1 and 48.10
 
 
+@pytest.mark.ac("48.1", "48.10")
 def test_create_and_edit_take_each_visibility_with_the_default_for_older_pools(client, people, now):
     # 48.1 Given the create form, I choose each Pick visibility and a set reveal time when needed
     _, ana, *_ = people
@@ -128,6 +129,7 @@ def test_create_and_edit_take_each_visibility_with_the_default_for_older_pools(c
     assert (legacy["pick_visibility"], legacy["reveal_at"]) == ("at_bet_deadline", None)
 
 
+@pytest.mark.no_ac("input validation: pick_visibility and reveal_at on create")
 @pytest.mark.parametrize(
     "payload, error",
     [
@@ -157,6 +159,7 @@ def test_invalid_visibility_or_reveal_time_is_refused_on_create(client, people, 
     assert response.get_json() == {"error": error}
 
 
+@pytest.mark.no_ac("input validation: pick_visibility and reveal_at on edit")
 def test_reveal_time_needs_a_future_time_and_at_reveal_time_visibility_on_edit(client, people, now):
     _, ana, *_ = people
     pool = make_pool(client, ana, now)
@@ -191,6 +194,7 @@ def test_reveal_time_needs_a_future_time_and_at_reveal_time_visibility_on_edit(c
 # AC 48.2
 
 
+@pytest.mark.ac("48.2")
 def test_always_makes_picks_public_at_once(client, people, now):
     _, ana, bruno, bruno_headers, _, cleo_headers = people
     pool = make_pool(client, ana, now, pick_visibility="always")
@@ -209,6 +213,7 @@ def test_always_makes_picks_public_at_once(client, people, now):
     assert read_picks(client, pool) == picks
 
 
+@pytest.mark.no_ac("extends the 404-not-403 rule of 37.3 to reading Picks")
 def test_visitors_cannot_read_picks_from_an_unlisted_pool(client, people, now):
     _, ana, *_ = people
     pool = make_pool(client, ana, now, listed=False, pick_visibility="always")
@@ -223,6 +228,7 @@ def test_visitors_cannot_read_picks_from_an_unlisted_pool(client, people, now):
 # AC 48.3
 
 
+@pytest.mark.ac("48.3")
 @pytest.mark.parametrize("visibility", ["at_bet_deadline", "at_pool_deadline"])
 def test_picks_are_hidden_before_and_public_at_the_bet_deadline(client, user_repo, clock, now, visibility):
     ana, ana_headers = sign_in(user_repo, name="Ana")
@@ -251,6 +257,7 @@ def test_picks_are_hidden_before_and_public_at_the_bet_deadline(client, user_rep
 # AC 48.4, 48.7, 48.8, 48.9
 
 
+@pytest.mark.ac("48.4", "48.7", "48.8", "48.9")
 def test_closed_bets_stay_hidden_until_the_reveal_time_and_only_the_creator_sees_them(
     client, user_repo, clock, now
 ):
@@ -307,6 +314,7 @@ def test_closed_bets_stay_hidden_until_the_reveal_time_and_only_the_creator_sees
     assert (record["wins"], record["losses"], record["pools_resolved"]) == (1, 0, 1)
 
 
+@pytest.mark.ac("48.7", "48.8")
 def test_text_judgements_are_hidden_from_others_but_shown_to_creator(client, user_repo, clock, now):
     ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
@@ -331,6 +339,7 @@ def test_text_judgements_are_hidden_from_others_but_shown_to_creator(client, use
     assert [(p["user_id"], p["is_correct"]) for p in creator_picks] == [(bruno.id, True)]
 
 
+@pytest.mark.ac("48.9")
 def test_own_pick_is_always_shown(client, user_repo, now):
     # 48.9 Even while the Pool is open and Picks are blind, I see my own Pick.
     ana, ana_headers = sign_in(user_repo, name="Ana")
@@ -348,6 +357,7 @@ def test_own_pick_is_always_shown(client, user_repo, now):
 # AC 48.5
 
 
+@pytest.mark.ac("48.5")
 def test_reveal_now_reveals_closed_bets_and_open_bets_at_their_deadline(client, user_repo, clock, now):
     ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
@@ -393,6 +403,7 @@ def test_reveal_now_reveals_closed_bets_and_open_bets_at_their_deadline(client, 
 # AC 48.6
 
 
+@pytest.mark.ac("48.6")
 def test_a_revealed_bet_never_hides_again(client, user_repo, clock, now):
     ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
@@ -422,6 +433,7 @@ def test_a_revealed_bet_never_hides_again(client, user_repo, clock, now):
     assert stored_pool(client, pool, ana_headers)["pick_visibility"] == "always"
 
 
+@pytest.mark.ac("48.6")
 def test_a_reveal_time_that_already_passed_cannot_be_moved_later(client, user_repo, clock, now):
     ana, ana_headers = sign_in(user_repo, name="Ana")
     reveal_at = now + timedelta(days=3)
@@ -453,6 +465,7 @@ def test_a_reveal_time_that_already_passed_cannot_be_moved_later(client, user_re
     assert resaved.status_code == 200
 
 
+@pytest.mark.ac("48.6")
 def test_editing_a_pool_after_reveal_now_keeps_a_reveal_time_with_microseconds(
     client, user_repo, clock, now
 ):
@@ -481,6 +494,7 @@ def test_editing_a_pool_after_reveal_now_keeps_a_reveal_time_with_microseconds(
     assert renamed.get_json()["name"] == "Renamed after reveal"
 
 
+@pytest.mark.no_ac("race guard: a reveal during a visibility edit keeps Bets revealed")
 def test_a_visibility_edit_racing_with_another_change_cannot_hide_bets(
     client, user_repo, pool_repo, clock, now, monkeypatch
 ):
@@ -512,6 +526,7 @@ def test_a_visibility_edit_racing_with_another_change_cannot_hide_bets(
     assert response.get_json() == {"error": "A revealed bet can never be hidden again."}
 
 
+@pytest.mark.ac("48.5")
 def test_reveal_now_on_an_always_pool_is_a_no_op(client, people, now):
     _, ana, *_ = people
     pool = make_pool(client, ana, now, pick_visibility="always")
@@ -524,6 +539,7 @@ def test_reveal_now_on_an_always_pool_is_a_no_op(client, people, now):
     assert body["bets"][0]["id"] == created["id"]
 
 
+@pytest.mark.ac("48.7")
 def test_creator_sees_closed_unrevealed_bets_picks_only(client, user_repo, clock, now):
     # 48.7 The Creator sees the Picks on a closed, unrevealed Bet; nobody else does.
     ana, ana_headers = sign_in(user_repo, name="Ana")
@@ -542,6 +558,7 @@ def test_creator_sees_closed_unrevealed_bets_picks_only(client, user_repo, clock
     assert read_picks(client, pool, cleo_headers) == []
 
 
+@pytest.mark.ac("48.8")
 def test_member_without_a_pick_sees_no_result(client, user_repo, clock, now):
     # 48.8 A Member without a Pick still sees no result on a resolved, unrevealed Bet.
     ana, ana_headers = sign_in(user_repo, name="Ana")
@@ -560,6 +577,7 @@ def test_member_without_a_pick_sees_no_result(client, user_repo, clock, now):
     assert read_picks(client, pool, bruno_headers) == []  # no own Pick to show
 
 
+@pytest.mark.ac("48.8")
 def test_record_counts_unrevealed_bets_once_they_reveal_and_pool_wins(client, user_repo, clock, now):
     ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
@@ -587,6 +605,7 @@ def test_record_counts_unrevealed_bets_once_they_reveal_and_pool_wins(client, us
     assert (after["wins"], after["losses"], after["pools_resolved"], after["pools_won"]) == (1, 0, 1, 1)
 
 
+@pytest.mark.no_ac("Creator-only guard on visibility and Reveal now; no US48 AC names it")
 def test_only_the_creator_changes_visibility_or_reveals(client, people, now):
     _, ana, bruno, bruno_headers, *_ = people
     pool = make_pool(client, ana, now)
