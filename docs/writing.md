@@ -21,10 +21,10 @@ Start each document with a short summary: what it is, the answer or decision, an
 
 - **A linked file**, for detail that stands on its own or is long enough to need its own page. The summary links to it.
 
-This applies to every document, not only those the claim links to. Existing documents follow the rule when they are next changed; there is no sweep.
+This applies to every document, not only those the iteration claim (`docs/iterations/N/CLAIM.md`, see [evaluation](evaluation.md)) links to. Existing documents follow the rule when they are next changed; there is no sweep.
 
 ## Why
 
-Much of the professor's iteration 3 feedback, as recorded in the grilling record, asked for "a very succinct summary, where if I wanted to understand more about it, I could be pointed to a more detailed version". Long documents overload the reader, human or agent: the point gets lost, and an agent spends its context on detail it did not need.
+Alef summed up the professor's iteration 3 feedback in the grilling record (Q3) as asking for "a very succinct summary, where if I wanted to understand more about it, I could be pointed to a more detailed version". Long documents overload the reader, human or agent: the point gets lost, and an agent spends its context on detail it did not need.
 
-Decided in Q14 and Q14b of the [link-maxxing grilling record](assets/iterations/4/grilling-link-maxxing.md).
+Decided in Q14 and Q14b, and quoted from Q3, of the [link-maxxing grilling record](assets/iterations/4/grilling-link-maxxing.md).
