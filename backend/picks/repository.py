@@ -8,6 +8,7 @@ from datetime import datetime
 from psycopg import Connection
 
 from pools.answers import Answer, AnswerType, ChoiceAnswer, TextAnswer
+from shared.clock import Clock
 from shared.db import execute
 from users.models import User
 
@@ -59,6 +60,39 @@ class PostgresPickRepository:
             self._get_connection(),
             "DELETE FROM picks WHERE bet_id = ANY(%s::uuid[]) AND user_id = %s", (list(bet_ids), user_id)
         ).rowcount
+
+    def withdraw_pick(self, pool_id: str, bet_id: str, user_id: str, clock: Clock) -> bool | None:
+        """Delete the User's Pick. False if absent, None if a guard prevents withdrawal."""
+        connection = self._get_connection()
+        # Match Pool deletion and Bet editing's lock order. These locks keep the Pool's timing
+        # and the Bet stable, and the membership lock makes leaving and removal wait.
+        if execute(
+            connection,
+            "SELECT 1 FROM pools WHERE id = %s FOR SHARE",
+            (pool_id,),
+        ).fetchone() is None:
+            return None
+        if execute(
+            connection,
+            "SELECT 1 FROM bets WHERE pool_id = %s AND id = %s AND NOT resolved FOR SHARE",
+            (pool_id, bet_id),
+        ).fetchone() is None:
+            return None
+        if execute(
+            connection,
+            "SELECT 1 FROM memberships WHERE pool_id = %s AND user_id = %s AND status = 'member' FOR SHARE",
+            (pool_id, user_id),
+        ).fetchone() is None:
+            return None
+        # Read the clock after waiting for the locks. A scheduled or newly set lock can
+        # take effect while this request waits, even if the Bet was open when it arrived.
+        if execute(
+            connection,
+            "SELECT 1 FROM pools WHERE id = %s AND %s < COALESCE(lock_at, deadline)",
+            (pool_id, clock()),
+        ).fetchone() is None:
+            return None
+        return bool(self.delete_user_picks((bet_id,), user_id))
 
     def create_or_replace(self, bet_id: str, user_id: str, answer: Answer, now: datetime) -> Pick | None:
         """Save the Pick only while its Pool accepts Picks and the answer still fits its Bet."""

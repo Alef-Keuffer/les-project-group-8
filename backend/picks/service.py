@@ -8,7 +8,7 @@ from pools.service import PoolService
 from pools.states import PicksNotRevealed
 from shared.clock import Clock
 from shared.errors import ConflictError, NotFoundError, ValidationError
-from shared.validation import normalize_uuid
+from shared.validation import normalize_uuid, require_uuid
 from users.models import User
 
 from .models import FormerMember, Pick
@@ -94,6 +94,20 @@ class PickService:
         if total != len(pick_ids):
             raise ValidationError("Classify every answer to this bet.")
         return pick_ids
+
+    def withdraw_pick(self, pool_id, bet_id, user: User) -> None:
+        pool = self._pools.get_pool(pool_id)
+        bet_id = require_uuid(bet_id, "Bet not found.")
+        pool.require_pick_withdrawal(bet_id, by=user, now=self._clock())
+
+        deleted = self._repository.withdraw_pick(pool.id, bet_id, user.id, self._clock)
+        if deleted is None:
+            current = self._pools.get_pool(pool.id)
+            current.require_pick_withdrawal(bet_id, by=user, now=self._clock())
+            # The Pool can reopen after a concurrent lock refused the withdrawal.
+            raise ConflictError("Picks are locked for this bet.")
+        if not deleted:
+            raise NotFoundError("Pick not found.")
 
     def save_pick(self, pool_id, bet_id, payload, user: User) -> Pick:
         fields = parse_answer(payload)

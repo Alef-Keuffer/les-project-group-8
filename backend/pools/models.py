@@ -493,6 +493,19 @@ class Pool:
         bet.state.require_pick()
         return bet
 
+    def require_pick_withdrawal(self, bet_id: str, by: User, now: datetime) -> None:
+        """A Member can withdraw a Pick only while its Bet is open (US56)."""
+        if self.membership_of(by.id) != MembershipStatus.MEMBER:
+            raise ForbiddenError("Only members of this pool can withdraw picks.")
+        bet = self.find_bet(bet_id)
+        if bet is None:
+            raise NotFoundError("Bet not found.")
+        try:
+            self.state(now).require_pick()
+            bet.state.require_pick()
+        except ValidationError as error:
+            raise ConflictError("Picks are locked for this bet.") from error
+
     def resolve(
         self, bet_id: str, fields: ResolutionInput, by: User, pick_ids: Callable[[], set[str]], now: datetime
     ) -> Bet:
