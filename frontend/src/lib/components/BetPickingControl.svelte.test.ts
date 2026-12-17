@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Bet } from '#lib/types.ts';
 import BetPickingControl from './BetPickingControl.svelte';
@@ -59,6 +60,16 @@ describe('BetPickingControl', () => {
 		await expect.element(confirm).not.toBeInTheDocument();
 	});
 
+	it('leaves the confirm step on Escape and returns focus to its button', async () => {
+		const screen = await render(BetPickingControl, { bet });
+		const close = screen.getByRole('button', { name: 'Close picking now' });
+		await close.click();
+		await expect.element(screen.getByRole('form', { name: 'Close picking on this bet now?' })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(screen.getByRole('form', { name: 'Close picking on this bet now?' })).not.toBeInTheDocument();
+		await expect.element(close).toHaveFocus();
+	});
+
 	it('closes only this Bet through the confirm step (47.6)', async () => {
 		const screen = await render(BetPickingControl, { bet });
 		await screen.getByRole('button', { name: 'Close picking now' }).click();
@@ -84,7 +95,7 @@ describe('BetPickingControl', () => {
 		await expect.element(screen.getByRole('button', { name: 'Lock picks now' })).not.toBeInTheDocument();
 	});
 
-	it('hides both buttons from Members', async () => {
+	it('hides both buttons from other Users', async () => {
 		page.data.user = { id: 'u2', name: 'Ben' };
 		const screen = await render(BetPickingControl, { bet });
 		await expect.element(screen.getByRole('button', { name: 'Close picking now' })).not.toBeInTheDocument();

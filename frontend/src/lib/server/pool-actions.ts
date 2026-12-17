@@ -6,7 +6,7 @@ import { endSession } from './session.ts';
 
 export const poolPath = ({ params }: { params: { id: string } }) => `/pools/${params.id}`;
 
-type PoolEvent = { params: { id: string }; locals: App.Locals; cookies: Cookies; url: URL; request: Request };
+export type PoolEvent = { params: { id: string }; locals: App.Locals; cookies: Cookies; url: URL; request: Request };
 
 export function requirePoolSession(event: PoolEvent) {
 	if (!event.locals.session) {

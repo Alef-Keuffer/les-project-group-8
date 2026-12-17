@@ -22,7 +22,7 @@ import {
 	withdrawPick
 } from '#lib/server/api.ts';
 import { membershipAction } from '#lib/server/membership.ts';
-import { managePoolActions, poolPath, requirePoolSession, submitPoolChange } from '#lib/server/pool-actions.ts';
+import { managePoolActions, poolPath, requirePoolSession, submitPoolChange, type PoolEvent } from '#lib/server/pool-actions.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
 import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
 
@@ -194,9 +194,9 @@ function emptyPoolPage(pool: PoolView | null, loadError: string | null = null) {
 }
 
 /** The Creator's per-Bet "now" buttons: only the posted Bet locks or closes (US47, AC 47.6). */
-async function changeBet(
+async function changeBetPhase(
 	action: 'lockBet' | 'closeBet',
-	event: Parameters<typeof submitPoolChange>[0],
+	event: PoolEvent,
 	call: (betId: string, accessToken: string) => Promise<unknown>
 ) {
 	requirePoolSession(event);
@@ -284,9 +284,9 @@ export const actions = {
 		return failure ?? { ...fields, deleted: true };
 	},
 
-	lockBet: (event) => changeBet('lockBet', event, lockBet),
+	lockBet: (event) => changeBetPhase('lockBet', event, lockBet),
 
-	closeBet: (event) => changeBet('closeBet', event, closeBet),
+	closeBet: (event) => changeBetPhase('closeBet', event, closeBet),
 
 	resolve: async ({ params, request, locals, cookies, url }) => {
 		if (!locals.session) {
