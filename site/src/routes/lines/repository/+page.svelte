@@ -174,6 +174,31 @@
 			</div>
 		</section>
 	{/if}
+	{#if closed?.length}
+		<section class="days" aria-label="Issues closed">
+			<details id="issues">
+				<summary>
+					<span class="id">Issues</span>
+					<span class="t">{closed.length} closed</span>
+					<span class="pill" class:ok={assigned === closed.length}>
+						{assigned}/{closed.length} assigned
+					</span>
+				</summary>
+				{#each closed as i (i.number)}
+					<div class="pr" id="issue-{i.number}">
+						<code>#{i.number}</code>
+						<div>
+							<b>{i.title}</b>
+							<span class="muted meta">
+								{i.assignees.length ? `assigned to ${i.assignees.join(', ')}` : 'no assignee'}
+							</span>
+						</div>
+						<span class="right"><a class="gh" href={i.url}>GitHub ↗</a></span>
+					</div>
+				{/each}
+			</details>
+		</section>
+	{/if}
 	{#if snap}
 		<p class="muted files">
 			The data: <a href="{resolve('/')}snapshot.json"><code>snapshot.json</code></a>.
