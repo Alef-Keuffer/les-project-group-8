@@ -47,7 +47,7 @@
 
 <style>
 	header {
-		border-bottom: 1px solid #d1d9e0;
+		border-bottom: 1px solid var(--border);
 	}
 	details {
 		margin: 0.5rem 0 1rem;

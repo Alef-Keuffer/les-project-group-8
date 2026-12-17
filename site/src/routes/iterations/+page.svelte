@@ -156,9 +156,9 @@
 	svg {
 		width: 100%;
 		height: 8rem;
-		background: #f6f8fa;
+		background: var(--surface-2);
 	}
 	rect {
-		fill: #0969da;
+		fill: var(--accent);
 	}
 </style>

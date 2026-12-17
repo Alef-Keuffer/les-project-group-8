@@ -213,6 +213,16 @@ claim's visual layer (grilling Q10, Q13). The publish job builds it into each
 directory after the views, so its front page and the views come from the same
 ref.
 
+- **Look.** The site wears the product's look: its fonts and colour tokens
+  come from [`frontend/src/tokens.css`](../frontend/src/tokens.css), which
+  `frontend/src/app.css` imports too, so the two cannot drift; a unit test
+  (`site/src/lib/tokens.test.ts`) fails on a colour written in the site
+  itself. The tokens are dark on `:root` and light on `html.light`; a script
+  in `site/src/app.html` sets `light` from `prefers-color-scheme`, so the site
+  follows the reader's system. Every page renders inside the shell:
+  `SiteHeader.svelte` (logo, version switcher, page links) and `site.css`
+  (base styles, `.wrap` page width, `.label` mono label), both in
+  `site/src/lib/`.
 - **Front page.** It renders the claim: `docs/iterations/N/CLAIM.md` on tag
   `iter-N`, the highest N's on `staging`. Each relative link becomes a
   permalink to the tag, or on `staging` to the commit; images point at the raw

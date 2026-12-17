@@ -137,11 +137,11 @@
 		height: auto;
 	}
 	.axis {
-		stroke: #d1d9e0;
+		stroke: var(--border-strong);
 	}
 	.tick {
 		font-size: 12px;
-		fill: #59636e;
+		fill: var(--text-muted);
 	}
 	polyline {
 		fill: none;
@@ -149,20 +149,20 @@
 	}
 	polyline.done,
 	circle.done {
-		stroke: #0969da;
+		stroke: var(--accent);
 	}
 	circle.done,
 	.legend .done {
-		fill: #0969da;
-		color: #0969da;
+		fill: var(--accent);
+		color: var(--accent);
 	}
 	polyline.total {
-		stroke: #8c959f;
+		stroke: var(--text-subtle);
 		stroke-dasharray: 4 4;
 	}
 	circle.total,
 	.legend .total {
-		fill: #8c959f;
-		color: #8c959f;
+		fill: var(--text-subtle);
+		color: var(--text-subtle);
 	}
 </style>

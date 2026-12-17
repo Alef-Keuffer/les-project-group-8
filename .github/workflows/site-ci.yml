@@ -7,6 +7,7 @@ on:
     branches: [staging]
     paths:
       - "site/**"
+      - "frontend/src/tokens.css" # the site imports the product's tokens
       - ".github/workflows/site-ci.yml"
       - "docs/**/*.md"
   pull_request:
@@ -35,6 +36,7 @@ jobs:
           filters: |
             site:
               - "site/**"
+              - "frontend/src/tokens.css" # the site imports the product's tokens
               - ".github/workflows/site-ci.yml"
               # summaries.test.ts checks that each deliverable opens with `## Summary` (docs/writing.md).
               - "docs/**/*.md"

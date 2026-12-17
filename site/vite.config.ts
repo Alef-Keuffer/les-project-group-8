@@ -1,5 +1,6 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { searchForWorkspaceRoot } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -19,5 +20,7 @@ export default defineConfig({
 			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` }
 		})
 	],
+	// The layout imports the product's tokens from frontend/, which the dev server serves only when allowed.
+	server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../frontend/src/tokens.css'] } },
 	test: { include: ['src/**/*.test.ts', 'e2e/**/*.test.ts'] }
 });
