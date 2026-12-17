@@ -156,7 +156,7 @@ test('46.5 on a Locked Pool, adding a Bet is refused while permitted edits, dele
 	const winnerCard = betCard(page, WINNER.statement);
 	const editedStatement = 'Who wins the tournament?';
 	await winnerCard.getByRole('button', { name: 'Edit', exact: true }).click();
-	await expect(winnerCard.getByLabel('Option 1')).toBeDisabled();
+	await expect(winnerCard.getByLabel('Option 1')).toHaveCount(0);
 	await winnerCard.getByLabel('Bet statement').fill(editedStatement);
 	await winnerCard.getByRole('radio', { name: 'Dropdown' }).check();
 	await winnerCard.getByRole('button', { name: 'Save changes' }).click();
