@@ -30,7 +30,7 @@ export const LINES: Line[] = [
 		key: 'stories',
 		title: 'User Stories',
 		claimHeading: 'User Stories',
-		pages: [{ route: '/iterations', label: 'Iterations' }]
+		pages: [{ route: '/lines/stories', label: 'User Stories page' }]
 	},
 	{
 		n: 3,
