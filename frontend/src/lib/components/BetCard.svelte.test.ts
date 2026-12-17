@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Bet, Pick } from '#lib/types.ts';
 import BetCard from './BetCard.svelte';
-import { finishSubmit, invalidateAll } from './form-actions.mock.ts';
+import { finishSubmit, invalidateAll, submittedAction } from './form-actions.mock.ts';
 
 // BetCard's children read `page`; an empty page hides them, so these tests see BetCard alone.
 vi.mock('$app/state', () => ({ page: { data: {}, form: null } }));
@@ -58,6 +58,56 @@ describe('BetCard', () => {
 			await expect.element(screen.getByRole('button', { name: 'Change pick' })).toBeVisible();
 		});
 
+		it('withdraws the saved Pick and lets the Member choose again (56.1)', async () => {
+			const screen = await render(BetCard, { ...base, pick });
+			await screen.getByRole('radio', { name: 'Porto' }).click();
+			await screen.getByRole('button', { name: 'Withdraw', exact: true }).click();
+			expect(submittedAction).toHaveBeenLastCalledWith('?/withdrawPick');
+			await expect.element(screen.getByRole('button', { name: 'Withdrawing…' })).toBeDisabled();
+			await expect.element(screen.getByRole('button', { name: 'Change pick' })).toBeDisabled();
+
+			await finishSubmit('success', async () => {
+				await screen.rerender({ ...base, pick: undefined, form: { withdrawn: true } });
+			});
+			await expect.element(screen.getByRole('status')).toHaveTextContent('Pick withdrawn.');
+			await expect.element(screen.getByRole('button', { name: 'Withdraw', exact: true })).not.toBeInTheDocument();
+			await expect.element(screen.getByText('Saved: Benfica')).not.toBeInTheDocument();
+			await expect.element(screen.getByRole('radio', { name: 'Porto' })).not.toBeChecked();
+			await expect.element(screen.getByRole('radio', { name: 'Benfica' })).not.toBeChecked();
+			await expect.element(screen.getByRole('button', { name: 'Save pick' })).toBeEnabled();
+		});
+
+		it('keeps the saved Pick and hides Withdraw when the API reports a lock (56.2)', async () => {
+			const screen = await render(BetCard, { ...base, pick });
+			await screen.getByRole('button', { name: 'Withdraw', exact: true }).click();
+			await finishSubmit('failure', async () => {
+				await screen.rerender({
+					...base,
+					pick,
+					form: { error: 'Picks are locked for this bet.' }
+				});
+			});
+			expect(invalidateAll).toHaveBeenCalledOnce();
+			await screen.rerender({
+				...base,
+				poolStatus: 'LOCKED',
+				pick,
+				form: { error: 'Picks are locked for this bet.' }
+			});
+			await expect.element(screen.getByRole('alert')).toHaveTextContent('Picks are locked for this bet.');
+			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();
+			await expect.element(screen.getByRole('button', { name: 'Withdraw', exact: true })).not.toBeInTheDocument();
+		});
+
+		it.each([
+			['a Member without a saved Pick', undefined, true],
+			['a Pick saved by another Member', { ...pick, user_id: 'u2', user: { id: 'u2', name: 'Ben' } }, true],
+			['a Former Member with a saved Pick', { ...pick, former_member: true }, false]
+		] as const)('hides Withdraw for %s', async (_, savedPick, member) => {
+			const screen = await render(BetCard, { ...base, pick: savedPick, member });
+			await expect.element(screen.getByRole('button', { name: 'Withdraw', exact: true })).not.toBeInTheDocument();
+		});
+
 		it('offers a dropdown when the Bet asks for one', async () => {
 			const screen = await render(BetCard, { ...base, bet: { ...bet, presentation: 'dropdown' }, pick });
 			await expect.element(screen.getByRole('combobox', { name: 'Your pick' })).toHaveValue('o2');
@@ -110,6 +160,18 @@ describe('BetCard', () => {
 			await expect.element(screen.getByText('Saved: Ronaldo')).toBeVisible();
 			await expect.element(screen.getByRole('button', { name: 'Change answer' })).toBeVisible();
 			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
+		});
+
+		it('clears the free-text answer after withdrawal', async () => {
+			const screen = await render(BetCard, { ...base, bet: textBet, pick: answer });
+			await screen.getByRole('textbox', { name: 'Your answer' }).fill('Messi');
+			await screen.getByRole('button', { name: 'Withdraw', exact: true }).click();
+			await finishSubmit('success', async () => {
+				await screen.rerender({ ...base, bet: textBet, pick: undefined, form: { withdrawn: true } });
+			});
+			await expect.element(screen.getByRole('textbox', { name: 'Your answer' })).toHaveValue('');
+			await expect.element(screen.getByRole('status')).toHaveTextContent('Answer withdrawn.');
+			await expect.element(screen.getByRole('button', { name: 'Save answer' })).toBeEnabled();
 		});
 
 		it('keeps the typed answer and shows the error after a failed save', async () => {

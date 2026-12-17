@@ -100,7 +100,7 @@
 					Could not load picks: {data.pickLoadError}
 				</p>
 			{/if}
-			{#if (form?.action === 'pick' || form?.action === 'deleteBet') && form.error && !pool.bets.some((bet) => bet.id === form?.betId)}
+			{#if (form?.action === 'pick' || form?.action === 'withdrawPick' || form?.action === 'deleteBet') && form.error && !pool.bets.some((bet) => bet.id === form?.betId)}
 				<p
 					role="alert"
 					class="mt-6 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]"
@@ -143,7 +143,7 @@
 						member={pool.membership === 'member'}
 						isCreator={data.user?.id === pool.creator.id}
 						{loginHref}
-						form={form?.action === 'pick' && form.betId === bet.id ? form : null}
+						form={(form?.action === 'pick' || form?.action === 'withdrawPick') && form.betId === bet.id ? form : null}
 					/>
 				{/each}
 			</section>

@@ -20,7 +20,8 @@ import {
 	savePick,
 	updateBet,
 	updateCurrentUser,
-	updatePool
+	updatePool,
+	withdrawPick
 } from '#lib/server/api.ts';
 import { membershipAction } from '#lib/server/membership.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
@@ -521,6 +522,28 @@ export const actions = {
 			'Could not update the bet.'
 		);
 		return failure ?? { action: 'updateBet' as const, betId, saved: true };
+	},
+
+	withdrawPick: async (event) => {
+		requirePoolSession(event);
+
+		const form = await event.request.formData();
+		const betId = readField(form, 'bet_id').trim();
+		const fields = { action: 'withdrawPick' as const, betId };
+		if (!betId) {
+			return fail(400, {
+				...fields,
+				error: 'This form does not say which bet it is for. Reload the page and try again.'
+			});
+		}
+
+		const failure = await submitPoolChange(
+			event,
+			(token) => withdrawPick({ pool_id: event.params.id, bet_id: betId }, token),
+			fields,
+			'Could not withdraw your pick.'
+		);
+		return failure ?? { ...fields, withdrawn: true };
 	},
 
 	pick: async ({

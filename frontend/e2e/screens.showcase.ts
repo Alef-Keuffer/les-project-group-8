@@ -216,4 +216,15 @@ test('every screen', async ({ page, browser }) => {
 		await page.waitForURL(/\/record\//);
 		await expect.soft(page).toHaveScreenshot('record.png', { fullPage: true });
 	}
+
+	await page.goto(open);
+	await waitForHydration(page);
+	const withdraw = winnerCard.getByRole('button', { name: 'Withdraw', exact: true });
+	if (await withdraw.count()) {
+		await expect.soft(winnerCard).toHaveScreenshot('pick-withdraw-available.png');
+		await withdraw.click();
+		await expect(winnerCard.getByRole('status')).toHaveText('Pick withdrawn.');
+		await expect(winnerCard.getByRole('button', { name: 'Save pick' })).toBeVisible();
+		await expect.soft(winnerCard).toHaveScreenshot('pick-withdrawn.png');
+	}
 });

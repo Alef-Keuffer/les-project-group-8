@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import BetPicks from '#lib/components/BetPicks.svelte';
 	import CorrectPickers from '#lib/components/CorrectPickers.svelte';
@@ -34,11 +34,13 @@
 		form?: {
 			error?: string;
 			saved?: boolean;
+			withdrawn?: boolean;
 			outcomeId?: string;
 			answerText?: string;
 		} | null;
 	} = $props();
-	let submitting = $state(false);
+	let submitting = $state<'save' | 'withdraw' | null>(null);
+	const pickFormId = $derived(`pick-form-${bet.id}`);
 	const status = $derived<BetStatus>(bet.resolution ? 'RESOLVED' : poolStatus);
 	const awaitingResolution = $derived(isCreator && poolStatus !== 'OPEN' && !bet.resolution);
 	const winningOutcomeId = $derived(getWinningOutcomeId(bet));
@@ -52,7 +54,27 @@
 		isText ? (pick?.answer_text ?? undefined) : bet.options.find((option) => option.id === pick?.outcome_id)?.label
 	);
 	// After a failed submission, keep what was typed rather than the saved answer.
-	const typed = $derived(form?.error ? (form.answerText ?? '') : (pick?.answer_text ?? ''));
+	const typed = $derived(form?.answerText ?? pick?.answer_text ?? '');
+
+	function submit(action: 'save' | 'withdraw'): SubmitFunction {
+		return ({ cancel }) => {
+			if (submitting) {
+				cancel();
+				return;
+			}
+			submitting = action;
+			return async ({ update, result }) => {
+				try {
+					// Keep the inputs when the saved value did not change.
+					await update({ reset: false });
+					// Reload eligibility and the saved Pick after a stale submission.
+					if (result.type === 'failure') await invalidateAll();
+				} finally {
+					submitting = null;
+				}
+			};
+		};
+	}
 </script>
 
 <article class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
@@ -77,84 +99,85 @@
 	{/if}
 	{#if form?.saved}
 		<p role="status" class="mt-4 text-sm font-semibold text-[var(--accent)]">{Noun} saved.</p>
+	{:else if form?.withdrawn}
+		<p role="status" class="mt-4 text-sm font-semibold text-[var(--accent)]">{Noun} withdrawn.</p>
 	{/if}
 
 	{#if status === 'OPEN' && loggedIn && user && member}
-		<form
-			method="POST"
-			action="?/pick"
-			class="mt-4 space-y-4"
-			use:enhance={() => {
-				submitting = true;
-				return async ({ update, result }) => {
-					// Keep the inputs: an unchanged answer would not write its value back after a reset.
-					await update({ reset: false });
-					// The shared deadline may have passed since this page was loaded.
-					if (result.type === 'failure') {
-						await invalidateAll();
-					}
-					submitting = false;
-				};
-			}}
-		>
-			<input type="hidden" name="bet_id" value={bet.id} />
-			{#if isText}
-				<label for={`answer-${bet.id}`} class={labelClass}>Your answer</label>
-				<!-- No maxlength: browsers count UTF-16 units, the API counts code points (500). -->
-				<input
-					id={`answer-${bet.id}`}
-					name="answer_text"
-					required
-					autocomplete="off"
-					value={typed}
-					class={inputClass}
-					aria-describedby={`answer-hint-${bet.id}`}
-				/>
-				<p id={`answer-hint-${bet.id}`} class="mt-1 text-xs text-[var(--text-subtle)]">Up to 500 characters.</p>
-			{:else if bet.presentation === 'dropdown'}
-				<label for={`outcome-${bet.id}`} class={labelClass}>Your pick</label>
-				<select id={`outcome-${bet.id}`} name="outcome_id" required class={inputClass}>
-					<option value="">Select an option</option>
-					{#each bet.options as option (option.id)}
-						<option value={option.id} selected={selected === option.id}>{option.label}</option>
-					{/each}
-				</select>
-			{:else}
-				<fieldset>
-					<legend class={labelClass}>Your pick</legend>
-					<div class="mt-2.5 grid gap-2">
+		<!-- A change to the saved Pick identity discards any draft in the browser controls. -->
+		{#key pick?.id}
+			<form id={pickFormId} method="POST" action="?/pick" class="mt-4 space-y-4" use:enhance={submit('save')}>
+				<input type="hidden" name="bet_id" value={bet.id} />
+				{#if isText}
+					<label for={`answer-${bet.id}`} class={labelClass}>Your answer</label>
+					<!-- No maxlength: browsers count UTF-16 units, the API counts code points (500). -->
+					<input
+						id={`answer-${bet.id}`}
+						name="answer_text"
+						required
+						autocomplete="off"
+						value={typed}
+						class={inputClass}
+						aria-describedby={`answer-hint-${bet.id}`}
+					/>
+					<p id={`answer-hint-${bet.id}`} class="mt-1 text-xs text-[var(--text-subtle)]">Up to 500 characters.</p>
+				{:else if bet.presentation === 'dropdown'}
+					<label for={`outcome-${bet.id}`} class={labelClass}>Your pick</label>
+					<select id={`outcome-${bet.id}`} name="outcome_id" required class={inputClass}>
+						<option value="">Select an option</option>
 						{#each bet.options as option (option.id)}
-							<label
-								class="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2.5 text-sm text-[var(--text)] transition hover:border-[var(--border-strong)] has-[:checked]:border-[var(--accent)] has-[:checked]:bg-[var(--accent-soft)]"
-							>
-								<input
-									type="radio"
-									name="outcome_id"
-									value={option.id}
-									required
-									checked={selected === option.id}
-									class={choiceInputClass}
-								/>
-								<span>{option.label}</span>
-								{#if pick?.outcome_id === option.id}
-									<span class="ml-auto font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
-										Your pick
-									</span>
-								{/if}
-							</label>
+							<option value={option.id} selected={selected === option.id}>{option.label}</option>
 						{/each}
-					</div>
-				</fieldset>
-			{/if}
-			<div class="flex flex-wrap items-center gap-4 border-t border-[var(--border)] pt-4">
-				<button type="submit" disabled={submitting} class={submitClass}>
-					{submitting ? 'Saving…' : `${pick ? 'Change' : 'Save'} ${noun}`}
-				</button>
-				{#if picked}
-					<span class="min-w-0 text-xs text-[var(--text-muted)] wrap-anywhere">Saved: {picked}</span>
+					</select>
+				{:else}
+					<fieldset>
+						<legend class={labelClass}>Your pick</legend>
+						<div class="mt-2.5 grid gap-2">
+							{#each bet.options as option (option.id)}
+								<label
+									class="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2.5 text-sm text-[var(--text)] transition hover:border-[var(--border-strong)] has-[:checked]:border-[var(--accent)] has-[:checked]:bg-[var(--accent-soft)]"
+								>
+									<input
+										type="radio"
+										name="outcome_id"
+										value={option.id}
+										required
+										checked={selected === option.id}
+										class={choiceInputClass}
+									/>
+									<span>{option.label}</span>
+									{#if pick?.outcome_id === option.id}
+										<span class="ml-auto font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+											Your pick
+										</span>
+									{/if}
+								</label>
+							{/each}
+						</div>
+					</fieldset>
 				{/if}
-			</div>
-		</form>
+			</form>
+		{/key}
+		<div class="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--border)] pt-4">
+			<button type="submit" form={pickFormId} disabled={submitting !== null} class={submitClass}>
+				{submitting === 'save' ? 'Saving…' : `${pick ? 'Change' : 'Save'} ${noun}`}
+			</button>
+			{#if picked}
+				<span class="min-w-0 text-xs text-[var(--text-muted)] wrap-anywhere">Saved: {picked}</span>
+			{/if}
+			{#if pick?.user_id === user.id}
+				<form method="POST" action="?/withdrawPick" use:enhance={submit('withdraw')}>
+					<input type="hidden" name="bet_id" value={bet.id} />
+					<button
+						type="submit"
+						disabled={submitting !== null}
+						class="rounded-lg border border-[var(--danger-border)] px-3 py-2 text-sm font-semibold text-[var(--danger)] hover:underline disabled:opacity-50"
+					>
+						{submitting === 'withdraw' ? 'Withdrawing…' : 'Withdraw'}
+					</button>
+				</form>
+			{/if}
+		</div>
 	{:else}
 		{#if !isText}
 			<ul class="mt-4 grid gap-2 sm:grid-cols-2">

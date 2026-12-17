@@ -7,11 +7,14 @@ let pendingSubmit: ((opts: { update: () => Promise<void>; result: { type: string
 export const invalidateAll = vi.fn();
 export const submittedAction = vi.fn();
 
-export function enhance(form: HTMLFormElement, submit: () => typeof pendingSubmit) {
+export function enhance(form: HTMLFormElement, submit: (options: { cancel: () => void }) => typeof pendingSubmit) {
 	const onSubmit = (event: SubmitEvent) => {
 		event.preventDefault();
+		let cancelled = false;
+		const complete = submit({ cancel: () => (cancelled = true) });
+		if (cancelled) return;
 		submittedAction(form.getAttribute('action'));
-		pendingSubmit = submit();
+		pendingSubmit = complete;
 	};
 	form.addEventListener('submit', onSubmit);
 	return { destroy: () => form.removeEventListener('submit', onSubmit) };
