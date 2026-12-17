@@ -1,5 +1,6 @@
 import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
+import { betTimeError, readBetTimes, validateBetTimes } from '#lib/pool.ts';
 import { loginPath } from '#lib/redirect.ts';
 import {
 	ApiError,
@@ -21,7 +22,7 @@ import {
 import { membershipAction } from '#lib/server/membership.ts';
 import { managePoolActions, poolPath, requirePoolSession, submitPoolChange } from '#lib/server/pool-actions.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
-import type { BetPresentation, BetTimesInput, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
+import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
 
 type BetValues = {
 	statement: string;
@@ -41,52 +42,6 @@ type BetErrors = {
 	lock_at?: string;
 	deadline?: string;
 };
-
-type BetTime = 'lock_at' | 'deadline';
-const BET_TIME_LABELS: Record<BetTime, string> = { lock_at: 'Pick lock', deadline: 'Bet deadline' };
-
-function readBetTimes(form: FormData): Partial<Record<BetTime, string>> {
-	const times: Partial<Record<BetTime, string>> = {};
-	for (const name of ['lock_at', 'deadline'] as const) {
-		if (form.has(name)) times[name] = readField(form, name).trim();
-	}
-	return times;
-}
-
-/**
- * Checks a Bet's own times (US47): each a zoned timestamp, the lock no later than the Bet's deadline
- * when both are sent. An empty time becomes `empty`: left out on create, `null` (clear) on edit.
- * The API checks them against the Pool's deadline.
- */
-function validateBetTimes(values: BetValues, empty: undefined | null): { fields: BetErrors; times: BetTimesInput } {
-	const fields: BetErrors = {};
-	const times: BetTimesInput = {};
-	for (const name of ['lock_at', 'deadline'] as const) {
-		const value = values[name];
-		if (value === undefined) continue;
-		if (!value) {
-			if (empty === null) times[name] = null;
-			continue;
-		}
-		if (Number.isNaN(Date.parse(value))) {
-			fields[name] = `${BET_TIME_LABELS[name]} is not a valid date.`;
-		} else if (!/(Z|[+-]\d\d:\d\d)$/i.test(value)) {
-			fields[name] = `${BET_TIME_LABELS[name]} must include a time zone.`;
-		} else {
-			times[name] = new Date(value).toISOString();
-		}
-	}
-	if (times.lock_at && times.deadline && Date.parse(times.lock_at) > Date.parse(times.deadline)) {
-		fields.lock_at = "Pick lock must be no later than the bet's deadline.";
-	}
-	return { fields, times };
-}
-
-/** The API names a refused Bet time in its message, e.g. "Field 'deadline' must be ..." (US47). */
-function betTimeError(message: string): BetErrors | undefined {
-	const name = /^Field '(lock_at|deadline)'/.exec(message)?.[1] as BetTime | undefined;
-	return name ? { [name]: message } : undefined;
-}
 
 /** Mirrors the API's limits. */
 const MAX_ANSWER_LENGTH = 500;
@@ -408,7 +363,7 @@ export const actions = {
 			...readBetTimes(form)
 		};
 		const { fields: betFields, input } = validateBet(values);
-		const { fields: timeFields, times } = validateBetTimes(values, undefined);
+		const { fields: timeFields, times } = validateBetTimes(values, { clearable: false });
 		const fields = { ...betFields, ...timeFields };
 		if (!input || Object.keys(timeFields).length > 0) {
 			return fail(400, {
@@ -485,7 +440,7 @@ export const actions = {
 		const { fields: betFields, input } = structureLocked
 			? validateLockedBetUpdate(statement, rawPresentation)
 			: validateBet(values);
-		const { fields: timeFields, times } = validateBetTimes(values, null);
+		const { fields: timeFields, times } = validateBetTimes(values, { clearable: true });
 		const fields = { ...betFields, ...timeFields };
 		if (!input || Object.keys(timeFields).length > 0) {
 			return fail(400, {

@@ -49,6 +49,7 @@
 	const awaitingResolution = $derived(isCreator && bet.status === 'CLOSED' && !bet.resolution);
 	// A Bet with no times of its own follows the Pool and looks as before (AC 47.9).
 	const ownTimes = $derived(bet.lock_at !== null || bet.deadline !== null);
+	const locksBeforeClose = $derived(Date.parse(bet.effective_lock_at) < Date.parse(bet.effective_deadline));
 	const selected = $derived(choiceDraft ?? form?.outcomeId ?? pick?.outcome_id ?? '');
 	const isText = $derived(bet.answer_type === 'text');
 	// One switch for the wording: text Bets take answers, choice Bets take picks.
@@ -149,7 +150,7 @@
 	</div>
 	{#if ownTimes}
 		<div class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-			{#if Date.parse(bet.effective_lock_at) < Date.parse(bet.effective_deadline)}
+			{#if locksBeforeClose}
 				<p class="font-mono text-xs text-[var(--warn)]">Picks lock <LocalTime iso={bet.effective_lock_at} /></p>
 			{/if}
 			<p class="font-mono text-xs text-[var(--text-muted)]">Closes <LocalTime iso={bet.effective_deadline} /></p>

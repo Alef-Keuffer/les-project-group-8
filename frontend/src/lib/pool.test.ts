@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hasLeaderboard, poolFormError, readPoolForm, validatePool, validatePoolUpdate } from './pool.ts';
+import { betTimeError, hasLeaderboard, poolFormError, readPoolForm, validateBetTimes, validatePool, validatePoolUpdate } from './pool.ts';
 
 const valid = { name: 'World Cup', description: '', deadline: '2026-12-01T18:00:00.000Z' };
 
@@ -303,5 +303,47 @@ describe('hasLeaderboard', () => {
 		['a resolved Pool', 'RESOLVED', ['CLOSED'], true]
 	] as const)('%s', (_, status, betStatuses, expected) => {
 		expect(hasLeaderboard({ status, bets: betStatuses.map((betStatus) => ({ status: betStatus })) })).toBe(expected);
+	});
+});
+
+describe('validateBetTimes (US47)', () => {
+	it('normalizes zoned times to UTC ISO', () => {
+		expect(validateBetTimes({ lock_at: '2030-06-08T19:00:00+01:00', deadline: '2030-06-08T20:00:00Z' }, { clearable: false })).toEqual({
+			fields: {},
+			times: { lock_at: '2030-06-08T18:00:00.000Z', deadline: '2030-06-08T20:00:00.000Z' }
+		});
+	});
+
+	it.each([
+		[false, {}],
+		[true, { lock_at: null, deadline: null }]
+	])('turns empty times, clearable %s, into %o', (clearable, times) => {
+		expect(validateBetTimes({ lock_at: '', deadline: '' }, { clearable })).toEqual({ fields: {}, times });
+	});
+
+	it('leaves out times that were not posted', () => {
+		expect(validateBetTimes({}, { clearable: true })).toEqual({ fields: {}, times: {} });
+	});
+
+	it.each([
+		[{ deadline: 'soon' }, { deadline: 'Bet deadline is not a valid date.' }],
+		[{ lock_at: '2030-06-08T18:00' }, { lock_at: 'Pick lock must include a time zone.' }],
+		[
+			{ lock_at: '2030-06-08T21:00:00Z', deadline: '2030-06-08T20:00:00Z' },
+			{ lock_at: "Pick lock must be no later than the bet's deadline." }
+		]
+	])('refuses %o', (values, fields) => {
+		expect(validateBetTimes(values, { clearable: false }).fields).toEqual(fields);
+	});
+});
+
+describe('betTimeError (US47)', () => {
+	it('puts a refused Bet time on its field', () => {
+		const message = "Field 'deadline' must be no later than the pool's deadline.";
+		expect(betTimeError(message)).toEqual({ deadline: message });
+	});
+
+	it('ignores other errors', () => {
+		expect(betTimeError('Bets cannot be added while picks are locked.')).toBeUndefined();
 	});
 });

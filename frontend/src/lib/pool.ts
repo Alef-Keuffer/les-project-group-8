@@ -1,5 +1,5 @@
 import { readField } from '#lib/form.ts';
-import type { Bet, BetStatus, CreatePoolInput, Outcome, PickVisibility, PoolStatus, UpdatePoolInput } from '#lib/types.ts';
+import type { Bet, BetStatus, BetTimesInput, CreatePoolInput, Outcome, PickVisibility, PoolStatus, UpdatePoolInput } from '#lib/types.ts';
 
 export const POOL_NAME_MAX = 120;
 export const POOL_DESCRIPTION_MAX = 500;
@@ -196,6 +196,19 @@ export function validatePoolUpdate(values: PoolFormValues): { errors: PoolFieldE
 	};
 }
 
+/** A posted timestamp with its time zone; `label` names it in the error. */
+function parseZonedTime(value: string, label: string): { error?: string; date?: Date } {
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) {
+		return { error: `${label} is not a valid date.` };
+	}
+	// Without a zone, Date reads it in the server's zone, not the User's.
+	if (!/(Z|[+-]\d\d:\d\d)$/i.test(value)) {
+		return { error: `${label} must include a time zone.` };
+	}
+	return { date };
+}
+
 /** Checks an optional Pick lock time (US46): empty clears it (`null`); otherwise must be a zoned timestamp no later than the deadline. */
 export function validateLockAt(
 	value: string,
@@ -204,12 +217,9 @@ export function validateLockAt(
 	if (!value) {
 		return { iso: null };
 	}
-	const date = new Date(value);
-	if (Number.isNaN(date.getTime())) {
-		return { error: 'Pick lock is not a valid date.' };
-	}
-	if (!/(Z|[+-]\d\d:\d\d)$/i.test(value)) {
-		return { error: 'Pick lock must include a time zone.' };
+	const { error, date } = parseZonedTime(value, 'Pick lock');
+	if (!date) {
+		return { error };
 	}
 	if (deadlineIso && date.getTime() > new Date(deadlineIso).getTime()) {
 		return { error: 'Pick lock must be no later than the deadline.' };
@@ -246,13 +256,9 @@ export function validateDeadline(value: string): { error?: string; iso?: string 
 	if (!value) {
 		return { error: 'Choose a deadline.' };
 	}
-	const date = new Date(value);
-	if (Number.isNaN(date.getTime())) {
-		return { error: 'Deadline is not a valid date.' };
-	}
-	// Without a zone, Date reads it in the server's zone, not the User's.
-	if (!/(Z|[+-]\d\d:\d\d)$/i.test(value)) {
-		return { error: 'Deadline must include a time zone.' };
+	const { error, date } = parseZonedTime(value, 'Deadline');
+	if (!date) {
+		return { error };
 	}
 	if (date.getTime() <= Date.now()) {
 		return { error: 'Deadline must be in the future.' };
@@ -272,4 +278,51 @@ export function getWinningOutcome(bet: Bet): Outcome | undefined {
 /** The Leaderboard shows from the first closed Bet, or once the Pool closes (AC 47.8). */
 export function hasLeaderboard(pool: { status: PoolStatus; bets: { status: BetStatus }[] }): boolean {
 	return pool.status === 'CLOSED' || pool.status === 'RESOLVED' || pool.bets.some((bet) => bet.status === 'CLOSED');
+}
+
+export type BetTime = keyof BetTimesInput;
+const BET_TIMES = ['lock_at', 'deadline'] as const satisfies readonly BetTime[];
+const BET_TIME_LABELS: Record<BetTime, string> = { lock_at: 'Pick lock', deadline: 'Bet deadline' };
+
+/** The Bet times a form posted (US47); Edit leaves out a time the Creator did not change. */
+export function readBetTimes(form: FormData): Partial<Record<BetTime, string>> {
+	const times: Partial<Record<BetTime, string>> = {};
+	for (const name of BET_TIMES) {
+		if (form.has(name)) times[name] = readField(form, name).trim();
+	}
+	return times;
+}
+
+/**
+ * Checks a Bet's own times (US47): each a zoned timestamp, the lock no later than the Bet's deadline
+ * when both are sent. An empty time is left out, or sent as `null` to clear it when `clearable` (Edit).
+ * The API checks them against the Pool's deadline.
+ */
+export function validateBetTimes(
+	values: Partial<Record<BetTime, string>>,
+	{ clearable }: { clearable: boolean }
+): { fields: Partial<Record<BetTime, string>>; times: BetTimesInput } {
+	const fields: Partial<Record<BetTime, string>> = {};
+	const times: BetTimesInput = {};
+	for (const name of BET_TIMES) {
+		const value = values[name];
+		if (value === undefined) continue;
+		if (!value) {
+			if (clearable) times[name] = null;
+			continue;
+		}
+		const { error, date } = parseZonedTime(value, BET_TIME_LABELS[name]);
+		if (date) times[name] = date.toISOString();
+		else fields[name] = error;
+	}
+	if (times.lock_at && times.deadline && Date.parse(times.lock_at) > Date.parse(times.deadline)) {
+		fields.lock_at = "Pick lock must be no later than the bet's deadline.";
+	}
+	return { fields, times };
+}
+
+/** The API names a refused Bet time in its message, e.g. "Field 'deadline' must be ..." (US47). */
+export function betTimeError(message: string): Partial<Record<BetTime, string>> | undefined {
+	const name = /^Field '(lock_at|deadline)'/.exec(message)?.[1] as BetTime | undefined;
+	return name ? { [name]: message } : undefined;
 }
