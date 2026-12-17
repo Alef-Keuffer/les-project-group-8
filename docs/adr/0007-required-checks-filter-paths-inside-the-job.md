@@ -1,5 +1,10 @@
 # Required checks filter paths inside the job, not with `paths:`
 
+> Updated: [`traceability.yml`](../../.github/workflows/traceability.yml)
+> (the AC-to-test matrix, [ADR 0014](0014-generated-views-are-published-never-committed.md))
+> is a fourth filtered workflow, and its `traceability` check is required too.
+> The decision is unchanged.
+
 We want a red build to stop a merge, so a ruleset on `staging` and `main`
 requires the checks from `backend-ci.yml`, `frontend-ci.yml`, `e2e.yml` and
 `docs-links.yml`. We also keep CI from running backend, frontend or e2e work on

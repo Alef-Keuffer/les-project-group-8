@@ -73,10 +73,12 @@ Besides the tests, CI does the following.
   the [story files](stories/README.md), the AC ids the tests name, and the
   `junit-<key>-backend` and `junit-<key>-e2e` artifacts of the commit's key
   when they exist. It never waits for them: a suite with no artifact yet shows
-  its tests as "no result yet", and a rerun picks the results up. It fails when
-  a test names an unknown or superseded AC, or a story file misses a required
-  field. An AC with no test is a gap, not a failure; the story file's `manual:`
-  field can give the reason it is checked by hand.
+  its tests as "no result yet", and a rerun picks the results up. The summary
+  names the run and commit each suite's results came from. It fails when a test
+  names an unknown or superseded AC, a story file misses a required field, an
+  AC id cell is not a valid id, or an AC id belongs to another story or is
+  listed twice. An AC with no test is a gap, not a failure; the story file's
+  `manual:` field can give the reason it is checked by hand.
 - **Docs dead-link check.** [`docs-links.yml`](../.github/workflows/docs-links.yml)
   checks every local link and `#anchor` in every Markdown file. Links to the
   `iter-N` tags resolve to the checkout, so a claim's permalinks are checked

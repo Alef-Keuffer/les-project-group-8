@@ -16,7 +16,7 @@ issue and the board. The one exception is `status` on a legacy story (below).
 | `title`   | yes      | The story title, without the id: `Confirm my email`. |
 | `epic`    | yes      | The epic id: `E1`. |
 | `outcome` | no       | The MVP outcome the story serves, `O1`–`O6`, as in [`mvp.md`](../mvp.md#mvp-outcomes-what-the-user-can-do). Only stories with an outcome count toward MVP progress. |
-| `issue`   | yes, once the issue exists | The story issue's number: `472`. A new story's file comes first (see [issue-tracker.md](../agents/issue-tracker.md#story-files)); a legacy story has none. |
+| `issue`   | no       | The story issue's number: `472`. A new story's file comes first, so its first pull request has none; the story's first Task pull request adds it (see [issue-tracker.md](../agents/issue-tracker.md#story-files)). A legacy story has none. |
 | `route`   | no       | Where to see the story on production: `/signup`. |
 | `amends`  | no       | The ids of other stories' ACs this story changes: `[1.1, 1.6]`. |
 | `manual`  | no       | The ACs checked by hand, each with the reason, one indented `AC: reason` line per AC (below). The AC-to-test matrix shows the reason instead of a gap. |

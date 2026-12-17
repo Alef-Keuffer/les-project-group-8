@@ -64,15 +64,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           key=$(scripts/test-key.sh)
-          args=()
+          args=(--key "$key")
           for suite in backend e2e; do
-            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=junit-$key-$suite&per_page=100" \
-              --jq '[.artifacts[] | select(.expired | not)][0].id // empty')
-            [ -n "$id" ] || { echo "No junit-$key-$suite yet."; continue; }
+            # "<artifact id> <run id> <head sha>" of the newest unexpired artifact, so the output names its run and commit.
+            found=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=junit-$key-$suite&per_page=100" \
+              --jq '[.artifacts[] | select(.expired | not)][0] // empty | "\(.id) \(.workflow_run.id) \(.workflow_run.head_sha)"')
+            [ -n "$found" ] || { echo "No junit-$key-$suite yet."; continue; }
+            read -r id run sha <<< "$found"
             mkdir -p "$RUNNER_TEMP/$suite"
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$suite.zip"
             unzip -q -o "$RUNNER_TEMP/$suite.zip" -d "$RUNNER_TEMP/$suite"
-            args+=(--junit "$suite=$RUNNER_TEMP/$suite/junit.xml")
+            args+=(--junit "$suite=$RUNNER_TEMP/$suite/junit.xml" --run "$suite=$run:$sha")
           done
           echo "args=${args[*]}" >> "$GITHUB_OUTPUT"
 

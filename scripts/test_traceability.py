@@ -1,16 +1,21 @@
+import contextlib
+import io
+import json
 import tempfile
 import textwrap
 import unittest
 from pathlib import Path
 
-from traceability import build, render_markdown
+from traceability import build, main, render_markdown
 
 STORY = """\
 ---
 id: US58
 title: Confirm my email
 epic: E1
+outcome: O1
 issue: 472
+route: /signup
 amends: [1.1]
 manual:
   58.3: needs a real mailbox on another device
@@ -99,7 +104,7 @@ class TraceabilityTest(unittest.TestCase):
         return file
 
     def build(self, **junit):
-        return build(self.root, {suite: self.write(f"junit-{suite}.xml", xml) for suite, xml in junit.items()})
+        return build(self.root, {suite: {"path": self.write(f"junit-{suite}.xml", xml)} for suite, xml in junit.items()})
 
     def ac(self, report, ac_id):
         return next(ac for story in report["stories"] for ac in story["acs"] if ac["id"] == ac_id)
@@ -118,6 +123,66 @@ class TraceabilityTest(unittest.TestCase):
             ["backend/tests/acceptance/test_old.py::test_old names superseded AC 1.1"],
         )
 
+    def e2e_tests(self, spec):
+        """{ac_id: [e2e test names]} once the fixture spec is replaced by spec."""
+        self.write("frontend/e2e/signup.spec.ts", spec)
+        report = self.build()
+        found = {
+            ac["id"]: [test["name"] for test in ac["tests"] if test["suite"] == "e2e"]
+            for story in report["stories"] for ac in story["acs"]
+        }
+        return {ac_id: names for ac_id, names in found.items() if names}
+
+    def test_commented_out_playwright_tests_are_ignored(self):
+        spec = (
+            "// test('58.1 line comment', { tag: '@ac:58.1' }, async () => {});\n"
+            "/* test('58.2 block comment', { tag: '@ac:58.2' }, async () => {}); */\n"
+            "test('58.3 kept // not a comment', { tag: '@ac:58.3' }, async () => {});\n"
+        )
+        self.assertEqual(self.e2e_tests(spec), {"58.3": ["frontend/e2e/signup.spec.ts › 58.3 kept // not a comment"]})
+
+    def test_a_playwright_test_call_wrapped_over_lines_is_read(self):
+        spec = "test(\n  '58.2 wrapped',\n  {\n    tag: ['@ac:58.2', '@ac:58.3'],\n  },\n  async ({ page }) => {},\n);\n"
+        wrapped = ["frontend/e2e/signup.spec.ts › 58.2 wrapped"]
+        self.assertEqual(self.e2e_tests(spec), {"58.2": wrapped, "58.3": wrapped})
+
+    def test_a_describe_tag_applies_to_the_tests_inside(self):
+        spec = (
+            "test.describe('sign up', { tag: '@ac:58.1' }, () => {\n"
+            "  test('one', async () => {});\n"
+            "  test('two', { tag: '@ac:58.2' }, async () => {});\n"
+            "});\n"
+            "test('outside', async () => {});\n"
+        )
+        one, two = "frontend/e2e/signup.spec.ts › sign up › one", "frontend/e2e/signup.spec.ts › sign up › two"
+        self.assertEqual(self.e2e_tests(spec), {"58.1": [one, two], "58.2": [two]})
+
+    def backend_tests(self, source):
+        """{ac_id: [backend test names]} once the fixture test module is replaced by source."""
+        self.write("backend/tests/acceptance/test_us58.py", source)
+        found = {
+            ac["id"]: [test["name"] for test in ac["tests"] if test["suite"] == "backend"]
+            for story in self.build()["stories"] for ac in story["acs"]
+        }
+        return {ac_id: names for ac_id, names in found.items() if names}
+
+    def test_a_pytestmark_list_marks_every_test_in_the_module(self):
+        source = 'import pytest\npytestmark = [pytest.mark.usefixtures("db"), pytest.mark.ac("58.1")]\ndef test_a():\n    pass\n'
+        self.assertEqual(self.backend_tests(source), {"58.1": ["backend/tests/acceptance/test_us58.py::test_a"]})
+
+    def test_pytest_param_marks_name_acs_of_their_test(self):
+        source = (
+            "import pytest\n"
+            "@pytest.mark.parametrize('x', [\n"
+            "    pytest.param(1, marks=pytest.mark.ac('58.1')),\n"
+            "    pytest.param(2, marks=[pytest.mark.ac('58.2')]),\n"
+            "])\n"
+            "def test_p(x):\n"
+            "    pass\n"
+        )
+        name = "backend/tests/acceptance/test_us58.py::test_p"
+        self.assertEqual(self.backend_tests(source), {"58.1": [name], "58.2": [name]})
+
     def test_a_junit_test_naming_an_unknown_ac_fails(self):
         xml = '<testsuite><testcase classname="x" name="t"><properties><property name="ac" value="7.7"/></properties></testcase></testsuite>'
         self.assertIn("x::t names unknown AC 7.7", self.build(backend=xml)["errors"])
@@ -126,9 +191,35 @@ class TraceabilityTest(unittest.TestCase):
         self.write("docs/stories/US2.md", "---\nid: US2\nepic: E1\nissue: 9\n---\n")
         self.assertEqual(self.build()["errors"], ["docs/stories/US2.md: missing required field title"])
 
-    def test_a_story_without_issue_or_legacy_status_fails(self):
+    def test_a_new_story_without_an_issue_yet_is_valid(self):
         self.write("docs/stories/US3.md", "---\nid: US3\ntitle: t\nepic: E1\n---\n")
-        self.assertEqual(self.build()["errors"], ["docs/stories/US3.md: missing required field issue"])
+        self.assertEqual(self.build()["errors"], [])
+
+    def test_an_ac_id_cell_that_is_not_a_valid_id_fails(self):
+        self.write("docs/stories/US1.md", LEGACY + "| ~~ 1.3 ~~ | a | b | c |\n| **1.4** | a | b | c |\n")
+        self.assertEqual(
+            self.build()["errors"],
+            [
+                "docs/stories/US1.md: AC id cell '~~ 1.3 ~~' is not an id like 1.4 or ~~1.4~~",
+                "docs/stories/US1.md: AC id cell '**1.4**' is not an id like 1.4 or ~~1.4~~",
+            ],
+        )
+
+    def test_an_ac_id_of_another_story_fails(self):
+        self.write("docs/stories/US1.md", LEGACY + "| 59.1 | a | b | c |\n")
+        self.assertEqual(self.build()["errors"], ["docs/stories/US1.md: AC 59.1 does not belong to US1"])
+
+    def test_an_ac_id_in_two_stories_fails(self):
+        self.write("docs/stories/US1.md", LEGACY + "| 1.2 | a | b | c |\n")
+        self.write("docs/stories/US2.md", "---\nid: US2\ntitle: t\nepic: E1\n---\n## Acceptance criteria\n| 58.1 | a |\n")
+        self.assertEqual(
+            self.build()["errors"],
+            [
+                "docs/stories/US1.md: AC 1.2 is listed twice",
+                "docs/stories/US2.md: AC 58.1 does not belong to US2",
+                "docs/stories/US58.md: AC 58.1 is also in docs/stories/US2.md",
+            ],
+        )
 
     def test_an_untested_ac_is_a_gap_not_an_error(self):
         report = self.build()
@@ -167,6 +258,27 @@ class TraceabilityTest(unittest.TestCase):
         markdown = render_markdown(self.build(backend=JUNIT_BACKEND))
         self.assertIn("| US58 | 58.1 | `tests.acceptance.test_us58::test_sign_up_sends_mail` | passed |", markdown)
         self.assertIn("| US58 | 58.2 | `frontend/e2e/signup.spec.ts › 58.2 a known email sees the same page` | no result yet |", markdown)
+
+    def test_json_carries_story_frontmatter_and_where_each_suite_came_from(self):
+        out = self.root / "matrix.json"
+        self.write("junit-backend.xml", JUNIT_BACKEND)
+        argv = [
+            "--json", str(out), "--key", "abc123",
+            "--junit", f"backend={self.root / 'junit-backend.xml'}", "--run", "backend=987:f00d",
+        ]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(argv, root=self.root), 0)
+        report = json.loads(out.read_text())
+        us58 = next(story for story in report["stories"] if story["id"] == "US58")
+        self.assertEqual(
+            {k: us58["frontmatter"].get(k) for k in ("outcome", "epic", "status", "route", "amends", "issue")},
+            {"outcome": "O1", "epic": "E1", "status": None, "route": "/signup", "amends": "[1.1]", "issue": "472"},
+        )
+        self.assertEqual(report["junit"], {"backend": {"key": "abc123", "run_id": "987", "head_sha": "f00d"}})
+
+    def test_the_markdown_names_the_run_and_commit_each_suite_came_from(self):
+        junit = {"backend": {"path": self.write("j.xml", JUNIT_BACKEND), "key": "k", "run_id": "987", "head_sha": "f00d"}}
+        self.assertIn("backend results: run 987 at f00d (key k).", render_markdown(build(self.root, junit)))
 
 
 if __name__ == "__main__":
