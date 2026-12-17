@@ -17,11 +17,12 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 
 | File | Trigger | What it runs | Blocks a merge |
 | --- | --- | --- | --- |
-| [`backend-ci.yml`](../.github/workflows/backend-ci.yml) | Every PR; push to `main` or `staging` changing `backend/` or the workflow; manual | pytest with line and branch coverage (`test` job) | Yes: required check `test` |
+| [`backend-ci.yml`](../.github/workflows/backend-ci.yml) | Every PR; push to `main` or `staging` changing `backend/` or the workflow; manual; called by `publish.yml` | pytest with line and branch coverage (`test` job) | Yes: required check `test` |
 | [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) | Every PR; push to `main` or `staging` changing `frontend/` or the workflow; manual | Type-check, Vitest with coverage, build (`verify` job) | Yes: required check `verify` |
-| [`e2e.yml`](../.github/workflows/e2e.yml) | Every PR; manual | Playwright against a throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) (`e2e` job) | Yes: required check `e2e` |
+| [`e2e.yml`](../.github/workflows/e2e.yml) | Every PR; manual; called by `publish.yml` | Playwright against a throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) (`e2e` job) | Yes: required check `e2e` |
 | [`docs-links.yml`](../.github/workflows/docs-links.yml) | Every PR; manual | lychee over every Markdown file, offline (`lychee` job) | Yes: required check `lychee` |
 | [`traceability.yml`](../.github/workflows/traceability.yml) | Every PR; push to `main` or `staging`; manual | The AC-to-test matrix in the run's summary, failing on a test that names an unknown or superseded AC ([Extra checks](#extra-checks)) (`traceability` job) | Yes: required check `traceability` |
+| [`publish.yml`](../.github/workflows/publish.yml) | Push to `staging`; push of an `iter-*` tag; manual on one of those refs | The [generated views](#generated-views) to GitHub Pages, and for a tag the GitHub Release (`find` and `publish` jobs; calls Backend CI and E2E on a miss) | No (runs after merge or tag) |
 | [`screenshots.yml`](../.github/workflows/screenshots.yml) | PR changing `frontend/` or the workflow | Before and after screenshots of each changed screen, in a PR comment | No, by design |
 | [`stories.yml`](../.github/workflows/stories.yml) | Push to `staging`; manual | One GIF per user story, published to the `screenshots` branch | No (runs after merge) |
 | [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Push to `staging` changing `frontend/` or the workflow; manual | Builds and deploys the staging frontend | No (runs after merge) |
@@ -95,6 +96,49 @@ Besides the tests, CI does the following.
   rewrites the
   [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md)
   on the `screenshots` branch. A failed story is left out and fails the run.
+
+## Generated views
+
+[`publish.yml`](../.github/workflows/publish.yml) publishes the views that are
+generated, never committed ([ADR 0014](adr/0014-generated-views-are-published-never-committed.md)):
+the MVP progress, the AC-to-test matrix, the story index and the epic map.
+
+| Ref | Pages directory | Release |
+| --- | --- | --- |
+| `staging`, on each push | `/staging/`, replaced each time | None |
+| Tag `iter-N`, when pushed | `/iter-N/`, frozen | `iter-N`, titled "Iteration N" |
+
+The site is <https://mesw-les-2627.github.io/les-project-group-8/>. Pages
+serves the `gh-pages` branch, and each run replaces only its own directory,
+so the `/iter-N/` directories accumulate. A manual run publishes the ref it
+runs on: `gh workflow run publish.yml --ref iter-N`. Any other ref fails.
+
+1. **`find`** picks the directory and computes the [test results key](#extra-checks).
+   For each suite it looks for a `junit-<key>-<suite>` artifact from a run
+   that passed, with [`scripts/junit-artifacts.sh`](../scripts/junit-artifacts.sh)
+   `--passed`: a failed run uploads its XML too, so its results are not
+   reused.
+2. **`backend`** and **`e2e`** run only for a suite with no such artifact:
+   they call [`backend-ci.yml`](../.github/workflows/backend-ci.yml) and
+   [`e2e.yml`](../.github/workflows/e2e.yml), which have a `workflow_call`
+   trigger for this. Reusing a passed run avoids a flaky E2E rerun at tag
+   time, which would leave no Release and dead claim links (grilling Q21).
+3. **`publish`** runs [`scripts/traceability.py`](../scripts/traceability.py)
+   with `--json` on the reused results, or on the results the called suites
+   uploaded in this run, even if they failed. It fails, publishing nothing,
+   when the generator reports errors. Then
+   [`scripts/publish_views.py`](../scripts/publish_views.py) writes the
+   directory and the job pushes it to `gh-pages`. On a tag, it creates the
+   Release, or replaces the body and assets of an existing one.
+
+Each directory holds:
+
+| File | Content |
+| --- | --- |
+| `views.md` | The Release body: the ref, commit and run it came from, each suite's results run and commit, then the MVP progress, the matrix, the story index and the epic map. |
+| `traceability.json` | The [JSON output](#the-json-output). Also a Release asset. |
+| `badge.svg` | MVP progress, "N of M stories" or "not available". Also a Release asset. The claim embeds it from Pages ([evaluation](evaluation.md#rules-that-cap-scores)). |
+| `index.html` | A plain page linking the files above, until the site app exists. |
 
 ## Ruleset
 
