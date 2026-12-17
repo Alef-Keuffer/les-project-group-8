@@ -9,7 +9,8 @@
 		filterPoolsByRole,
 		filterPoolsByStatus,
 		homeHref,
-		homeQuery
+		homeQuery,
+		openPoolsFirst
 	} from '#lib/poolQuery.ts';
 	import { pageTitle } from '#lib/site.ts';
 	import type { PoolQuery } from '#lib/types.ts';
@@ -84,12 +85,9 @@
 	}
 
 	const visiblePools = $derived.by(() => {
+		if (sort === 'default') return openPoolsFirst(statusAndRolePools);
+
 		const list = [...statusAndRolePools];
-
-		if (sort === 'default') {
-			return list;
-		}
-
 		list.sort((a, b) => {
 			if (sort === 'bets-desc') {
 				return b.bet_count - a.bet_count;
