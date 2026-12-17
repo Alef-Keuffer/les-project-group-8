@@ -529,9 +529,9 @@
      },
      "enabling": {
       "items": 42,
-      "done": 30,
+      "done": 31,
       "points": 94.0,
-      "pointsDone": 92.0,
+      "pointsDone": 93.0,
       "unestimated": 10
      },
      "bugs": {
@@ -710,14 +710,6 @@
      "kind": "enabling",
      "group": "added",
      "points": 1.0
-    },
-    {
-     "number": 612,
-     "title": "Make the Technical work view show only technical work, grouped by parent",
-     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/612",
-     "kind": "enabling",
-     "group": "added",
-     "points": 1.0
     }
    ],
    "dropped": [
@@ -809,7 +801,7 @@
     },
     {
      "date": "2026-12-17",
-     "closed": 149.0
+     "closed": 150.0
     }
    ]
   }
