@@ -1,12 +1,13 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import { closePool, createPool, join } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // US39: See My Pools and Explore on home. Every test shares one database, so each checks only its own Pools.
 
 async function person(browser: Browser): Promise<Page> {
 	const page = await (await browser.newContext()).newPage();
-	await signUp(page);
+	await logInAsNewUser(page);
 	return page;
 }
 
@@ -188,7 +189,7 @@ test('status and role chips filter client-side with URL sync and browser history
 });
 
 test('both lists default to Pools accepting Picks before newer closed Pools', async ({ page }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const accepting = unique('Zebra picks');
 	const closed = unique('Alpine closed');
 	await createPool(page, accepting, '');
