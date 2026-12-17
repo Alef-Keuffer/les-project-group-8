@@ -9,9 +9,8 @@
 	const pages = [
 		{ route: '/', href: resolve('/'), label: 'Lines' },
 		{ route: '/retrospectives', href: resolve('retrospectives/'), label: 'Retrospective chain' },
-		{ route: '/gallery', href: resolve('gallery/'), label: 'Story gallery' },
 		{ route: '/lines/acceptance', href: resolve('/lines/acceptance'), label: 'Acceptance Tests' },
-		{ route: '/progress', href: resolve('progress/'), label: 'MVP burn-up' },
+		{ route: '/lines/increment', href: resolve('/lines/increment'), label: 'Product Increment' },
 		{ route: '/iterations', href: resolve('iterations/'), label: 'Iterations' }
 	];
 </script>
