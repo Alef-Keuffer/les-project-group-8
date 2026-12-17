@@ -47,6 +47,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # The burn-up reads iterations 0 to 3 from their tags' frozen user-stories documents.
+      - name: Fetch the iteration tags
+        run: git fetch --depth 1 origin '+refs/tags/iter-*:refs/tags/iter-*'
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
