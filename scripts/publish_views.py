@@ -9,6 +9,8 @@ Writes into OUT_DIR, the directory the publish workflow copies to GitHub Pages:
 - badge.svg: the MVP progress, "N of M stories", which the claim embeds.
 - traceability.json: the input, as a Release asset and for the site.
 - index.html: a plain page linking the files above, until the site app exists.
+When OUT_DIR already holds increment.md and increment.json (`scripts/product_increment.py`), the Release body puts the
+Product Increment before the matrix and index.html links them.
 Self-check: scripts/test_publish_views.py.
 """
 import argparse
@@ -48,7 +50,7 @@ def cell(text):
     return str(text).replace("|", "\\|")
 
 
-def release_body(report, ref, sha, run_url, repo):
+def release_body(report, ref, sha, run_url, repo, increment=""):
     """The Release body: where it came from, the MVP progress and matrix, the story index and the epic map."""
     link = {story["id"]: f"[{story['id']}](https://github.com/{repo}/blob/{ref}/docs/stories/{story['id']}.md)"
             for story in report["stories"]}
@@ -58,7 +60,8 @@ def release_body(report, ref, sha, run_url, repo):
         lines += [f"Claim: https://github.com/{repo}/blob/{ref}/docs/iterations/{n}/CLAIM.md", ""]
         if n.isdigit() and int(n) > 0:
             lines += [f"Changes since iteration {int(n) - 1}: https://github.com/{repo}/compare/iter-{int(n) - 1}...{ref}", ""]
-    lines += [render_markdown(report), "## Story index", "",
+    # The increment block already gives the MVP headline and per-outcome table, so the matrix keeps only the story status.
+    lines += ([increment] if increment else []) + [render_markdown(report, headline=not increment), "## Story index", "",
              "| Story | Title | Epic | Outcome | Status | Issue |", "| --- | --- | --- | --- | --- | --- |"]
     for story in report["stories"]:
         fields = story["frontmatter"]
@@ -112,10 +115,12 @@ def main(argv=None):
     report = json.loads(args.report.read_text())
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "badge.svg").write_text(badge(report))
-    (args.out / "views.md").write_text(release_body(report, args.ref, args.sha, args.run_url, args.repo))
+    increment = args.out / "increment.md"
+    increment = increment.read_text() if increment.exists() else ""
+    (args.out / "views.md").write_text(release_body(report, args.ref, args.sha, args.run_url, args.repo, increment))
     if args.report.resolve() != (args.out / "traceability.json").resolve():
         shutil.copyfile(args.report, args.out / "traceability.json")
-    files = ["views.md", "traceability.json", "badge.svg"]
+    files = ["views.md", "traceability.json", "badge.svg"] + (["increment.md", "increment.json"] if increment else [])
     (args.out / "index.html").write_text(index_page(args.ref, args.sha, args.run_url, files))
     return 0
 

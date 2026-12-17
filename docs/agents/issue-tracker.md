@@ -105,6 +105,10 @@ field=$(gh project field-list "$proj" --owner $o --format json --jq '.fields[] |
 gh project item-edit --id "$item" --project-id "$pid" --field-id "$field" --number <points>
 ```
 
+### Known debt
+
+A known shortcoming a story leaves behind, which the team accepts for now and fixes later, is a sub-issue of that story labelled `debt` (issue type `Task` or `Bug`): a missing edge case, a shortcut, a race, a gap a manual check covers. Open it when the story's pull request merges with the shortcoming in it, or when a review finds one. Keep it open until it is fixed. The story's row in the generated "Delivered in `iter-N`" table lists its open `debt` sub-issues as its known debt ([Product Increment](../pipeline.md#product-increment)), so never write debt into the story file or the claim. A defect that breaks an AC is a plain `Bug` without the `debt` label. Work unrelated to a story is not debt either.
+
 ### Start an issue
 
 People are assigned at planning, while the issue is still `To do`. Cycle time starts at the later change to `In progress`, so assigning `@me` is not starting the issue. `gh issue edit <n> --add-assignee @me` on its own leaves the card in `To do`.

@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import product_increment
 from publish_views import main
 
 REPO = "MESW-LES-2627/les-project-group-8"
@@ -92,6 +93,27 @@ class PublishViewsTest(unittest.TestCase):
         epics = body.split("## Epic map", 1)[1]
         self.assertIn("| E1 | 1 of 2 stories | [US1]", epics)
         self.assertIn("| E2 | 1 of 1 stories | [US7]", epics)
+
+    def test_the_product_increment_comes_before_the_matrix_and_the_index_links_it(self):
+        work = Path(tempfile.mkdtemp())
+        (work / "traceability.json").write_text(json.dumps(REPORT))
+        out = work / "site"
+        product_increment.main([str(work / "traceability.json"), str(out), "--ref", "iter-4", "--repo", REPO])
+        main([str(work / "traceability.json"), str(out), "--ref", "iter-4", "--sha", SHA, "--run-url", RUN, "--repo", REPO])
+        body = (out / "views.md").read_text()
+        self.assertLess(body.index("## Product Increment"), body.index("## AC-to-test matrix"))
+        self.assertEqual(body.count("MVP progress: 2 of 3 stories Done."), 1)
+        self.assertEqual(body.count("| Outcome | Done |"), 1)
+        self.assertNotIn("## MVP progress", body)
+        self.assertLess(body.index("## Product Increment"), body.index("<summary>Story status</summary>"))
+        page = (out / "index.html").read_text()
+        self.assertIn('href="increment.md"', page)
+        self.assertIn('href="increment.json"', page)
+
+    def test_without_a_product_increment_the_views_are_unchanged(self):
+        out = self.publish()
+        self.assertNotIn("Product Increment", (out / "views.md").read_text())
+        self.assertNotIn("increment", (out / "index.html").read_text())
 
     def test_the_pages_directory_links_every_file(self):
         out = self.publish()
