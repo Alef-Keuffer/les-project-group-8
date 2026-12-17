@@ -1,0 +1,10 @@
+# US56 Pick withdrawal implementation and verification
+
+- **Who:** Denis Dunaev.
+- **Tools:** Codex (GPT-6), Git 2.56.0, GitHub CLI 2.102.0, gh stack 0.3.0, Python 3.14.8, pytest 9.1.1, pnpm 12.15.0, Playwright 1.65.1, Supabase CLI 3.2.0, Redocly CLI 2.89.0, and the `implement-spec`, `tdd`, and `code-review` skills.
+- **Outcome:** The US56 stack adds Pick withdrawal using the inherited Pool lock, the matching UI, three browser acceptance cases, screenshot coverage, and a story recording. [Backend PR](https://github.com/MESW-LES-2627/les-project-group-8/pull/565), [Frontend PR](https://github.com/MESW-LES-2627/les-project-group-8/pull/567), [Acceptance PR](https://github.com/MESW-LES-2627/les-project-group-8/pull/569).
+- **Delegated:** Codex reused the Contract PR, split Backend and Frontend across separate worktrees, integrated both with Acceptance, ran the checks against local Postgres and Supabase Auth, reviewed the combined diff, and prepared the per-task PRs through the issue scripts.
+- **Where it was wrong:** The first delete guard checked the clock before waiting on a concurrent replacement of the same Pick. A Postgres regression reproduced the late deletion, and the fix acquired the Pick row lock before the final clock check. [Backend PR](https://github.com/MESW-LES-2627/les-project-group-8/pull/565).
+- **How we checked:** Backend pytest passed 557 tests at 98% coverage, and Import Linter passed all five contracts. Frontend type checks, 413 Vitest tests with coverage, and the production build passed. Playwright passed all three US56 acceptance cases and generated the recording. The screenshot workflow captured both desktop and mobile. Redocly validated the Contract with two existing warnings.
+- **Notes:** US47 was closed as Not planned. The lock acceptance case exercises the inherited Pool cutoff provided by US46. [US47 Contract](https://github.com/MESW-LES-2627/les-project-group-8/issues/414), [US47 Backend](https://github.com/MESW-LES-2627/les-project-group-8/issues/415).
+- **Rebase:** Codex rebased stack #566 onto staging at `bca7bcf`. Git range-diff matched each feature and test commit before and after the rebase.
