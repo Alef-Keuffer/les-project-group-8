@@ -238,6 +238,7 @@ def test_withdraw_scopes_the_delete_to_its_pool_bet_and_user(repo, conn, observe
     assert repo.list_user_picks((bet_id,), ana) == [mine]
     assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: NOW) is True
     assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: NOW) is False
+    assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: NOW + timedelta(days=2)) is None
     conn.commit()
 
     reader = PostgresPickRepository(lambda: observer)
@@ -298,3 +299,38 @@ def test_withdraw_waits_for_a_concurrent_change(
 
     remaining = [] if concurrent_change in {"bet edited", "bet deleted"} else [pick]
     assert PostgresPickRepository(lambda: observer).list_all_picks((bet_id,)) == remaining
+
+
+def test_withdraw_keeps_the_replacement_if_the_pick_locks_while_waiting(
+    repo, conn, observer, database_url, ana, pool_id
+):
+    bet_id, (first, second) = make_bet(observer, pool_id)
+    lock_at = NOW + timedelta(hours=1)
+    observer.execute("UPDATE pools SET lock_at = %s WHERE id = %s", (lock_at, pool_id))
+    assert repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), NOW) is not None
+    conn.commit()
+
+    replacement = repo.create_or_replace(bet_id, ana, ChoiceAnswer(second), NOW)
+    assert replacement is not None
+    current_time = NOW
+
+    with psycopg.connect(database_url, options="-c statement_timeout=6000") as withdrawing:
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            pending = executor.submit(
+                PostgresPickRepository(lambda: withdrawing).withdraw_pick, pool_id, bet_id, ana, lambda: current_time,
+            )
+            give_up = monotonic() + 5
+            while not observer.execute(
+                "SELECT %s = ANY(pg_blocking_pids(%s))",
+                (conn.info.backend_pid, withdrawing.info.backend_pid),
+            ).fetchone()[0]:
+                assert not pending.done(), "the withdrawal did not wait for the replacement"
+                assert monotonic() < give_up, "the withdrawal never reached the Pick's lock"
+                sleep(0.02)
+
+            current_time = lock_at
+            conn.commit()
+            assert pending.result(timeout=5) is None
+        withdrawing.commit()
+
+    assert PostgresPickRepository(lambda: observer).list_user_picks((bet_id,), ana) == [replacement]

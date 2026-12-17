@@ -84,15 +84,21 @@ class PostgresPickRepository:
             (pool_id, user_id),
         ).fetchone() is None:
             return None
-        # Read the clock after waiting for the locks. A scheduled or newly set lock can
-        # take effect while this request waits, even if the Bet was open when it arrived.
+        # A concurrent replacement can hold this Pick's row while sharing the Pool and Bet locks.
+        pick = execute(
+            connection,
+            "SELECT 1 FROM picks WHERE bet_id = %s AND user_id = %s FOR UPDATE",
+            (bet_id, user_id),
+        ).fetchone()
+        # Read the clock after waiting for all locks. The Pick lock can take effect while
+        # this request waits, even if the Bet was open when it arrived.
         if execute(
             connection,
             "SELECT 1 FROM pools WHERE id = %s AND %s < COALESCE(lock_at, deadline)",
             (pool_id, clock()),
         ).fetchone() is None:
             return None
-        return bool(self.delete_user_picks((bet_id,), user_id))
+        return pick is not None and bool(self.delete_user_picks((bet_id,), user_id))
 
     def create_or_replace(self, bet_id: str, user_id: str, answer: Answer, now: datetime) -> Pick | None:
         """Save the Pick only while its Pool accepts Picks and the answer still fits its Bet."""
