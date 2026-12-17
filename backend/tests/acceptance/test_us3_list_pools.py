@@ -45,7 +45,7 @@ def test_newest_pool_comes_first(
     assert [pool["name"] for pool in response.get_json()] == ["Second", "First"]
 
 
-@pytest.mark.ac("3.3")
+@pytest.mark.ac("45.7")  # replaces 3.3
 def test_pool_past_its_deadline_is_closed(
     client,
     pool_repo,
