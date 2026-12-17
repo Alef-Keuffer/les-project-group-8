@@ -14,7 +14,10 @@ export async function load({ url, locals, parent }) {
 	let searchError: string | null = null;
 
 	try {
-		pools = await listPools({ scope: query.scope, name: query.name, regex: query.regex }, token);
+		pools = await listPools(
+			{ scope: query.scope, name: query.name, regex: query.regex, creator: query.creator },
+			token
+		);
 	} catch (error) {
 		// A refused search (bad pattern or too long) belongs under the search box, not as a page error.
 		if (error instanceof ApiError && error.status === 400) {

@@ -62,11 +62,13 @@ class PostgresPoolRepository:
         member_id: str | None = None,
         viewer_id: str | None = None,
         search: PoolSearch | None = None,
+        creator_id: str | None = None,
     ) -> list[PoolListItem] | None:
         """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools.
 
         Each Pool's Decider is left as its Creator, and its memberships hold only the viewer's row.
         A `search` narrows by name in the database, under a statement timeout that guards slow patterns (US40).
+        A `creator_id` narrows to the Pools that User created (US41).
         Returns None when Postgres refuses the search pattern or the search outlives its timeout.
         """
         if member_id is None:
@@ -82,6 +84,10 @@ class PostgresPoolRepository:
             search_params = (pattern,)
             # SET LOCAL lasts only until the request's transaction ends, so the pooled connection is left as it was.
             execute(self._get_connection(), f"SET LOCAL statement_timeout = '{_SEARCH_STATEMENT_TIMEOUT}'")
+        creator_condition, creator_params = ("", ())
+        if creator_id is not None:
+            creator_condition = " AND p.creator_id = %s"
+            creator_params = (creator_id,)
         try:
             rows = execute(
                 self._get_connection(),
@@ -91,9 +97,9 @@ class PostgresPoolRepository:
                 " FROM pools p JOIN users c ON c.id = p.creator_id"
                 " LEFT JOIN bets b ON b.pool_id = p.id"
                 " LEFT JOIN memberships v ON v.pool_id = p.id AND v.user_id = %s"
-                f" WHERE {chosen}{search_condition}"
+                f" WHERE {chosen}{search_condition}{creator_condition}"
                 " GROUP BY p.id, c.id, v.pool_id, v.user_id ORDER BY p.created_at DESC, p.id",
-                (viewer_id, *params, *search_params),
+                (viewer_id, *params, *search_params, *creator_params),
             ).fetchall()
         except InvalidRegularExpression:
             # Postgres alone judges a regex (POSIX ARE); the service answers its refusal with 400.

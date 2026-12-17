@@ -420,6 +420,31 @@ def test_list_pools_regex_search_uses_the_postgres_dialect(repo, observer, ana):
     assert found == {world_cup}
 
 
+def test_list_pools_creator_filter_reads_only_that_users_pools(repo, observer, make_account, ana):
+    bruno = make_account("Bruno")
+    anas = make_named_pool(observer, ana, "Ana Cup")
+    brunos = make_named_pool(observer, bruno, "Bruno Cup")
+
+    found = [item.pool.id for item in repo.list_pools(creator_id=ana)]
+
+    assert found == [anas]
+    assert brunos not in found
+
+
+def test_list_pools_creator_filter_combines_with_membership_and_search(repo, observer, make_account, ana):
+    bruno = make_account("Bruno")
+    joined = make_named_pool(observer, bruno, "Bruno joined", listed=False)
+    make_named_pool(observer, bruno, "Bruno secret", listed=False)
+    anas = make_named_pool(observer, ana, "Ana joined", listed=False)
+    add_member(observer, joined, ana)
+
+    mine_by_bruno = repo.list_pools(member_id=ana, viewer_id=ana, creator_id=bruno)
+    searched = repo.list_pools(member_id=ana, viewer_id=ana, search=PoolSearch("joined"), creator_id=ana)
+
+    assert [item.pool.id for item in mine_by_bruno] == [joined]
+    assert [item.pool.id for item in searched] == [anas]
+
+
 def test_list_pools_a_pattern_postgres_rejects_returns_none(repo):
     assert repo.list_pools(search=PoolSearch("(", regex=True)) is None
 

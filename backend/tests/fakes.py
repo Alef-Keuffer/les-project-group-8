@@ -73,6 +73,11 @@ class FakeUserRepository:
         self.users[user_id] = updated
         return updated
 
+    def search_by_name(self, text: str, limit: int = 10) -> list[User]:
+        matches = [user for user in self.users.values() if text.lower() in user.name.lower()]
+        matches.sort(key=lambda user: (user.name.lower(), user.name, user.id))
+        return matches[:limit]
+
 
 def _name_matcher(search: PoolSearch | None):
     """The real read matches names in Postgres; Python's re stands in for its POSIX dialect,
@@ -96,6 +101,7 @@ class FakePoolRepository:
         member_id: str | None = None,
         viewer_id: str | None = None,
         search: PoolSearch | None = None,
+        creator_id: str | None = None,
     ) -> list[PoolListItem] | None:
         try:
             matches = _name_matcher(search)
@@ -105,6 +111,7 @@ class FakePoolRepository:
             pool for pool in reversed(self.pools)
             if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
             and matches(pool.name)
+            and (creator_id is None or pool.creator.id == creator_id)
         ]
         return [
             PoolListItem(

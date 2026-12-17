@@ -35,6 +35,7 @@ class PoolService:
             member_id=viewer_id if query.scope is Scope.MINE else None,
             viewer_id=viewer_id,
             search=query.search,
+            creator_id=query.creator,
         )
         if items is None:
             raise ValidationError("Invalid search pattern")

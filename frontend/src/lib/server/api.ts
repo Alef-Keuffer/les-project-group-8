@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, CurrentUser, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdateBetInput, UpdateMeInput, UpdatePoolInput, UserRecord } from '#lib/types.ts';
+import type { Bet, CurrentUser, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdateBetInput, UpdateMeInput, UpdatePoolInput, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -90,7 +90,7 @@ async function request<T>(
 	return data as T;
 }
 
-/** Home's list (US39, searched by name in US40); `mine` needs the User's token. Explore is the default. */
+/** Home's list (US39, searched by name in US40, filtered by Creator in US41); `mine` needs the User's token. */
 export function listPools(query: Partial<PoolQuery> = {}, accessToken?: string): Promise<PoolSummary[]> {
 	const params = new URLSearchParams();
 	if (query.scope) params.set('scope', query.scope);
@@ -98,6 +98,7 @@ export function listPools(query: Partial<PoolQuery> = {}, accessToken?: string):
 	if (query.scope === 'mine' && query.role) params.set('role', query.role);
 	if (query.name) params.set('name', query.name);
 	if (query.regex) params.set('regex', 'true');
+	if (query.creator) params.set('creator', query.creator);
 	const search = params.size ? `?${params}` : '';
 	return request<PoolSummary[]>(`/pools${search}`, { accessToken });
 }
@@ -198,6 +199,12 @@ export function getUserRecord(userId: string, poolIds: string[], accessToken?: s
  */
 export function listPlayedPools(userId: string, accessToken?: string): Promise<PlayedPools> {
 	return request<PlayedPools>(`/users/${encodeURIComponent(userId)}/record/pools`, { accessToken });
+}
+
+/** Public User name search for the Creator and Member type-aheads: 2+ characters, at most 10 Users (US41). */
+export function searchUsers(name: string): Promise<UserSummary[]> {
+	const query = new URLSearchParams({ name });
+	return request<UserSummary[]>(`/users?${query}`);
 }
 
 /** The User the access token belongs to, including personal settings (US53). */

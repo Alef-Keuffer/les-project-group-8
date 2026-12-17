@@ -19,12 +19,18 @@ async function write<T>(query: PromiseLike<{ data: T | null; error: unknown }>):
 }
 
 /** Creates a User through Supabase Auth; the sign-up trigger adds the User row. */
-export async function seedUser(): Promise<{ id: string; email: string; name: string }> {
-	const { email, name } = newAccount();
+export async function seedUser(name?: string): Promise<{ id: string; email: string; name: string }> {
+	const account = newAccount();
+	const userName = name ?? account.name;
 	const { user } = await write<{ user: { id: string } | null }>(
-		db.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { name } })
+		db.auth.admin.createUser({
+			email: account.email,
+			password: PASSWORD,
+			email_confirm: true,
+			user_metadata: { name: userName }
+		})
 	);
-	return { id: user!.id, email, name };
+	return { id: user!.id, email: account.email, name: userName };
 }
 
 /**

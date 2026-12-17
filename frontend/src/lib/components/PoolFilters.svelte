@@ -1,7 +1,9 @@
 <script lang="ts">
 	// Home's tabs and filters (US39), as links: each choice is a URL, so it survives a reload.
 	import { homeHref, parseSearchInput, searchInputValue } from '../poolQuery.ts';
-	import type { PoolQuery, PoolRoleFilter, PoolScope, PoolStatusFilter } from '../types';
+	import { searchUsers as defaultSearchUsers, type LabeledUser } from '../userSearch.ts';
+	import type { PoolQuery, PoolRoleFilter, PoolScope, PoolStatusFilter, UserSummary } from '../types';
+	import UserTypeahead from './UserTypeahead.svelte';
 	import {
 		segmentedChipActiveClass,
 		segmentedChipClass,
@@ -20,6 +22,8 @@
 		counts = null,
 		onFilter,
 		onSearch,
+		onCreator,
+		searchUsers = defaultSearchUsers,
 		searchError = null,
 		sort = $bindable<PoolSort>('default')
 	}: {
@@ -31,9 +35,20 @@
 		onFilter?: (change: Partial<PoolQuery>) => void;
 		/** Called as the User types; `/pattern/` means regex (US40). */
 		onSearch?: (change: Partial<PoolQuery>) => void;
+		/** Called when a Creator is picked or cleared; the list reloads with the filter (US41). */
+		onCreator?: (change: Partial<PoolQuery>) => void;
+		searchUsers?: (name: string) => Promise<UserSummary[]>;
 		searchError?: string | null;
 		sort?: PoolSort;
 	} = $props();
+
+	function handleCreatorSelect(picked: LabeledUser | null) {
+		onCreator?.(
+			picked
+				? { creator: picked.user.id, creatorName: picked.label }
+				: { creator: '', creatorName: '' }
+		);
+	}
 
 	function handleSearchInput(event: Event) {
 		onSearch?.(parseSearchInput((event.currentTarget as HTMLInputElement).value));
@@ -172,6 +187,14 @@
 						<p id="pools-search-error" role="alert" class="text-xs text-[var(--danger)]">{searchError}</p>
 					{/if}
 				</div>
+
+				<UserTypeahead
+					id="pools-creator"
+					label="Created by"
+					selected={query.creator ? { id: query.creator, name: query.creatorName || query.creator } : null}
+					onSelect={handleCreatorSelect}
+					search={searchUsers}
+				/>
 
 				<div class="relative">
 					<select

@@ -84,7 +84,7 @@ describe('home load', () => {
 
 		expect(listPools).toHaveBeenCalledTimes(1);
 		expect(listPools).toHaveBeenCalledWith(
-			{ scope: 'mine', name: '', regex: false },
+			{ scope: 'mine', name: '', regex: false, creator: '' },
 			'tok'
 		);
 		expect(result.pools).toEqual(samplePools);
@@ -98,22 +98,35 @@ describe('home load', () => {
 		const loggedOut = await loadHome('?status=closed', null);
 
 		expect(listPools).toHaveBeenCalledTimes(1);
-		expect(listPools).toHaveBeenLastCalledWith({ scope: 'explore', name: '', regex: false }, undefined);
+		expect(listPools).toHaveBeenLastCalledWith({ scope: 'explore', name: '', regex: false, creator: '' }, undefined);
 		expect(loggedOut.hasUser).toBe(false);
 
 		vi.clearAllMocks();
 		const exploreTab = await loadHome('?tab=explore&status=open', { access_token: 'tok' });
 		expect(listPools).toHaveBeenCalledTimes(1);
-		expect(listPools).toHaveBeenLastCalledWith({ scope: 'explore', name: '', regex: false }, 'tok');
+		expect(listPools).toHaveBeenLastCalledWith({ scope: 'explore', name: '', regex: false, creator: '' }, 'tok');
 		expect(exploreTab.hasUser).toBe(true);
 	});
 
 	it('passes the name search and regex flag to the list request', async () => {
 		const result = await loadHome('?name=%5Eworld&regex=true', { access_token: 'tok' });
 
-		expect(listPools).toHaveBeenCalledWith({ scope: 'mine', name: '^world', regex: true }, 'tok');
+		expect(listPools).toHaveBeenCalledWith(
+			{ scope: 'mine', name: '^world', regex: true, creator: '' },
+			'tok'
+		);
 		expect(result.pools).toEqual(samplePools);
 		expect(result.searchError).toBeNull();
+	});
+
+	it('passes a valid Creator filter to the list request', async () => {
+		const creator = '3f9a1c2d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+		await loadHome(`?creator=${creator}&creatorName=Ana`, { access_token: 'tok' });
+
+		expect(listPools).toHaveBeenCalledWith(
+			{ scope: 'mine', name: '', regex: false, creator },
+			'tok'
+		);
 	});
 
 	it('reports a refused search under the box, without a page error or featured Pool', async () => {

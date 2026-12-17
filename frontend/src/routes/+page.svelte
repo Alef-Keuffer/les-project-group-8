@@ -58,9 +58,19 @@
 		searchTimer = setTimeout(() => navigateTo(href, searchOptions), 300);
 	}
 
+	function handleCreator(change: Partial<PoolQuery>) {
+		cancelSearch();
+		navigateTo(homeHref(activeQuery, change), searchOptions);
+	}
+
 	function clearSearch() {
 		cancelSearch();
 		navigateTo(homeHref(activeQuery, { name: '' }), searchOptions);
+	}
+
+	function clearCreator() {
+		cancelSearch();
+		navigateTo(homeHref(activeQuery, { creator: '', creatorName: '' }), searchOptions);
 	}
 
 	const visiblePools = $derived.by(() => {
@@ -145,6 +155,7 @@
 		{counts}
 		onFilter={handleFilter}
 		onSearch={handleSearch}
+		onCreator={handleCreator}
 		searchError={data.searchError}
 		bind:sort
 	/>
@@ -168,6 +179,19 @@
 					class="mt-3 cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text)] transition hover:bg-[var(--surface-hover)]"
 				>
 					Clear search
+				</button>
+			</div>
+		{:else if activeQuery.creator && statusAndRolePools.length === 0}
+			<div
+				class="mt-8 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/50 p-10 text-center"
+			>
+				<p class="text-sm text-[var(--text-muted)]">No pools match these filters.</p>
+				<button
+					type="button"
+					onclick={clearCreator}
+					class="mt-3 cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text)] transition hover:bg-[var(--surface-hover)]"
+				>
+					Clear Creator filter
 				</button>
 			</div>
 		{:else if statusAndRolePools.length === 0}
