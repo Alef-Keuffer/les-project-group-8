@@ -1,0 +1,25 @@
+# Pick visibility and reveal (US48)
+
+- **Who:** Pedro Lunet.
+- **Tools:** OpenCode with DeepSeek V4.1 Flash; a review subagent (general).
+- **Outcome:** Implemented US48 ([#419](https://github.com/MESW-LES-2627/les-project-group-8/issues/419)) and its Contract, Backend, Frontend and Acceptance Tasks ([#420](https://github.com/MESW-LES-2627/les-project-group-8/issues/420), [#421](https://github.com/MESW-LES-2627/les-project-group-8/issues/421), [#422](https://github.com/MESW-LES-2627/les-project-group-8/issues/422), [#423](https://github.com/MESW-LES-2627/les-project-group-8/issues/423), [#424](https://github.com/MESW-LES-2627/les-project-group-8/issues/424)): the Pool-level Pick visibility setting and reveal time, Reveal now, hidden Picks and results until the reveal, Reveal-aware Records/Leaderboards, the create and Edit Pool UI, e2e acceptance tests, story recording and showcase capture. Main commit: [`a01603e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/a01603e).
+- **Delegated:** Wrote the migration (`backend/migrations/20261216120000_pool_pick_visibility.sql`), the `PickVisibility` model rules and serializers, the `POST /pools/{id}/reveal` endpoint, the Picks/Scores visibility filtering, the Svelte form components and Pool page messaging, temporary React/Playwright test coverage, the iteration 4 OpenAPI and TypeScript types, the `frontend/e2e/reveal.spec.ts` acceptance tests, the US48 story, the showcase capture and the architecture notes. Ran a read-only reviewer subagent over the diff and fixed its findings.
+- **Where it was wrong:** The first implementation truncated `reveal_at` to minutes in the Edit Pool form, so editing another field after Reveal now failed or moved the stored time; it now keeps the exact stored ISO when untouched (`frontend/src/lib/components/PickVisibilityInput.svelte`, `frontend/src/lib/pool.ts`). The reviewer also caught that the showcasing test had moved the record screenshot navigation after the new hidden Pool and silently skipped `record.png` (`frontend/e2e/screens.showcase.ts`). The `update_pool` visibility change lacked a concurrency guard against a simultaneous reveal or deadline passing, which was added in `backend/pools/repository.py`, with tests for the race. Also fixed the stale Close picking copy, the Decider's hidden-Pick UI, and a fail-open default in `bet_to_json`.
+- **How we checked:** `pytest` (475 passed; 97 local integration tests passed against the migrated local Supabase), `lint-imports` (5 contracts kept), `pnpm check` (0 errors, 0 warnings), `pnpm test` (435 passed), `pnpm build`, Redocly OpenAPI lint (valid, 2 pre-existing warnings), and the migration and visibility guard SQL against a throwaway `postgres:17` container. Playwright ran locally against the throwaway Supabase stack: `e2e/reveal.spec.ts` passed 7 tests, the US48 story recording passed, and the US46/US49/US45/US54 specs passed 27 tests.
+- **Notes:** Merged `origin/staging` into the branch after US46, US49, US50, US52, US40–US42 and the dedicated Manage pool screen landed; the US48 flow was adapted to that screen and its consolidated BetPicks results. `Pool.bet_deadline()` currently falls back to the Pool deadline and is the seam for US47's per-Bet deadlines, so AC 48.4's "later of the Bet's deadline and that moment" is ready for that story.
+
+## US48 review follow-up
+
+- **Who:** João Cerqueira.
+- **Tools:** OpenAI Codex (GPT-6).
+- **Outcome:** Addressed the follow-up on [PR #563](https://github.com/MESW-LES-2627/les-project-group-8/pull/563). Create and Edit Pool explain that a scheduled reveal does not show Picks while a Bet is still open. Visitors can see revealed Picks in listed Pools. The write guard uses the proposed deadline when evaluating the reveal rule and checks the cutoff after taking the Pool row lock.
+- **Delegated:** Codex made the frontend, API and repository changes, updated the contract, and added coverage for the warning, anonymous access and the deadline boundary.
+- **How we checked:** The frontend build and type check passed, as did 435 frontend tests, 473 HTTP acceptance tests, 98 PostgreSQL integration tests and five import contracts. Playwright passed 28 of 29 targeted cases in the parallel run. The case that timed out passed in isolation. Both desktop showcase tests passed on a fresh database.
+
+## Staging and CI follow-up
+
+- **Who:** João Cerqueira.
+- **Tools:** OpenAI Codex (GPT-6).
+- **Outcome:** Updated PR #563 from staging after #557 and #558 landed. CI had failed because a text-Bet test still expected revealed answers to be hidden from logged-out readers.
+- **Delegated:** Codex kept both story recordings, switched US48 setup to confirmed Accounts, and updated the test to check that guests see revealed answers and only see judgements after Resolution.
+- **How we checked:** All 22 targeted Playwright tests passed with email confirmation enabled, including the failing text-Bet scenario. The 437 frontend tests, frontend build and 98 PostgreSQL integration tests also passed.

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
-import { seedPool, seedUser } from './seed.ts';
+import { waitForHydration } from './account.ts';
+import { logInAsNewUser, seedPool, seedUser } from './seed.ts';
 import { distinguishingPrefix } from '../src/lib/userSearch.ts';
 
 // US41: Filter Pools by Creator. Every test shares one database, so each uses a unique suffix.
@@ -48,7 +48,7 @@ test('41.1 2+ characters in Created by offer at most 10 matching Users, case-ins
 
 	const context = await browser.newContext();
 	const loggedIn = await context.newPage();
-	await signUp(loggedIn);
+	await logInAsNewUser(loggedIn);
 	await open(loggedIn);
 	const loggedInFilter = await openTypeahead(loggedIn);
 	await loggedInFilter.fill(`CREATOR ${tag}`);

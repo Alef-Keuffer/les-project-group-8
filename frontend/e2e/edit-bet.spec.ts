@@ -1,12 +1,13 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, join, pickOutcome, WINNER } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // US50: Edit a Bet before it closes, by its state, with Creator-only Pick count.
 
 async function person(browser: Browser): Promise<{ page: Page; name: string; email: string }> {
 	const page = await (await browser.newContext()).newPage();
-	return { page, ...(await signUp(page)) };
+	return { page, ...(await logInAsNewUser(page)) };
 }
 
 async function open(page: Page, path: string): Promise<void> {
@@ -16,7 +17,7 @@ async function open(page: Page, path: string): Promise<void> {
 
 /** Signs up the Creator on `page` and leaves it on their new Pool with `WINNER`. */
 async function creatorsPoolWithBet(page: Page): Promise<{ path: string; betId: string }> {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const name = `Derby ${crypto.randomUUID().slice(0, 8)}`;
 	const path = await createPool(page, name, 'Before kick-off.');
 	await addBet(page, WINNER);

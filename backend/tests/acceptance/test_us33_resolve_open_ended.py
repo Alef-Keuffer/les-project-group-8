@@ -58,13 +58,15 @@ def test_decider_publishes_judgements_at_the_deadline(client, user_repo, pool_re
     judgements = {pick: user.name == "Ana" for user, pick in participants if pick}
     response = resolve(client, pool, bet, decider, judgements)
 
-    # Then the Bet is resolved and signed-in viewers see its answers and judgements via /picks
+    # Then the Bet is resolved and readers see its answers and judgements via /picks
     assert response.status_code == 200
     assert response.get_json()["resolution"] == {"type": "text"}
     assert reloaded_bet(client, pool, bet)["resolution"] == {"type": "text"}
-    assert client.get(f"/api/pools/{pool}/picks").status_code == 401
     after_picks = client.get(f"/api/pools/{pool}/picks", headers=viewer)
     assert after_picks.status_code == 200
+    anonymous_picks = client.get(f"/api/pools/{pool}/picks")
+    assert anonymous_picks.status_code == 200
+    assert anonymous_picks.get_json() == after_picks.get_json()
     resolved_picks = [p for p in after_picks.get_json()["picks"] if p["bet_id"] == bet]
     unresolved_picks = [p for p in after_picks.get_json()["picks"] if p["bet_id"] == other_bet["id"]]
     assert {(p["user"]["name"], p["answer_text"], p["is_correct"]) for p in resolved_picks} == {
@@ -172,7 +174,8 @@ def test_decider_cannot_resolve_before_the_deadline(client, pool_repo, clock, sc
     assert response.get_json()["error"] == "This bet cannot be resolved before the pool deadline."
     freeze_clock(clock, pool_repo, 0)
     stored_bet, picks, records = resolution_snapshot(client, pool, bet, decider, participants)
-    assert stored_bet == before
+    # Once the deadline arrives the Bet is revealed, with no Resolution added.
+    assert stored_bet == {**before, "revealed": True}
     assert all("is_correct" not in pick for pick in picks["picks"])
     assert records == [(0, 0)] * len(participants)
 

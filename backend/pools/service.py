@@ -78,10 +78,11 @@ class PoolService:
             self.get_pool(pool.id).require_deletion(by=creator)
             raise ConflictError("This pool changed while it was being deleted. Try again.")
 
-    def create_bet(self, pool_id, payload, creator: User) -> Bet:
+    def create_bet(self, pool_id, payload, creator: User) -> tuple[Pool, Bet]:
         fields = parse_new_bet(payload)
         pool = self.get_pool(pool_id)
-        return self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=self._clock()))
+        bet = self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=self._clock()))
+        return pool, bet
 
     def update_bet(self, bet_id, payload, editor: User) -> Bet:
         """Edit a Bet while it is open (US50); with Picks only statement and presentation change."""
@@ -150,6 +151,16 @@ class PoolService:
             pool.lock_picks(by=creator, now=now),
             now,
             recheck=lambda current: current.lock_picks(by=creator, now=self._clock()),
+        )
+
+    def reveal_now(self, pool_id, creator: User) -> Pool:
+        """Reveal now (US48): closed Bets reveal at once, open ones at their deadline."""
+        pool, now = self.get_pool(pool_id), self._clock()
+        return self._save(
+            pool,
+            pool.reveal_now(by=creator, now=now),
+            now,
+            recheck=lambda current: current.reveal_now(by=creator, now=self._clock()),
         )
 
     def _save(self, pool: Pool, changes: PoolChanges, now: datetime, *, recheck) -> Pool:
