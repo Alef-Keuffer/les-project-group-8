@@ -178,7 +178,7 @@
         "number": 342,
         "title": "E8: Participation (Iteration 4)"
       },
-      "estimate": 12,
+      "estimate": 5,
       "assignees": [
         "PedroLunet"
       ],
@@ -242,7 +242,7 @@
         "number": 401,
         "title": "E9: Manage a Pool (Iteration 4)"
       },
-      "estimate": 19,
+      "estimate": 10,
       "assignees": [
         "PedroLunet"
       ],
@@ -995,12 +995,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 611,
-          "title": "Add story-task to the existing story steps"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 622,
@@ -1019,11 +1014,322 @@
       "title": "Design report: the per-Bet phase and Schedule (ADR 0016)",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/631",
       "estimate": 3,
-      "assignees": [],
+      "assignees": [
+        "Alef-Keuffer"
+      ],
       "blocked_by": [
         {
           "number": 415,
           "title": "US47 Backend: BetState phases and per-Bet actions from one Schedule"
+        }
+      ]
+    },
+    {
+      "issue": 633,
+      "type": "Task",
+      "title": "Vision board i04: one footnote instead of a link on each block prompt",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/633",
+      "estimate": 1,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 637,
+      "type": "Task",
+      "title": "Site pages in the PR screenshot diff",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/637",
+      "estimate": 3,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 638,
+      "type": "Task",
+      "title": "Site shell in the product's look, light and dark",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/638",
+      "estimate": 5,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 637,
+          "title": "Site pages in the PR screenshot diff"
+        }
+      ]
+    },
+    {
+      "issue": 639,
+      "type": "Task",
+      "title": "Home page: a ledger of the ten grading lines",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/639",
+      "estimate": 8,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 638,
+          "title": "Site shell in the product's look, light and dark"
+        }
+      ]
+    },
+    {
+      "issue": 640,
+      "type": "Task",
+      "title": "Story recordings show their outcome",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/640",
+      "estimate": 5,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 638,
+          "title": "Site shell in the product's look, light and dark"
+        }
+      ]
+    },
+    {
+      "issue": 641,
+      "type": "Task",
+      "title": "Home page hero: core journey, MVP progress, environments",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/641",
+      "estimate": 3,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 640,
+          "title": "Story recordings show their outcome"
+        },
+        {
+          "number": 639,
+          "title": "Home page: a ledger of the ten grading lines"
+        }
+      ]
+    },
+    {
+      "issue": 642,
+      "type": "Task",
+      "title": "Acceptance Tests line page (the line-page template)",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/642",
+      "estimate": 5,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 639,
+          "title": "Home page: a ledger of the ten grading lines"
+        }
+      ]
+    },
+    {
+      "issue": 643,
+      "type": "Task",
+      "title": "Every deliverable opens with an executive summary",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/643",
+      "estimate": 3,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 644,
+      "type": "Task",
+      "title": "Deliverable documents render as site pages",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/644",
+      "estimate": 8,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 638,
+          "title": "Site shell in the product's look, light and dark"
+        }
+      ]
+    },
+    {
+      "issue": 645,
+      "type": "Task",
+      "title": "House components in rendered Markdown",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/645",
+      "estimate": 5,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 644,
+          "title": "Deliverable documents render as site pages"
+        }
+      ]
+    },
+    {
+      "issue": 646,
+      "type": "Task",
+      "title": "OpenAPI as a browsable API reference",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/646",
+      "estimate": 3,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 644,
+          "title": "Deliverable documents render as site pages"
+        }
+      ]
+    },
+    {
+      "issue": 647,
+      "type": "Task",
+      "title": "GitHub snapshot frozen with the tag, and the Repository health page",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/647",
+      "estimate": 8,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 642,
+          "title": "Acceptance Tests line page (the line-page template)"
+        }
+      ]
+    },
+    {
+      "issue": 648,
+      "type": "Task",
+      "title": "Sprint Retrospective line page",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/648",
+      "estimate": 3,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 642,
+          "title": "Acceptance Tests line page (the line-page template)"
+        }
+      ]
+    },
+    {
+      "issue": 649,
+      "type": "Task",
+      "title": "Product Increment line page",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/649",
+      "estimate": 5,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 642,
+          "title": "Acceptance Tests line page (the line-page template)"
+        },
+        {
+          "number": 640,
+          "title": "Story recordings show their outcome"
+        }
+      ]
+    },
+    {
+      "issue": 650,
+      "type": "Task",
+      "title": "User Stories line page with velocity per iteration",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/650",
+      "estimate": 5,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 647,
+          "title": "GitHub snapshot frozen with the tag, and the Repository health page"
+        }
+      ]
+    },
+    {
+      "issue": 651,
+      "type": "Task",
+      "title": "Product Vision line page with the ADR index",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/651",
+      "estimate": 3,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 644,
+          "title": "Deliverable documents render as site pages"
+        },
+        {
+          "number": 642,
+          "title": "Acceptance Tests line page (the line-page template)"
+        }
+      ]
+    },
+    {
+      "issue": 652,
+      "type": "Task",
+      "title": "Unit Tests line page",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/652",
+      "estimate": 3,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 644,
+          "title": "Deliverable documents render as site pages"
+        },
+        {
+          "number": 642,
+          "title": "Acceptance Tests line page (the line-page template)"
+        }
+      ]
+    },
+    {
+      "issue": 653,
+      "type": "Task",
+      "title": "AI critique line page with the AI-log timeline",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/653",
+      "estimate": 5,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 644,
+          "title": "Deliverable documents render as site pages"
+        },
+        {
+          "number": 642,
+          "title": "Acceptance Tests line page (the line-page template)"
+        }
+      ]
+    },
+    {
+      "issue": 654,
+      "type": "Task",
+      "title": "Staging/Production and CI/CD line pages",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/654",
+      "estimate": 5,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 647,
+          "title": "GitHub snapshot frozen with the tag, and the Repository health page"
         }
       ]
     }
