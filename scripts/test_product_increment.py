@@ -195,9 +195,9 @@ class FetchTest(unittest.TestCase):
         self.assertEqual((board["board"], board["issues"], board["debt"]), ("Group 8 — Iteration 4", [], {}))
 
     def test_the_gallery_is_pinned_to_the_screenshots_commit(self):
-        names = json.dumps([{"name": "README.md"}, {"name": "US1.gif"}, {"name": "US46.gif"}])
+        names = json.dumps([{"name": n} for n in ("README.md", "US1.gif", "US1.png", "US46.gif")])
         with mock.patch("product_increment.subprocess.run", side_effect=respond((GALLERY_SHA + "\n", 0), (names, 0))):
-            self.assertEqual(fetch_gallery("o/r"), {"sha": GALLERY_SHA, "ids": ["US1", "US46"]})
+            self.assertEqual(fetch_gallery("o/r"), {"sha": GALLERY_SHA, "ids": ["US1", "US46"], "stills": ["US1"]})
 
     def test_no_gallery_gives_none_and_a_warning(self):
         warnings = io.StringIO()

@@ -29,7 +29,7 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 | [`publish.yml`](../.github/workflows/publish.yml) | Push to `staging`; push of an `iter-*` tag; manual on one of those refs | The [generated views](#generated-views) and the [site](#the-site) to GitHub Pages, and for a tag the GitHub Release (`find` and `publish` jobs; calls Backend CI and E2E on a miss) | No (runs after merge or tag) |
 | [`site-ci.yml`](../.github/workflows/site-ci.yml) | Every PR; push to `staging` changing `site/` or the workflow; manual | Prettier, type-check, Vitest and build of the [Pages site](#the-site) (`changes` and `site` jobs) | No |
 | [`screenshots.yml`](../.github/workflows/screenshots.yml) | PR changing `frontend/`, `site/` or the workflow; manual (site only) | Before and after screenshots of each changed screen and site page, in a PR comment | No, by design |
-| [`stories.yml`](../.github/workflows/stories.yml) | Push to `staging`; manual | One GIF per user story, published to the `screenshots` branch | No (runs after merge) |
+| [`stories.yml`](../.github/workflows/stories.yml) | Push to `staging`; manual | One GIF and one still (its last frame) per user story, published to the `screenshots` branch | No (runs after merge) |
 | [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Push to `staging` changing `frontend/` or the workflow; manual | Builds and deploys the staging frontend | No (runs after merge) |
 | [`deploy.yml`](../.github/workflows/deploy.yml) | Push to `main` changing `frontend/` or the workflow; manual | Builds and deploys the production frontend | No (runs after merge) |
 | [`link-closing-issues.yml`](../.github/workflows/link-closing-issues.yml) | PR into any branch but `main` opened, edited, reopened or merged | Links the issues the PR body closes, and closes them once its commits are in `staging` ([ADR 0006](adr/0006-stories-close-on-merge-into-staging.md)) | No |
@@ -105,7 +105,10 @@ Besides the tests, CI does the following.
   each test in `frontend/e2e/*.story.ts` on every push to `staging` and
   rewrites the
   [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md)
-  on the `screenshots` branch. A failed story is left out and fails the run.
+  on the `screenshots` branch: a GIF and a still, the recording's last frame,
+  per story. A failed story is left out and fails the run. So does a still
+  that is byte-identical to another story's: each story ends on its own
+  outcome, brought into frame by the test's last steps.
 
 ## Generated views
 
@@ -165,7 +168,7 @@ Each directory holds:
 | `traceability.json` | The [JSON output](#the-json-output). Also a Release asset. |
 | `badge.svg` | MVP progress, "N of M stories" or "not available". Also a Release asset. The claim embeds it from Pages ([evaluation](evaluation.md#rules-that-cap-scores)). |
 | `increment.md` | The [Product Increment](#product-increment): the MVP progress block, then "Delivered in `<ref>`". |
-| `increment.json` | The same as JSON: `ref`, `progress` (as in [the JSON output](#the-json-output)), `board` (`title`, `url`), `gallery`, `gifs` (`sha`, `ids`: the `screenshots` commit read and the story ids with a GIF there, or `null`) and `delivered[]`, each with `id`, `title`, `issue`, `outcome`, `status`, `route`, `gif` and `debt[]` (`number`, `title`); `delivered` is `null` when the board could not be read. Also a Release asset. |
+| `increment.json` | The same as JSON: `ref`, `progress` (as in [the JSON output](#the-json-output)), `board` (`title`, `url`), `gallery`, `gifs` (`sha`, `ids`, `stills`: the `screenshots` commit read, the story ids with a GIF there and those with a still, or `null`) and `delivered[]`, each with `id`, `title`, `issue`, `outcome`, `status`, `route`, `gif` and `debt[]` (`number`, `title`); `delivered` is `null` when the board could not be read. Also a Release asset. |
 | `backlog.md`, `backlog.json` | The iteration backlog (grilling Q27): one row per story on the board, with its epic (the parent issue), board Estimate, assignees, open blocked-by issues and outcome (from its story file); then a technical-work table of the Tasks and Bugs with no parent story, with their type, Estimate, assignees and open blockers (grilling Q25b). Also Release assets. |
 | `iterations.json` | The data of the site's [iteration panel](#the-site), from [`scripts/iteration_panel.py`](../scripts/iteration_panel.py). |
 | `index.html` | The [site](#the-site)'s front page; its `_app/` and `__data.json` sit next to it. |
@@ -223,15 +226,33 @@ ref.
   `SiteHeader.svelte` (logo, version switcher, page links) and `site.css`
   (base styles, `.wrap` page width, `.label` mono label), both in
   `site/src/lib/`.
-- **Front page.** It renders the claim: `docs/iterations/N/CLAIM.md` on tag
-  `iter-N`, the highest N's on `staging`. Each relative link becomes a
-  permalink to the tag, or on `staging` to the commit; images point at the raw
-  file. A claim section with a generated view ends in a "See the generated
-  view" block that expands into it: User Stories into the story index and the
-  epic map, Acceptance Tests into the matrix, Product Increment into the
-  Product Increment (the MVP progress when there is none). The header links
-  `increment.md` and `backlog.md` when they were generated. The mapping is `VIEWS_FOR` in
-  [`site/src/lib/claim.ts`](../site/src/lib/claim.ts).
+- **Front page.** A ledger of the grading sheet's lines (ADR 0017): the ten
+  lines of [evaluation](evaluation.md#the-ten-lines) in sheet order, plus
+  Product Delivery when the claim has that section (the Finale). The lines
+  are `LINES` in [`site/src/lib/lines.ts`](../site/src/lib/lines.ts), each
+  with the claim heading that holds its evidence and the site pages that
+  drill into it; a unit test fails when they stop matching the sheet. The
+  claim is `docs/iterations/N/CLAIM.md` on tag `iter-N`, the highest N's on
+  `staging`. Each closed row shows a sentence, a figure and a small visual
+  ([`glance.ts`](../site/src/lib/glance.ts)): from `traceability.json` for
+  Product Vision (MVP outcomes), User Stories (stories Done) and Acceptance
+  Tests (criteria of Done stories with a test), from the iteration's
+  `ai-log/` for AI critique, and otherwise the claim section's first sentence
+  and its links. A row opens in place (a native `<details>`, so by keyboard
+  too) to its claim section, so the evidence links are the claim's own, never
+  typed in the site. Each relative link becomes a permalink to the tag, or on
+  `staging` to the commit; images point at the raw file. A claim section with
+  a generated view ends in a "See the generated view" block that expands into
+  it: User Stories into the story index and the epic map, Acceptance Tests
+  into the matrix, Product Increment into the Product Increment (the MVP
+  progress when there is none); the mapping is `VIEWS_FOR` in
+  [`site/src/lib/claim.ts`](../site/src/lib/claim.ts). A line with no claim
+  section shows as a gap; a claim section with no line is listed under the
+  ledger. No score or band is shown. The claim's headings and its "Start
+  here" link to the site come from the
+  [claim template](templates/claim.md). The page links `views.md`,
+  `traceability.json`, `increment.md` and `backlog.md` when they were
+  generated.
 - **Traceability explorer.** `traceability/` lists every story, AC, test and
   result in `traceability.json` (grilling Q12), filtered by outcome, epic or
   gaps only; an untested AC shows its `manual:` reason. Each test links its
@@ -313,12 +334,16 @@ ref.
   row's table in iteration N+1. A carried-forward action links back to its old
   id. An action not yet rated shows no outcome. The parser is
   [`site/src/lib/retro.ts`](../site/src/lib/retro.ts).
-- **Story gallery** (`/gallery/`, grilling Q12). Each story's GIF from the
-  `screenshots` branch the [Stories workflow](../.github/workflows/stories.yml)
+- **Story gallery** (`/gallery/`, grilling Q12). Each story's recording from
+  the `screenshots` branch the [Stories workflow](../.github/workflows/stories.yml)
   writes, as `scripts/product_increment.py` read it into `increment.json`'s
-  `gifs`, with its title and derived status from `traceability.json`. A story
-  without a GIF is listed with none; when the gallery could not be read, no
-  GIFs show.
+  `gifs`, with its title and derived status from `traceability.json`. A card
+  shows the recording's still, its last frame, and plays the GIF on hover, on
+  tap and while in view; under `prefers-reduced-motion` only a click plays it
+  ([`StoryRecording.svelte`](../site/src/lib/StoryRecording.svelte), which
+  every page showing a recording uses). A recording from a gallery without
+  stills shows a play button instead. A story without a GIF is listed with
+  none; when the gallery could not be read, no recordings show.
 - **Link check.** lychee checks the built directory before the push, offline:
   the site's own files and anchors, and the repo's `blob`, `raw` and `tree`
   links remapped to the checkout being published. Those are the claim's
@@ -343,7 +368,9 @@ styles, and [`site/src/lib/env.ts`](../site/src/lib/env.ts) reads the
 `pnpm screenshots` builds the site from the views pinned in `site/e2e/views/`
 (copies of `staging`'s) and captures every page in `build/` at desktop and
 mobile width, light and dark (`prefers-color-scheme` emulation), into
-`site/showcase/`. [`screenshots.yml`](../.github/workflows/screenshots.yml)
+`site/showcase/`. It emulates reduced motion, so recordings stay on their
+stills, and serves every still from `site/e2e/views/still.png`, so captures
+need no network. [`screenshots.yml`](../.github/workflows/screenshots.yml)
 runs it on the base and the PR. A new route is captured with no edit; an
 interactive state, such as an expanded section, needs its own capture in
 `site/e2e/screens.showcase.ts`. Refresh the pinned views when a page needs
