@@ -152,8 +152,9 @@
 					listed={pool.listed}
 					deadline={pool.deadline}
 					status={pool.status}
+					canDelete={pool.can_delete}
 					awaitingResolutionCount={pool.awaiting_resolution_count ?? 0}
-					form={form?.action === 'updatePool' || form?.action === 'closePicking' ? form : null}
+					form={form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'deletePool' ? form : null}
 				/>
 				<section
 					class="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6"

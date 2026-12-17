@@ -8,6 +8,7 @@ import {
 	closePicking,
 	createBet,
 	deleteBet,
+	deletePool,
 	getLeaderboard,
 	getPool,
 	leavePool,
@@ -315,6 +316,17 @@ export const actions = {
 	},
 
 	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
+
+	deletePool: async (event) => {
+		const failure = await submitPoolChange(
+			event,
+			(token) => deletePool(event.params.id, token),
+			{ action: 'deletePool' as const },
+			'Could not delete the pool.'
+		);
+		if (failure) return failure;
+		redirect(303, '/');
+	},
 
 	deleteBet: async (event) => {
 		requirePoolSession(event);

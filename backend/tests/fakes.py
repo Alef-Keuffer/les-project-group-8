@@ -206,6 +206,16 @@ class FakePoolRepository:
             pool.deadline = changes.deadline
         return self.get_pool(pool_id)
 
+    def delete_pool(self, pool_id: str, creator_id: str) -> bool:
+        pool = next((pool for pool in self.pools if pool.id == pool_id and pool.creator.id == creator_id), None)
+        if pool is None or not pool.can_delete:
+            return False
+        bet_ids = {bet.id for bet in pool.bets}
+        for key in [key for key in self.picks if key[0] in bet_ids]:
+            del self.picks[key]
+        self.pools.remove(pool)
+        return True
+
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
         # Like ON CONFLICT DO NOTHING on the (pool_id, user_id) key.
         if any(self._find(pool_id, request.user.id, status) for status in MembershipStatus):

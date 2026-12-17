@@ -70,6 +70,15 @@ class PoolService:
         fields = parse_new_pool(payload)
         return self._repository.create_pool(new_pool(fields, creator=UserSummary.of(creator), now=self._clock()))
 
+    def delete_pool(self, pool_id: str, creator: User) -> None:
+        """Delete Pool (US52): the Creator's Pool, with its Bets, Outcomes and Picks, while no Bet is resolved."""
+        pool = self.get_pool(pool_id)
+        pool.require_deletion(by=creator)
+        if not self._repository.delete_pool(pool.id, creator.id):
+            # The Pool was deleted, or one of its Bets resolved, after it was read.
+            self.get_pool(pool.id).require_deletion(by=creator)
+            raise ConflictError("This pool changed while it was being deleted. Try again.")
+
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
         fields = parse_new_bet(payload)
         pool = self.get_pool(pool_id)

@@ -239,6 +239,10 @@ export function updatePool(poolId: string, input: UpdatePoolInput, accessToken: 
 	return request<Pool>(poolPath(poolId, ''), { method: 'PATCH', body: input, accessToken });
 }
 
+export function deletePool(poolId: string, accessToken: string): Promise<void> {
+	return request<void>(poolPath(poolId, ''), { method: 'DELETE', accessToken });
+}
+
 /** The Creator closes picking now: the deadline becomes this moment, and the Pool never reopens (ADR 0009). */
 export function closePicking(poolId: string, accessToken: string): Promise<Pool> {
 	return request<Pool>(poolPath(poolId, '/close'), { method: 'POST', accessToken });

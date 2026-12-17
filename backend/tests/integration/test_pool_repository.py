@@ -1,6 +1,7 @@
 """PostgresPoolRepository against the local Supabase Postgres (ADR 0012). Writes are checked
 from a separate connection, so a test only passes once the repository's change is committed."""
 
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from time import monotonic, sleep
@@ -222,6 +223,101 @@ def test_delete_unresolved_bet_keeps_a_resolved_bet_and_one_in_another_pool(repo
     assert not repo.delete_unresolved_bet(pool_id, resolved_id)
     assert not repo.delete_unresolved_bet(pool_id, elsewhere_id)
     assert count(observer, "bets", "id", resolved_id) == 1
+
+
+def test_delete_pool_cascades_to_its_bets_outcomes_picks_and_memberships(repo, conn, observer, make_account, ana):
+    bruno = make_account("Bruno")
+    pool_id, other_pool_id = make_pool(observer, ana), make_pool(observer, ana)
+    add_member(observer, pool_id, bruno)
+    bet_ids = []
+    for _ in range(2):
+        bet_id, (first, _) = make_bet(observer, pool_id)
+        add_pick(observer, bet_id, bruno, first)
+        bet_ids.append(bet_id)
+    kept_id, (kept, _) = make_bet(observer, other_pool_id)
+    add_pick(observer, kept_id, ana, kept)
+
+    assert repo.delete_pool(pool_id, ana)
+    conn.commit()
+
+    assert count(observer, "pools", "id", pool_id) == 0
+    assert count(observer, "bets", "pool_id", pool_id) == 0
+    assert count(observer, "memberships", "pool_id", pool_id) == 0
+    for bet_id in bet_ids:
+        assert count(observer, "outcomes", "bet_id", bet_id) == 0
+        assert count(observer, "picks", "bet_id", bet_id) == 0
+    assert count(observer, "picks", "bet_id", kept_id) == 1
+    assert repo.get_pool(other_pool_id).bets[0].id == kept_id
+
+
+@pytest.mark.parametrize("answer_type", ["choice", "text"])
+def test_delete_pool_keeps_a_pool_with_a_resolved_bet(repo, conn, observer, ana, answer_type):
+    pool_id = make_pool(observer, ana)
+    make_bet(observer, pool_id)
+    resolved_id, outcomes = make_bet(observer, pool_id, options=2 if answer_type == "choice" else 0,
+                                     answer_type=answer_type)
+    column, value = ("winning_outcome_id", outcomes[0]) if outcomes else ("text_judgements", "{}")
+    observer.execute(f"UPDATE bets SET {column} = %s WHERE id = %s", (value, resolved_id))
+
+    assert not repo.delete_pool(pool_id, ana)
+    conn.commit()
+
+    assert count(observer, "bets", "pool_id", pool_id) == 2
+
+
+def test_delete_pool_deletes_only_its_creators_pool(repo, conn, observer, make_account, ana):
+    pool_id = make_pool(observer, ana)
+    make_bet(observer, pool_id)
+
+    assert not repo.delete_pool(pool_id, make_account("Bruno"))
+    assert not repo.delete_pool("00000000-0000-0000-0000-000000000000", ana)
+    conn.commit()
+
+    assert count(observer, "pools", "id", pool_id) == 1
+
+
+def wait_until_blocked(observer, other) -> None:
+    """Waits until `other`'s backend is waiting on a lock another transaction holds."""
+    for _ in range(500):
+        waiting = observer.execute(
+            "SELECT wait_event_type = 'Lock' FROM pg_stat_activity WHERE pid = %s", (other.info.backend_pid,)
+        ).fetchone()[0]
+        if waiting:
+            return
+        time.sleep(0.01)
+    pytest.fail("the other transaction never waited for the lock")
+
+
+def test_delete_pool_waits_for_a_resolution_being_written_and_keeps_the_pool(
+    repo, conn, observer, database_url, ana
+):
+    pool_id = make_pool(observer, ana)
+    bet_id, (winner, _) = make_bet(observer, pool_id)
+    with psycopg.connect(database_url, prepare_threshold=None) as resolver:
+        assert PostgresPoolRepository(lambda: resolver).resolve_bet(pool_id, bet_id, winner) is not None
+        with ThreadPoolExecutor(1) as worker:
+            deleted = worker.submit(repo.delete_pool, pool_id, ana)
+            wait_until_blocked(observer, conn)
+            resolver.commit()
+            assert not deleted.result(timeout=5)
+    conn.commit()
+
+    assert observer.execute("SELECT winning_outcome_id::text FROM bets WHERE id = %s", (bet_id,)).fetchone() == (winner,)
+
+
+def test_a_resolution_after_the_pool_is_deleted_finds_no_bet(repo, conn, observer, database_url, ana):
+    pool_id = make_pool(observer, ana)
+    bet_id, (winner, _) = make_bet(observer, pool_id)
+    assert repo.delete_pool(pool_id, ana)
+    with psycopg.connect(database_url, prepare_threshold=None) as resolver:
+        with ThreadPoolExecutor(1) as worker:
+            resolved = worker.submit(PostgresPoolRepository(lambda: resolver).resolve_bet, pool_id, bet_id, winner)
+            wait_until_blocked(observer, resolver)
+            conn.commit()
+            assert resolved.result(timeout=5) is None
+        resolver.commit()
+
+    assert count(observer, "pools", "id", pool_id) == 0
 
 
 def saved_outcomes(observer, bet_id: str) -> list[tuple[str, str]]:

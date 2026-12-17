@@ -121,35 +121,36 @@ class ResolvedPoolState(ClosedPoolState):
 
 
 class BetState(ABC):
+    can_delete: bool
+
     @abstractmethod
     def require_pick(self) -> None: ...
 
     @abstractmethod
     def require_resolution(self) -> None: ...
 
-    @abstractmethod
-    def require_deletion(self) -> None: ...
+    def require_deletion(self) -> None:
+        if not self.can_delete:
+            raise ConflictError("This bet is already resolved.")
 
 
 class UnresolvedBetState(BetState):
+    can_delete = True
+
     def require_pick(self) -> None:
         pass
 
     def require_resolution(self) -> None:
-        pass
-
-    def require_deletion(self) -> None:
         pass
 
 
 class ResolvedBetState(BetState):
+    can_delete = False
+
     def require_pick(self) -> None:
         raise ValidationError("Picks are closed for this bet.")
 
     def require_resolution(self) -> None:
-        raise ConflictError("This bet is already resolved.")
-
-    def require_deletion(self) -> None:
         raise ConflictError("This bet is already resolved.")
 
 

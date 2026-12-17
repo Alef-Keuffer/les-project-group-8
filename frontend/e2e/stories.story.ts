@@ -764,6 +764,30 @@ test('US51 Delete a Bet', async ({ record, browser }) => {
 	await expect(betCard(page, GOALS.statement)).toBeVisible();
 });
 
+test('US52 Delete a Pool', async ({ record, browser }) => {
+	const page = await record();
+	const { ana, ben } = people();
+	await signUp(page, ana);
+	const poolName = 'Thursday derby';
+	const path = await poolWith(page, poolName);
+	await offCamera(browser, ben, async (member) => {
+		await join(member, path);
+		await pickOutcome(member, WINNER.statement, 'Home');
+	});
+	await open(page, path);
+	const manage = page.getByRole('region', { name: 'Manage pool' });
+	const deleteButton = manage.getByRole('button', { name: 'Delete pool', exact: true });
+	const confirmation = manage.getByRole('form', { name: 'Confirm pool deletion' });
+	await deleteButton.click();
+	await expect(confirmation).toBeVisible();
+	await confirmation.getByRole('button', { name: 'Cancel' }).click();
+	await expect(betCard(page, WINNER.statement)).toBeVisible();
+	await deleteButton.click();
+	await confirmation.getByRole('button', { name: 'Confirm deletion' }).click();
+	await expect(page).toHaveURL('/');
+	await expect(page.getByText('No pools here yet.')).toBeVisible();
+});
+
 test('US50 Edit a Bet', async ({ record, browser }) => {
 	const { ana, ben } = people();
 	const page = await record();

@@ -234,6 +234,11 @@ class Pool:
     listed: bool = False
     memberships: tuple[Membership, ...] = ()
 
+    @property
+    def can_delete(self) -> bool:
+        """True while none of the Pool's Bets is resolved (US52)."""
+        return all(bet.state.can_delete for bet in self.bets)
+
     def is_past_deadline(self, now: datetime) -> bool:
         return now >= self.deadline
 
@@ -298,6 +303,12 @@ class Pool:
         if bet is None:
             raise NotFoundError("Bet not found.")
         bet.state.require_deletion()
+
+    def require_deletion(self, by: User) -> None:
+        if by.id != self.creator.id:
+            raise ForbiddenError("Only the pool's creator can delete the pool.")
+        if not self.can_delete:
+            raise ConflictError("This pool has a resolved bet.")
 
     def changes_from(self, fields: PoolInput, by: User, now: datetime) -> PoolChanges:
         """Return what `by` changes in this Pool from `fields`, for the repository to save (US45, US49).

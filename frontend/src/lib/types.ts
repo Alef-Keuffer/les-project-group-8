@@ -84,6 +84,8 @@ export interface Pool {
 	creator: UserSummary;
 	decider: UserSummary;
 	bets: Bet[];
+	/** For the Creator only. True when no Bet in the Pool has a Resolution. */
+	can_delete?: boolean;
 	created_at: string;
 	/** Listed Pools are in Explore and anyone can read them; new Pools are unlisted. */
 	listed: boolean;

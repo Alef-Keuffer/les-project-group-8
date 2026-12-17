@@ -99,6 +99,17 @@ export async function betRowCounts(betId: string): Promise<{ bets: number; outco
 	return { bets: bets.length, outcomes: outcomes.length, picks: picks.length };
 }
 
+/** Use the original Bet ids to find any Outcomes or Picks left after deleting the Pool. */
+export async function poolRows(poolId: string, betIds: string[]) {
+	const [pools, bets, outcomes, picks] = await Promise.all([
+		write(db.from('pools').select('*').eq('id', poolId)),
+		write(db.from('bets').select('*').eq('pool_id', poolId).order('id')),
+		write(db.from('outcomes').select('*').in('bet_id', betIds).order('id')),
+		write(db.from('picks').select('*').in('bet_id', betIds).order('id'))
+	]);
+	return { pools, bets, outcomes, picks };
+}
+
 /** Makes the User a Member of the Pool (US35), if they are not one already. */
 export async function seedMember(poolId: string, userId: string): Promise<void> {
 	await write(

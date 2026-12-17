@@ -180,6 +180,15 @@ test('every screen', async ({ page, browser }) => {
 		await expect.soft(confirmation).toHaveScreenshot('delete-bet-confirmation.png');
 		await confirmation.getByRole('button', { name: 'Cancel' }).click();
 	}
+	// Skipped against the base app, which cannot delete Pools yet.
+	const poolControls = page.getByRole('region', { name: 'Manage pool' });
+	const deletePool = poolControls.getByRole('button', { name: 'Delete pool', exact: true });
+	if (await deletePool.count()) {
+		await deletePool.click();
+		const confirmation = poolControls.getByRole('form', { name: 'Confirm pool deletion' });
+		await expect.soft(confirmation).toHaveScreenshot('delete-pool-confirmation.png');
+		await confirmation.getByRole('button', { name: 'Cancel' }).click();
+	}
 	// Skipped against the base app, which has no Members page yet.
 	const manage = page.getByRole('link', { name: /^(Manage members|Members)/ });
 	if (await manage.count()) {

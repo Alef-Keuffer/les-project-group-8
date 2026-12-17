@@ -31,6 +31,7 @@ def pool_to_json(
         "members": [_user_to_json(user) for user in pool.members()],
     }
     if viewer_id is not None and viewer_id == pool.creator.id:
+        data["can_delete"] = pool.can_delete
         data["awaiting_resolution_count"] = pool.awaiting_resolution_count(now)
     return data
 
