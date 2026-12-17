@@ -70,7 +70,7 @@ def read_pool(client, pool, headers=None):
     return response.get_json()
 
 
-def read_picks(client, pool, headers):
+def read_picks(client, pool, headers=None):
     response = client.get(f"/api/pools/{pool['id']}/picks", headers=headers)
     assert response.status_code == 200, response.get_json()
     return response.get_json()["picks"]
@@ -206,6 +206,18 @@ def test_always_makes_picks_public_at_once(client, people, now):
         (bruno.id, bet["options"][1]["id"])
     ]
     assert picks[0]["results_at_reveal"] is False
+    assert read_picks(client, pool) == picks
+
+
+def test_visitors_cannot_read_picks_from_an_unlisted_pool(client, people, now):
+    _, ana, *_ = people
+    pool = make_pool(client, ana, now, listed=False, pick_visibility="always")
+    bet = create_bet(client, pool["id"], ana)
+    add_pick(client, pool, bet, ana)
+
+    response = client.get(f"/api/pools/{pool['id']}/picks")
+    assert response.status_code == 404
+    assert response.get_json() == {"error": "Pool not found."}
 
 
 # AC 48.3
@@ -226,12 +238,14 @@ def test_picks_are_hidden_before_and_public_at_the_bet_deadline(client, user_rep
     # Before the deadline, the Creator sees only their own Pick too (none here) and the Member own.
     assert [pick["user_id"] for pick in read_picks(client, pool, ana_headers)] == []
     assert [pick["user_id"] for pick in read_picks(client, pool, bruno_headers)] == [bruno.id]
+    assert read_picks(client, pool) == []
 
     clock.now = deadline
     assert read_pool(client, pool, ana_headers)["bets"][0]["revealed"] is True
     resolved = resolve(client, pool, bet, ana_headers, option=1)
     assert resolved["revealed"] is True
     assert {pick["user_id"] for pick in read_picks(client, pool, bruno_headers)} == {bruno.id}
+    assert {pick["user_id"] for pick in read_picks(client, pool)} == {bruno.id}
 
 
 # AC 48.4, 48.7, 48.8, 48.9

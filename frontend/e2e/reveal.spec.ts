@@ -51,7 +51,10 @@ test('48.1 the Creator chooses Pick visibility on create and Edit Pool, and read
 	await manage.getByRole('button', { name: 'Edit pool' }).click();
 	await expect(manage.getByLabel('Pick visibility')).toHaveValue('at_reveal_time');
 	await expect(manage.getByLabel('Reveal time')).toHaveValue('2030-06-15T13:30');
+	await manage.getByLabel('Reveal time').fill('2030-06-15T12:00');
+	await expect(manage.getByLabel('Reveal time')).toHaveAccessibleDescription(/Choose Always to show picks while a Bet is open/);
 	await manage.getByLabel('Pick visibility').selectOption('always');
+	await expect(manage.getByText('Choose Always to show picks', { exact: false })).toHaveCount(0);
 	await manage.getByRole('button', { name: 'Save changes' }).click();
 	await expect(manage.getByRole('status')).toHaveText('Changes saved.');
 	await backToPool(page, path);
@@ -69,9 +72,9 @@ test('48.2 with visibility always, a Pick is public at once', async ({ page, bro
 	const ben = await person(browser);
 	await join(ben.page, path);
 	await pickOutcome(ben.page, WINNER.statement, 'Away');
-	const cleo = await person(browser);
-	await open(cleo.page, path);
-	const picks = betCard(cleo.page, WINNER.statement).getByRole('region', { name: "Everyone's picks" });
+	const visitor = await (await browser.newContext()).newPage();
+	await open(visitor, path);
+	const picks = betCard(visitor, WINNER.statement).getByRole('region', { name: "Everyone's picks" });
 	await expect(picks.getByRole('listitem')).toHaveText([new RegExp(`${ben.name}\\s*Away`)]);
 });
 

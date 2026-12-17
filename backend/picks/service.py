@@ -19,10 +19,10 @@ class PickService:
         self._pools = pools
         self._clock = clock
 
-    def list_picks(self, pool_id, user: User) -> list[Pick]:
+    def list_picks(self, pool_id, viewer_id: str | None) -> list[Pick]:
         """The viewer's own Picks always, and everyone's on revealed Bets (US15, US16, US48)."""
-        pool = self._pools.read_pool(pool_id, user.id)
-        return self._visible_picks(pool, user, self._clock())
+        pool = self._pools.read_pool(pool_id, viewer_id)
+        return self._visible_picks(pool, viewer_id, self._clock())
 
     def remove_member(self, pool_id, user_id, picks: str, creator: User) -> None:
         """The Creator ends a membership, keeping the User's Picks (ADR 0008) or deleting them (US38)."""
@@ -65,14 +65,14 @@ class PickService:
         """Every User's Picks in `pool` with their judgements, for Scores to filter by revealed Bet."""
         return self._all_picks(pool)
 
-    def _visible_picks(self, pool: Pool, user: User, now) -> list[Pick]:
+    def _visible_picks(self, pool: Pool, viewer_id: str | None, now) -> list[Pick]:
         if not pool.bets:
             return []
         visible: list[Pick] = []
         for pick in self._all_picks(pool):
             bet = pool.find_bet(pick.bet_id)
-            own = pick.user_id == user.id
-            result_visible = pool.reveals_bet_to(bet, user.id, now)
+            own = pick.user_id == viewer_id
+            result_visible = pool.reveals_bet_to(bet, viewer_id, now)
             if not own and not result_visible:
                 continue
             visible.append(replace(

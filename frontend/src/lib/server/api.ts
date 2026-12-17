@@ -296,10 +296,10 @@ export function resolveBet(
 	});
 }
 
-/** Own picks before the deadline; everyone's picks from the deadline on. */
+/** The viewer's own Picks plus those they can see under the Pool's reveal rule. */
 export async function listPicks(
 	poolId: string,
-	accessToken: string
+	accessToken?: string
 ): Promise<Pick[]> {
 	const body = await request<{ picks: Pick[] }>(
 		`/pools/${encodeURIComponent(poolId)}/picks`,

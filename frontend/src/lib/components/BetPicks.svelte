@@ -26,7 +26,6 @@
 	const showPicks = $derived(
 		Boolean(
 			page.data.pool &&
-				page.data.user &&
 				!page.data.pickLoadError &&
 				(bet.revealed || (privileged && closed))
 		)

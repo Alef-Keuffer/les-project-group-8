@@ -83,9 +83,8 @@ describe('BetPicks', () => {
 		await expect.element(screen.getByText('No picks for this bet.')).toBeVisible();
 	});
 
-	it.each(['visitor', 'load failure'])('keeps outcome labels without revealing pickers on %s', async (scenario) => {
-		if (scenario === 'visitor') page.data.user = null;
-		else page.data.pickLoadError = 'down';
+	it('keeps outcome labels when Picks failed to load', async () => {
+		page.data.pickLoadError = 'down';
 		const screen = await render(BetPicks, { bet });
 		await screen.getByText('Other outcomes').click();
 		await expect.element(screen.getByText('Draw', { exact: true })).toBeVisible();
@@ -118,17 +117,17 @@ describe('BetPicks', () => {
 		await expect.element(items.nth(1)).toHaveTextContent('Bruno Messi Incorrect');
 	});
 
-	it('hides resolved free-text answers when nobody is logged in', async () => {
+	it('shows revealed free-text answers and judgements to a logged-out reader', async () => {
 		page.data.user = null;
 		page.data.picks = [{ ...answer('a', 'Ana', 'Ronaldo'), is_correct: true }];
 		const screen = await render(BetPicks, { bet: { ...textBet, resolution: { type: 'text' } } });
-		await expect.element(screen.getByRole('heading', { name: "Everyone's answers" })).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('listitem')).toHaveTextContent('Ana Ronaldo Correct');
 	});
 
 	it.each([
 		['the Pool is open and the Bet is not revealed', () => (page.data.pool = { status: 'OPEN' }), { ...bet, revealed: false }],
 		['the Pool is locked and the Bet is not revealed', () => (page.data.pool = { status: 'LOCKED' }), { ...bet, revealed: false }],
-		['nobody is logged in', () => (page.data.user = null), bet],
+		['a logged-out reader opens an unrevealed Bet', () => (page.data.user = null), { ...bet, revealed: false }],
 		['the Picks failed to load', () => (page.data.pickLoadError = 'down'), bet]
 	])('shows nothing when %s', async (_, setUp, shownBet) => {
 		setUp();

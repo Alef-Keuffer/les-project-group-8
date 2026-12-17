@@ -7,22 +7,31 @@
 	let {
 		value = 'at_bet_deadline',
 		revealAt = '',
+		deadline = '',
 		error,
 		revealError
 	}: {
 		value?: string;
 		revealAt?: string;
+		deadline?: string;
 		error?: string;
 		revealError?: string;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally -- the prop is synced below after a failed submission.
 	let selected = $state(value);
+	let localReveal = $state('');
 	let revealInput: HTMLInputElement | undefined = $state();
+	const revealBeforeDeadline = $derived(
+		selected === 'at_reveal_time' && new Date(localReveal).getTime() < new Date(deadline).getTime()
+	);
 
 	// A failed submission restores the chosen values.
 	$effect(() => {
 		selected = value;
+	});
+	$effect(() => {
+		localReveal = toLocalInput(revealAt);
 	});
 
 	// The reveal input holds a local time with no seconds; post it as UTC ISO, read in the User's
@@ -73,10 +82,16 @@
 				type="datetime-local"
 				required
 				bind:this={revealInput}
-				value={toLocalInput(revealAt)}
+				bind:value={localReveal}
 				class={inputClass}
 				aria-invalid={revealError ? 'true' : undefined}
+				aria-describedby={revealBeforeDeadline ? 'reveal-before-deadline' : undefined}
 			/>
+			{#if revealBeforeDeadline}
+				<p id="reveal-before-deadline" role="status" class="mt-1.5 text-xs text-[var(--text-muted)]">
+					Each Bet’s picks stay hidden until it closes. Choose Always to show picks while a Bet is open.
+				</p>
+			{/if}
 			{#if revealError}
 				<p class={errorClass}>{revealError}</p>
 			{/if}

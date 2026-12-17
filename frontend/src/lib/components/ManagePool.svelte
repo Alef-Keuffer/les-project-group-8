@@ -50,6 +50,7 @@
 	} = $props();
 
 	let editing = $state<boolean | null>(null);
+	let deadlineDraft = $state('');
 	let dismissedEdit = $state.raw<ManageForm | null>(null);
 	let editButton = $state<HTMLButtonElement>();
 	let confirming = $state<'close' | 'lock' | 'reveal' | null>(null);
@@ -267,7 +268,11 @@
 							<!-- One field per block: US46 and US48 add theirs here. A Closed Pool keeps its deadline read-only (ADR 0009). -->
 							<div>
 								{#if isBeforeDeadline}
-									<DeadlineInput value={edit?.values?.deadline ?? deadline} error={edit?.fields?.deadline} />
+									<DeadlineInput
+										value={edit?.values?.deadline ?? deadline}
+										error={edit?.fields?.deadline}
+										onDeadlineChange={(local) => (deadlineDraft = local)}
+									/>
 								{:else}
 									<p class={labelClass}>Deadline</p>
 									<p class="mt-1.5 text-sm text-[var(--text)]"><LocalTime iso={deadline} /></p>
@@ -290,6 +295,7 @@
 							<PickVisibilityInput
 								value={edit?.values?.pick_visibility ?? pickVisibility}
 								revealAt={edit?.values?.reveal_at ?? revealAt ?? ''}
+								deadline={isBeforeDeadline ? deadlineDraft : deadline}
 								error={edit?.fields?.pick_visibility}
 								revealError={edit?.fields?.reveal_at}
 							/>

@@ -671,6 +671,22 @@ def test_update_pool_refuses_a_visibility_change_that_would_hide_a_revealed_bet(
     assert repo.get_pool(pool_id).pick_visibility == PickVisibility.AT_BET_DEADLINE
 
 
+def test_update_pool_cannot_hide_a_bet_that_revealed_after_the_edit_started(repo, observer, ana):
+    pool_id = make_pool(observer, ana, deadline="now() - interval '1 minute'")
+    make_bet(observer, pool_id)
+    original = repo.get_pool(pool_id)
+    edit_started = original.deadline - timedelta(minutes=1)
+    changes = PoolChanges(
+        deadline=original.deadline + timedelta(days=1),
+        pick_visibility=PickVisibility.AT_POOL_DEADLINE,
+    )
+
+    assert repo.update_pool(pool_id, changes, edit_started) is None
+    saved = repo.get_pool(pool_id)
+    assert saved.deadline == original.deadline
+    assert saved.pick_visibility == original.pick_visibility
+
+
 def test_update_pool_without_a_deadline_saves_even_after_the_deadline(repo, conn, observer, ana):
     pool_id = make_pool(observer, ana, deadline="now() - interval '1 day'")
     now = datetime.now(timezone.utc)

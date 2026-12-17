@@ -10,6 +10,7 @@
 	import PoolNameInput from './PoolNameInput.svelte';
 
 	let { form = null }: { form?: PoolFormState | null } = $props();
+	let deadlineDraft = $state('');
 </script>
 
 <Form error={form?.error} class="space-y-5">
@@ -23,7 +24,11 @@
 		</div>
 
 		<div>
-			<DeadlineInput value={form?.values?.deadline} error={form?.fields?.deadline} />
+			<DeadlineInput
+				value={form?.values?.deadline}
+				error={form?.fields?.deadline}
+				onDeadlineChange={(local) => (deadlineDraft = local)}
+			/>
 		</div>
 
 		<div>
@@ -33,6 +38,7 @@
 		<PickVisibilityInput
 			value={form?.values?.pick_visibility ?? 'at_bet_deadline'}
 			revealAt={form?.values?.reveal_at ?? ''}
+			deadline={deadlineDraft}
 			error={form?.fields?.pick_visibility}
 			revealError={form?.fields?.reveal_at}
 		/>

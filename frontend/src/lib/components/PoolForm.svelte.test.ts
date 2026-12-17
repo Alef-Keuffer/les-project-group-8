@@ -46,6 +46,26 @@ describe('PoolForm', () => {
 		await expect.element(screen.getByLabelText('Reveal time')).toBeVisible();
 	});
 
+	it('explains why a time before the deadline does not show open picks', async () => {
+		const screen = await render(PoolForm);
+		const visibility = screen.getByLabelText('Pick visibility');
+		const deadline = screen.getByLabelText('Deadline');
+		await deadline.fill('2030-01-01T20:00');
+		await visibility.selectOptions('at_reveal_time');
+		const reveal = screen.getByLabelText('Reveal time');
+		await reveal.fill('2030-01-01T19:00');
+		await expect.element(reveal).toHaveAccessibleDescription(/Choose Always to show picks while a Bet is open/);
+		await expect.element(screen.getByRole('button', { name: 'Create pool' })).toBeEnabled();
+
+		await deadline.fill('2030-01-01T19:00');
+		await expect.element(screen.getByRole('status')).not.toBeInTheDocument();
+
+		await deadline.fill('2030-01-01T21:00');
+		await expect.element(screen.getByRole('status')).toBeVisible();
+		await visibility.selectOptions('always');
+		await expect.element(screen.getByRole('status')).not.toBeInTheDocument();
+	});
+
 	it('posts the reveal time as UTC ISO when Pick visibility is at a set reveal time (48.1)', async () => {
 		const screen = await render(PoolForm);
 		await screen.getByLabelText('Pick visibility').selectOptions('at_reveal_time');

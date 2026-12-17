@@ -834,6 +834,7 @@ paths:
         can't read the Pool gets 404, as for an unknown Pool (US37).
       operationId: listPicks
       security:
+        - {}
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/PoolId'
@@ -852,11 +853,13 @@ paths:
                     items:
                       $ref: '#/components/schemas/Pick'
         '401':
-          $ref: '#/components/responses/AuthenticationRequired'
-        '403':
-          $ref: '#/components/responses/NoUserForAccount'
+          description: The supplied Bearer token is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: Unknown pool id, or an unlisted Pool the User is not a Member of.
+          description: Unknown pool id, or an unlisted Pool the viewer cannot read.
           content:
             application/json:
               schema:

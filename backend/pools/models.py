@@ -399,7 +399,7 @@ class Pool:
         name = valid_text(fields.name, "name", MAX_NAME_LENGTH) if fields.name is not None else None
         description = _description(fields.description) if fields.description is not None else None
         visibility, reveal_at, save_visibility, save_reveal_at = self._visibility_changes(fields, now)
-        proposed = replace(self, pick_visibility=visibility, reveal_at=reveal_at)
+        proposed = replace(self, deadline=effective_deadline, pick_visibility=visibility, reveal_at=reveal_at)
         if any(self.bet_revealed(bet, now) and not proposed.bet_revealed(bet, now) for bet in self.bets):
             raise ConflictError("A revealed bet can never be hidden again.")
         return PoolChanges(

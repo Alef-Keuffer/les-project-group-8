@@ -207,9 +207,10 @@ class FakePoolRepository:
             return None
         if isinstance(changes.lock_at, datetime) and changes.deadline is None and pool.deadline < changes.lock_at:
             return None
-        if changes.pick_visibility is not None or changes.reveal_at is not UNSET:
+        if changes_timing or changes.pick_visibility is not None or changes.reveal_at is not UNSET:
             proposed = replace(
                 pool,
+                deadline=changes.deadline if changes.deadline is not None else pool.deadline,
                 pick_visibility=changes.pick_visibility or pool.pick_visibility,
                 reveal_at=pool.reveal_at if changes.reveal_at is UNSET else changes.reveal_at,
             )

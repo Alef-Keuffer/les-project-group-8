@@ -234,19 +234,22 @@ class PostgresPoolRepository:
         if not values:
             # Nothing to save, as in the fake: the Pool as it is, or None if there is none.
             return self.get_pool(pool_id)
-        guards, guard_params = _timing_guards(changes, now)
         assignments = ", ".join(f"{column} = %s" for column in values)
-        visibility_changed = changes.pick_visibility is not None or changes.reveal_at is not UNSET
-        if not visibility_changed:
+        schedule_changed = {"deadline", "lock_at", "pick_visibility", "reveal_at"} & values.keys()
+        connection = self._get_connection()
+        if not schedule_changed:
             updated = execute(
-                self._get_connection(),
-                f"UPDATE pools AS p SET {assignments} WHERE p.id = %s{guards}",
-                (*values.values(), pool_id, *guard_params),
+                connection,
+                f"UPDATE pools SET {assignments} WHERE id = %s",
+                (*values.values(), pool_id),
             ).rowcount
             return self.get_pool(pool_id) if updated else None
+        # Sample the time only after any competing Pool write has finished.
+        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR NO KEY UPDATE", (pool_id,))
+        guards, guard_params = _timing_guards(changes)
         cte, cte_params, visibility_guard = _visibility_guard(changes, now)
         updated = execute(
-            self._get_connection(),
+            connection,
             f"{cte}UPDATE pools AS p SET {assignments} FROM t WHERE p.id = %s{guards}{visibility_guard}",
             (*cte_params, *values.values(), pool_id, *guard_params),
         ).rowcount
@@ -405,7 +408,7 @@ def _literal_pattern(text: str) -> str:
     return "".join(f"\\{char}" if char in metacharacters else char for char in text)
 
 
-def _timing_guards(changes: PoolChanges, now: datetime) -> tuple[str, tuple]:
+def _timing_guards(changes: PoolChanges) -> tuple[str, tuple]:
     """The conditions the stored row must still meet for `changes` to apply, checked in the UPDATE itself.
 
     A Pool closed after it was read is never reopened (US45), Lock picks now never moves a lock that
@@ -413,9 +416,9 @@ def _timing_guards(changes: PoolChanges, now: datetime) -> tuple[str, tuple]:
     """
     guards: list[tuple[str, tuple]] = []
     if changes.deadline is not None or changes.lock_at is not UNSET:
-        guards.append(("deadline > %s", (now,)))
+        guards.append(("p.deadline > t.at", ()))
     if changes.require_unlocked:
-        guards.append(("(lock_at IS NULL OR lock_at > %s)", (now,)))
+        guards.append(("(p.lock_at IS NULL OR p.lock_at > t.at)", ()))
     if changes.deadline is not None and changes.lock_at is UNSET:
         guards.append(("(lock_at IS NULL OR lock_at <= %s)", (changes.deadline,)))
     if isinstance(changes.lock_at, datetime) and changes.deadline is None:
@@ -431,11 +434,13 @@ def _visibility_guard(changes: PoolChanges, now: datetime) -> tuple[str, tuple, 
     statement, so a concurrent Reveal now or a deadline passing cannot be overwritten.
     """
     cte = (
-        "WITH t AS (SELECT GREATEST(%s::timestamptz, clock_timestamp()) AS at,"
+        "WITH t AS MATERIALIZED (SELECT GREATEST(%s::timestamptz, clock_timestamp()) AS at,"
+        " %s::timestamptz AS new_deadline,"
         " %s::text AS new_visibility, %s::boolean AS set_reveal, %s::timestamptz AS new_reveal) "
     )
     params = (
         now,
+        changes.deadline,
         changes.pick_visibility.value if changes.pick_visibility is not None else None,
         changes.reveal_at is not UNSET,
         changes.reveal_at if isinstance(changes.reveal_at, datetime) else None,
@@ -446,8 +451,9 @@ def _visibility_guard(changes: PoolChanges, now: datetime) -> tuple[str, tuple, 
     )
     new_visibility = "COALESCE(t.new_visibility, p.pick_visibility)"
     new_reveal = "CASE WHEN t.set_reveal THEN t.new_reveal ELSE p.reveal_at END"
+    new_deadline = "COALESCE(t.new_deadline, p.deadline)"
     new_revealed = (
-        f"({new_visibility} = 'always' OR (t.at >= p.deadline"
+        f"({new_visibility} = 'always' OR (t.at >= {new_deadline}"
         f" AND ({new_visibility} <> 'at_reveal_time' OR t.at >= {new_reveal})))"
     )
     guard = (
