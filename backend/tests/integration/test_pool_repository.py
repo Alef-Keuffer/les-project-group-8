@@ -1,7 +1,9 @@
 """PostgresPoolRepository against the local Supabase Postgres (ADR 0012). Writes are checked
 from a separate connection, so a test only passes once the repository's change is committed."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from time import monotonic, sleep
 
 import psycopg
 import pytest
@@ -9,6 +11,7 @@ import pytest
 from pools.answers import AnswerType
 from pools.listing import PoolSearch
 from pools.models import (
+    BetChanges,
     BetPresentation,
     Membership,
     MembershipStatus,
@@ -219,6 +222,114 @@ def test_delete_unresolved_bet_keeps_a_resolved_bet_and_one_in_another_pool(repo
     assert not repo.delete_unresolved_bet(pool_id, resolved_id)
     assert not repo.delete_unresolved_bet(pool_id, elsewhere_id)
     assert count(observer, "bets", "id", resolved_id) == 1
+
+
+def saved_outcomes(observer, bet_id: str) -> list[tuple[str, str]]:
+    """(id, label) of each committed Outcome of the Bet, in position order."""
+    return observer.execute(
+        "SELECT id::text, label FROM outcomes WHERE bet_id = %s ORDER BY position", (bet_id,)
+    ).fetchall()
+
+
+def test_update_bet_saves_only_the_fields_it_sets_and_replaces_the_outcomes(repo, conn, observer, ana):
+    pool_id = make_pool(observer, ana)
+    bet_id, _ = make_bet(observer, pool_id)
+    now = datetime.now(timezone.utc)
+
+    saved = repo.update_bet(pool_id, bet_id, BetChanges(options=("Home", "Away")), now)
+    conn.commit()
+
+    assert (saved.statement, saved.presentation, saved.answer_type) == (
+        "Who wins?", BetPresentation.RADIO, AnswerType.CHOICE
+    )
+    assert saved_outcomes(observer, bet_id) == [(option.id, option.label) for option in saved.options]
+    assert [option.label for option in saved.options] == ["Home", "Away"]
+
+    restyled = repo.update_bet(
+        pool_id, bet_id, BetChanges(statement="Who wins the derby?", presentation=BetPresentation.DROPDOWN), now
+    )
+    conn.commit()
+
+    assert (restyled.statement, restyled.presentation, restyled.options) == (
+        "Who wins the derby?", BetPresentation.DROPDOWN, saved.options
+    )
+    assert observer.execute("SELECT statement, presentation FROM bets WHERE id = %s", (bet_id,)).fetchone() == (
+        "Who wins the derby?", "dropdown"
+    )
+    assert saved_outcomes(observer, bet_id) == [(option.id, option.label) for option in saved.options]
+
+
+def test_update_bet_to_a_text_answer_deletes_its_outcomes(repo, conn, observer, ana):
+    pool_id = make_pool(observer, ana)
+    bet_id, _ = make_bet(observer, pool_id)
+    now = datetime.now(timezone.utc)
+
+    text = repo.update_bet(pool_id, bet_id, BetChanges(answer_type=AnswerType.TEXT, options=()), now)
+    conn.commit()
+
+    assert (text.answer_type, text.options) == (AnswerType.TEXT, ())
+    assert observer.execute("SELECT answer_type FROM bets WHERE id = %s", (bet_id,)).fetchone() == ("text",)
+    assert saved_outcomes(observer, bet_id) == []
+
+
+def test_update_bet_saves_nothing_once_the_deadline_passed_or_the_bet_is_resolved(repo, conn, observer, ana):
+    pool_id = make_pool(observer, ana)
+    bet_id, (winner, _) = make_bet(observer, pool_id)
+    resolved_id, (resolved_winner, _) = make_bet(observer, pool_id)
+    observer.execute("UPDATE bets SET winning_outcome_id = %s WHERE id = %s", (resolved_winner, resolved_id))
+    now = datetime.now(timezone.utc)
+
+    assert repo.update_bet(pool_id, bet_id, BetChanges(statement="Late"), now + timedelta(days=2)) is None
+    assert repo.update_bet(pool_id, resolved_id, BetChanges(statement="Late"), now) is None
+    assert repo.update_bet(make_pool(observer, ana), bet_id, BetChanges(statement="Elsewhere"), now) is None
+    conn.commit()
+
+    assert observer.execute("SELECT statement FROM bets WHERE pool_id = %s", (pool_id,)).fetchall() == [
+        ("Who wins?",), ("Who wins?",)
+    ]
+
+
+def test_update_bet_with_picks_saves_the_statement_but_never_the_outcomes(repo, conn, observer, ana):
+    pool_id = make_pool(observer, ana)
+    bet_id, (first, second) = make_bet(observer, pool_id)
+    add_pick(observer, bet_id, ana, first)
+    now = datetime.now(timezone.utc)
+
+    assert repo.update_bet(pool_id, bet_id, BetChanges(options=("C", "D")), now) is None
+    assert repo.update_bet(pool_id, bet_id, BetChanges(answer_type=AnswerType.CHOICE), now) is None
+    saved = repo.update_bet(pool_id, bet_id, BetChanges(statement="Edited"), now)
+    conn.commit()
+
+    assert saved.statement == "Edited"
+    assert observer.execute("SELECT statement FROM bets WHERE id = %s", (bet_id,)).fetchone() == ("Edited",)
+    assert [outcome_id for outcome_id, _ in saved_outcomes(observer, bet_id)] == [first, second]
+    assert count(observer, "picks", "bet_id", bet_id) == 1
+
+
+def test_update_bet_waits_for_a_pick_being_saved_and_then_keeps_its_outcomes(repo, conn, observer, database_url, ana):
+    pool_id = make_pool(observer, ana)
+    bet_id, (first, second) = make_bet(observer, pool_id)
+    now = datetime.now(timezone.utc)
+
+    with ThreadPoolExecutor(max_workers=1) as executor, psycopg.connect(database_url) as picking:
+        # Another request saves a Pick and has not committed yet.
+        picking.execute("INSERT INTO picks (bet_id, user_id, outcome_id) VALUES (%s, %s, %s)", (bet_id, ana, first))
+        pending = executor.submit(repo.update_bet, pool_id, bet_id, BetChanges(options=("C", "D")), now)
+        give_up = monotonic() + 5
+        while not observer.execute(
+            "SELECT 1 FROM pg_locks WHERE NOT granted AND %s = ANY(pg_blocking_pids(pid))",
+            (picking.info.backend_pid,),
+        ).fetchone():
+            assert not pending.done(), "the edit did not wait for the Pick"
+            assert monotonic() < give_up, "the edit never reached the Bet's lock"
+            sleep(0.02)
+        picking.commit()
+
+        assert pending.result(timeout=5) is None
+    conn.commit()
+
+    assert [outcome_id for outcome_id, _ in saved_outcomes(observer, bet_id)] == [first, second]
+    assert count(observer, "picks", "bet_id", bet_id) == 1
 
 
 def test_list_pools_logged_out_reads_listed_pools_newest_first_without_members(repo, observer, ana):

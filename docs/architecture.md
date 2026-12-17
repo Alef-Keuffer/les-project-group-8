@@ -151,6 +151,18 @@ deadline only while the stored one is still ahead (`deadline > now`), so a Pool 
 after it was read is never reopened. Later stories add their fields to `PoolChanges` and the
 same `PATCH`.
 
+**The Creator edits a Bet while it is open** (US50). `PATCH /api/bets/{bet_id}` reads the
+body into a `BetChangesInput`, and `Pool.bet_changes_from()` checks it against the Pool's state
+and the Bet's Pick count: with Picks, only the statement and presentation change (409 otherwise).
+`update_bet()` then saves the `BetChanges` in the request's transaction. It locks the Bet row
+(`FOR UPDATE`), which waits for a Pick still being saved, and checks for Picks again before
+replacing the Outcomes, so `ON DELETE CASCADE` never takes a Pick with an old Outcome. A failed
+Outcome insert rolls back the whole edit. The lock only delays a Pick that arrives during the
+edit, so the Pick write guards itself too: `PostgresPickRepository.create_or_replace()` shares the
+Bet's lock (`FOR SHARE`), checks that the Bet is unresolved and still takes that kind of answer,
+and, in a statement of its own, that a chosen Outcome still belongs to the Bet. Otherwise it saves
+nothing and the Member gets a 409, never a text Pick on a choice Bet or a 500.
+
 ## Who is calling: token verifier and login guard
 
 A logged-in Account's Supabase access token reaches Flask as `Authorization: Bearer <token>`. `shared/auth.py` has three parts:
@@ -311,20 +323,16 @@ the ids of the Picks to judge through a function from `ResolutionService`, which
 calls `PickService.pick_ids_to_judge()`; the map must classify exactly those
 Picks. `PoolService.publish_resolution()` then writes either
 `winning_outcome_id` or the whole `text_judgements` map in one conditional
-update on `bets` (`where resolved = false`, a generated column), so a Resolution
-is all-or-nothing without a transaction and a second confirmation gets 409.
+update on `bets` (`where resolved = false`, a generated column), so a second
+confirmation finds no unresolved row and gets 409.
 Its route returns the resolved Bet with `pools.serializers.bet_to_json`, the
 same JSON as the pool routes.
 
 ## Not done yet (on purpose)
 
 - **Rounds.** A future design decision; #29 introduces no Round table.
-- **Transactions.** Deferred to #31. The #29 migration removes the unused `002_create_pool_fn.sql` function if installed. Separate reads and writes can leave two races.
+- **Guards for two Pick races.** Each request is one transaction, but a concurrent Pick can still commit between a check and the write that relies on it. Closing either race takes a SQL guard in the repository ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md)), not a second check or an undo after a failure.
   - A Pick that passed the deadline check can arrive after the Decider's free-text Resolution was validated. That Pick counts as neither a win nor a loss.
-  - When editing a Bet (US50), the Pool decides from the loaded Pick count whether
-    the Creator may replace Outcomes. A conditional update on the Bet alone cannot
-    protect Picks in another table. If a Member saves a Pick after the check but
-    before the old Outcome is deleted, `ON DELETE CASCADE` can delete that Pick.
 
 
 ## Database access: Flask is the only door

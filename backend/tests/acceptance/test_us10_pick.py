@@ -277,6 +277,32 @@ def test_pick_is_replaced_not_duplicated(
     assert pick_repo.get(bet["id"], ana.id).answer == ChoiceAnswer(second["id"])
 
 
+def test_pick_on_a_bet_edited_while_saving_is_a_conflict(
+    client,
+    user_repo,
+    pick_repo,
+    monkeypatch,
+):
+    # Given an open bet that the Creator edits after my pick was checked against it
+    _, headers = sign_in(user_repo)
+    pool = create_pool(client, headers)
+    bet = create_bet(client, pool["id"], headers, options=["A", "B"])
+    monkeypatch.setattr(pick_repo, "create_or_replace", lambda bet_id, user_id, answer: None)
+
+    # When I pick one of the outcomes I saw
+    response = client.post(
+        f"/api/pools/{pool['id']}/bets/{bet['id']}/picks",
+        json=pick_payload(bet["options"][0]["id"]),
+        headers=headers,
+    )
+
+    # Then I am told the bet changed, and no pick is saved
+    assert (response.status_code, response.get_json()) == (
+        409, {"error": "This bet changed while your pick was being saved. Try again."},
+    )
+    assert pick_repo.picks == {}
+
+
 def test_two_participants_keep_their_own_picks(
     client,
     user_repo,
