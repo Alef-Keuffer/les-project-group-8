@@ -283,6 +283,16 @@ ref.
   reason, if any, and a gap. The live ACs of Done stories with no test are
   the page's gaps. `traceability/`, the old explorer (grilling Q12), now
   redirects here.
+- **AI critique** (`lines/ai/`). The group's disclosure, the
+  `iNN.d010-ai-critique.md` the claim's AI critique section links: its
+  summary, and its "Key human decision" and "A concrete miss" sections in
+  full, each linking its section of the rendered disclosure. Below, the
+  AI-log timeline: every raw entry of the claim's iteration
+  ([`docs/ai-log.md`](ai-log.md)), oldest first by file name, each opening as
+  a rendered page and tagged when it records a human decision or a miss
+  ([`ailog.ts`](../site/src/lib/ailog.ts)). Gaps: no disclosure, no summary,
+  a missing section, or a miss that links no commit or pull request. No score
+  is shown.
 - **MVP burn-up.** `progress/` plots, per tag, the stories Done and the
   stories in scope, the denominator, so a drop reads as scope growth (grilling
   Q25, Q25b). Its headline is this ref's MVP progress, "N of M stories".
@@ -327,7 +337,8 @@ ref.
   boards through `PROJECT_TOKEN`; when it cannot, it warns and the page says
   the panel is not available.
 - **Documents** (`docs/<repo path without .md>/`, ADR 0017). Every Markdown
-  file the claim links, relative or as a `blob` link at any ref, gets a page
+  file the claim links, relative or as a `blob` link at any ref, and every raw
+  AI-log entry of the claim's iteration, gets a page
   built from the checkout being published: the tag, or on `staging` the
   commit. The page opens with the document's `## Summary`
   ([format](writing.md#deliverables-the-executive-summary)), or a gap when it

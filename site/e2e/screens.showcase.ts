@@ -3,7 +3,11 @@ import { readFileSync } from 'node:fs';
 import { screenName, siteRoutes } from './routes.ts';
 
 // Every prerendered page of the build, so a new route is captured without editing this file.
-const routes = siteRoutes('build');
+// The raw AI-log entries (#653) share one page shape: the first stands for them all, not dozens of captures.
+const routes = siteRoutes('build').filter(
+	(route, i, all) =>
+		!route.includes('/ai-log/') || all.findIndex((r) => r.includes('/ai-log/')) === i
+);
 if (!routes.length)
 	throw new Error('No site pages in build/: run `pnpm screenshots`, which builds first.');
 

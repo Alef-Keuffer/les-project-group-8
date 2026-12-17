@@ -66,7 +66,13 @@ export const LINES: Line[] = [
 		claimHeading: 'Repository health',
 		pages: []
 	},
-	{ n: 10, key: 'ai', title: 'AI critique', claimHeading: 'AI critique', pages: [] },
+	{
+		n: 10,
+		key: 'ai',
+		title: 'AI critique',
+		claimHeading: 'AI critique',
+		pages: [{ route: '/lines/ai', label: 'AI critique page' }]
+	},
 	{
 		n: null,
 		key: 'delivery',
