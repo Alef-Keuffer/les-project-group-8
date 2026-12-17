@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Friendly Pool App API
   description: >
-    Iteration 4 API contract. Creating a pool requires a logged-in User, who
+    API contract. Creating a pool requires a logged-in User, who
     becomes its creator, decider and first Member. A Pool is listed or unlisted
     (unlisted by default): anyone can read a listed Pool, but only Members can
     read an unlisted one, and anyone else gets a preview with enough to ask to

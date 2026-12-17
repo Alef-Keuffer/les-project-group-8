@@ -137,7 +137,7 @@ points and Statistics.
   Today the decider is always the creator, as in the code, which
   [sets the decider to the creator](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L378).
   A third-party decider is outside the MVP
-  ([MVP](mvp.md#o5)), but the role stays in the
+  ([MVP, iteration 0](https://github.com/MESW-LES-2627/les-project-group-8/blob/475eb3006a3a9c0098075fbc884a7ddf9008c04b/docs/iterations/0/i00.d002-mvp.md#L29)), but the role stays in the
   model as its own association.
 - **A Pick belongs to a User and a Bet, not to the Membership.** A Pick stays,
   and still counts, after its User leaves or is removed
