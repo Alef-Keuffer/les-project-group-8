@@ -9,7 +9,7 @@
   - A two-axis review by sub-agents (standards and spec) found wrong claims, which the AI then fixed.
 - **What we decided ourselves, and why:**
   - #415 is not merged yet, so the sections cite its branch head `86fea0e` instead of a merge commit.
-  - §6.11 is "Partially implemented": `bet_deadline` still returns the Pool's deadline until #630.
+  - §6.11 was first "Partially implemented", since `bet_deadline` still returned the Pool's deadline at #415. After the branch was rebased onto #630, which removes `bet_deadline`, it became "Implemented" (Inline Method), and §5.7 now names `Pool.schedule_for`.
 - **Where it was wrong:**
   - The first draft said every per-Bet action had asked two states. Only Pick, withdraw and resolve had; a Bet edit asked only the Pool's state and deletion only the Bet's.
   - The draft hedged one §5.2 verdict ("held in part") where the ticket asked for confirmed or refuted.

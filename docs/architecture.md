@@ -172,7 +172,7 @@ answer as described below.
 `at_bet_deadline` (the default, also for existing Pools), `at_pool_deadline`, or
 `at_reveal_time` with a nullable `reveal_at` timestamp. `Pool.bet_revealed()` works out
 from times whether a Bet is revealed: always, or `now` at least the later of the Bet's
-deadline (today the Pool's) and the moment the visibility names. Revealing early sets
+effective deadline (US47) and the moment the visibility names. Revealing early sets
 the visibility to `at_reveal_time` and `reveal_at` to now, so closed Bets reveal at once
 and open Bets at their deadline. A PATCH that would hide an already revealed Bet is
 refused with 409, and `update_pool()` repeats the check in its `UPDATE` so a concurrent

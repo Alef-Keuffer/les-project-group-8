@@ -1757,7 +1757,15 @@ adds no dependency on another concept. `within` takes a Schedule and returns
 one, with each time the earlier of the two.
 [`Pool.bet_schedule`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L300-L305)
 is a Bet's own Schedule `within` the Pool's, and the result answers
-`phase(now)` like any other Schedule. A third level of times, such as the
+`phase(now)` like any other Schedule. At
+[`ad93a1f`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ad93a1fd75b08cc7d596baf604485b20fbd176e1),
+the head of [#630](https://github.com/MESW-LES-2627/les-project-group-8/issues/630),
+the clamp lives in
+[`Pool.schedule_for(lock_at, deadline)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ad93a1fd75b08cc7d596baf604485b20fbd176e1/backend/pools/models.py#L307-L309),
+and `bet_schedule` calls it with the Bet's times. The home list has a Bet's
+deadline but no `Bet`, so
+[`PoolListItem.awaiting_resolution_count`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ad93a1fd75b08cc7d596baf604485b20fbd176e1/backend/pools/listing.py#L51-L56)
+asks `schedule_for` for the same Schedule. A third level of times, such as the
 Rounds of [§4.1](4-change-scenarios.md#41-scenario-1--multiple-rounds-and-the-interaction-between-pools-and-picks-iteration-1),
 would be one more `within`.
 

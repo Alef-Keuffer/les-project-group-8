@@ -440,9 +440,9 @@ What changed, and where, at `86fea0e`:
 
 **Consequences.** A Bet can be resolved while its Pool is open or locked. A
 new per-Bet action asks `BetState` and a new Pool-wide action asks
-`PoolState`; neither touches the time rule. The reveal still uses the Pool's
-deadline: `Pool.bet_deadline` ignores its Bet until
-[#630](https://github.com/MESW-LES-2627/les-project-group-8/issues/630)
+`PoolState`; neither touches the time rule. #415 left the reveal on the
+Pool's deadline; [#630](https://github.com/MESW-LES-2627/les-project-group-8/issues/630) moved the reveal, the count of Bets
+awaiting Resolution and the Leaderboard to each Bet's effective deadline
 ([§6.11](6-code-smells.md#611-speculative-generality--bet_deadline-ignores-its-bet)).
 The acceptance tests in
 [`test_us47_bet_lock_and_deadline.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/tests/acceptance/test_us47_bet_lock_and_deadline.py)

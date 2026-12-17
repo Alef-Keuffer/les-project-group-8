@@ -23,7 +23,7 @@ These links keep showing the code as reviewed after it changes.
 | 6.8 | Divergent Change | `Pool`, `Bet` reading request bodies | Extract Class, Move Method | Implemented |
 | 6.9 | Data Clumps | `(user_id, user_name)` in `scores` | Preserve Whole Object | Implemented |
 | 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method, Move Method | Not implemented |
-| 6.11 | Speculative Generality | `Pool.bet_deadline` | None: US47 uses the parameter (Remove Parameter rejected) | Partially implemented |
+| 6.11 | Speculative Generality | `Pool.bet_deadline` | Inline Method, once US47 gives the parameter a use | Implemented |
 
 ## 6.1. Comments — the deadline rule on `list_all_picks`
 
@@ -484,7 +484,7 @@ Not implemented. US47 changed the class without splitting it. At
 [`86fea0e`](https://github.com/MESW-LES-2627/les-project-group-8/tree/86fea0e610911583b0e70901ef49bc6f12352088),
 the head of [#415](https://github.com/MESW-LES-2627/les-project-group-8/issues/415):
 
-- `Pool` gains three methods:
+- By #415's head, `Pool` gains three methods:
   [`schedule`, `bet_schedule` and `bet_state`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L293-L314).
   The comparison of times with the clock moves out of `Pool.state` into the
   [`Schedule`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/schedule.py#L14-L37)
@@ -498,6 +498,10 @@ the head of [#415](https://github.com/MESW-LES-2627/les-project-group-8/issues/4
   The Pool's states now hold only Pool-wide rules.
 - `Bet.state` is gone. A Bet's phase needs its Pool's times, so the Pool
   derives it, and responsibility 2 grows inside the root.
+- At [`ad93a1f`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ad93a1fd75b08cc7d596baf604485b20fbd176e1), the head of [#630](https://github.com/MESW-LES-2627/les-project-group-8/issues/630), `Pool` gains
+  [`schedule_for`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ad93a1fd75b08cc7d596baf604485b20fbd176e1/backend/pools/models.py#L307-L309)
+  and [`any_bet_closed`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ad93a1fd75b08cc7d596baf604485b20fbd176e1/backend/pools/models.py#L369-L371),
+  and loses `bet_deadline` ([§6.11](#611-speculative-generality--bet_deadline-ignores-its-bet)).
 
 ## 6.8. Divergent Change — `Pool` and `Bet` parse raw HTTP JSON payloads inside domain methods
 
@@ -716,8 +720,10 @@ Refactoring.Guru's treatment for an unused parameter is
 [Remove Parameter](https://refactoring.guru/remove-parameter). Here the
 product already defined a Bet's own lock and deadline in `GLOSSARY.md`, so
 the generality was not speculative for long. We chose the other way out:
-build the case the parameter waited for, so the parameter is used.
-US47 gives each Bet its own times
+build the case the parameter waited for, so the parameter is used. Once
+the Bet's effective Schedule exists, `bet_deadline(bet)` is only
+`bet_schedule(bet).deadline`, so [Inline Method](https://refactoring.guru/inline-method)
+removes it. US47 gives each Bet its own times
 ([§4.3](4-change-scenarios.md#43-scenario-3--per-bet-lock-and-deadline-iteration-4)),
 and the per-Bet phase of
 [§5.2](5-design-patterns.md#iteration-4-moving-the-phase-to-the-bet) reads them.
@@ -725,14 +731,21 @@ The acceptance tests of US47 and US48 cover the behaviour.
 
 ### Implementation status
 
-Partially implemented. At
-[`86fea0e`](https://github.com/MESW-LES-2627/les-project-group-8/tree/86fea0e610911583b0e70901ef49bc6f12352088),
-the head of [#415](https://github.com/MESW-LES-2627/les-project-group-8/issues/415),
-[`Pool.bet_schedule(bet)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L300-L305)
-reads the Bet's own times and decides what the Bet allows. The reveal still
-does not:
-[`bet_deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L316-L319)
-returns the Pool's deadline, and its docstring now names
-[#630](https://github.com/MESW-LES-2627/les-project-group-8/issues/630),
-which moves the reveal, the count of Bets awaiting Resolution and the
-Leaderboard to each Bet.
+Implemented, in two steps:
+
+1. At [`86fea0e`](https://github.com/MESW-LES-2627/les-project-group-8/tree/86fea0e610911583b0e70901ef49bc6f12352088), the head of [#415](https://github.com/MESW-LES-2627/les-project-group-8/issues/415),
+   [`Pool.bet_schedule(bet)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L300-L305)
+   reads the Bet's own times and decides what the Bet allows. The reveal did
+   not yet:
+   [`bet_deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L316-L319)
+   still returned the Pool's deadline.
+2. At [`ad93a1f`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ad93a1fd75b08cc7d596baf604485b20fbd176e1), the head of [#630](https://github.com/MESW-LES-2627/les-project-group-8/issues/630)
+   ([`72ac1cf`](https://github.com/MESW-LES-2627/les-project-group-8/commit/72ac1cf24e073b26769db7992a092084102b98d5)), `bet_deadline` is gone.
+   [`bet_closed`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ad93a1fd75b08cc7d596baf604485b20fbd176e1/backend/pools/models.py#L320-L322) and
+   [`bet_revealed`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ad93a1fd75b08cc7d596baf604485b20fbd176e1/backend/pools/models.py#L324-L330) read
+   `bet_schedule(bet)`, so a Bet closes and reveals at its effective
+   deadline. The count of Bets awaiting Resolution and the Leaderboard
+   follow each Bet too:
+   [`awaiting_resolution_count` and `any_bet_closed`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ad93a1fd75b08cc7d596baf604485b20fbd176e1/backend/pools/models.py#L365-L371),
+   and [`ScoreService.get_leaderboard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ad93a1fd75b08cc7d596baf604485b20fbd176e1/backend/scores/service.py#L22-L33),
+   which counts only Picks on closed Bets.
