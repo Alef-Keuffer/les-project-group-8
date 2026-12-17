@@ -185,7 +185,8 @@ export function renderDocument(
 ): Document {
 	const slug = slugger();
 	const marked = markedFor(at, slug, site);
-	const tokens = marked.lexer(markdown);
+	// Frontmatter (an ADR's `status:`) is metadata, not text: Markdown would read it as a rule and a heading.
+	const tokens = marked.lexer(markdown.replace(/^---\n[\s\S]*?\n---\n/, ''));
 	const render = (body: Token[]) => {
 		const list = Object.assign(body, { links: tokens.links }) as TokensList;
 		marked.walkTokens(list, marked.defaults.walkTokens!);

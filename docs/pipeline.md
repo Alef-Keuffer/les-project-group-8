@@ -283,6 +283,18 @@ ref.
   reason, if any, and a gap. The live ACs of Done stories with no test are
   the page's gaps. `traceability/`, the old explorer (grilling Q12), now
   redirects here.
+- **Product Vision** (`lines/vision/`). From the vision and MVP documents
+  the claim's Product Vision section links, read at the tag
+  ([`vision.ts`](../site/src/lib/vision.ts)): the vision board's fields (the
+  `###` blocks of `## Product Vision Board`, without the template's prompts),
+  its `## Non-goals`, and the list under the MVP's `## MVP Outcomes`, each
+  linking its rendered document. A board field of the
+  [template](templates/product-vision-board.md) that is missing, a missing
+  non-goals section, or an unlinked document is a gap. Then the ADR index:
+  every `docs/adr/` file at the tag with its title and status, from its
+  frontmatter `status:`, else a `> Superseded by ADR N` or `> Partly
+  superseded by ADR N` banner, else accepted; a superseded ADR links the one
+  that superseded it.
 - **MVP burn-up.** `progress/` plots, per tag, the stories Done and the
   stories in scope, the denominator, so a drop reads as scope growth (grilling
   Q25, Q25b). Its headline is this ref's MVP progress, "N of M stories".
@@ -327,9 +339,10 @@ ref.
   boards through `PROJECT_TOKEN`; when it cannot, it warns and the page says
   the panel is not available.
 - **Documents** (`docs/<repo path without .md>/`, ADR 0017). Every Markdown
-  file the claim links, relative or as a `blob` link at any ref, gets a page
+  file the claim links, relative or as a `blob` link at any ref, and every
+  ADR in `docs/adr/`, gets a page
   built from the checkout being published: the tag, or on `staging` the
-  commit. The page opens with the document's `## Summary`
+  commit. A frontmatter block (an ADR's `status:`) is left out. The page opens with the document's `## Summary`
   ([format](writing.md#deliverables-the-executive-summary)), or a gap when it
   has none; every other `##` section starts collapsed, and a link to a
   section or a heading inside one opens it. A contents list follows the
