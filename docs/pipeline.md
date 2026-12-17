@@ -283,6 +283,20 @@ ref.
   [`scripts/iteration_panel.py`](../scripts/iteration_panel.py) reads the
   boards through `PROJECT_TOKEN`; when it cannot, it warns and the page says
   the panel is not available.
+- **Documents** (`docs/<repo path without .md>/`, ADR 0017). Every Markdown
+  file the claim links, relative or as a `blob` link at any ref, gets a page
+  built from the checkout being published: the tag, or on `staging` the
+  commit. The page opens with the document's `## Summary`
+  ([format](writing.md#deliverables-the-executive-summary)), or a gap when it
+  has none; every other `##` section starts collapsed, and a link to a
+  section or a heading inside one opens it. A contents list follows the
+  reader on a wide screen and sits above the document on a phone. Tables
+  sort by any column, fenced code is highlighted at build time
+  (highlight.js), relative links become permalinks as on the front page, and
+  one "source on `ref`" link leads to the file on GitHub. The renderer is
+  `renderDocument` in [`site/src/lib/document.ts`](../site/src/lib/document.ts),
+  the one Markdown-to-page pipeline; `claimDocuments` lists the documents and
+  `documentRoute` gives a document's page.
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.
