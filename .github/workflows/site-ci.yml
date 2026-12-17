@@ -8,6 +8,7 @@ on:
     paths:
       - "site/**"
       - ".github/workflows/site-ci.yml"
+      - "docs/**/*.md"
   pull_request:
   workflow_dispatch:
 
@@ -35,6 +36,8 @@ jobs:
             site:
               - "site/**"
               - ".github/workflows/site-ci.yml"
+              # summaries.test.ts checks that each deliverable opens with `## Summary` (docs/writing.md).
+              - "docs/**/*.md"
 
   site:
     needs: changes

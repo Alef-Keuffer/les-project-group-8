@@ -1,5 +1,11 @@
 # Data models
 
+## Summary
+
+A Pool holds Bets. A Bet holds 2–10 ordered Outcomes, or takes a free-text answer when it is open-ended. A Pick is one User's answer to one Bet, and a second answer replaces the first. The SQL migrations are the reference for tables and constraints. Flask is the only door to these tables: row-level security is on with no policies, and Flask's secret key bypasses it ([ADR 0003](adr/0003-flask-is-the-only-door-to-app-tables.md)).
+
+## Migrations
+
 - See [`001_init.sql`](../backend/migrations/001_init.sql),
   [`002_create_pool_fn.sql`](../backend/migrations/002_create_pool_fn.sql)
   (an unused alternative),
