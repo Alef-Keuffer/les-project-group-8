@@ -287,7 +287,7 @@ class Pool:
         return self.deadline
 
     def bet_closed(self, bet: Bet, now: datetime) -> bool:
-        return now >= self.bet_deadline(bet)
+        return Schedule(None, self.bet_deadline(bet)).phase(now) is Phase.CLOSED
 
     def bet_revealed(self, bet: Bet, now: datetime) -> bool:
         """Whether `bet`'s Picks and Resolution are public to every reader (ADR 0009, US48)."""
