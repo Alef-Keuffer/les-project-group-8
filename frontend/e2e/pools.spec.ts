@@ -42,11 +42,8 @@ const betCard = (page: Page, statement: string) =>
 const radio = (page: Page, label: string) => betCard(page, RADIO.statement).getByRole('radio', { name: label });
 const dropdown = (page: Page) => betCard(page, DROPDOWN.statement).getByRole('combobox', { name: 'Your pick' });
 
-/** Submits the Bet's pick form and waits until the saved Pick is shown. */
-async function savePick(page: Page, statement: string, label: string): Promise<void> {
-	const card = betCard(page, statement);
-	await card.getByRole('button', { name: /^(Save|Change) pick$/ }).click();
-	await expect(card.getByText(`Saved: ${label}`)).toBeVisible();
+async function expectSavedPick(page: Page, statement: string, label: string): Promise<void> {
+	await expect(betCard(page, statement).getByRole('status')).toHaveText(`Saved: ${label}`);
 }
 
 test('a new Pool is created empty and its page shows its name, description and deadline', async ({
@@ -71,20 +68,57 @@ test('the creator saves Picks on a radio and a dropdown Bet, then changes one af
 	await addBet(page, DROPDOWN);
 
 	await radio(page, 'Home').check();
-	await savePick(page, RADIO.statement, 'Home');
+	await expectSavedPick(page, RADIO.statement, 'Home');
 	await dropdown(page).selectOption({ label: '2–3' });
-	await savePick(page, DROPDOWN.statement, '2–3');
+	await expectSavedPick(page, DROPDOWN.statement, '2–3');
 
 	await page.reload();
+	await waitForHydration(page);
 	await expect(radio(page, 'Home')).toBeChecked();
 	await expect(dropdown(page).locator('option:checked')).toHaveText('2–3');
 
 	await radio(page, 'Away').check();
-	await savePick(page, RADIO.statement, 'Away');
+	await expectSavedPick(page, RADIO.statement, 'Away');
 
 	await page.reload();
 	await expect(radio(page, 'Away')).toBeChecked();
 	await expect(dropdown(page).locator('option:checked')).toHaveText('2–3');
+});
+
+test('a later choice saves after the in-flight choice, and is the one restored on reload', async ({ page }) => {
+	await logInAsNewUser(page);
+	const { path } = await createPool(page);
+	await addBet(page, RADIO);
+	const firstRequest = Promise.withResolvers<void>();
+	await page.route((url) => url.pathname === path && url.searchParams.has('/pick'), async (route) => {
+		await firstRequest.promise;
+		await route.continue();
+	}, { times: 1 });
+
+	const card = betCard(page, RADIO.statement);
+	await radio(page, 'Home').check();
+	await expect(card.getByRole('status')).toHaveText('Saving pick…');
+	await radio(page, 'Draw').check();
+	firstRequest.resolve();
+
+	await expectSavedPick(page, RADIO.statement, 'Draw');
+	await page.reload();
+	await expect(radio(page, 'Draw')).toBeChecked();
+	await expectSavedPick(page, RADIO.statement, 'Draw');
+});
+
+test('retry saves the same choice after the network request fails', async ({ page }) => {
+	await logInAsNewUser(page);
+	const { path } = await createPool(page);
+	await addBet(page, RADIO);
+	await page.route((url) => url.pathname === path && url.searchParams.has('/pick'), (route) => route.abort(), { times: 1 });
+
+	const card = betCard(page, RADIO.statement);
+	await radio(page, 'Home').check();
+	await expect(card.getByRole('alert')).toHaveText('Could not save your pick. Try again.');
+	await expect(radio(page, 'Home')).toBeChecked();
+	await card.getByRole('button', { name: 'Retry pick' }).click();
+	await expectSavedPick(page, RADIO.statement, 'Home');
 });
 
 test('before the deadline, another User sees neither the creator\'s Picks nor the authoring controls, and each keeps their own Pick (16.1–16.2)', async ({
@@ -95,7 +129,7 @@ test('before the deadline, another User sees neither the creator\'s Picks nor th
 	const { path } = await createPool(page);
 	await addBet(page, RADIO);
 	await radio(page, 'Home').check();
-	await savePick(page, RADIO.statement, 'Home');
+	await expectSavedPick(page, RADIO.statement, 'Home');
 
 	const context = await browser.newContext();
 	const other = await context.newPage();
@@ -107,7 +141,7 @@ test('before the deadline, another User sees neither the creator\'s Picks nor th
 	await expect(other.getByRole('heading', { name: 'Add a bet' })).toBeHidden();
 
 	await radio(other, 'Draw').check();
-	await savePick(other, RADIO.statement, 'Draw');
+	await expectSavedPick(other, RADIO.statement, 'Draw');
 	await other.reload();
 	await expect(radio(other, 'Draw')).toBeChecked();
 	await expect(other.getByText('Saved: Draw')).toBeVisible();

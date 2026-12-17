@@ -1,28 +1,24 @@
 import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
-import { poolFormError, readPoolForm, validatePoolUpdate, type PoolFormValues } from '#lib/pool.ts';
 import { loginPath } from '#lib/redirect.ts';
 import {
 	ApiError,
 	cancelJoinRequest,
-	closePicking,
 	createBet,
 	deleteBet,
-	deletePool,
 	getLeaderboard,
 	getPool,
 	leavePool,
 	listJoinRequests,
 	listPicks,
-	lockPicks,
 	requestToJoin,
 	resolveBet,
 	savePick,
 	updateBet,
-	updateCurrentUser,
-	updatePool
+	updateCurrentUser
 } from '#lib/server/api.ts';
 import { membershipAction } from '#lib/server/membership.ts';
+import { managePoolActions, poolPath, requirePoolSession, submitPoolChange } from '#lib/server/pool-actions.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
 import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
 
@@ -243,61 +239,6 @@ export async function load({
 	};
 }
 
-/** After logging in, come back to the Pool itself, not to the action's URL. */
-const poolPath = ({ params }: { params: { id: string } }) => `/pools/${params.id}`;
-
-type PoolEvent = { params: { id: string }; locals: App.Locals; cookies: Cookies; url: URL };
-
-function requirePoolSession(event: PoolEvent) {
-	if (!event.locals.session) {
-		redirect(303, loginPath(new URL(poolPath(event), event.url)));
-	}
-	return event.locals.session;
-}
-
-/** Submits a Creator action and returns an action failure when the API refuses it. */
-async function submitPoolChange<Fields extends { action: string }>(
-	event: PoolEvent,
-	call: (accessToken: string) => Promise<unknown>,
-	fields: Fields,
-	fallbackError: string
-) {
-	const session = requirePoolSession(event);
-	const { locals, cookies, url } = event;
-	const back = new URL(poolPath(event), url);
-	try {
-		await call(session.access_token);
-	} catch (err) {
-		if (err instanceof ApiError && err.status === 401) {
-			await endSession(locals, cookies);
-			redirect(303, loginPath(back));
-		}
-		if (err instanceof ApiError && err.noUser) {
-			redirect(303, '/no-user');
-		}
-		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
-		return fail(status, {
-			...fields,
-			error: err instanceof Error ? err.message : fallbackError
-		});
-	}
-}
-
-async function changePool(
-	action: 'updatePool' | 'closePicking' | 'lockPicks',
-	event: PoolEvent,
-	call: (accessToken: string) => Promise<unknown>,
-	values?: PoolFormValues
-) {
-	const failure = await submitPoolChange(
-		event,
-		call,
-		{ action, ...(values ? { values } : {}) },
-		'Could not change the pool.'
-	);
-	return failure ?? { action, saved: true };
-}
-
 export const actions = {
 	join: (event) => membershipAction('join', event, poolPath(event), (token) => requestToJoin(event.params.id, token)),
 
@@ -306,30 +247,7 @@ export const actions = {
 
 	leave: (event) => membershipAction('leave', event, poolPath(event), (token) => leavePool(event.params.id, token)),
 
-	updatePool: async (event) => {
-		requirePoolSession(event);
-		const values = readPoolForm(await event.request.formData());
-		const { errors, input } = validatePoolUpdate(values);
-		if (!input) {
-			return fail(400, { action: 'updatePool' as const, ...poolFormError(errors, values) });
-		}
-		return changePool('updatePool', event, (token) => updatePool(event.params.id, input, token), values);
-	},
-
-	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
-
-	lockPicks: (event) => changePool('lockPicks', event, (token) => lockPicks(event.params.id, token)),
-
-	deletePool: async (event) => {
-		const failure = await submitPoolChange(
-			event,
-			(token) => deletePool(event.params.id, token),
-			{ action: 'deletePool' as const },
-			'Could not delete the pool.'
-		);
-		if (failure) return failure;
-		redirect(303, '/');
-	},
+	...managePoolActions,
 
 	deleteBet: async (event) => {
 		requirePoolSession(event);

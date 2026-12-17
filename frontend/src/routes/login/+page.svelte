@@ -54,7 +54,7 @@
 	</Form>
 
 	<!-- `in`: TypeScript folds the unconfirmed failure into the plain one, dropping its flag. -->
-	{#if form && ('unconfirmed' in form || form.checkInbox)}
+	{#if form && ('unconfirmed' in form || form.resent)}
 		<ResendEmail email={form.values.email} resent={form.resent} />
 	{/if}
 </div>

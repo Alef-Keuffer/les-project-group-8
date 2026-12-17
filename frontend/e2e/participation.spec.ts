@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { logIn, newAccount, waitForHydration } from './account.ts';
+import { logIn, waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, pickOutcome, WINNER } from './pool.ts';
-import { logInAsNewUser } from './seed.ts';
+import { logInAsNewUser, seedUser } from './seed.ts';
 
 // US35: Request to join and leave a Pool (ADR 0011). 35.11, the backfill, is checked on the
 // migration itself: run.sh starts from an empty database.
@@ -134,10 +134,7 @@ test('35.7 a Member leaves and keeps their pick', async ({ browser }) => {
 
 test('35.8 a logged-out visitor logs in and comes back to ask to join', async ({ browser, page }) => {
 	const { path } = await anaAndBen(browser);
-	const ben = newAccount();
-	await logInAsNewUser(page, ben);
-	await page.getByRole('button', { name: 'Log out' }).click();
-	await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toBeVisible();
+	const ben = await seedUser();
 
 	await open(page, path);
 	await membership(page).getByRole('link', { name: 'Request to join' }).click();

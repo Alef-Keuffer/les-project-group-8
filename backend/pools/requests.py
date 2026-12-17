@@ -18,11 +18,12 @@ from .models import OPTIONS_RULE, UNSET, BetChangesInput, BetInput, BetPresentat
 def parse_new_pool(payload) -> PoolInput:
     payload = require_json_object(payload)
     # The creator and decider come from the token, and Bets are added separately.
-    accept_only(payload, "name", "description", "deadline", "listed")
+    accept_only(payload, "name", "description", "deadline", "listed", "lock_at")
     return PoolInput(
         name=_text(payload.get("name"), "name"),
         description=_string(payload.get("description", ""), "description"),
         deadline=_timestamp(payload.get("deadline")),
+        lock_at=_optional_timestamp(payload.get("lock_at"), "lock_at"),
         # New Pools are unlisted unless the Creator says otherwise (ADR 0011).
         listed=_boolean(payload.get("listed", False), "listed"),
     )

@@ -26,7 +26,7 @@
 		soon: 'border-[var(--warn-border)] bg-[var(--warn-soft)] text-[var(--warn)]',
 		locked: 'border-[var(--warn-border)] bg-[var(--warn-soft)] text-[var(--warn)]',
 		closed: 'border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--text-muted)]',
-		resolved: 'border-[var(--resolved-border)] bg-[var(--resolved-soft)] text-[var(--resolved)]'
+		resolved: 'border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--resolved)]'
 	} as const;
 
 	const dotStyles = {

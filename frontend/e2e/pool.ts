@@ -38,6 +38,22 @@ export async function createPool(
 	return new URL(page.url()).pathname;
 }
 
+/** Follows the Creator's management link, or stays on the management screen if it's already open. */
+export async function openManagePool(page: Page): Promise<Locator> {
+	if (!new URL(page.url()).pathname.endsWith('/manage')) {
+		await page.getByRole('link', { name: 'Manage pool', exact: true }).click();
+		await page.waitForURL(/\/manage$/);
+		await waitForHydration(page);
+	}
+	return page.getByRole('region', { name: 'Manage pool' });
+}
+
+export async function backToPool(page: Page, path: string): Promise<void> {
+	await page.getByRole('link', { name: 'Back to pool' }).click();
+	await page.waitForURL(path);
+	await waitForHydration(page);
+}
+
 export async function addBet(page: Page, bet: NewBet): Promise<void> {
 	await page.getByLabel('Bet statement').fill(bet.statement);
 	for (const [i, option] of bet.options.entries()) {
@@ -58,7 +74,9 @@ export async function pickOutcome(page: Page, statement: string, label: string):
 	const dropdown = card.getByRole('combobox', { name: 'Your pick' });
 	if (await dropdown.count()) await dropdown.selectOption({ label });
 	else await card.getByRole('radio', { name: label }).check();
-	await card.getByRole('button', { name: /Save pick|Change pick/ }).click();
+	// The screenshot base may still require an explicit submit.
+	const submit = card.getByRole('button', { name: /^(Save|Change) pick$/ });
+	if (await submit.count()) await submit.click();
 	await expect(card.getByText(`Saved: ${label}`)).toBeVisible();
 }
 

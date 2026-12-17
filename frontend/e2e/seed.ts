@@ -19,7 +19,7 @@ async function write<T>(query: PromiseLike<{ data: T | null; error: unknown }>):
 	return data!;
 }
 
-/** Creates a confirmed User through Supabase Auth; the sign-up trigger adds the User row. */
+/** Creates a confirmed Account through Supabase Auth; the sign-up trigger adds the User row. */
 export async function seedUser(
 	accountOrName: string | ReturnType<typeof newAccount> = newAccount()
 ): Promise<{ id: string; email: string; name: string }> {

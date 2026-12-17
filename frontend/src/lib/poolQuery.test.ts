@@ -6,6 +6,7 @@ import {
 	filterPoolsByStatus,
 	homeHref,
 	homeQuery,
+	openPoolsFirst,
 	parseSearchInput,
 	pickFeaturedPool,
 	searchInputValue
@@ -246,5 +247,19 @@ describe('pickFeaturedPool', () => {
 		];
 		expect(pickFeaturedPool(closed)?.id).toBe('closed-1');
 		expect(pickFeaturedPool([])).toBeNull();
+	});
+});
+
+describe('openPoolsFirst', () => {
+	it('puts only Pools accepting Picks first without changing the order within each group', () => {
+		const pools = [
+			makePool({ id: 'resolved', status: 'RESOLVED' }),
+			makePool({ id: 'open-1' }),
+			makePool({ id: 'locked', status: 'LOCKED' }),
+			makePool({ id: 'open-2' }),
+			makePool({ id: 'closed', status: 'CLOSED' })
+		];
+		expect(openPoolsFirst(pools).map(({ id }) => id)).toEqual(['open-1', 'open-2', 'resolved', 'locked', 'closed']);
+		expect(pools[0].id).toBe('resolved');
 	});
 });

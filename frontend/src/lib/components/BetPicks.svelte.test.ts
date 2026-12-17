@@ -16,7 +16,8 @@ const bet: Bet = {
 	resolution: { type: 'choice', winning_outcome_id: 'o1' },
 	options: [
 		{ id: 'o1', label: 'Porto' },
-		{ id: 'o2', label: 'Benfica' }
+		{ id: 'o2', label: 'Benfica' },
+		{ id: 'o3', label: 'Draw' }
 	],
 	created_at: ''
 };
@@ -42,27 +43,52 @@ describe('BetPicks', () => {
 		};
 	});
 
-	it("lists this Bet's Picks and marks the winners", async () => {
+	it("shows the winning Outcome once and separates correct Picks from other Picks", async () => {
 		const screen = await render(BetPicks, { bet });
-		const items = screen.getByRole('listitem');
-		await expect.element(items.nth(0)).toHaveTextContent('Ana Porto Winner');
-		await expect.element(items.nth(1)).toHaveTextContent('Bruno Benfica'); // exact text: no Winner tag
-		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toHaveAttribute('href', '/record/b'); // 34.11
-		await expect.element(items.nth(2)).not.toBeInTheDocument();
+		const correct = screen.getByRole('region', { name: 'Correct picks' });
+		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved — winning outcome: Porto');
+		await expect.element(correct.getByRole('listitem')).toHaveTextContent('Ana Your pick');
+		await expect.element(screen.getByText('Other outcomes')).toBeVisible();
+		await screen.getByText('Other outcomes').click();
+		await expect.element(screen.getByText('Benfica', { exact: true })).toBeVisible();
+		await expect.element(screen.getByText('Draw', { exact: true })).toBeVisible();
+		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toBeVisible();
+		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toHaveAttribute('href', '/record/b');
+		await expect.element(screen.getByRole('link', { name: 'Carla' })).not.toBeInTheDocument();
+		expect(screen.getByText('Porto', { exact: true }).all()).toHaveLength(1);
+		expect(screen.getByRole('link', { name: 'Ana' }).all()).toHaveLength(1);
+	});
+
+	it('reports when there are Picks but none for the winner', async () => {
+		page.data.picks = [pick('b', 'Bruno', 'o2')];
+		const screen = await render(BetPicks, { bet });
+		await expect.element(screen.getByText('Nobody picked the winner.')).toBeVisible();
+		await screen.getByText('Other outcomes').click();
+		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toBeVisible();
 	});
 
 	it('tags the Picks of former Members only (38.6)', async () => {
 		page.data.picks = [{ ...pick('a', 'Ana', 'o1'), former_member: true }, pick('b', 'Bruno', 'o2')];
 		const screen = await render(BetPicks, { bet });
-		const items = screen.getByRole('listitem');
-		await expect.element(items.nth(0)).toHaveTextContent('Ana former member Porto Winner');
-		await expect.element(items.nth(1)).toHaveTextContent('Bruno Benfica');
+		await expect.element(screen.getByRole('region', { name: 'Correct picks' }).getByRole('listitem')).toHaveTextContent('Ana former member Your pick');
+		await screen.getByText('Other outcomes').click();
+		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toBeVisible();
+		expect(screen.getByText('former member', { exact: true }).all()).toHaveLength(1);
 	});
 
 	it('says so when nobody picked', async () => {
 		page.data.picks = [];
 		const screen = await render(BetPicks, { bet });
 		await expect.element(screen.getByText('No picks for this bet.')).toBeVisible();
+	});
+
+	it.each(['visitor', 'load failure'])('keeps outcome labels without revealing pickers on %s', async (scenario) => {
+		if (scenario === 'visitor') page.data.user = null;
+		else page.data.pickLoadError = 'down';
+		const screen = await render(BetPicks, { bet });
+		await screen.getByText('Other outcomes').click();
+		await expect.element(screen.getByText('Draw', { exact: true })).toBeVisible();
+		await expect.element(screen.getByRole('link', { name: 'Bruno' })).not.toBeInTheDocument();
 	});
 
 	it("lists everyone's answers to a free-text Bet", async () => {
@@ -87,7 +113,7 @@ describe('BetPicks', () => {
 		];
 		const screen = await render(BetPicks, { bet: { ...textBet, resolution: { type: 'text' } } });
 		const items = screen.getByRole('listitem');
-		await expect.element(items.nth(0)).toHaveTextContent('Ana Ronaldo Correct');
+		await expect.element(items.nth(0)).toHaveTextContent('Ana Ronaldo Correct Your answer');
 		await expect.element(items.nth(1)).toHaveTextContent('Bruno Messi Incorrect');
 	});
 

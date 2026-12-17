@@ -33,11 +33,14 @@ def repo(conn):
     return PostgresPoolRepository(lambda: conn)
 
 
-def new_pool(creator_id: str, *, decider_id: str | None = None, listed: bool = False, deadline=LATER) -> NewPool:
+def new_pool(
+    creator_id: str, *, decider_id: str | None = None, listed: bool = False, deadline=LATER, lock_at=None
+) -> NewPool:
     return NewPool(
         name="World Cup",
         description="Group stage",
         deadline=deadline,
+        lock_at=lock_at,
         creator=UserSummary(creator_id, ""),
         decider=UserSummary(decider_id or creator_id, ""),
         listed=listed,
@@ -53,13 +56,15 @@ def make_named_pool(observer, creator_id: str, name: str, *, listed: bool = True
 def test_create_pool_saves_it_with_its_creator_as_member_and_its_decider(repo, conn, observer, make_account, ana):
     bruno = make_account("Bruno")
 
-    pool = repo.create_pool(new_pool(ana, decider_id=bruno, listed=True))
+    lock_at = LATER - timedelta(hours=1)
+    pool = repo.create_pool(new_pool(ana, decider_id=bruno, listed=True, lock_at=lock_at))
     conn.commit()
 
     assert (pool.name, pool.description, pool.deadline, pool.listed) == ("World Cup", "Group stage", LATER, True)
     assert (pool.creator, pool.decider) == (UserSummary(ana, "Ana"), UserSummary(bruno, "Bruno"))
     assert [(item.user, item.status) for item in pool.memberships] == [(UserSummary(ana, "Ana"), MembershipStatus.MEMBER)]
     assert pool.bets == ()
+    assert pool.lock_at == lock_at
     assert repo.get_pool(pool.id) == pool
     assert observer.execute("SELECT name FROM pools WHERE id = %s", (pool.id,)).fetchone() == ("World Cup",)
 

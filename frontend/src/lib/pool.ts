@@ -85,10 +85,13 @@ function validatePoolFields(values: {
 /** Checks a new Pool; `input` (with the deadline as UTC ISO) is set only when there are no errors. */
 export function validatePool(values: CreatePoolInput): { errors: PoolFieldErrors; input?: CreatePoolInput } {
 	const { errors, deadlineIso } = validatePoolFields(values);
+	const { lock_at, ...pool } = values;
+	const lock = validateLockAt(lock_at ?? '', deadlineIso);
+	if (lock.error) errors.lock_at = lock.error;
 	if (Object.keys(errors).length > 0 || !deadlineIso) {
 		return { errors };
 	}
-	return { errors, input: { ...values, deadline: deadlineIso } };
+	return { errors, input: { ...pool, deadline: deadlineIso, ...(lock.iso ? { lock_at: lock.iso } : {}) } };
 }
 
 /** Checks Edit Pool fields (US45, US46, US49): name and description use create rules, deadline and lock_at are checked when present. */

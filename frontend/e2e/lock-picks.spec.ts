@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { waitForHydration } from './account.ts';
-import { addBet, betCard, closePool, createPool, GOALS, join, pickOutcome, resolve, setPoolLockAt, WINNER } from './pool.ts';
+import { addBet, backToPool, betCard, closePool, createPool, GOALS, join, openManagePool, pickOutcome, resolve, setPoolLockAt, WINNER } from './pool.ts';
 import { logInAsNewUser } from './seed.ts';
 
 // US46: Lock picks (ADR 0009).
@@ -26,13 +26,17 @@ const manage = (page: Page) => page.getByRole('region', { name: 'Manage pool' })
 const badge = (page: Page, status: 'Open' | 'Locked' | 'Closed') => page.getByText(status, { exact: true });
 
 async function setLockTime(page: Page, local: string): Promise<void> {
+	await openManagePool(page);
 	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
 	await manage(page).getByLabel('Pick lock (optional)').fill(local);
 	await manage(page).getByRole('button', { name: 'Save changes' }).click();
 }
 
 async function lockNow(page: Page): Promise<void> {
-	await manage(page).getByRole('button', { name: 'Lock picks now' }).click();
+	await openManagePool(page);
+	const lock = manage(page).getByRole('button', { name: 'Lock picks now' });
+	await lock.click();
+	await expect(lock).toHaveAttribute('aria-expanded', 'true');
 	await page.getByRole('form', { name: 'Lock picks now?' }).getByRole('button', { name: 'Confirm lock' }).click();
 	await expect(badge(page, 'Locked')).toBeVisible();
 }
@@ -50,6 +54,21 @@ test('46.1 setting a lock time no later than the deadline shows it on the Pool, 
 	await setPoolLockAt(path);
 	await open(page, path);
 	await expect(badge(page, 'Locked')).toBeVisible();
+});
+
+test('saves an optional pick lock from the creation screen', async ({ page }) => {
+	await logInAsNewUser(page);
+	await open(page, '/pools/new');
+	await page.getByLabel('Name').fill('Derby at kickoff');
+	await page.getByLabel('Deadline').fill('2030-06-15T12:30');
+	const lock = page.getByLabel('Pick lock (optional)');
+	await expect(lock).toHaveAccessibleDescription(/members can no longer make or change picks/);
+	await lock.fill('2030-06-14T18:00');
+	await page.getByRole('button', { name: 'Create pool' }).click();
+	await expect(page.getByText('Picks lock 14 Jun 2030, 18:00', { exact: true })).toBeVisible();
+	await openManagePool(page);
+	await page.getByRole('button', { name: 'Edit pool' }).click();
+	await expect(lock).toHaveValue('2030-06-14T18:00');
 });
 
 test('46.2 a lock time later than the deadline is refused with an error', async ({ page }) => {
@@ -75,6 +94,7 @@ test('46.3 clicking Lock picks now and confirming locks the Pool while Picks sta
 	await open(page, path);
 	await lockNow(page);
 	await expect(badge(page, 'Locked')).toBeVisible();
+	await backToPool(page, path);
 	await expect(betCard(page, WINNER.statement).getByRole('region', { name: "Everyone's picks" })).toHaveCount(0);
 	await expect(page.getByRole('region', { name: 'Leaderboard' })).toHaveCount(0);
 
@@ -129,6 +149,7 @@ test('46.5 on a Locked Pool, adding a Bet is refused while permitted edits, dele
 	await addBet(page, GOALS);
 	await lockNow(page);
 
+	await backToPool(page, path);
 	await expect(page.getByText('Picks are locked. Bets cannot be added.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add bet' })).toHaveCount(0);
 
@@ -136,11 +157,11 @@ test('46.5 on a Locked Pool, adding a Bet is refused while permitted edits, dele
 	const winnerCard = betCard(page, WINNER.statement);
 	const editedStatement = 'Who wins the tournament?';
 	await winnerCard.getByRole('button', { name: 'Edit', exact: true }).click();
-	await expect(winnerCard.getByLabel('Option 1')).toBeDisabled();
+	await expect(winnerCard.getByLabel('Option 1')).toHaveCount(0);
 	await winnerCard.getByLabel('Bet statement').fill(editedStatement);
 	await winnerCard.getByRole('radio', { name: 'Dropdown' }).check();
 	await winnerCard.getByRole('button', { name: 'Save changes' }).click();
-	await expect(betCard(page, editedStatement).getByRole('status')).toHaveText('Changes saved.');
+	await expect(betCard(page, editedStatement).getByRole('status').filter({ hasText: 'Changes saved.' })).toHaveText('Changes saved.');
 
 	// Delete GOALS while Locked
 	const goalsCard = betCard(page, GOALS.statement);
@@ -149,6 +170,7 @@ test('46.5 on a Locked Pool, adding a Bet is refused while permitted edits, dele
 	await expect(goalsCard).toHaveCount(0);
 
 	// Move deadline while Locked
+	await openManagePool(page);
 	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
 	await manage(page).getByLabel('Deadline').fill('2031-01-20T18:00');
 	await manage(page).getByRole('button', { name: 'Save changes' }).click();
@@ -159,6 +181,7 @@ test('46.5 on a Locked Pool, adding a Bet is refused while permitted edits, dele
 	await manage(page).getByRole('button', { name: 'Close picking now' }).click();
 	await page.getByRole('form', { name: 'Close picking now?' }).getByRole('button', { name: 'Confirm close' }).click();
 	await expect(badge(page, 'Closed')).toBeVisible();
+	await backToPool(page, path);
 	await resolve(page, editedStatement, 'Home');
 });
 
@@ -211,6 +234,7 @@ test('46.7 moving the lock later or clearing it before the deadline unlocks Pick
 	await lockNow(page);
 	await expect(badge(page, 'Locked')).toBeVisible();
 
+	await openManagePool(page);
 	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
 	await manage(page).getByRole('button', { name: 'Clear lock' }).click();
 	await manage(page).getByRole('button', { name: 'Save changes' }).click();
