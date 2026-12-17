@@ -161,6 +161,7 @@ Each directory holds:
 | `increment.md` | The [Product Increment](#product-increment): the MVP progress block, then "Delivered in `<ref>`". |
 | `increment.json` | The same as JSON: `ref`, `progress` (as in [the JSON output](#the-json-output)), `board` (`title`, `url`), `gallery`, `gifs` (`sha`, `ids`: the `screenshots` commit read and the story ids with a GIF there, or `null`) and `delivered[]`, each with `id`, `title`, `issue`, `outcome`, `status`, `route`, `gif` and `debt[]` (`number`, `title`); `delivered` is `null` when the board could not be read. Also a Release asset. |
 | `backlog.md`, `backlog.json` | The iteration backlog (grilling Q27): one row per story on the board, with its epic (the parent issue), board Estimate, assignees, open blocked-by issues and outcome (from its story file); then a technical-work table of the Tasks and Bugs with no parent story, with their type, Estimate, assignees and open blockers (grilling Q25b). Also Release assets. |
+| `iterations.json` | The data of the site's [iteration panel](#the-site), from [`scripts/iteration_panel.py`](../scripts/iteration_panel.py). |
 | `index.html` | The [site](#the-site)'s front page; its `_app/` and `__data.json` sit next to it. |
 
 The `gh-pages` root holds `versions.json`, the list of published directories
@@ -234,6 +235,24 @@ ref.
   that fails reads "not available" while the others still plot. A tag's row
   reads like the headline. Each point links its tag's `CLAIM.md`. The parser is
   [`site/src/lib/burnup.ts`](../site/src/lib/burnup.ts).
+- **Iterations page** (`iterations/`). Per iteration from 3 on, each in its
+  own section (grilling Q25b, views 2 and 3): done of planned points, the
+  items added mid-iteration apart, each split into value (stories), enabling
+  (Tasks outside a story) and bugs; the carry-over; and a flow chart of points
+  closed per day, by `closedAt`. Points are the board's `Estimate`, so
+  iteration 3 and 4 points are different scales and no figure compares
+  iterations. Each cell is "N of M points" and says how many items have no
+  `Estimate`. The iteration start date has one source, the board's
+  `createdAt`: an iteration starts with its board
+  ([issue tracker](agents/issue-tracker.md)), so it starts at the end of the
+  board's creation day (UTC), and an item is planned when it was on the board
+  by then (project-item `createdAt`). It ends when the board is closed; an
+  item is done when closed as completed before that. A Task under a story is
+  never counted on its own, and an issue closed as not planned or duplicate
+  is left out and counted apart. On tag `iter-N` the page shows iterations 3
+  to N. [`scripts/iteration_panel.py`](../scripts/iteration_panel.py) reads
+  the boards through `PROJECT_TOKEN`; when it cannot, it warns and the page
+  says the panel is not available.
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.
