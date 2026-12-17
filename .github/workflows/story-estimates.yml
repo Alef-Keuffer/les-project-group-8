@@ -17,6 +17,8 @@ on:
     paths:
       - scripts/story_estimates.py
       - scripts/test_story_estimates.py
+      - scripts/board.py
+      - scripts/test_board.py
       - .github/workflows/story-estimates.yml
 
 permissions:
@@ -28,7 +30,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test the summing rule
-        run: python3 -m unittest discover -s scripts -p 'test_story_estimates.py'
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_story_estimates.py'
+          python3 -m unittest discover -s scripts -p 'test_board.py'
       - name: Sum story estimates
         if: github.event_name != 'pull_request'
         env:

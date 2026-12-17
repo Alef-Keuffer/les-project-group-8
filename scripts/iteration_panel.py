@@ -18,20 +18,15 @@ GitHub: it warns and writes {"available": false}, and the site says so.
 import argparse
 import json
 import re
-import subprocess
-import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-PREFIX = "Group 8 — Iteration"
+from board import board_items, iteration_boards, warn
+
 POINTS_FROM = 3  # iterations 1 and 2 had no Estimates: their panel counts items
 KINDS = ("value", "enabling", "bugs", "unclassified")
 DROPPED = ("NOT_PLANNED", "DUPLICATE")
 ROOT = Path(__file__).resolve().parent.parent
-
-
-def warn(message):
-    print(f"::warning::{' '.join(str(message).split())}", file=sys.stderr)
 
 
 def start_of(backlog):
@@ -104,36 +99,10 @@ def panel(board, items, today, start, points=True):
     }
 
 
-BOARDS = (
-    "query($o:String!,$c:String){organization(login:$o){projectsV2(first:50,after:$c)"
-    "{pageInfo{hasNextPage endCursor}nodes{number title url createdAt closedAt}}}}"
+CONTENT = (
+    "... on Issue{number title url closedAt stateReason issueType{name} labels(first:20){nodes{name}} "
+    "parent{labels(first:20){nodes{name}}}}"
 )
-ITEMS = (
-    "query($o:String!,$n:Int!,$c:String){organization(login:$o){projectV2(number:$n){"
-    "items(first:100,after:$c){pageInfo{hasNextPage endCursor}nodes{createdAt "
-    'estimate:fieldValueByName(name:"Estimate"){... on ProjectV2ItemFieldNumberValue{number}} '
-    "content{... on Issue{number title url closedAt stateReason issueType{name} labels(first:20){nodes{name}} "
-    "parent{labels(first:20){nodes{name}}}}}}}}}}"
-)
-
-
-def gql(query, **variables):
-    args = ["gh", "api", "graphql", "-f", f"query={query}"]
-    for k, v in variables.items():
-        args += ["-F" if isinstance(v, int) else "-f", f"{k}={v}"]
-    return json.loads(subprocess.run(args, check=True, capture_output=True, text=True).stdout)["data"]
-
-
-def pages(query, path, **variables):
-    cursor = None
-    while True:
-        conn = gql(query, **variables, **({"c": cursor} if cursor else {}))
-        for key in path:
-            conn = conn[key]
-        yield from conn["nodes"]
-        if not conn["pageInfo"]["hasNextPage"]:
-            return
-        cursor = conn["pageInfo"]["endCursor"]
 
 
 def backlog_start(n):
@@ -153,14 +122,9 @@ def main(argv=None):
     owner = args.repo.split("/")[0]
     today = datetime.now(timezone.utc).date().isoformat()
     try:
-        boards = {}
-        for b in pages(BOARDS, ("organization", "projectsV2"), o=owner):
-            m = re.fullmatch(re.escape(PREFIX) + r" (\d+)", b["title"])
-            if m and (last is None or int(m.group(1)) <= last):
-                boards[int(m.group(1))] = b
+        boards = {b["iteration"]: b for b in iteration_boards(owner) if last is None or b["iteration"] <= last}
         result = {"available": True, "iterations": [
-            panel(b, list(pages(ITEMS, ("organization", "projectV2", "items"), o=owner, n=b["number"])), today,
-                  backlog_start(n), points=n >= POINTS_FROM)
+            panel(b, list(board_items(owner, b["number"], CONTENT)), today, backlog_start(n), points=n >= POINTS_FROM)
             for n, b in sorted(boards.items())
         ]}
     except Exception as e:  # the site degrades to "not available" rather than failing the publish

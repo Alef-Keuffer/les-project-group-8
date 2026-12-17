@@ -13,33 +13,21 @@ Needs a token with the project scope in GH_TOKEN (PROJECT_TOKEN in CI). Self-che
 """
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
 
-from story_estimates import ESTIMATE, find_project, gql
-from traceability import warn
+from board import READ_ERRORS, board_items, current_board, warn
 
-ITEMS = (
-    "query($o:String!,$n:Int!,$c:String){organization(login:$o){projectV2(number:$n){title "
-    "items(first:50,after:$c){pageInfo{hasNextPage endCursor}nodes{" + ESTIMATE + " "
-    "content{... on Issue{number title url issueType{name} labels(first:20){nodes{name}} "
-    "assignees(first:10){nodes{login}} parent{number title labels(first:20){nodes{name}}} blockedBy(first:20){nodes{number title state}}}}}}}}}"
+CONTENT = (
+    "... on Issue{number title url issueType{name} labels(first:20){nodes{name}} "
+    "assignees(first:10){nodes{login}} parent{number title labels(first:20){nodes{name}}} blockedBy(first:20){nodes{number title state}}}"
 )
 
 
 def fetch_board(owner, iteration=None):
     """(board title, item nodes) through `gh api graphql`, or None when there is no such board."""
-    number = find_project(owner, iteration)
-    if number is None:
-        return None
-    items, cursor = [], None
-    while True:
-        board = gql(ITEMS, o=owner, n=number, **({"c": cursor} if cursor else {}))["organization"]["projectV2"]
-        items += board["items"]["nodes"]
-        if not board["items"]["pageInfo"]["hasNextPage"]:
-            return board["title"], items
-        cursor = board["items"]["pageInfo"]["endCursor"]
+    board = current_board(owner, iteration)
+    return board and (board["title"], list(board_items(owner, board["number"], CONTENT)))
 
 
 def labels(issue):
@@ -130,7 +118,7 @@ def main(argv=None, fetch_board=fetch_board):
     # The backlog is one view among many: a failed board read warns and publishes the rest, never fails it.
     try:
         board = fetch_board(args.repo.split("/")[0], args.iteration)
-    except (subprocess.CalledProcessError, json.JSONDecodeError, KeyError, TypeError) as error:
+    except READ_ERRORS as error:
         warn(f"No iteration backlog: reading the board failed: {error!r}")
         return 0
     if board is None:

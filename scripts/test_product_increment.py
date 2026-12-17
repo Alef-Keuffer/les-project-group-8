@@ -152,19 +152,21 @@ class FetchTest(unittest.TestCase):
             return fetch_board(["1", "2"], "o/r", iteration), warnings.getvalue()
 
     def answer(self, issues):
-        return json.dumps({"data": {"organization": {"projectsV2": {"nodes": PROJECTS}}, "repository": issues}}), 0
+        """One stdout that answers both calls: the story issues, then the board lookup."""
+        projects = {"pageInfo": {"hasNextPage": False}, "nodes": PROJECTS}
+        return json.dumps({"data": {"organization": {"projectsV2": projects}, "repository": issues}}), 0
 
     def test_a_tag_reads_its_own_iterations_board_even_when_closed(self):
         issues = {"i1": gh_issue([26], [(9, "debt", "OPEN", ["debt"]), (10, "done debt", "CLOSED", ["debt"]),
                                         (11, "a task", "OPEN", [])]),
                   "i2": gh_issue([27])}
-        board, _ = self.fetch_board(3, [self.answer(issues)])
+        board, _ = self.fetch_board(3, [self.answer(issues)] * 2)
         self.assertEqual(board["board"], "Group 8 — Iteration 3")
         self.assertEqual(board["issues"], ["1"])
         self.assertEqual(board["debt"]["1"], [{"number": 9, "title": "debt"}])
 
     def test_staging_reads_the_open_iteration_board(self):
-        board, _ = self.fetch_board(None, [self.answer({"i1": gh_issue([26]), "i2": gh_issue([27, 8])})])
+        board, _ = self.fetch_board(None, [self.answer({"i1": gh_issue([26]), "i2": gh_issue([27, 8])})] * 2)
         self.assertEqual((board["board"], board["issues"]), ("Group 8 — Iteration 4", ["2"]))
 
     def test_an_unreadable_github_gives_no_board_and_a_warning(self):
@@ -176,7 +178,7 @@ class FetchTest(unittest.TestCase):
     def test_a_missing_issue_drops_its_row_and_keeps_the_others(self):
         body = json.loads(self.answer({"i1": None, "i2": gh_issue([27])})[0])
         body["errors"] = [{"type": "NOT_FOUND", "message": "Could not resolve to an Issue with the number of 1."}]
-        board, warnings = self.fetch_board(4, [(json.dumps(body), 1)])
+        board, warnings = self.fetch_board(4, [(json.dumps(body), 1), self.answer({})])
         self.assertEqual((board["issues"], list(board["debt"])), (["2"], ["2"]))
         self.assertEqual(warnings.count("::warning::"), 1)
         self.assertIn("Could not resolve to an Issue with the number of 1.", warnings)

@@ -106,6 +106,7 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_product_increment.py'
           python3 -m unittest discover -s scripts -p 'test_iteration_backlog.py'
           python3 -m unittest discover -s scripts -p 'test_iteration_panel.py'
+          python3 -m unittest discover -s scripts -p 'test_board.py'
 
       # The same generator as the Traceability check, with the story issues and board read through PROJECT_TOKEN.
       - name: Generate the views

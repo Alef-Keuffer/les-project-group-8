@@ -26,10 +26,11 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from board import READ_ERRORS, current_board, warn
+
 REQUIRED = ("id", "title", "epic")
 NO_RESULT = "no result yet"
 UNKNOWN = "Unknown"
-ITERATION_PROJECT = "Group 8 — Iteration"
 # test(…) or test.describe(…), with an optional modifier, then its title string.
 E2E_CALL = re.compile(
     r"""(?<![.\w])test(\.describe)?(?:\.(?:only|skip|fixme|fail|serial|parallel))?\(\s*(['"`])((?:\\.|(?!\2).)*)\2"""
@@ -284,17 +285,14 @@ def progress(stories):
     }
 
 
-def warn(message):
-    """A GitHub Actions warning annotation, on one line, on stderr so it stays out of the summary."""
-    print(f"::warning::{' '.join(str(message).split())}", file=sys.stderr)
-
-
 def fetch_issues(numbers, repo):
     """{number: {state, state_reason, labels, board_status}} for the given issue numbers, through `gh api graphql`.
 
     board_status is the issue's `Status` on the current iteration's project (the open "Group 8 — Iteration" project
     with the highest number), or None when it is not on that project. Needs a token with the `project` scope.
     """
+    if not numbers:
+        return {}
     owner, name = repo.split("/")
     fields = (
         "state stateReason labels(first: 50) { nodes { name } } "
@@ -302,10 +300,7 @@ def fetch_issues(numbers, repo):
         'fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } }'
     )
     issues = " ".join(f"i{n}: issue(number: {int(n)}) {{ {fields} }}" for n in numbers)
-    query = (
-        f'query {{ organization(login: "{owner}") {{ projectsV2(first: 100) {{ nodes {{ number title closed }} }} }} '
-        f'repository(owner: "{owner}", name: "{name}") {{ {issues} }} }}'
-    )
+    query = f'query {{ repository(owner: "{owner}", name: "{name}") {{ {issues} }} }}'
     # Never fail the check on GitHub: keep what it could read, warn about the rest, and leave the others Unknown.
     out = subprocess.run(["gh", "api", "graphql", "-f", f"query={query}"], capture_output=True, text=True)
     try:
@@ -315,15 +310,16 @@ def fetch_issues(numbers, repo):
     for error in body.get("errors") or []:
         warn(f"Reading the story issues: {error.get('message', error)}")
     data = body.get("data")
-    if not data or not data.get("organization") or not data.get("repository"):
+    if not data or not data.get("repository"):
         reason = body.get("message") or out.stderr.strip() or f"gh exited {out.returncode}"
         warn(f"Could not read the story issues, so their stories show Unknown: {reason}")
         return {}
-    iterations = [
-        p["number"] for p in data["organization"]["projectsV2"]["nodes"]
-        if p and not p["closed"] and p["title"].startswith(ITERATION_PROJECT)
-    ]
-    current = max(iterations, default=None)
+    try:
+        board = current_board(owner)
+    except READ_ERRORS as error:
+        warn(f"Could not read the iteration board, so the stories show Unknown: {getattr(error, 'stderr', None) or error!r}")
+        return {}
+    current = board and board["number"]
     found = {}
     for alias, item in data["repository"].items():
         if item is None:
