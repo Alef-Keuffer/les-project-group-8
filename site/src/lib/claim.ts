@@ -3,11 +3,15 @@ import { Marked, type Token, type Tokens, type TokensList } from 'marked';
 /** Where the claim lives: its repo, the tag or commit its permalinks point at, and its path in the repo. */
 export type ClaimAt = { repo: string; target: string; path: string };
 
+export type Link = { text: string; href: string };
+
 export type Section = {
 	/** The `##` heading's text and anchor; null for the text before the first one. */
 	title: string | null;
 	id: string | null;
 	html: string;
+	/** Every link in the section, in order, after the permalink rewrite: the evidence the site shows for it. */
+	links: Link[];
 	/** The generated views this section expands into, rendered. */
 	views: { title: string; html: string }[];
 };
@@ -77,9 +81,12 @@ export function claimPage(claim: string, views: string, at: ClaimAt): Section[] 
 			}
 		}
 	});
-	const render = (body: Token[], links: TokensList['links']) => {
+	const render = (body: Token[], links: TokensList['links'], found: Link[] = []) => {
 		const list = Object.assign(body, { links }) as TokensList;
-		marked.walkTokens(list, marked.defaults.walkTokens!);
+		marked.walkTokens(list, (token) => {
+			marked.defaults.walkTokens!(token);
+			if (token.type === 'link') found.push({ text: token.text, href: token.href });
+		});
 		return marked.parser(list);
 	};
 	const viewTokens = marked.lexer(views);
@@ -91,10 +98,12 @@ export function claimPage(claim: string, views: string, at: ClaimAt): Section[] 
 		const title = heading?.text ?? null;
 		const id = title === null ? null : slug(title);
 		const wanted = title === null ? [] : (VIEWS_FOR[title.toLowerCase()] ?? []);
+		const links: Link[] = [];
 		return {
 			title,
 			id,
-			html: render(body, claimTokens.links),
+			html: render(body, claimTokens.links, links),
+			links,
 			views: wanted.flatMap((name) => {
 				const part = viewParts.get(name);
 				return part ? [{ title: name, html: render(part.body, viewTokens.links) }] : [];

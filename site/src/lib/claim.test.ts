@@ -53,6 +53,20 @@ describe('claimPage', () => {
 		expect(sections[2].views).toEqual([]);
 	});
 
+	it("lists each section's own links, as permalinks", () => {
+		const claim =
+			'# CLAIM\n\n[tag](https://x.test/tag)\n\n## Unit Tests\n\nOpen [the policy](../../testing.md#policy) and [run 7][run].\n\n[run]: https://x.test/runs/7';
+		const [intro, unit] = claimPage(claim, '', at);
+		expect(intro.links).toEqual([{ text: 'tag', href: 'https://x.test/tag' }]);
+		expect(unit.links).toEqual([
+			{
+				text: 'the policy',
+				href: 'https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/testing.md#policy'
+			},
+			{ text: 'run 7', href: 'https://x.test/runs/7' }
+		]);
+	});
+
 	it('expands the Product Increment into the generated one, or the MVP progress without it', () => {
 		const claim = '# CLAIM\n\n## Product Increment\n\nAccept.';
 		const increment = claimPage(
