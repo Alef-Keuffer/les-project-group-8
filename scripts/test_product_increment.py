@@ -55,6 +55,13 @@ class IncrementTest(unittest.TestCase):
         rows = self.delivered()["delivered"]
         self.assertEqual([(row["id"], row["status"]) for row in rows], [("US46", "Done"), ("US58", "In progress")])
 
+    def test_a_story_dropped_from_the_iteration_leaves_the_increment(self):
+        # US36 and US43 stayed on the Iteration 4 board after they went Obsolete (#649).
+        report = {**REPORT, "stories": REPORT["stories"] + [story("US36", "Approval-only Pools", "Obsolete", issue="344")]}
+        board = {**BOARD, "issues": BOARD["issues"] + ["344"]}
+        rows = increment(report, board, GALLERY, "iter-4", REPO)["delivered"]
+        self.assertEqual([row["id"] for row in rows], ["US46", "US58"])
+
     def test_a_row_takes_its_route_from_the_story_file_and_its_gif_from_the_gallery_by_id(self):
         us46, us58 = self.delivered()["delivered"]
         self.assertEqual(us46["route"], "/pools/{id}")

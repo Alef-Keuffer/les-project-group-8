@@ -1,9 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { frozenProgress, withOutcome, type Published } from '#lib/burnup.ts';
-import { claimPath } from '#lib/claim.ts';
-import { ref, repo, root, target, viewsDir } from '#lib/env.ts';
+import { frozenProgress, withOutcome } from './burnup.ts';
+import { repo, root } from './env.ts';
 
 /** `git` in the checkout; '' when it fails, such as a tag this checkout has not fetched. */
 function git(...args: string[]): string {
@@ -17,16 +16,19 @@ function git(...args: string[]): string {
 	}
 }
 
-export function load() {
-	// Iterations 0–3 are points only, from each tag's frozen user-stories document (grilling Q23), scoped by
-	// today's story files' `outcome` like Q25; a tag whose document has no status headings, like iter-0, is skipped.
+/**
+ * The burn-up's points for iterations 0–3 (Burnup.svelte), each linking its tag's claim. They are points only,
+ * from each tag's frozen user-stories document (grilling Q23), scoped by today's story files' `outcome` like Q25;
+ * a tag whose document has no status headings, like iter-0, is skipped.
+ */
+export function frozenPoints() {
 	const stories = join(root, 'docs/stories');
 	const outcomes = withOutcome(
 		readdirSync(stories)
 			.filter((f) => /^US\d+\.md$/.test(f))
 			.map((f) => readFileSync(join(stories, f), 'utf8'))
 	);
-	const frozen = git('tag', '--list', 'iter-*')
+	return git('tag', '--list', 'iter-*')
 		.split('\n')
 		.map((tag) => Number(/^iter-(\d+)$/.exec(tag)?.[1] ?? -1))
 		.filter((n) => n >= 0 && n < 4)
@@ -45,21 +47,4 @@ export function load() {
 					]
 				: [];
 		});
-
-	const json = viewsDir && join(viewsDir, 'traceability.json');
-	const progress: Published | undefined =
-		json && existsSync(json) ? JSON.parse(readFileSync(json, 'utf8')).progress : undefined;
-	const claims = readdirSync(join(root, 'docs/iterations')).map(
-		(n) => `docs/iterations/${n}/CLAIM.md`
-	);
-	const path = claimPath(
-		claims.filter((p) => existsSync(join(root, p))),
-		ref
-	);
-	return {
-		repo,
-		frozen,
-		progress,
-		claim: path && `https://github.com/${repo}/blob/${target}/${path}`
-	};
 }

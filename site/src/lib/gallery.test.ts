@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gallery } from './gallery.ts';
+import { gallery, recordings } from './gallery.ts';
 
 const repo = 'MESW-LES-2627/les-project-group-8';
 const raw = (file: string) => `https://github.com/${repo}/raw/abc/stories/${file}`;
@@ -37,6 +37,21 @@ describe('gallery', () => {
 	it('lists the stories without GIFs when the gallery cannot be read', () => {
 		expect(gallery(stories.slice(0, 1), null, repo)).toEqual([
 			{ ...stories[0], gif: null, still: null }
+		]);
+	});
+});
+
+describe('recordings', () => {
+	it("gives each delivered story, in the increment's order, its recording, and adds none", () => {
+		const delivered = [
+			{ id: 'US46', debt: [{ number: 601, title: 'Locking races' }] },
+			{ id: 'US58', debt: [] }
+		];
+		expect(
+			recordings(delivered, { sha: 'abc', ids: ['US1', 'US46'], stills: ['US46'] }, repo)
+		).toEqual([
+			{ ...delivered[0], gif: raw('US46.gif'), still: raw('US46.png') },
+			{ ...delivered[1], gif: null, still: null }
 		]);
 	});
 });

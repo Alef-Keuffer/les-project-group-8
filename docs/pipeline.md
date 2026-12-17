@@ -184,7 +184,9 @@ Product Increment (grilling Q3, Q28). It opens with a short block, the MVP
 progress overall and per outcome as "N of M stories". Under a `<details>`
 "See more" comes the "Delivered in `<ref>`" table, one row per story issue on
 the iteration's board: for tag `iter-N` the "Group 8 — Iteration N" board,
-otherwise the open one with the highest number. Each row has:
+otherwise the open one with the highest number. A story whose derived status
+is `Obsolete` was dropped, so it has no row even while its issue stays on the
+board. Each row has:
 
 | Column | From |
 | --- | --- |
@@ -304,7 +306,13 @@ ref.
   one per issue, and every file the report shows at 0% of lines. Tests per
   pull request are a stated gap until a snapshot lists them; the page links
   the compare from the previous tag instead.
-- **MVP burn-up.** `progress/` plots, per tag, the stories Done and the
+- **Product Increment** (`lines/increment/`). The MVP progress, the stories
+  delivered, how many have a recording and the known debt, as figures; then
+  the MVP burn-up; then one card per row of `increment.json`'s `delivered`
+  (so a dropped story is not there), with its status, outcome, issue, route,
+  known debt and recording. A delivered story without a recording is a gap.
+  `progress/` and `gallery/` now redirect here.
+- **MVP burn-up** ([`Burnup.svelte`](../site/src/lib/Burnup.svelte)). It plots, per tag, the stories Done and the
   stories in scope, the denominator, so a drop reads as scope growth (grilling
   Q25, Q25b). Its headline is this ref's MVP progress, "N of M stories".
   Iterations 0 to 3 are points only, parsed from the `### USn: title — Status`
@@ -317,7 +325,8 @@ ref.
   `versions.json` like the switcher; each tag is fetched on its own, and one
   that fails reads "not available" while the others still plot. A tag's row
   reads like the headline. Each point links its tag's `CLAIM.md`. The parser is
-  [`site/src/lib/burnup.ts`](../site/src/lib/burnup.ts).
+  [`site/src/lib/burnup.ts`](../site/src/lib/burnup.ts); the frozen points come
+  from [`burnup.server.ts`](../site/src/lib/burnup.server.ts).
 - **Iterations page** (`iterations/`). Per iteration, each in its own
   section (grilling Q25b, views 2 and 3): done of planned, the items added
   mid-iteration apart, each split into value (stories), enabling (issue type
@@ -395,11 +404,10 @@ ref.
   summary names the latest real next action. A carried-forward action links
   back to its old id. `retrospectives/`, the old chain, redirects here. The
   parser is [`site/src/lib/retro.ts`](../site/src/lib/retro.ts).
-- **Story gallery** (`/gallery/`, grilling Q12). Each story's recording from
+- **Story recordings** (grilling Q12). Each delivered story's recording from
   the `screenshots` branch the [Stories workflow](../.github/workflows/stories.yml)
   writes, as `scripts/product_increment.py` read it into `increment.json`'s
-  `gifs`, with its title and derived status from `traceability.json`. A card
-  shows the recording's still, its last frame, and plays the GIF on hover, on
+  `gifs`. A card shows the recording's still, its last frame, and plays the GIF on hover, on
   tap and while in view; under `prefers-reduced-motion` only a click plays it
   ([`StoryRecording.svelte`](../site/src/lib/StoryRecording.svelte), which
   every page showing a recording uses). A recording from a gallery without

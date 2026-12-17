@@ -58,10 +58,7 @@ export const LINES: Line[] = [
 		key: 'increment',
 		title: 'Product Increment',
 		claimHeading: 'Product Increment',
-		pages: [
-			{ route: '/gallery', label: 'Story gallery' },
-			{ route: '/progress', label: 'MVP burn-up' }
-		]
+		pages: [{ route: '/lines/increment', label: 'Product Increment page' }]
 	},
 	{
 		n: 7,
