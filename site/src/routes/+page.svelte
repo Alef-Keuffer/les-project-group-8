@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Hero from '#lib/Hero.svelte';
 	import Visual from '#lib/Visual.svelte';
 
 	let { data } = $props();
@@ -13,21 +14,12 @@
 	<title>PoolWithFriends: {data.ref}</title>
 </svelte:head>
 
-<div class="strip">
-	<div>
-		<span class="label">{data.iteration ? `Iteration ${data.iteration}` : data.ref}</span>
-		<h1>PoolWithFriends, line by line</h1>
-		<p class="muted">
-			{#if source}
-				Each line of the grading sheet, with the evidence its section of
-				<a href={source}><code>CLAIM.md</code></a> links at <code>{data.target}</code>.
-			{:else}
-				No claim on <code>{data.ref}</code>, so no line has evidence yet.
-			{/if}
-		</p>
-	</div>
-	<img src="badge.svg" alt="MVP progress" />
-</div>
+<Hero
+	label={data.iteration ? `Iteration ${data.iteration}` : data.ref}
+	{source}
+	target={data.target}
+	{...data.hero}
+/>
 
 <div class="ledger" id="lines">
 	{#each data.rows as { line, section, glance } (line.key)}
@@ -89,22 +81,6 @@
 </p>
 
 <style>
-	.strip {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 12px 24px;
-		padding: 24px 0;
-	}
-	.strip h1 {
-		font-size: 28px;
-		letter-spacing: -0.02em;
-		margin: 6px 0 4px;
-	}
-	.strip p {
-		margin: 0;
-	}
 	.muted {
 		color: var(--text-muted);
 	}
