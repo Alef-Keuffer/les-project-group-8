@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build the AC-to-test matrix from the story files and the tests' AC ids (grilling Q9, Q17; ADR 0014).
 
-    python3 scripts/traceability.py [--key KEY] [--junit backend=junit.xml --run backend=RUN_ID:HEAD_SHA]
-                                    [--junit e2e=junit.xml --run e2e=RUN_ID:HEAD_SHA] [--json matrix.json] [--github]
+    python3 scripts/traceability.py [--key KEY] [--junit backend=junit.xml --run backend=RUN_ID:HEAD_SHA[:EVENT]]
+                                    [--junit e2e=junit.xml --run e2e=RUN_ID:HEAD_SHA[:EVENT]] [--json matrix.json] [--github]
 
 Reads every docs/stories/USn.md, finds the tests that name ACs in backend/tests (pytest marker `ac`) and
 frontend/e2e/*.spec.ts (Playwright tag `@ac:<id>`), and prints the matrix (story, AC, tests, result) as
@@ -332,7 +332,7 @@ def fetch_issues(numbers, repo):
 def build(root, junit, issues=None):
     """The matrix as a dict: stories with their ACs, tests and derived status, the MVP progress, the gaps and the errors.
 
-    junit maps a suite to {"path", and optionally "key", "run_id", "head_sha"}: its file and the run it came from.
+    junit maps a suite to {"path", and optionally "key", "run_id", "head_sha", "event"}: its file and the run it came from.
     issues maps an issue number to that issue as fetch_issues gives it; a story whose issue is missing is Unknown.
     """
     root = Path(root)
@@ -367,7 +367,7 @@ def build(root, junit, issues=None):
         for story in stories for ac in story["acs"] if ac["live"] and not ac["tests"]
     ]
     return {"stories": stories, "progress": progress(stories), "gaps": gaps, "errors": list(dict.fromkeys(errors)), "junit": {
-        suite: {field: junit[suite].get(field) for field in ("key", "run_id", "head_sha")} for suite in sorted(junit)
+        suite: {field: junit[suite].get(field) for field in ("key", "run_id", "head_sha", "event")} for suite in sorted(junit)
     }}
 
 
@@ -416,7 +416,8 @@ def render_markdown(report):
     )
     for suite, origin in report["junit"].items():
         if origin["run_id"]:
-            lines += ["", f"{suite} results: run {origin['run_id']} at {origin['head_sha']} (key {origin['key']})."]
+            commit = f"PR head {origin['head_sha']}" if origin.get("event") == "pull_request" else origin["head_sha"]
+            lines += ["", f"{suite} results: run {origin['run_id']} at {commit} (key {origin['key']})."]
     if missing:
         lines += ["", f"No JUnit results yet for {', '.join(missing)}: those tests show \"{NO_RESULT}\"."]
     if report["errors"]:
@@ -437,8 +438,8 @@ def render_markdown(report):
 def main(argv=None, root=Path(__file__).resolve().parent.parent):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--junit", action="append", default=[], metavar="SUITE=PATH", help="backend=… or e2e=…")
-    parser.add_argument("--run", action="append", default=[], metavar="SUITE=RUN_ID:HEAD_SHA",
-                        help="the workflow run and commit a suite's JUnit came from")
+    parser.add_argument("--run", action="append", default=[], metavar="SUITE=RUN_ID:HEAD_SHA[:EVENT]",
+                        help="the workflow run, commit and run event (pull_request, push) a suite's JUnit came from")
     parser.add_argument("--key", help="the tree key the JUnit artifacts were found under")
     parser.add_argument("--json", type=Path, help="also write the matrix as JSON here")
     parser.add_argument("--github", action="store_true",
@@ -452,7 +453,8 @@ def main(argv=None, root=Path(__file__).resolve().parent.parent):
     if set(runs) - set(junit):
         parser.error("--run names a suite with no --junit")
     for suite, run in runs.items():
-        junit[suite]["run_id"], _, junit[suite]["head_sha"] = run.partition(":")
+        junit[suite]["run_id"], _, rest = run.partition(":")
+        junit[suite]["head_sha"], _, junit[suite]["event"] = rest.partition(":")
     issues = {}
     if args.github:
         numbers = sorted({fields["issue"] for fields in (frontmatter(p.read_text()) for p in (root / "docs/stories").glob("US*.md"))

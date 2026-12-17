@@ -65,6 +65,23 @@ class PublishViewsTest(unittest.TestCase):
         self.assertIn(RUN, first)
         self.assertIn("backend results: run 41 at fedcba (key k1).", body)
 
+    def test_the_release_body_links_the_claim_and_the_changes_since_the_last_iteration(self):
+        body = (self.publish() / "views.md").read_text()
+        self.assertIn(f"https://github.com/{REPO}/blob/iter-4/docs/iterations/4/CLAIM.md", body)
+        self.assertIn(f"https://github.com/{REPO}/compare/iter-3...iter-4", body)
+
+    def test_the_first_iteration_and_staging_have_no_compare_link(self):
+        self.assertNotIn("/compare/", (self.publish(ref="iter-0") / "views.md").read_text())
+        staging = (self.publish(ref="staging") / "views.md").read_text()
+        self.assertNotIn("/compare/", staging)
+        self.assertNotIn("CLAIM.md", staging)
+
+    def test_the_story_index_escapes_pipes_in_every_frontmatter_cell(self):
+        piped = {**REPORT, "stories": [story("US1", "t", "E|1", "Done", outcome="O|1")]}
+        body = (self.publish(piped) / "views.md").read_text()
+        self.assertIn("| E\\|1 | O\\|1 | Done |", body)
+        self.assertIn("| E\\|1 | 1 of 1 stories |", body)
+
     def test_the_release_body_has_progress_matrix_story_index_and_epic_map(self):
         body = (self.publish() / "views.md").read_text()
         for heading in ("## MVP progress", "## AC-to-test matrix", "## Story index", "## Epic map"):

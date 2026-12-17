@@ -52,15 +52,20 @@ def release_body(report, ref, sha, run_url, repo):
     """The Release body: where it came from, the MVP progress and matrix, the story index and the epic map."""
     link = {story["id"]: f"[{story['id']}](https://github.com/{repo}/blob/{ref}/docs/stories/{story['id']}.md)"
             for story in report["stories"]}
-    lines = [f"Generated from `{ref}` at commit {sha} by run {run_url}. Do not edit: CI writes it.", "",
-             render_markdown(report), "## Story index", "",
+    lines = [f"Generated from `{ref}` at commit {sha} by run {run_url}. Do not edit: CI writes it.", ""]
+    if ref.startswith("iter-"):
+        n = ref.removeprefix("iter-")
+        lines += [f"Claim: https://github.com/{repo}/blob/{ref}/docs/iterations/{n}/CLAIM.md", ""]
+        if n.isdigit() and int(n) > 0:
+            lines += [f"Changes since iteration {int(n) - 1}: https://github.com/{repo}/compare/iter-{int(n) - 1}...{ref}", ""]
+    lines += [render_markdown(report), "## Story index", "",
              "| Story | Title | Epic | Outcome | Status | Issue |", "| --- | --- | --- | --- | --- | --- |"]
     for story in report["stories"]:
         fields = story["frontmatter"]
         issue = f"#{fields['issue']}" if fields.get("issue") else ""
         stretch = " (stretch)" if story["stretch"] else ""
-        lines.append(f"| {link[story['id']]} | {cell(story['title'])} | {fields.get('epic', '')} | "
-                     f"{fields.get('outcome', '')} | {story['status']}{stretch} | {issue} |")
+        lines.append(f"| {link[story['id']]} | {cell(story['title'])} | {cell(fields.get('epic', ''))} | "
+                     f"{cell(fields.get('outcome', ''))} | {cell(story['status'])}{stretch} | {issue} |")
     # Each epic's stories, with how many are Done of those not Obsolete.
     lines += ["", "## Epic map", "", "| Epic | Done | Stories |", "| --- | --- | --- |"]
     epics = {}
@@ -70,7 +75,7 @@ def release_body(report, ref, sha, run_url, repo):
         counted = [story for story in stories if story["status"] != "Obsolete"]
         done = sum(story["status"] == "Done" for story in counted)
         listed = ", ".join(f"{link[story['id']]} ({story['status']})" for story in stories)
-        lines.append(f"| {epic} | {done} of {len(counted)} stories | {listed} |")
+        lines.append(f"| {cell(epic)} | {done} of {len(counted)} stories | {listed} |")
     # shortcut: a Release body holds 125,000 characters; past that, move the matrix's details table to the site only.
     return "\n".join(lines) + "\n"
 
