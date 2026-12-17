@@ -45,12 +45,12 @@ def test_newest_pool_comes_first(
     assert [pool["name"] for pool in response.get_json()] == ["Second", "First"]
 
 
-@pytest.mark.ac("3.3")
+@pytest.mark.ac("45.7")
 def test_pool_past_its_deadline_is_closed(
     client,
     pool_repo,
 ):
-    # Given a pool whose deadline has passed and has no winner
+    # Given a pool whose deadline has passed and is not resolved
     # (the API refuses past deadlines, so it is placed straight into the repository)
     now = datetime.now(timezone.utc)
     ana = UserSummary(id=str(uuid.uuid4()), name="Ana")

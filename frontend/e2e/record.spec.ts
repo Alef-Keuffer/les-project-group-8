@@ -221,7 +221,7 @@ test('34.11 every name on a Pool’s page and in its Members list leads to that 
 	await expect(page.getByRole('heading', { name: bruno.name, level: 1 })).toBeVisible();
 });
 
-test('32.6, 34.12 a Record cannot be asked for over no Pools', { tag: ['@ac:32.6', '@ac:34.12'] }, async ({ page }) => {
+test('34.12 a Record cannot be asked for over no Pools', { tag: ['@ac:34.12'] }, async ({ page }) => {
 	const ana = await seedUser();
 	await seedRecord(await seedPool(ana.id), ana.id, 1, 0);
 	await openRecord(page, ana);

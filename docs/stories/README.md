@@ -19,17 +19,18 @@ issue and the board. The one exception is `status` on a legacy story (below).
 | `issue`   | yes, once the issue exists | The story issue's number: `472`. A new story's file comes first (see [issue-tracker.md](../agents/issue-tracker.md#story-files)); a legacy story has none. |
 | `route`   | no       | Where to see the story on production: `/signup`. |
 | `amends`  | no       | The ids of other stories' ACs this story changes: `[1.1, 1.6]`. |
-| `status`  | legacy only | The frozen status of a story that predates story issues and so has no issue: `Done`, `Obsolete`. Every other story's status comes from its issue. |
+| `status`  | legacy only | The frozen status of a story that predates story issues and so has no issue: `Done`, `Obsolete`, `Later`. Every other story's status comes from its issue. |
 
 ## Body
 
 1. `# USn: <title>`.
-2. The story sentence: `**As** …, **I want** …, **so that** …`.
+2. The story sentence: `**As** …, **I want** …, **so that** …`. A story may lack
+   one only when it is `Obsolete` and its source has none.
 3. For a story with `amends`: one line naming each AC it replaces and what still holds.
 4. `## Acceptance criteria`: a table with columns `AC`, `Given`, `When`,
    `Then`. Each AC id is `<story number>.<k>` (`58.1`). An id never changes
    and is never reused, so tests can name it.
-5. `## Notes`: the grilling decisions, ADRs and other context behind the story.
+5. `## Notes` (optional): the grilling decisions, ADRs and other context behind the story.
 
 ## Superseding an AC
 
@@ -40,4 +41,5 @@ through and its `Then` cell ends with the AC that replaces it:
 | ~~1.1~~ | I am on the sign-up page | I sign up … | I am logged in … Superseded by 58.1 ([US58](US58.md)). |
 ```
 
-The replacing story lists the old id in `amends`. A test names only live ACs.
+The replacing story lists the old id in `amends`. An AC can be superseded by
+more than one AC: its `Then` cell names each of them. A test names only live ACs.
