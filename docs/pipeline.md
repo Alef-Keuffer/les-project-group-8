@@ -135,8 +135,10 @@ after it, an admin sets Settings > Pages to deploy from the `gh-pages` branch,
    [Product Increment](#product-increment), and
    [`scripts/iteration_backlog.py`](../scripts/iteration_backlog.py) reads the
    board through `PROJECT_TOKEN`: on tag `iter-N`, the board "Group 8 —
-   Iteration N"; on `staging` or a tag with no iteration folder, the open
-   board. With no `PROJECT_TOKEN`, there is no backlog. Then
+   Iteration N"; on `staging`, a manual run (`workflow_dispatch`) or a tag
+   with no iteration folder, the open board. With no `PROJECT_TOKEN`, or when
+   the board read fails, there is no backlog: the read warns, and the other
+   views still publish. Then
    [`scripts/publish_views.py`](../scripts/publish_views.py) writes the
    directory and the job pushes it to `gh-pages`. On a tag, it creates the
    Release, or replaces the body and assets of an existing one that this
@@ -154,7 +156,7 @@ Each directory holds:
 | `badge.svg` | MVP progress, "N of M stories" or "not available". Also a Release asset. The claim embeds it from Pages ([evaluation](evaluation.md#rules-that-cap-scores)). |
 | `increment.md` | The [Product Increment](#product-increment): the MVP progress block, then "Delivered in `<ref>`". |
 | `increment.json` | The same as JSON: `ref`, `progress` (as in [the JSON output](#the-json-output)), `board` (`title`, `url`), `gallery` and `delivered[]`, each with `id`, `title`, `issue`, `outcome`, `status`, `route`, `gif` and `debt[]` (`number`, `title`); `delivered` is `null` when the board could not be read. Also a Release asset. |
-| `backlog.md`, `backlog.json` | The iteration backlog (grilling Q27): one row per story on the board, with its epic (the parent issue), board Estimate, assignees, blocked-by issues and outcome (from its story file). Also Release assets. |
+| `backlog.md`, `backlog.json` | The iteration backlog (grilling Q27): one row per story on the board, with its epic (the parent issue), board Estimate, assignees, open blocked-by issues and outcome (from its story file); then a technical-work table of the Tasks and Bugs with no parent story, with their type, Estimate, assignees and open blockers (grilling Q25b). Also Release assets. |
 | `index.html` | A plain page linking every file above, until the site app exists. |
 
 ### Product Increment

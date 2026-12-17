@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from iteration_backlog import backlog_rows, main, render_markdown
+from iteration_backlog import backlog_rows, main, render_markdown, technical_rows
 
 REPO = "MESW-LES-2627/les-project-group-8"
 ISSUES = f"https://github.com/{REPO}/issues"
@@ -16,6 +16,7 @@ def issue(number, title, labels, **fields):
     return {"number": number, "title": title, "url": f"{ISSUES}/{number}",
             "labels": {"nodes": [{"name": name} for name in labels]},
             "assignees": {"nodes": [{"login": login} for login in fields.get("assignees", [])]},
+            "issueType": {"name": fields["type"]} if "type" in fields else None,
             "parent": fields.get("parent"),
             "blockedBy": {"nodes": fields.get("blocked_by", [])}}
 
@@ -24,11 +25,20 @@ def issue(number, title, labels, **fields):
 ITEMS = [
     {"estimate": {"number": 13.0}, "content": issue(
         408, "US46: Lock picks", ["user-story"], assignees=["alice", "bob"],
-        parent={"number": 300, "title": "E9: Creator Pool management"},
+        type="Feature", parent={"number": 300, "title": "E9: Creator Pool management", "labels": {"nodes": [{"name": "epic"}]}},
         blocked_by=[{"number": 407, "title": "Change the deadline", "state": "OPEN"},
                     {"number": 406, "title": "Edit a Pool", "state": "CLOSED"}])},
     {"estimate": None, "content": issue(500, "Confirm my email", ["user-story"])},
-    {"estimate": {"number": 3.0}, "content": issue(501, "Contract: lock time", [], parent={"number": 408, "title": "Lock picks"})},
+    {"estimate": {"number": 3.0}, "content": issue(
+        501, "Contract: lock time", [], type="Task",
+        parent={"number": 408, "title": "Lock picks", "labels": {"nodes": [{"name": "user-story"}]}})},
+    {"estimate": {"number": 2.0}, "content": issue(
+        502, "Publish the views | CI", [], type="Task", assignees=["carol"],
+        blocked_by=[{"number": 501, "title": "Contract: lock time", "state": "OPEN"},
+                    {"number": 499, "title": "Old", "state": "CLOSED"}])},
+    {"estimate": None, "content": issue(
+        503, "Leaderboard ties", ["bug"], type="Bug",
+        parent={"number": 300, "title": "E9: Creator Pool management", "labels": {"nodes": [{"name": "epic"}]}})},
     {"estimate": None, "content": issue(300, "E9: Creator Pool management", ["epic", "user-story"])},
     {"estimate": None, "content": {}},  # a draft item or a pull request
 ]
@@ -54,6 +64,20 @@ class IterationBacklogTest(unittest.TestCase):
     def test_blocked_by_lists_only_open_blockers(self):
         self.assertEqual([b["number"] for b in backlog_rows(ITEMS, REPORT)[0]["blocked_by"]], [407])
 
+    def test_technical_work_is_the_tasks_and_bugs_with_no_parent_story(self):
+        self.assertEqual(technical_rows(ITEMS), [
+            {"issue": 502, "type": "Task", "title": "Publish the views | CI", "url": f"{ISSUES}/502", "estimate": 2,
+             "assignees": ["carol"], "blocked_by": [{"number": 501, "title": "Contract: lock time"}]},
+            {"issue": 503, "type": "Bug", "title": "Leaderboard ties", "url": f"{ISSUES}/503", "estimate": None,
+             "assignees": [], "blocked_by": []},
+        ])
+
+    def test_markdown_has_a_technical_work_table(self):
+        text = render_markdown(backlog_rows(ITEMS, REPORT), "Group 8 — Iteration 4", REPO, "iter-4", technical_rows(ITEMS))
+        self.assertIn("| Issue | Type | Estimate | Assignee | Blocked by |", text)
+        self.assertIn(f"| [#502]({ISSUES}/502) Publish the views \\| CI | Task | 2 | @carol | [#501]({ISSUES}/501) |", text)
+        self.assertIn(f"| [#503]({ISSUES}/503) Leaderboard ties | Bug |  |  |  |", text)
+
     def test_the_story_file_title_replaces_the_issue_title(self):
         self.assertEqual(backlog_rows(ITEMS, REPORT)[0]["title"], "Lock picks")
 
@@ -76,7 +100,9 @@ class IterationBacklogTest(unittest.TestCase):
         self.assertEqual(main([str(work / "traceability.json"), str(work / "out"), "--repo", REPO, "--ref", "staging"],
                               fetch_board=board), 0)
         data = json.loads((work / "out" / "backlog.json").read_text())
-        self.assertEqual((data["project"], len(data["stories"])), ("Group 8 — Iteration 4", 2))
+        self.assertEqual((data["project"], len(data["stories"]), [t["issue"] for t in data["technical_work"]]),
+                         ("Group 8 — Iteration 4", 2, [502, 503]))
+        self.assertIn("Technical work", (work / "out" / "backlog.md").read_text())
         self.assertTrue((work / "out" / "backlog.md").read_text().startswith("## Iteration backlog"))
 
     def run_main(self, board):
