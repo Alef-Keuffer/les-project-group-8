@@ -237,6 +237,65 @@ describe('ManagePool', () => {
 		await expect.element(screen.getByRole('alert')).toHaveTextContent(error);
 	});
 
+	it('offers Pick visibility and the reveal time in its own Edit pool block (48.1)', async () => {
+		const screen = await render(ManagePool, openPool);
+		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		const visibility = screen.getByLabelText('Pick visibility');
+		await expect.element(visibility).toHaveValue('at_bet_deadline');
+		await expect.element(screen.getByLabelText('Reveal time')).not.toBeInTheDocument();
+		await visibility.selectOptions('at_reveal_time');
+		await expect.element(screen.getByLabelText('Reveal time')).toBeVisible();
+	});
+
+	it('shows stored Pick visibility and reveal time, keeping microseconds untouched when editing another field (48.5)', async () => {
+		const revealAt = '2030-06-15T13:30:12.345678Z';
+		const screen = await render(ManagePool, {
+			...openPool,
+			status: 'CLOSED',
+			pickVisibility: 'at_reveal_time',
+			revealAt
+		});
+		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		await expect.element(screen.getByLabelText('Pick visibility')).toHaveValue('at_reveal_time');
+		await expect.element(screen.getByLabelText('Reveal time')).toHaveValue(toLocalInput(revealAt));
+		const nameInput = screen.getByLabelText('Name').element() as HTMLInputElement;
+		const posted = new FormData(nameInput.form!);
+		expect(posted.get('pick_visibility')).toBe('at_reveal_time');
+		expect(posted.get('reveal_at')).toBe(revealAt);
+	});
+
+	it('offers Reveal now only when a closed Bet is unrevealed, behind its confirm step (48.5)', async () => {
+		const screen = await render(ManagePool, {
+			...openPool,
+			status: 'CLOSED',
+			hasUnrevealedClosedBets: true
+		});
+		const reveal = screen.getByRole('button', { name: 'Reveal now' });
+		await reveal.click();
+		const confirm = screen.getByRole('form', { name: 'Reveal now?' });
+		await expect.element(confirm).toHaveAttribute('action', '?/revealNow');
+		await expect
+			.element(screen.getByText(/Every closed bet's picks and results become public now/))
+			.toBeVisible();
+		await confirm.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(confirm).not.toBeInTheDocument();
+		await expect.element(reveal).toHaveFocus();
+
+		await reveal.click();
+		await confirm.getByRole('button', { name: 'Confirm reveal' }).click();
+		await expect.element(confirm.getByRole('button', { name: 'Confirm reveal' })).toBeDisabled();
+		await finishSubmit('success', () =>
+			screen.rerender({ ...openPool, status: 'CLOSED', hasUnrevealedClosedBets: false })
+		);
+		await expect.element(confirm).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: 'Reveal now' })).not.toBeInTheDocument();
+	});
+
+	it('shows no Reveal now when every closed Bet is already revealed', async () => {
+		const screen = await render(ManagePool, { ...openPool, status: 'CLOSED' });
+		await expect.element(screen.getByRole('button', { name: 'Reveal now' })).not.toBeInTheDocument();
+	});
+
 	it('asks for confirmation before deleting and returns focus on Cancel (52.1, 52.3)', async () => {
 		const screen = await render(ManagePool, openPool);
 		const deleteButton = screen.getByRole('button', { name: 'Delete pool' });

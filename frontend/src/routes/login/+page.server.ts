@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
 import { sameSitePath } from '#lib/redirect.ts';
-import { authFailureStatus, redirectIfLoggedIn } from '#lib/server/session.ts';
+import { authFailureStatus, redirectIfLoggedIn, resendConfirmation } from '#lib/server/session.ts';
 
 // One message for both wrong email and wrong password, so the page never reveals
 // which emails have an Account.
@@ -12,7 +12,7 @@ export function load({ locals }) {
 }
 
 export const actions = {
-	default: async ({ request, locals, url }) => {
+	logIn: async ({ request, locals, url }) => {
 		const form = await request.formData();
 		const email = readField(form, 'email').trim();
 		const password = readField(form, 'password');
@@ -29,13 +29,17 @@ export const actions = {
 			if (error.code === 'invalid_credentials') {
 				return fail(400, { error: WRONG_CREDENTIALS, values });
 			}
+			if (error.code === 'email_not_confirmed') {
+				return fail(400, { error: 'Confirm your email first.', unconfirmed: true as const, values });
+			}
 			return fail(authFailureStatus(error), {
 				error: error.message || 'Could not log you in.',
 				values
 			});
 		}
 
-		// The form posts to the page's own URL, so `redirectTo` is still in the query.
-		redirect(303, sameSitePath(url.searchParams.get('redirectTo'), url));
-	}
+		// A named action's `?/logIn` replaces the page's query, so the form carries `redirectTo`.
+		redirect(303, sameSitePath(readField(form, 'redirectTo') || null, url));
+	},
+	resend: resendConfirmation
 };
