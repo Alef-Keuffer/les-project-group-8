@@ -14,7 +14,7 @@ The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`,
 
 ### PR labels
 
-Every PR gets one kind label from a workflow; the triage labels and `epic` never go on PRs. See `docs/agents/pr-labels.md`.
+Every PR gets one kind label from a workflow; issue-only labels (triage, `epic`, `story-task`) never go on PRs. See `docs/agents/pr-labels.md`.
 
 ### Domain docs
 
