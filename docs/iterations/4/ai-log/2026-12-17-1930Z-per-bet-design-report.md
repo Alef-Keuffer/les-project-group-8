@@ -1,0 +1,24 @@
+# Design report: per-Bet phases and the Schedule
+
+- **Who:** Alef Keuffer.
+- **Tools:** Claude Code (Claude Opus 5.5) as an implementation sub-agent in T3 Code, with the `code-review` and `pr` skills, and lychee for the offline link check.
+- **Outcome:** Task [#631](https://github.com/MESW-LES-2627/les-project-group-8/issues/631). The design report now covers US47's per-Bet phases. It adds §4.3 (change scenario "Per-Bet lock and deadline"), a §5.2 subsection that tests the pattern's own claims against #415's diff, `Schedule` and Closure of Operations in §5.7, §6.11 Speculative Generality (`bet_deadline` ignoring its Bet), and §6.7's implementation status. `architecture.md`'s Bet-state paragraphs were also updated.
+- **Delegated:**
+  - The AI read #631, ADR 0016, the per-Bet grilling record and the #415 diff, and wrote the sections.
+  - It checked every code link against the cited commit.
+  - A two-axis review by sub-agents (standards and spec) found wrong claims, which the AI then fixed.
+- **What we decided ourselves, and why:**
+  - #415 is not merged yet, so the sections cite its branch head `86fea0e` instead of a merge commit.
+  - §6.11 is "Partially implemented": `bet_deadline` still returns the Pool's deadline until #630.
+- **Where it was wrong:**
+  - The first draft said every per-Bet action had asked two states. Only Pick, withdraw and resolve had; a Bet edit asked only the Pool's state and deletion only the Bet's.
+  - The draft hedged one §5.2 verdict ("held in part") where the ticket asked for confirmed or refuted.
+  - The draft counted "four phases" for the Bet, which has three plus the Resolution.
+  - The draft's Pick guard link was off by one line.
+  - All of these were fixed in the review-fix commit.
+- **How we checked:**
+  - `lychee --offline --include-fragments` on the design and architecture docs: 0 errors.
+  - The sub-agent reviews checked 18 permalinks line by line.
+  - The Evans page number for "Closure of Operations" was not checked, so the citation gives no page.
+- **Notes:**
+  - Once #415 merges, its SHA may differ from `86fea0e` if the branch is rebased; the links then need updating.
