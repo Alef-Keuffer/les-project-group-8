@@ -24,7 +24,7 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 | [`traceability.yml`](../.github/workflows/traceability.yml) | Every PR; push to `main` or `staging`; manual | The AC-to-test matrix in the run's summary, failing on a test that names an unknown or superseded AC ([Extra checks](#extra-checks)) (`traceability` job) | Yes: required check `traceability` |
 | [`publish.yml`](../.github/workflows/publish.yml) | Push to `staging`; push of an `iter-*` tag; manual on one of those refs | The [generated views](#generated-views) and the [site](#the-site) to GitHub Pages, and for a tag the GitHub Release (`find` and `publish` jobs; calls Backend CI and E2E on a miss) | No (runs after merge or tag) |
 | [`site-ci.yml`](../.github/workflows/site-ci.yml) | Every PR; push to `staging` changing `site/` or the workflow; manual | Prettier, type-check, Vitest and build of the [Pages site](#the-site) (`changes` and `site` jobs) | No |
-| [`screenshots.yml`](../.github/workflows/screenshots.yml) | PR changing `frontend/` or the workflow | Before and after screenshots of each changed screen, in a PR comment | No, by design |
+| [`screenshots.yml`](../.github/workflows/screenshots.yml) | PR changing `frontend/`, `site/` or the workflow; manual (site only) | Before and after screenshots of each changed screen and site page, in a PR comment | No, by design |
 | [`stories.yml`](../.github/workflows/stories.yml) | Push to `staging`; manual | One GIF per user story, published to the `screenshots` branch | No (runs after merge) |
 | [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Push to `staging` changing `frontend/` or the workflow; manual | Builds and deploys the staging frontend | No (runs after merge) |
 | [`deploy.yml`](../.github/workflows/deploy.yml) | Push to `main` changing `frontend/` or the workflow; manual | Builds and deploys the production frontend | No (runs after merge) |
@@ -94,7 +94,9 @@ Besides the tests, CI does the following.
   captures each screen the PR's showcase specs cover, on the base and on the
   PR, at desktop and mobile width. One PR comment, edited on each push, shows
   before, after and diff images. A visual change never fails it; only a crash
-  of the showcase specs does.
+  of the showcase specs does. A PR changing `site/` also captures every site
+  page (see [The site](#the-site)) the same way, light and dark, in the same
+  comment; each app's jobs skip when the PR does not change it.
 - **Story GIFs.** [`stories.yml`](../.github/workflows/stories.yml) records
   each test in `frontend/e2e/*.story.ts` on every push to `staging` and
   rewrites the
@@ -300,6 +302,15 @@ claim with no generated views. A new page is one folder under
 `site/src/routes/`: the root layout adds the version switcher and the page
 styles, and [`site/src/lib/env.ts`](../site/src/lib/env.ts) reads the
 `SITE_*` variables.
+
+`pnpm screenshots` builds the site from the views pinned in `site/e2e/views/`
+(copies of `staging`'s) and captures every page in `build/` at desktop and
+mobile width, light and dark (`prefers-color-scheme` emulation), into
+`site/showcase/`. [`screenshots.yml`](../.github/workflows/screenshots.yml)
+runs it on the base and the PR. A new route is captured with no edit; an
+interactive state, such as an expanded section, needs its own capture in
+`site/e2e/screens.showcase.ts`. Refresh the pinned views when a page needs
+fields they lack.
 
 ## Ruleset
 
