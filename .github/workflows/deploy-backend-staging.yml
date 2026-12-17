@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: 'backend-staging'
-      url: 'https://les-backend-staging.pedrolunet.workers.dev'
+      url: 'https://les-backend-staging.les-h.workers.dev'
     defaults:
       run:
         working-directory: backend
