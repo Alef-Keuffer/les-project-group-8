@@ -1,8 +1,8 @@
 import type { RouteId } from '$app/types';
 import type { Section } from './claim.ts';
 
-/** A site page that drills into a line's evidence, by its route id. */
-export type Page = { route: RouteId; label: string };
+/** A site page that drills into a line's evidence, by its route id (one without parameters, so `resolve` takes it alone). */
+export type Page = { route: Exclude<RouteId, `${string}[${string}`>; label: string };
 
 /**
  * One line of the staff's grading sheet (docs/evaluation.md, "The ten lines"). `claimHeading` is the claim's `##`

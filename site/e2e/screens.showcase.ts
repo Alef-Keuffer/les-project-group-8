@@ -34,5 +34,22 @@ for (const colorScheme of ['light', 'dark'] as const) {
 				.soft(page)
 				.toHaveScreenshot(`site-home-line-open-${colorScheme}${mobile}.png`, { fullPage: true });
 		});
+
+		// A rendered document's sections start collapsed; a link to one opens it (#644).
+		const doc = routes.find((route) => route.startsWith('/docs/'));
+		if (doc)
+			test(`${doc} with a section opened by its link`, async ({ page }, testInfo) => {
+				await page.goto(doc);
+				const section = page.locator('article details summary h2').first();
+				if (!(await section.count())) return;
+				await page.goto(`${doc}#${await section.getAttribute('id')}`);
+				await expect(page.locator('article details[open]').first()).toBeVisible();
+				const mobile = testInfo.project.name === 'mobile' ? '-mobile' : '';
+				await expect
+					.soft(page)
+					.toHaveScreenshot(`${screenName(doc)}-open-${colorScheme}${mobile}.png`, {
+						fullPage: true
+					});
+			});
 	});
 }

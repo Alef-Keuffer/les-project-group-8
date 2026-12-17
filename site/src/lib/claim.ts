@@ -36,7 +36,7 @@ export function permalink(href: string, at: ClaimAt, kind: 'blob' | 'raw' = 'blo
 }
 
 /** GitHub's heading anchor: lower case, punctuation dropped, spaces to hyphens, a counter for repeats. */
-function slugger() {
+export function slugger() {
 	const seen = new Map<string, number>();
 	return (text: string) => {
 		const base = text
@@ -52,7 +52,7 @@ function slugger() {
 }
 
 /** Split Markdown at its `##` headings: [the text before the first, then each heading with its body]. */
-function split(tokens: TokensList): { heading: Tokens.Heading | null; body: Token[] }[] {
+export function split(tokens: TokensList): { heading: Tokens.Heading | null; body: Token[] }[] {
 	const parts: { heading: Tokens.Heading | null; body: Token[] }[] = [{ heading: null, body: [] }];
 	for (const token of tokens) {
 		if (token.type === 'heading' && token.depth === 2)
