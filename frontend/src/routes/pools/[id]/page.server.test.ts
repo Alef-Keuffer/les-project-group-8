@@ -1,5 +1,5 @@
 import { isActionFailure, isRedirect, type Cookies } from '@sveltejs/kit';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	ApiError,
 	deleteBet,
@@ -12,7 +12,8 @@ import {
 	revealNow,
 	updateBet,
 	updateCurrentUser,
-	updatePool
+	updatePool,
+	withdrawPick
 } from '#lib/server/api.ts';
 import type { Pool, PoolPreview } from '#lib/types.ts';
 import { actions, load } from './+page.server.ts';
@@ -29,10 +30,9 @@ vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	revealNow: vi.fn(),
 	updateBet: vi.fn(),
 	updateCurrentUser: vi.fn(),
-	updatePool: vi.fn()
+	updatePool: vi.fn(),
+	withdrawPick: vi.fn()
 }));
-
-vi.mock('$app/env/private', () => ({ API_URL: 'https://api.example' }));
 
 const creator = { id: 'user-1', name: 'Ana' };
 const session = { access_token: 'test-token' };
@@ -463,39 +463,29 @@ describe('Pool page deleteBet action', () => {
 });
 
 describe('Pool page withdrawPick action', () => {
-	const fetchApi = vi.fn<typeof fetch>();
 	beforeEach(() => {
-		fetchApi.mockReset();
-		vi.stubGlobal('fetch', fetchApi);
+		vi.resetAllMocks();
 	});
-	afterEach(() => vi.unstubAllGlobals());
 
-	it('withdraws the Pick of the signed-in Member through the API and accepts an empty 204 (56.1)', async () => {
-		fetchApi.mockResolvedValueOnce(new Response(null, { status: 204 }));
+	it('withdraws the Pick of the signed-in Member with the session token (56.1)', async () => {
 		const { event } = poolActionEvent({ bet_id: ' bet-1 ' }, session, 'withdrawPick');
 		await expect(actions.withdrawPick(event)).resolves.toEqual({
 			action: 'withdrawPick',
 			betId: 'bet-1',
 			withdrawn: true
 		});
-		expect(fetchApi).toHaveBeenCalledExactlyOnceWith(
-			'https://api.example/api/pools/pool-1/bets/bet-1/picks/me',
-			expect.objectContaining({ method: 'DELETE', body: undefined })
-		);
-		expect(new Headers(fetchApi.mock.calls[0]?.[1]?.headers).get('authorization')).toBe('Bearer test-token');
+		expect(withdrawPick).toHaveBeenCalledExactlyOnceWith('pool-1', 'bet-1', session.access_token);
 	});
 
-	it.each([
-		[403, 'Only members of this pool can withdraw picks.'],
-		[404, 'Pick not found.'],
-		[409, 'Picks are locked for this bet.']
-	])('returns API status %s with a message for the affected Bet', async (status, error) => {
-		fetchApi.mockResolvedValueOnce(Response.json({ error }, { status }));
+	it.each([403, 404, 409])('returns API status %s and scopes the message to the Bet', async (status) => {
+		vi.mocked(withdrawPick).mockRejectedValueOnce(new ApiError('Picks are locked for this pool.', status));
 		const { event } = poolActionEvent({ bet_id: 'bet-1' }, session, 'withdrawPick');
-		await expect(actions.withdrawPick(event)).resolves.toMatchObject({
-			status,
-			data: { action: 'withdrawPick', betId: 'bet-1', error }
-		});
+		const result = await actions.withdrawPick(event);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(status);
+			expect(result.data).toEqual({ action: 'withdrawPick', betId: 'bet-1', error: 'Picks are locked for this pool.' });
+		}
 	});
 });
 
