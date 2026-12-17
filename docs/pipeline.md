@@ -294,6 +294,15 @@ ref.
   `renderDocument` in [`site/src/lib/document.ts`](../site/src/lib/document.ts),
   the one Markdown-to-page pipeline; `claimDocuments` lists the documents and
   `documentRoute` gives a document's page.
+- **API reference** (`api/<repo path without .yaml>/`, ADR 0017). Every
+  OpenAPI file (`*openapi*.yaml`) the claim links gets a page built from the
+  same checkout: the API's title, version, description and servers, then each
+  endpoint with its method, path, parameters, request body and responses,
+  every `$ref` resolved into nested fields, and the same "source on `ref`"
+  link. It is parsed at build time (the `yaml` package) and laid out in the
+  site's tokens, not a third-party viewer.
+  [`site/src/lib/openapi.ts`](../site/src/lib/openapi.ts) has
+  `apiReference`, `claimApis` and `apiRoute`.
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.
