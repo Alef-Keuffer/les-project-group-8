@@ -85,7 +85,7 @@ test('45.3 closing picking now makes the deadline now, closes the Pool and makes
 
 	await open(ben.page, path);
 	const picks = betCard(ben.page, WINNER.statement).getByRole('region', { name: "Everyone's picks" });
-	await expect(picks.getByRole('listitem')).toHaveText([new RegExp(`${ben.name}\\s*Away`)]);
+	await expect(picks.getByRole('listitem').filter({ hasText: ben.name })).toHaveText(/^\s*Away\b/);
 });
 
 test('45.4 cancelling the confirm step changes nothing', { tag: '@ac:45.4' }, async ({ page }) => {

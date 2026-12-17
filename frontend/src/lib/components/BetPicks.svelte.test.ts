@@ -44,36 +44,35 @@ describe('BetPicks', () => {
 		};
 	});
 
-	it("shows the winning Outcome once and separates correct Picks from other Picks", async () => {
+	it('shows the result, your own Pick and one bar per Outcome, winner first', async () => {
 		const screen = await render(BetPicks, { bet });
-		const correct = screen.getByRole('region', { name: 'Correct picks' });
 		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved — winning outcome: Porto');
-		await expect.element(correct.getByRole('listitem')).toHaveTextContent('Ana Your pick');
-		await expect.element(screen.getByText('Other outcomes')).toBeVisible();
-		await screen.getByText('Other outcomes').click();
-		await expect.element(screen.getByText('Benfica', { exact: true })).toBeVisible();
-		await expect.element(screen.getByText('Draw', { exact: true })).toBeVisible();
-		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toBeVisible();
+		await expect.element(screen.getByText('You picked Porto — correct')).toBeVisible();
+		const bars = screen.getByRole('listitem');
+		await expect.element(bars.nth(0)).toHaveTextContent('Porto Winner Ana (you) 1 pick');
+		await expect.element(bars.nth(1)).toHaveTextContent('Benfica Bruno 1 pick');
+		await expect.element(bars.nth(2)).toHaveTextContent('Draw 0 picks');
 		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toHaveAttribute('href', '/record/b');
 		await expect.element(screen.getByRole('link', { name: 'Carla' })).not.toBeInTheDocument();
-		expect(screen.getByText('Porto', { exact: true }).all()).toHaveLength(1);
-		expect(screen.getByRole('link', { name: 'Ana' }).all()).toHaveLength(1);
 	});
 
-	it('reports when there are Picks but none for the winner', async () => {
-		page.data.picks = [pick('b', 'Bruno', 'o2')];
+	it('tells you when your Pick lost', async () => {
+		page.data.user = { id: 'b', name: 'Bruno' };
 		const screen = await render(BetPicks, { bet });
-		await expect.element(screen.getByText('Nobody picked the winner.')).toBeVisible();
-		await screen.getByText('Other outcomes').click();
-		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toBeVisible();
+		await expect.element(screen.getByText('You picked Benfica — Porto won')).toBeVisible();
+	});
+
+	it('lists the bars in the given order before the Bet is resolved', async () => {
+		const screen = await render(BetPicks, { bet: { ...bet, resolution: null } });
+		await expect.element(screen.getByRole('status')).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('listitem').nth(0)).toHaveTextContent('Porto Ana (you) 1 pick');
+		await expect.element(screen.getByText('Winner')).not.toBeInTheDocument();
 	});
 
 	it('tags the Picks of former Members only (38.6)', async () => {
 		page.data.picks = [{ ...pick('a', 'Ana', 'o1'), former_member: true }, pick('b', 'Bruno', 'o2')];
 		const screen = await render(BetPicks, { bet });
-		await expect.element(screen.getByRole('region', { name: 'Correct picks' }).getByRole('listitem')).toHaveTextContent('Ana former member Your pick');
-		await screen.getByText('Other outcomes').click();
-		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toBeVisible();
+		await expect.element(screen.getByRole('listitem').nth(0).getByText('former member')).toBeVisible();
 		expect(screen.getByText('former member', { exact: true }).all()).toHaveLength(1);
 	});
 
@@ -83,12 +82,13 @@ describe('BetPicks', () => {
 		await expect.element(screen.getByText('No picks for this bet.')).toBeVisible();
 	});
 
-	it('keeps outcome labels when Picks failed to load', async () => {
+	it('shows only the winning Outcome when Picks failed to load', async () => {
 		page.data.pickLoadError = 'down';
 		const screen = await render(BetPicks, { bet });
-		await screen.getByText('Other outcomes').click();
-		await expect.element(screen.getByText('Draw', { exact: true })).toBeVisible();
+		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved — winning outcome: Porto');
+		await expect.element(screen.getByText('Draw', { exact: true })).not.toBeInTheDocument();
 		await expect.element(screen.getByRole('link', { name: 'Bruno' })).not.toBeInTheDocument();
+		await expect.element(screen.getByText(/You picked/)).not.toBeInTheDocument();
 	});
 
 	it("lists everyone's answers to a free-text Bet", async () => {
@@ -96,7 +96,7 @@ describe('BetPicks', () => {
 		const screen = await render(BetPicks, { bet: textBet });
 		await expect.element(screen.getByRole('heading', { name: "Everyone's answers" })).toBeVisible();
 		const items = screen.getByRole('listitem');
-		await expect.element(items.nth(0)).toHaveTextContent('Ana Ronaldo');
+		await expect.element(items.nth(0)).toHaveTextContent('Ana (you) Ronaldo');
 		await expect.element(items.nth(1)).toHaveTextContent('Bruno Messi');
 	});
 
@@ -113,7 +113,7 @@ describe('BetPicks', () => {
 		];
 		const screen = await render(BetPicks, { bet: { ...textBet, resolution: { type: 'text' } } });
 		const items = screen.getByRole('listitem');
-		await expect.element(items.nth(0)).toHaveTextContent('Ana Ronaldo Correct Your answer');
+		await expect.element(items.nth(0)).toHaveTextContent('Ana (you) Ronaldo Correct');
 		await expect.element(items.nth(1)).toHaveTextContent('Bruno Messi Incorrect');
 	});
 

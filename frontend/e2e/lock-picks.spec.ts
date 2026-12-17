@@ -103,7 +103,7 @@ test('46.3 clicking Lock picks now and confirming locks the Pool while Picks sta
 	await open(page, path);
 	await expect(badge(page, 'Closed')).toBeVisible();
 	const picks = betCard(page, WINNER.statement).getByRole('region', { name: "Everyone's picks" });
-	await expect(picks.getByRole('listitem')).toHaveText([new RegExp(`${ben.name}\\s*Away`)]);
+	await expect(picks.getByRole('listitem').filter({ hasText: ben.name })).toHaveText(/^\s*Away\b/);
 });
 
 test('46.4 on a Locked Pool, the page shows Picks are locked and the API refuses saving or changing a Pick', { tag: '@ac:46.4' }, async ({

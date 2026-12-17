@@ -76,7 +76,7 @@ test('48.2 with visibility always, a Pick is public at once', { tag: '@ac:48.2' 
 	const visitor = await (await browser.newContext()).newPage();
 	await open(visitor, path);
 	const picks = betCard(visitor, WINNER.statement).getByRole('region', { name: "Everyone's picks" });
-	await expect(picks.getByRole('listitem')).toHaveText([new RegExp(`${ben.name}\\s*Away`)]);
+	await expect(picks.getByRole('listitem').filter({ hasText: ben.name })).toHaveText(/^\s*Away\b/);
 });
 
 test('48.3 by default Picks reveal at the Bet’s deadline', { tag: '@ac:48.3' }, async ({ page, browser }) => {
@@ -96,8 +96,11 @@ test('48.3 by default Picks reveal at the Bet’s deadline', { tag: '@ac:48.3' }
 	await closePool(path);
 	await open(cleo.page, path);
 	await expect(
-		betCard(cleo.page, WINNER.statement).getByRole('region', { name: "Everyone's picks" }).getByRole('listitem')
-	).toHaveText([new RegExp(`${ben.name}\\s*Away`)]);
+		betCard(cleo.page, WINNER.statement)
+			.getByRole('region', { name: "Everyone's picks" })
+			.getByRole('listitem')
+			.filter({ hasText: ben.name })
+	).toHaveText(/^\s*Away\b/);
 });
 
 test('48.10 Pools made before the story use at the Bet’s deadline', { tag: '@ac:48.10' }, async ({ page }) => {
@@ -127,7 +130,7 @@ test('48.4, 48.7, 48.8, 48.9 a closed Bet waits for the reveal; the Member sees 
 	await open(page, path);
 	// 48.7 The Creator sees a closed, unrevealed Bet's Picks and can resolve it.
 	const creatorPicks = betCard(page, WINNER.statement).getByRole('region', { name: "Everyone's picks" });
-	await expect(creatorPicks.getByRole('listitem')).toHaveText([new RegExp(`${ben.name}\\s*Home`)]);
+	await expect(creatorPicks.getByRole('listitem').filter({ hasText: ben.name })).toHaveText(/^\s*Home\b/);
 	await resolve(page, WINNER.statement, 'Away'); // Ben's Pick is wrong, so a win would show a Record change.
 
 	await open(ben.page, path);
@@ -158,7 +161,6 @@ test('48.4, 48.7, 48.8, 48.9 a closed Bet waits for the reveal; the Member sees 
 	const revealedCard = betCard(ben.page, WINNER.statement);
 	await expect(revealedCard.getByText('Resolved — winning outcome: Away')).toBeVisible();
 	await expect(revealedCard.getByRole('heading', { name: "Everyone's picks" })).toBeVisible();
-	await revealedCard.getByText('Other outcomes', { exact: true }).click();
 	await expect(revealedCard.getByRole('link', { name: ben.name, exact: true })).toBeVisible();
 	await expect(leaderboardRow.getByRole('cell')).toHaveText(['1', '0', '1']);
 });
@@ -203,8 +205,11 @@ test('48.5 the Creator reveals now through a confirm step, and every closed Bet 
 
 	await open(ben.page, path);
 	await expect(
-		betCard(ben.page, WINNER.statement).getByRole('region', { name: "Everyone's picks" }).getByRole('listitem')
-	).toHaveText([new RegExp(`${ben.name}\\s*Away`)]);
+		betCard(ben.page, WINNER.statement)
+			.getByRole('region', { name: "Everyone's picks" })
+			.getByRole('listitem')
+			.filter({ hasText: ben.name })
+	).toHaveText(/^\s*Away\b/);
 });
 
 test('48.6 a revealed Bet never hides again when Pick visibility changes', { tag: '@ac:48.6' }, async ({ page, browser }) => {

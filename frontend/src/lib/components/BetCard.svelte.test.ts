@@ -262,7 +262,7 @@ describe('BetCard', () => {
 				bet: { ...bet, resolution: { type: 'choice', winning_outcome_id: 'o1' } }
 			});
 			await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved — winning outcome: Porto');
-			await expect.element(screen.getByText('Benfica', { exact: true })).not.toBeVisible();
+			await expect.element(screen.getByText('Benfica', { exact: true })).not.toBeInTheDocument();
 			await expect.element(screen.getByText(/^Picks are closed\./)).not.toBeInTheDocument();
 		});
 
