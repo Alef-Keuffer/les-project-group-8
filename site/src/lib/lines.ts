@@ -45,7 +45,7 @@ export const LINES: Line[] = [
 		key: 'retrospective',
 		title: 'Sprint Retrospective',
 		claimHeading: 'Sprint Retrospective',
-		pages: [{ route: '/retrospectives', label: 'Retrospective chain' }]
+		pages: [{ route: '/lines/retrospective', label: 'Sprint Retrospective page' }]
 	},
 	{
 		n: 6,

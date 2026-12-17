@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { retroChain } from './retro.ts';
+import { nextAction, retroChain } from './retro.ts';
 
 const repo = 'MESW-LES-2627/les-project-group-8';
 const blob = `https://github.com/${repo}/blob`;
@@ -26,6 +26,8 @@ Previous actions:
 ## Puzzles
 
 - None.
+
+**Next action:** I4-DD1 (Owner: Alef).
 `;
 
 const iter4Unfilled = `# Retrospective
@@ -41,6 +43,8 @@ const iter4Unfilled = `# Retrospective
 | Id | Problem | Evidence | Action | Owner |
 | :- | :- | :- | :- | :- |
 | <a id="i4-dd1"></a>I4-DD1 | <one sentence> | <link> | <one actionable process change, or \`Accept: <reason>\`> | <name> |
+
+**Next action:** I4-DD<k> (Owner: <name>).
 `;
 
 const iter5 = `# Retrospective
@@ -101,5 +105,65 @@ describe('retroChain', () => {
 	it('reads nothing from a retrospective without the tables', () => {
 		const old = '# Retrospective\n\n## What went well\n\n- Fine.\n\n## Do differently\n\n- More.\n';
 		expect(retroChain([{ iteration: 3, path: path(3), text: old }], at)).toEqual([]);
+	});
+
+	it("records the problem's evidence, or null when the retrospective has none", () => {
+		const chain = retroChain([{ iteration: 4, path: path(4), text: iter4 }], at);
+		expect(chain.find((a) => a.id === 'I4-DD1')!.evidence).toContain(
+			`href="https://github.com/${repo}/issues/242"`
+		);
+		// Iteration 3 wrote its actions as bullets: only iteration 4's rating names them.
+		const dd1 = chain.find((a) => a.id === 'I3-DD1')!;
+		expect([dd1.problem, dd1.evidence, dd1.owner]).toEqual([null, null, null]);
+	});
+
+	it("links each action to the compare that shows its change, none for the latest retrospective's", () => {
+		const chain = retroChain(
+			[
+				{ iteration: 4, path: path(4), text: iter4 },
+				{ iteration: 5, path: path(5), text: iter5 }
+			],
+			at
+		);
+		const compare = `https://github.com/${repo}/compare`;
+		expect(chain.map((a) => [a.id, a.compare])).toEqual([
+			['I3-DD1', `${compare}/iter-3...iter-4`],
+			['I3-DD2', `${compare}/iter-3...iter-4`],
+			['I3-DD3', `${compare}/iter-3...iter-4`],
+			['I4-DD1', `${compare}/iter-4...abc123`],
+			['I4-DD2', `${compare}/iter-4...abc123`]
+		]);
+		const latest = retroChain([{ iteration: 4, path: path(4), text: iter4 }], at);
+		expect(latest.find((a) => a.id === 'I4-DD1')!.compare).toBeNull();
+	});
+});
+
+describe('nextAction', () => {
+	it("names the latest retrospective's next action", () => {
+		expect(nextAction([{ iteration: 4, path: path(4), text: iter4 }], at)).toEqual({
+			iteration: 4,
+			text: 'I4-DD1 (Owner: Alef).',
+			source: `https://github.com/${repo}/blob/abc123/${path(4)}`
+		});
+	});
+
+	it('falls back to an older retrospective while the latest is still its template', () => {
+		const iter3 =
+			'# Retrospective\n\n**Next action:** Assign every issue (Owner: [Alef](../../team.md)).\n';
+		const next = nextAction(
+			[
+				{ iteration: 3, path: path(3), text: iter3 },
+				{ iteration: 4, path: path(4), text: iter4Unfilled }
+			],
+			at
+		);
+		expect(next?.iteration).toBe(3);
+		expect(next?.text).toBe(
+			`Assign every issue (Owner: <a href="https://github.com/${repo}/blob/abc123/docs/team.md">Alef</a>).`
+		);
+	});
+
+	it('is null when no retrospective names one', () => {
+		expect(nextAction([{ iteration: 4, path: path(4), text: '# Retrospective\n' }], at)).toBeNull();
 	});
 });

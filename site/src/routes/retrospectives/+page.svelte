@@ -1,50 +1,13 @@
 <script lang="ts">
-	let { data } = $props();
-	const anchor = (id: string) => id.toLowerCase();
+	import { resolve } from '$app/paths';
+
+	// The retrospective chain became the Sprint Retrospective line page; old links land there.
+	const to = `${resolve('/lines/retrospective')}/`;
 </script>
 
 <svelte:head>
-	<title>PoolWithFriends: retrospective chain</title>
+	<title>Moved: Sprint Retrospective</title>
+	<meta http-equiv="refresh" content="0; url={to}" />
 </svelte:head>
 
-<main>
-	<h1>Retrospective chain</h1>
-	<p>
-		Each <code>I&lt;N&gt;-DD&lt;k&gt;</code> action from a retrospective, and its outcome in iteration
-		N+1's "What went well". An action not yet rated shows no outcome.
-	</p>
-
-	{#if data.actions.length}
-		<table>
-			<thead>
-				<tr>
-					<th>Id</th><th>Problem</th><th>Action</th><th>Owner</th><th>Outcome</th><th>Evidence</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.actions as action (action.id)}
-					<tr id={anchor(action.id)}>
-						<td><a href={action.source}><code>{action.id}</code></a></td>
-						<td>{@html action.problem ?? ''}</td>
-						<td>
-							{@html action.action}
-							{#each action.carriedFrom as old (old)}
-								<br />Carried forward from <a href="#{anchor(old)}"><code>{old}</code></a>.
-							{/each}
-						</td>
-						<td>{@html action.owner ?? ''}</td>
-						{#if action.outcome}
-							<td><a href={action.outcome.href}>{action.outcome.status}</a></td>
-							<td>{@html action.outcome.evidence}</td>
-						{:else}
-							<td>Not rated yet</td>
-							<td></td>
-						{/if}
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	{:else}
-		<p>No retrospective on this version names an action yet.</p>
-	{/if}
-</main>
+<p>The retrospective chain is now the <a href={to}>Sprint Retrospective line page</a>.</p>
