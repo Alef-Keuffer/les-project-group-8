@@ -6,7 +6,7 @@ import { gallery } from '#lib/gallery.ts';
 import { glance } from '#lib/glance.ts';
 import { environments, JOURNEY } from '#lib/hero.ts';
 import { claimFile } from '#lib/line.server.ts';
-import { ledger } from '#lib/lines.ts';
+import { ledger, lookFor } from '#lib/lines.ts';
 import { view } from '#lib/views.ts';
 
 export function load() {
@@ -20,6 +20,9 @@ export function load() {
 	const claim = path ? readFileSync(join(root, path), 'utf8') : '';
 	const sections = path ? claimPage(claim, views, { repo, target, path }) : [];
 	const { rows, unmatched } = ledger(sections);
+	// What the staff check on each line (docs/evaluation.md), shown when a row opens; none at a tag without the file.
+	const evaluation = join(root, 'docs/evaluation.md');
+	const checks = lookFor(existsSync(evaluation) ? readFileSync(evaluation, 'utf8') : '');
 	// The claim's iteration's AI session entries (docs/ai-log.md), for the AI critique row.
 	const logDir = path && join(root, dirname(path), 'ai-log');
 	const facts = {
@@ -38,7 +41,11 @@ export function load() {
 		repo,
 		path,
 		iteration: path ? /iterations\/(\d+)\//.exec(path)![1] : null,
-		rows: rows.map((row) => ({ ...row, glance: glance(row.line, row.section, facts) })),
+		rows: rows.map((row) => ({
+			...row,
+			glance: glance(row.line, row.section, facts),
+			lookFor: (row.line.n !== null && checks.get(row.line.n)) || null
+		})),
 		unmatched
 	};
 }

@@ -22,7 +22,7 @@
 />
 
 <div class="ledger" id="lines">
-	{#each data.rows as { line, section, glance } (line.key)}
+	{#each data.rows as { line, section, glance, lookFor } (line.key)}
 		<details id={line.key}>
 			<summary>
 				<span class="num">{num(line.n)}</span>
@@ -35,6 +35,9 @@
 				<span class="chev" aria-hidden="true">›</span>
 			</summary>
 			<div class="body">
+				{#if lookFor}
+					<p class="look"><span class="label">Look for</span> {lookFor}</p>
+				{/if}
 				{#if section}
 					{@html section.html}
 					{#each section.views as view (view.title)}
@@ -147,6 +150,10 @@
 	.body {
 		padding: 0 20px 20px 64px;
 		overflow-wrap: anywhere;
+	}
+	.look {
+		color: var(--text-muted);
+		font-size: 14px;
 	}
 	.body :global(p:first-child) {
 		margin-top: 0;
