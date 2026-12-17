@@ -13,7 +13,12 @@ export function load() {
 	);
 	const viewsFile = viewsDir && join(viewsDir, 'views.md');
 	const views = viewsFile && existsSync(viewsFile) ? readFileSync(viewsFile, 'utf8') : '';
+	// Views other generators wrote next to views.md, when they ran (backlog.md needs PROJECT_TOKEN).
+	const extra = ['increment.md', 'backlog.md'].filter(
+		(name) => viewsDir && existsSync(join(viewsDir, name))
+	);
 	return {
+		extra,
 		target,
 		repo,
 		path,

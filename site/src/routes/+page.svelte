@@ -17,8 +17,9 @@
 		{#if source}
 			Rendered from <a href={source}><code>{data.path}</code></a> at <code>{data.target}</code>.
 		{/if}
-		The <a href="views.md">generated views</a> and their
-		<a href="traceability.json">data</a> are also published as files.
+		The <a href="views.md">generated views</a>, their
+		<a href="traceability.json">data</a>{#each data.extra as name (name)},
+			<a href={name}><code>{name}</code></a>{/each} are also published as files.
 	</p>
 </header>
 

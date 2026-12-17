@@ -52,6 +52,18 @@ describe('claimPage', () => {
 		expect(sections[1].views[0].html).toContain('<td>US1</td>');
 		expect(sections[2].views).toEqual([]);
 	});
+
+	it('expands the Product Increment into the generated one, or the MVP progress without it', () => {
+		const claim = '# CLAIM\n\n## Product Increment\n\nAccept.';
+		const increment = claimPage(
+			claim,
+			'## Product Increment\n\n2 of 3\n\n## Story index\n\nUS1',
+			at
+		);
+		expect(increment[1].views.map((v) => v.title)).toEqual(['Product Increment']);
+		const progress = claimPage(claim, '## MVP progress\n\n2 of 3', at);
+		expect(progress[1].views.map((v) => v.title)).toEqual(['MVP progress']);
+	});
 });
 
 describe('claimPath', () => {

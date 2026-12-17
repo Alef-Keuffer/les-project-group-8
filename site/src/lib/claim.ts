@@ -12,11 +12,14 @@ export type Section = {
 	views: { title: string; html: string }[];
 };
 
-/** Which `##` sections of the generated `views.md` each claim section expands into, by heading (any case). */
+/**
+ * Which `##` sections of the generated `views.md` each claim section expands into, by heading (any case). A missing
+ * one is skipped: views.md has "Product Increment" when scripts/product_increment.py ran, else "MVP progress".
+ */
 export const VIEWS_FOR: Record<string, string[]> = {
 	'user stories': ['Story index', 'Epic map'],
 	'acceptance tests': ['AC-to-test matrix'],
-	'product increment': ['MVP progress']
+	'product increment': ['Product Increment', 'MVP progress']
 };
 
 const SCHEME = /^([a-z][a-z0-9+.-]*:|\/\/|#)/i;

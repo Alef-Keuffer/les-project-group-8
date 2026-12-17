@@ -211,8 +211,9 @@ ref.
   permalink to the tag, or on `staging` to the commit; images point at the raw
   file. A claim section with a generated view ends in a "See the generated
   view" block that expands into it: User Stories into the story index and the
-  epic map, Acceptance Tests into the matrix, Product Increment into the MVP
-  progress. The mapping is `VIEWS_FOR` in
+  epic map, Acceptance Tests into the matrix, Product Increment into the
+  Product Increment (the MVP progress when there is none). The header links
+  `increment.md` and `backlog.md` when they were generated. The mapping is `VIEWS_FOR` in
   [`site/src/lib/claim.ts`](../site/src/lib/claim.ts).
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
