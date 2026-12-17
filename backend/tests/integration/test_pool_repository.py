@@ -18,6 +18,7 @@ from pools.models import (
     MembershipStatus,
     NewBet,
     NewPool,
+    PickVisibility,
     PoolChanges,
     UserSummary,
 )
@@ -34,13 +35,22 @@ def repo(conn):
 
 
 def new_pool(
-    creator_id: str, *, decider_id: str | None = None, listed: bool = False, deadline=LATER, lock_at=None
+    creator_id: str,
+    *,
+    decider_id: str | None = None,
+    listed: bool = False,
+    deadline=LATER,
+    lock_at=None,
+    pick_visibility: PickVisibility = PickVisibility.AT_BET_DEADLINE,
+    reveal_at: datetime | None = None,
 ) -> NewPool:
     return NewPool(
         name="World Cup",
         description="Group stage",
         deadline=deadline,
         lock_at=lock_at,
+        pick_visibility=pick_visibility,
+        reveal_at=reveal_at,
         creator=UserSummary(creator_id, ""),
         decider=UserSummary(decider_id or creator_id, ""),
         listed=listed,
@@ -618,6 +628,63 @@ def test_list_pools_a_search_past_its_statement_timeout_returns_none(repo, datab
         holder.execute("LOCK TABLE pools IN ACCESS EXCLUSIVE MODE")
 
         assert repo.list_pools(search=PoolSearch("cup")) is None
+
+
+def test_pick_visibility_defaults_for_old_pools_and_saves_on_create_and_update(
+    repo, conn, observer, make_account, ana
+):
+    legacy_id = make_pool(observer, ana)
+    legacy = repo.get_pool(legacy_id)
+    assert (legacy.pick_visibility, legacy.reveal_at) == (PickVisibility.AT_BET_DEADLINE, None)
+
+    timed = repo.create_pool(new_pool(
+        ana, pick_visibility=PickVisibility.AT_REVEAL_TIME, reveal_at=LATER
+    ))
+    conn.commit()
+    assert (timed.pick_visibility, timed.reveal_at) == (PickVisibility.AT_REVEAL_TIME, LATER)
+    assert observer.execute(
+        "SELECT pick_visibility, reveal_at FROM pools WHERE id = %s", (timed.id,)
+    ).fetchone() == ("at_reveal_time", LATER)
+
+    now = datetime.now(timezone.utc)
+    always = repo.update_pool(
+        timed.id, PoolChanges(pick_visibility=PickVisibility.ALWAYS, reveal_at=None), now
+    )
+    conn.commit()
+    assert (always.pick_visibility, always.reveal_at) == (PickVisibility.ALWAYS, None)
+
+
+def test_update_pool_refuses_a_visibility_change_that_would_hide_a_revealed_bet(
+    repo, observer, ana
+):
+    pool_id = make_pool(observer, ana, deadline="now() - interval '1 day'")
+    make_bet(observer, pool_id)
+    now = datetime.now(timezone.utc)
+
+    hidden = repo.update_pool(
+        pool_id,
+        PoolChanges(pick_visibility=PickVisibility.AT_REVEAL_TIME, reveal_at=now + timedelta(days=30)),
+        now,
+    )
+
+    assert hidden is None
+    assert repo.get_pool(pool_id).pick_visibility == PickVisibility.AT_BET_DEADLINE
+
+
+def test_update_pool_cannot_hide_a_bet_that_revealed_after_the_edit_started(repo, observer, ana):
+    pool_id = make_pool(observer, ana, deadline="now() - interval '1 minute'")
+    make_bet(observer, pool_id)
+    original = repo.get_pool(pool_id)
+    edit_started = original.deadline - timedelta(minutes=1)
+    changes = PoolChanges(
+        deadline=original.deadline + timedelta(days=1),
+        pick_visibility=PickVisibility.AT_POOL_DEADLINE,
+    )
+
+    assert repo.update_pool(pool_id, changes, edit_started) is None
+    saved = repo.get_pool(pool_id)
+    assert saved.deadline == original.deadline
+    assert saved.pick_visibility == original.pick_visibility
 
 
 def test_update_pool_without_a_deadline_saves_even_after_the_deadline(repo, conn, observer, ana):

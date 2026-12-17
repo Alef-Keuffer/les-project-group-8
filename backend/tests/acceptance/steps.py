@@ -21,8 +21,8 @@ SEEDED_AT = datetime(2000, 1, 1, tzinfo=timezone.utc)
 
 # The required fields of the OpenAPI `Pool` schema, plus the workflow fields for the Creator.
 POOL_KEYS = {
-    "view", "id", "name", "description", "deadline", "lock_at", "status", "creator", "decider",
-    "bets", "created_at", "listed", "membership", "members",
+    "view", "id", "name", "description", "deadline", "lock_at", "pick_visibility", "reveal_at",
+    "status", "creator", "decider", "bets", "created_at", "listed", "membership", "members",
 }
 CREATOR_POOL_KEYS = POOL_KEYS | {"awaiting_resolution_count", "can_delete"}
 
