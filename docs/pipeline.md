@@ -1,5 +1,9 @@
 # Pipeline
 
+## Summary
+
+A change reaches `staging` or `main` only through a pull request with one approval and five passing required checks (`test`, `verify`, `e2e`, `lychee`, `traceability`), and nobody can bypass them. Each merge to `staging` deploys the staging environment; a promotion pull request takes `staging` to `main` and production, and the `iter-N` tag marks that merge commit. On each push to `staging` and each tag, `publish.yml` publishes the generated views and the site.
+
 How a change is checked and how it reaches staging and production. This is a
 living document: update it in the same PR that changes a workflow or the
 Render Blueprint, and whenever the branch rules change.
