@@ -318,5 +318,13 @@ test('every screen', async ({ page, browser }) => {
 		await expect.soft(betCard(page, GOALS.statement)).toHaveScreenshot('bet-locked.png');
 		await expect.soft(betCard(page, SCORER)).toHaveScreenshot('bet-closed.png');
 		await expect.soft(page).toHaveScreenshot('pool-bet-times.png', { fullPage: true });
+		// AC 47.6: the confirm step of a per-Bet "now" button. Skipped against an app without them.
+		const winner = betCard(page, WINNER.statement);
+		const lockBet = winner.getByRole('button', { name: 'Lock picks now' });
+		if (await lockBet.count()) {
+			await lockBet.click();
+			await expect.soft(winner).toHaveScreenshot('bet-lock-now-confirmation.png');
+			await winner.getByRole('form', { name: 'Lock picks on this bet now?' }).getByRole('button', { name: 'Cancel' }).click();
+		}
 	}
 });

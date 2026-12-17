@@ -157,6 +157,40 @@ test("47.5 a Bet whose own times are later than the Pool's follows the Pool's ea
 	await expect(badge(winner, 'Closed')).toBeVisible();
 });
 
+test('47.6 on an open Bet, "Lock picks now" or "Close picking now" on its card, once confirmed, locks or closes only that Bet', { tag: '@ac:47.6' }, async ({
+	page,
+	browser
+}) => {
+	const path = await creatorsPool(page);
+	await addBet(page, WINNER);
+	await addBet(page, GOALS);
+	const ben = await person(browser);
+	await join(ben.page, path);
+	await pickOutcome(ben.page, WINNER.statement, 'Home');
+	await expect(ben.page.getByRole('button', { name: /^(Lock picks|Close picking) now$/ })).toHaveCount(0);
+
+	const winner = betCard(page, WINNER.statement);
+	await winner.getByRole('button', { name: 'Lock picks now' }).click();
+	await winner.getByRole('form', { name: 'Lock picks on this bet now?' }).getByRole('button', { name: 'Confirm lock' }).click();
+	await expect(badge(winner, 'Locked')).toBeVisible();
+	await expect(winner.getByRole('button', { name: 'Lock picks now' })).toHaveCount(0);
+
+	await open(ben.page, path);
+	await expect(betCard(ben.page, WINNER.statement).getByText('Picks are locked.')).toBeVisible();
+	await pickOutcome(ben.page, GOALS.statement, '2–3');
+
+	await winner.getByRole('button', { name: 'Close picking now' }).click();
+	await winner.getByRole('form', { name: 'Close picking on this bet now?' }).getByRole('button', { name: 'Confirm close' }).click();
+	await expect(badge(winner, 'Closed')).toBeVisible();
+	await expect(winner.getByText('Awaiting resolution')).toBeVisible();
+	await expect(winner.getByRole('button', { name: /^(Lock picks|Close picking) now$/ })).toHaveCount(0);
+	await expect(badge(page, 'Open')).toBeVisible(); // the Pool's own badge
+	await expect(betCard(page, GOALS.statement).getByRole('button', { name: 'Lock picks now' })).toBeVisible();
+
+	await open(ben.page, path);
+	await pickOutcome(ben.page, GOALS.statement, '0–1');
+});
+
 test("47.7 before a Bet's deadline the Creator moves or clears its times; after it they can't", { tag: '@ac:47.7' }, async ({ page }) => {
 	const path = await creatorsPool(page);
 	await addBetWithTimes(page, WINNER, { lock: BET_LOCK, deadline: BET_DEADLINE });

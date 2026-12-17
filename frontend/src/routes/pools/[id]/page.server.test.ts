@@ -2,6 +2,7 @@ import { isActionFailure, isRedirect, type Cookies } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	ApiError,
+	closeBet,
 	createBet,
 	deleteBet,
 	deletePool,
@@ -9,6 +10,7 @@ import {
 	getPool,
 	listJoinRequests,
 	listPicks,
+	lockBet,
 	lockPicks,
 	revealNow,
 	updateBet,
@@ -21,6 +23,7 @@ import { actions, load } from './+page.server.ts';
 
 vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	...(await importOriginal()),
+	closeBet: vi.fn(),
 	createBet: vi.fn(),
 	deleteBet: vi.fn(),
 	deletePool: vi.fn(),
@@ -28,6 +31,7 @@ vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	getPool: vi.fn(),
 	listJoinRequests: vi.fn(),
 	listPicks: vi.fn(),
+	lockBet: vi.fn(),
 	lockPicks: vi.fn(),
 	revealNow: vi.fn(),
 	updateBet: vi.fn(),
@@ -460,6 +464,39 @@ describe('Pool page deleteBet action', () => {
 		if (isActionFailure(result)) {
 			expect(result.status).toBe(status);
 			expect(result.data).toEqual({ action: 'deleteBet', betId: 'bet-1', error: 'Cannot delete this bet.' });
+		}
+	});
+});
+
+describe.each([
+	['lockBet', lockBet],
+	['closeBet', closeBet]
+] as const)('Pool page %s action (47.6)', (action, call) => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+	});
+
+	it('changes only the specified Bet with the session token', async () => {
+		const { event } = poolActionEvent({ bet_id: ' bet-1 ' }, session, action);
+		await expect(actions[action](event)).resolves.toEqual({ action, betId: 'bet-1', saved: true });
+		expect(call).toHaveBeenCalledExactlyOnceWith('bet-1', session.access_token);
+	});
+
+	it('refuses a form without a Bet before calling the API', async () => {
+		const { event } = poolActionEvent({}, session, action);
+		const result = await actions[action](event);
+		expect(isActionFailure(result) && result.status).toBe(400);
+		expect(call).not.toHaveBeenCalled();
+	});
+
+	it.each([403, 409])('returns API status %s and scopes the message to the Bet', async (status) => {
+		vi.mocked(call).mockRejectedValueOnce(new ApiError('Picks are already locked for this bet.', status));
+		const { event } = poolActionEvent({ bet_id: 'bet-1' }, session, action);
+		const result = await actions[action](event);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(status);
+			expect(result.data).toEqual({ action, betId: 'bet-1', error: 'Picks are already locked for this bet.' });
 		}
 	});
 });

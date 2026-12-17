@@ -3,6 +3,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { tick } from 'svelte';
 	import BetPicks from '#lib/components/BetPicks.svelte';
+	import BetPickingControl from '#lib/components/BetPickingControl.svelte';
 	import DeleteBetControl from '#lib/components/DeleteBetControl.svelte';
 	import EditBetControl from '#lib/components/EditBetControl.svelte';
 	import LocalTime from '#lib/components/LocalTime.svelte';
@@ -157,6 +158,7 @@
 		</div>
 	{/if}
 	<EditBetControl {bet} />
+	<BetPickingControl {bet} />
 	{#if error}
 		<p
 			role="alert"

@@ -1029,4 +1029,10 @@ test('US47 Per-Bet lock and deadline', async ({ record, browser }) => {
 	await resolve(page, WINNER.statement, 'Home');
 	await expect(page.getByText('Open', { exact: true })).toBeVisible(); // the Pool and its other Bet play on
 	await expect(row(await leaderboard(page), ben.name)).toBeVisible();
+
+	// Sunday's kick-off comes early: Ana locks only that Bet's Picks now, on its card (AC 47.6).
+	const goals = betCard(page, GOALS.statement);
+	await goals.getByRole('button', { name: 'Lock picks now' }).click();
+	await goals.getByRole('form', { name: 'Lock picks on this bet now?' }).getByRole('button', { name: 'Confirm lock' }).click();
+	await expect(goals.getByText('Locked', { exact: true })).toBeVisible();
 });

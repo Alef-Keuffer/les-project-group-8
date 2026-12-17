@@ -5,6 +5,7 @@ import { loginPath } from '#lib/redirect.ts';
 import {
 	ApiError,
 	cancelJoinRequest,
+	closeBet,
 	createBet,
 	deleteBet,
 	getLeaderboard,
@@ -12,6 +13,7 @@ import {
 	leavePool,
 	listJoinRequests,
 	listPicks,
+	lockBet,
 	requestToJoin,
 	resolveBet,
 	savePick,
@@ -191,6 +193,22 @@ function emptyPoolPage(pool: PoolView | null, loadError: string | null = null) {
 	};
 }
 
+/** The Creator's per-Bet "now" buttons: only the posted Bet locks or closes (US47, AC 47.6). */
+async function changeBet(
+	action: 'lockBet' | 'closeBet',
+	event: Parameters<typeof submitPoolChange>[0],
+	call: (betId: string, accessToken: string) => Promise<unknown>
+) {
+	requirePoolSession(event);
+	const betId = readField(await event.request.formData(), 'bet_id').trim();
+	const fields = { action, betId };
+	if (!betId) {
+		return fail(400, { ...fields, error: 'Reload the page and try again.' });
+	}
+	const failure = await submitPoolChange(event, (token) => call(betId, token), fields, 'Could not change the bet.');
+	return failure ?? { ...fields, saved: true };
+}
+
 export async function load({
 	params,
 	locals,
@@ -265,6 +283,10 @@ export const actions = {
 		const failure = await submitPoolChange(event, (token) => deleteBet(betId, token), fields, 'Could not delete the bet.');
 		return failure ?? { ...fields, deleted: true };
 	},
+
+	lockBet: (event) => changeBet('lockBet', event, lockBet),
+
+	closeBet: (event) => changeBet('closeBet', event, closeBet),
 
 	resolve: async ({ params, request, locals, cookies, url }) => {
 		if (!locals.session) {

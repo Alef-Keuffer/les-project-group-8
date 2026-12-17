@@ -283,6 +283,16 @@ export function deleteBet(betId: string, accessToken: string): Promise<void> {
 	return request<void>(`/bets/${encodeURIComponent(betId)}`, { method: 'DELETE', accessToken });
 }
 
+/** The Creator locks one Bet's Picks now: its own `lock_at` becomes this moment (US47, AC 47.6). */
+export function lockBet(betId: string, accessToken: string): Promise<Bet> {
+	return request<Bet>(`/bets/${encodeURIComponent(betId)}/lock`, { method: 'POST', accessToken });
+}
+
+/** The Creator closes picking on one Bet now: its own `deadline` becomes this moment (US47, AC 47.6). */
+export function closeBet(betId: string, accessToken: string): Promise<Bet> {
+	return request<Bet>(`/bets/${encodeURIComponent(betId)}/close`, { method: 'POST', accessToken });
+}
+
 export function resolveBet(
 	poolId: string,
 	betId: string,
