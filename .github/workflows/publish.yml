@@ -168,7 +168,6 @@ jobs:
           SITE_REF: ${{ github.ref_name }}
           SITE_TARGET: ${{ env.TARGET }}
           SITE_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }} # the story gallery's list of GIFs on the screenshots branch
         run: |
           pnpm install --frozen-lockfile
           SITE_VIEWS=$OUT pnpm build

@@ -58,7 +58,7 @@ class IncrementTest(unittest.TestCase):
     def test_a_row_takes_its_route_from_the_story_file_and_its_gif_from_the_gallery_by_id(self):
         us46, us58 = self.delivered()["delivered"]
         self.assertEqual(us46["route"], "/pools/{id}")
-        self.assertEqual(us46["gif"], f"https://github.com/{REPO}/blob/{GALLERY_SHA}/stories/US46.gif")
+        self.assertEqual(us46["gif"], f"https://github.com/{REPO}/raw/{GALLERY_SHA}/stories/US46.gif")
         self.assertIsNone(us58["route"])
         self.assertIsNone(us58["gif"])
 
@@ -66,6 +66,10 @@ class IncrementTest(unittest.TestCase):
         us46, us58 = self.delivered()["delivered"]
         self.assertEqual(us46["debt"], [{"number": 601, "title": "Locking races | a Pick save"}])
         self.assertEqual(us58["debt"], [])
+
+    def test_the_gallery_read_is_kept_for_the_site_even_without_a_board(self):
+        self.assertEqual(self.delivered(board=None)["gifs"], GALLERY)
+        self.assertIsNone(self.delivered(gallery=None)["gifs"])
 
     def test_with_no_board_read_the_table_is_not_available_but_progress_still_is(self):
         result = self.delivered(board=None, gallery=None)
@@ -91,7 +95,7 @@ class RenderTest(unittest.TestCase):
         self.assertIn(
             f"| [US46: Lock picks](https://github.com/{REPO}/blob/iter-4/docs/stories/US46.md), "
             f"[#408](https://github.com/{REPO}/issues/408) | O2 | Done | `/pools/{{id}}` | "
-            f"[GIF](https://github.com/{REPO}/blob/{GALLERY_SHA}/stories/US46.gif) | "
+            f"[GIF](https://github.com/{REPO}/raw/{GALLERY_SHA}/stories/US46.gif) | "
             f"[#601](https://github.com/{REPO}/issues/601) Locking races \\| a Pick save |", md)
         self.assertIn("| O1 | In progress | none | none | None |", md)
 

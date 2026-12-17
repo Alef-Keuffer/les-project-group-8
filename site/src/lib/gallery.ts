@@ -26,25 +26,3 @@ export function gallery(
 					: null
 		}));
 }
-
-/** The gallery the Stories workflow publishes on the `screenshots` branch, or null when GitHub cannot be read. */
-export async function fetchGifs(repo: string, token?: string): Promise<Gifs | null> {
-	const headers: Record<string, string> = { Accept: 'application/vnd.github+json' };
-	if (token) headers.Authorization = `Bearer ${token}`;
-	try {
-		const api = `https://api.github.com/repos/${repo}`;
-		const commit = await fetch(`${api}/commits/screenshots`, { headers });
-		if (!commit.ok) throw new Error(`${commit.status} reading the screenshots branch`);
-		const { sha } = await commit.json();
-		const list = await fetch(`${api}/contents/stories?ref=${sha}`, { headers });
-		if (!list.ok) throw new Error(`${list.status} listing stories/`);
-		const names: { name: string }[] = await list.json();
-		return {
-			sha,
-			ids: names.filter((e) => e.name.endsWith('.gif')).map((e) => e.name.slice(0, -4))
-		};
-	} catch (error) {
-		console.warn(`Could not read the story gallery, so no GIFs: ${error}`);
-		return null;
-	}
-}
