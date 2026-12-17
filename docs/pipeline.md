@@ -235,24 +235,35 @@ ref.
   that fails reads "not available" while the others still plot. A tag's row
   reads like the headline. Each point links its tag's `CLAIM.md`. The parser is
   [`site/src/lib/burnup.ts`](../site/src/lib/burnup.ts).
-- **Iterations page** (`iterations/`). Per iteration from 3 on, each in its
-  own section (grilling Q25b, views 2 and 3): done of planned points, the
-  items added mid-iteration apart, each split into value (stories), enabling
-  (Tasks outside a story) and bugs; the carry-over; and a flow chart of points
-  closed per day, by `closedAt`. Points are the board's `Estimate`, so
-  iteration 3 and 4 points are different scales and no figure compares
-  iterations. Each cell is "N of M points" and says how many items have no
-  `Estimate`. The iteration start date has one source, the board's
-  `createdAt`: an iteration starts with its board
-  ([issue tracker](agents/issue-tracker.md)), so it starts at the end of the
-  board's creation day (UTC), and an item is planned when it was on the board
-  by then (project-item `createdAt`). It ends when the board is closed; an
-  item is done when closed as completed before that. A Task under a story is
-  never counted on its own, and an issue closed as not planned or duplicate
-  is left out and counted apart. On tag `iter-N` the page shows iterations 3
-  to N. [`scripts/iteration_panel.py`](../scripts/iteration_panel.py) reads
-  the boards through `PROJECT_TOKEN`; when it cannot, it warns and the page
-  says the panel is not available.
+- **Iterations page** (`iterations/`). Per iteration, each in its own
+  section (grilling Q25b, views 2 and 3): done of planned, the items added
+  mid-iteration apart, each split into value (stories), enabling (issue type
+  Task outside a story), bugs (issue type Bug) and unclassified (any other
+  issue that is no story or epic); the items dropped; the carry-over; and a
+  flow chart of what was closed per day, by `closedAt`. From iteration 3 on
+  the figures are points, the board's `Estimate`, so iteration 3 and 4 points
+  are different scales and no figure compares iterations; each cell says how
+  many items have no `Estimate`. Iterations 1 and 2 (boards #22 and #24) had
+  no Estimates, so their panel counts items.
+  - **Start date.** An iteration's start is the line `Start: YYYY-MM-DD` in
+    its backlog doc, `docs/iterations/N/iNN.d008-iteration-backlog.md`,
+    written by hand at planning: the last day of planning. An item is
+    planned when it was on the board (project-item `createdAt`) by the end
+    of that day, UTC; later items are added mid-iteration. A backlog doc
+    without the line shows no planned/added split, never a guessed one.
+  - **End.** An iteration ends when its board is closed. An item is done
+    when closed as completed before that. An item closed as not planned or
+    duplicate before that stays in its group, is never done, and is listed
+    as dropped; one closed later carries over, like an open one.
+  - **Flow.** It runs from the board's creation day (or an earlier day a
+    counted item was closed) to the board's close, or today while open, so
+    its total equals done.
+
+  A Task under a story is never counted on its own. On tag `iter-N` the page
+  shows iterations 1 to N, with the start dates of that tag's backlog docs.
+  [`scripts/iteration_panel.py`](../scripts/iteration_panel.py) reads the
+  boards through `PROJECT_TOKEN`; when it cannot, it warns and the page says
+  the panel is not available.
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.
