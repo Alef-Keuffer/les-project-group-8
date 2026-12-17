@@ -189,8 +189,8 @@ class PostgresPoolRepository:
     def create_pool(self, new_pool: NewPool) -> Pool:
         pool_id = execute(
             self._get_connection(),
-            "INSERT INTO pools (name, description, deadline, creator_id, decider_id, listed)"
-            " VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+            "INSERT INTO pools (name, description, deadline, creator_id, decider_id, listed, lock_at)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
             (
                 new_pool.name,
                 new_pool.description,
@@ -198,6 +198,7 @@ class PostgresPoolRepository:
                 new_pool.creator.id,
                 new_pool.decider.id,
                 new_pool.listed,
+                new_pool.lock_at,
             ),
         ).fetchone()["id"]
         return self.get_pool(pool_id)

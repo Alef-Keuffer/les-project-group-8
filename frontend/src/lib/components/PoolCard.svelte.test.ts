@@ -21,6 +21,7 @@ describe('PoolCard', () => {
 		await expect.element(screen.getByText('Weekend games')).toBeVisible();
 		await expect.element(screen.getByText('1 bet', { exact: true })).toBeVisible();
 		await expect.element(screen.getByText('Open', { exact: true })).toBeVisible();
+		await expect.element(screen.getByRole('article')).not.toHaveClass('border-dashed');
 	});
 
 	it('shows a closed Pool with no description and several bets', async () => {
@@ -31,6 +32,12 @@ describe('PoolCard', () => {
 		await expect.element(screen.getByText('2 bets')).toBeVisible();
 		await expect.element(screen.getByText('Closed', { exact: true })).toBeVisible();
 		await expect.element(screen.getByText('Needs resolution')).not.toBeInTheDocument();
+	});
+
+	it('visually distinguishes a Locked Pool that still has time before its deadline', async () => {
+		const screen = await render(PoolCard, { pool: { ...pool, status: 'LOCKED' } });
+		await expect.element(screen.getByText('Locked', { exact: true })).toBeVisible();
+		await expect.element(screen.getByRole('article')).toHaveClass('border-dashed');
 	});
 
 	it('shows Needs resolution when awaiting_resolution_count is above zero (54.2)', async () => {
@@ -59,7 +66,9 @@ describe('PoolCard', () => {
 		const screen = await render(PoolCard, {
 			pool: { ...pool, status: 'RESOLVED', bet_count: 2, awaiting_resolution_count: 0 }
 		});
-		await expect.element(screen.getByText('Resolved', { exact: true })).toBeVisible();
+		await expect.element(screen.getByText('Resolved', { exact: true })).toHaveClass('text-[var(--resolved)]');
+		await expect.element(screen.getByRole('article')).toHaveClass('border-dashed');
+		await expect.element(screen.getByRole('link', { name: 'View pool' })).toBeVisible();
 		await expect.element(screen.getByText('Needs resolution')).not.toBeInTheDocument();
 	});
 });

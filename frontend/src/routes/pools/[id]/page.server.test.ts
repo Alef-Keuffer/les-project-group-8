@@ -161,7 +161,7 @@ function poolActionEvent(
 			locals,
 			cookies,
 			url: new URL(`https://bets.example/pools/pool-1?/${action}`)
-		} as unknown as Parameters<typeof actions.updatePool>[0],
+		} as unknown as Parameters<typeof actions.deleteBet>[0],
 		readFormData
 	};
 }

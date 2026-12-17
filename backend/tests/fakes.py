@@ -182,6 +182,7 @@ class FakePoolRepository:
             name=new_pool.name,
             description=new_pool.description,
             deadline=new_pool.deadline,
+            lock_at=new_pool.lock_at,
             creator=new_pool.creator,
             decider=new_pool.decider,
             created_at=datetime.now(timezone.utc),

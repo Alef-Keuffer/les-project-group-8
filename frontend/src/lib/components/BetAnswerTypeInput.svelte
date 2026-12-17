@@ -4,11 +4,9 @@
 
 	let {
 		value = $bindable<AnswerType>('choice'),
-		disabled = false,
 		error
 	}: {
 		value?: AnswerType;
-		disabled?: boolean;
 		error?: string;
 	} = $props();
 </script>
@@ -22,7 +20,6 @@
 				name="answer_type"
 				value="choice"
 				bind:group={value}
-				{disabled}
 				class={choiceInputClass}
 			/>
 			Multiple choice
@@ -33,7 +30,6 @@
 				name="answer_type"
 				value="text"
 				bind:group={value}
-				{disabled}
 				class={choiceInputClass}
 			/>
 			Free text

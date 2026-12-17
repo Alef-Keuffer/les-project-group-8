@@ -1580,6 +1580,10 @@ components:
           format: date-time
           description: ISO-8601 UTC timestamp when the pool closes. Must be in the future.
           example: "2030-06-01T20:00:00Z"
+        lock_at:
+          type: string
+          format: date-time
+          description: Optional pick lock time, no later than the deadline.
         listed:
           type: boolean
           default: false
