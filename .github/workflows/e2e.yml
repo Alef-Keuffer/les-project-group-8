@@ -4,11 +4,15 @@ name: E2E
 on:
   pull_request:
   workflow_dispatch:
+  # publish.yml calls it when no passed run has this tree's JUnit results yet (grilling Q21).
+  workflow_call:
 
-# A new push to a PR cancels its older run.
+# A new push to a PR cancels its older run; other runs always finish. The group is not `github.workflow`: when
+# called, that is the caller's name, which Backend CI's group would share. Outside a PR each run has its own group,
+# so a publish run's call is never cancelled by, or queued behind, another run on the same ref.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: e2e-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Required checks can't sit behind `paths:` (ADR 0007): the PR filter runs here and the

@@ -40,6 +40,8 @@ jobs:
               - "scripts/local-supabase.sh"
               - "scripts/test-key*.sh"
               - "scripts/*traceability.py"
+              - "scripts/junit-artifacts*.sh"
+              - "scripts/*publish_views.py"
               - ".github/workflows/backend-ci.yml"
               - ".github/workflows/e2e.yml"
               - ".github/workflows/traceability.yml"
@@ -56,28 +58,17 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Test the generator
-        run: python3 -m unittest discover -s scripts -p 'test_traceability.py'
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_traceability.py'
+          python3 -m unittest discover -s scripts -p 'test_publish_views.py'
+          scripts/junit-artifacts.test.sh
 
       # Backend CI and E2E upload `junit-<key>-<suite>` for this same tree (grilling Q21); the newest unexpired one wins.
       - name: Download this key's JUnit results
         id: junit
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          key=$(scripts/test-key.sh)
-          args=(--key "$key")
-          for suite in backend e2e; do
-            # "<artifact id> <run id> <head sha>" of the newest unexpired artifact, so the output names its run and commit.
-            found=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=junit-$key-$suite&per_page=100" \
-              --jq '[.artifacts[] | select(.expired | not)][0] // empty | "\(.id) \(.workflow_run.id) \(.workflow_run.head_sha)"')
-            [ -n "$found" ] || { echo "No junit-$key-$suite yet."; continue; }
-            read -r id run sha <<< "$found"
-            mkdir -p "$RUNNER_TEMP/$suite"
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$suite.zip"
-            unzip -q -o "$RUNNER_TEMP/$suite.zip" -d "$RUNNER_TEMP/$suite"
-            args+=(--junit "$suite=$RUNNER_TEMP/$suite/junit.xml" --run "$suite=$run:$sha")
-          done
-          echo "args=${args[*]}" >> "$GITHUB_OUTPUT"
+        run: echo "args=$(scripts/junit-artifacts.sh "$(scripts/test-key.sh)" "$RUNNER_TEMP/junit")" >> "$GITHUB_OUTPUT"
 
       # The story issues and the iteration board give each story's derived status and the MVP progress; only
       # PROJECT_TOKEN can read an organization's board (docs/agents/issue-tracker.md). Without it (a fork's PR),

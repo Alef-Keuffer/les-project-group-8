@@ -276,11 +276,21 @@ class TraceabilityTest(unittest.TestCase):
             {k: us58["frontmatter"].get(k) for k in ("outcome", "epic", "status", "route", "amends", "issue")},
             {"outcome": "O1", "epic": "E1", "status": None, "route": "/signup", "amends": "[1.1]", "issue": "472"},
         )
-        self.assertEqual(report["junit"], {"backend": {"key": "abc123", "run_id": "987", "head_sha": "f00d"}})
+        self.assertEqual(report["junit"], {"backend": {"key": "abc123", "run_id": "987", "head_sha": "f00d", "event": ""}})
 
     def test_the_markdown_names_the_run_and_commit_each_suite_came_from(self):
         junit = {"backend": {"path": self.write("j.xml", JUNIT_BACKEND), "key": "k", "run_id": "987", "head_sha": "f00d"}}
         self.assertIn("backend results: run 987 at f00d (key k).", render_markdown(build(self.root, junit)))
+
+    def test_results_from_a_pr_run_name_the_pr_head(self):
+        out = self.root / "matrix.json"
+        self.write("junit-backend.xml", JUNIT_BACKEND)
+        argv = ["--json", str(out), "--key", "k", "--junit", f"backend={self.root / 'junit-backend.xml'}",
+                "--run", "backend=987:f00d:pull_request"]
+        with contextlib.redirect_stdout(io.StringIO()) as stdout:
+            self.assertEqual(main(argv, root=self.root), 0)
+        self.assertIn("backend results: run 987 at PR head f00d (key k).", stdout.getvalue())
+        self.assertEqual(json.loads(out.read_text())["junit"]["backend"]["event"], "pull_request")
 
 
 def story(n, outcome="O1", issue=None, status=None):
