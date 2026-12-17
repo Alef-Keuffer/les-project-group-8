@@ -51,6 +51,13 @@ Besides the tests, CI does the following.
   and branch coverage table to the run's summary and upload the HTML report as
   an artifact (`backend-coverage-html`, `frontend-coverage-html`). Report
   only: no threshold fails the run.
+- **JUnit results by key.** [`backend-ci.yml`](../.github/workflows/backend-ci.yml)
+  uploads its JUnit XML as artifact `junit-<key>-backend`, kept 90 days. The
+  key, from [`scripts/test-key.sh`](../scripts/test-key.sh), is the git tree
+  hash of what the tests depend on, so a docs-only commit keeps it. Each
+  acceptance test names its acceptance criteria with the pytest marker `ac`
+  (or `no_ac` with a reason), and the ids are `ac` properties of the test in
+  the XML.
 - **Docs dead-link check.** [`docs-links.yml`](../.github/workflows/docs-links.yml)
   checks every local link and `#anchor` in every Markdown file. Links to the
   `iter-N` tags resolve to the checkout, so a claim's permalinks are checked

@@ -7,6 +7,7 @@ on:
       - "backend/**"
       - "supabase/**"
       - "scripts/local-supabase.sh"
+      - "scripts/test-key*.sh"
       - ".github/workflows/backend-ci.yml"
   pull_request:
   workflow_dispatch:
@@ -36,6 +37,7 @@ jobs:
               - "backend/**"
               - "supabase/**"
               - "scripts/local-supabase.sh"
+              - "scripts/test-key*.sh"
               - ".github/workflows/backend-ci.yml"
 
   test:
@@ -92,7 +94,31 @@ jobs:
       # SUPABASE_URL and the publishable key set above (Flask reads neither: ADR 0012). Under CI (set by
       # GitHub) they fail instead of skipping when any is missing.
       - name: Run tests
-        run: pytest -v --cov --cov-report=html
+        run: pytest -v --cov --cov-report=html --junitxml=junit.xml
+
+      # Results depend on code, not docs: the key is the tree hash of what the tests depend on (grilling Q21),
+      # so a later job can find these results by commit, and a docs-only commit reuses them.
+      - name: Check the test results key
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: scripts/test-key.test.sh
+
+      - name: Compute the test results key
+        id: key
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: echo "key=$(scripts/test-key.sh)" >> "$GITHUB_OUTPUT"
+
+      # Each test's AC ids are `ac` properties in the XML (backend/tests/ac_markers.py). Kept long enough to reach
+      # the next iteration tag.
+      - name: Upload JUnit results
+        if: ${{ !cancelled() && steps.key.outputs.key }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-${{ steps.key.outputs.key }}-backend
+          path: backend/junit.xml
+          retention-days: 90
+          overwrite: true
 
       - name: Check backend dependency rules
         if: ${{ !cancelled() }}
