@@ -3,6 +3,7 @@
 	import type { PoolFormState } from '#lib/pool.ts';
 	import DeadlineInput from './DeadlineInput.svelte';
 	import Form from './Form.svelte';
+	import LockAtInput from './LockAtInput.svelte';
 	import PickVisibilityInput from './PickVisibilityInput.svelte';
 	import PoolDescriptionInput from './PoolDescriptionInput.svelte';
 	import PoolListedInput from './PoolListedInput.svelte';
@@ -23,6 +24,10 @@
 
 		<div>
 			<DeadlineInput value={form?.values?.deadline} error={form?.fields?.deadline} />
+		</div>
+
+		<div>
+			<LockAtInput value={form?.values?.lock_at} error={form?.fields?.lock_at} />
 		</div>
 
 		<PickVisibilityInput

@@ -110,6 +110,54 @@ describe('validatePoolUpdate', () => {
 		});
 	});
 
+	it('accepts lock_at no later than the deadline, and empty lock_at as null (46.1, 46.7)', () => {
+		expect(
+			validatePoolUpdate({
+				name: 'World Cup',
+				description: '',
+				listed: true,
+				deadline: '2026-12-01T18:00:00Z',
+				lock_at: '2026-12-01T17:00:00Z'
+			})
+		).toEqual({
+			errors: {},
+			input: {
+				name: 'World Cup',
+				description: '',
+				listed: true,
+				deadline: '2026-12-01T18:00:00.000Z',
+				lock_at: '2026-12-01T17:00:00.000Z'
+			}
+		});
+
+		expect(
+			validatePoolUpdate({
+				name: 'World Cup',
+				description: '',
+				listed: true,
+				deadline: '2026-12-01T18:00:00Z',
+				lock_at: ''
+			})
+		).toEqual({
+			errors: {},
+			input: {
+				name: 'World Cup',
+				description: '',
+				listed: true,
+				deadline: '2026-12-01T18:00:00.000Z',
+				lock_at: null
+			}
+		});
+	});
+
+	it.each([
+		[{ deadline: '2026-12-01T18:00:00Z', lock_at: '2026-12-01T18:01:00Z' }, { lock_at: 'Pick lock must be no later than the deadline.' }],
+		[{ deadline: '2026-12-01T18:00:00Z', lock_at: 'not-a-date' }, { lock_at: 'Pick lock is not a valid date.' }],
+		[{ deadline: '2026-12-01T18:00:00Z', lock_at: '2026-12-01T17:00' }, { lock_at: 'Pick lock must include a time zone.' }]
+	])('rejects invalid lock_at %j (46.2)', (change, errors) => {
+		expect(validatePoolUpdate({ name: 'World Cup', description: '', listed: false, ...change })).toEqual({ errors });
+	});
+
 	it('accepts a closed pool update without a deadline', () => {
 		expect(validatePoolUpdate({ name: 'World Cup', description: '', listed: false })).toEqual({
 			errors: {},

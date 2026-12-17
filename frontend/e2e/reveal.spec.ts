@@ -1,6 +1,19 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
-import { addBet, betCard, closePool, createPool, GOALS, join, pickOutcome, resolve, setRevealAt, WINNER } from './pool.ts';
+import {
+	addBet,
+	backToPool,
+	betCard,
+	closePool,
+	createPool,
+	GOALS,
+	join,
+	openManagePool,
+	pickOutcome,
+	resolve,
+	setRevealAt,
+	WINNER
+} from './pool.ts';
 import { seedPool, seedUser } from './seed.ts';
 
 // US48: Pick visibility and reveal (ADR 0009).
@@ -16,13 +29,7 @@ async function open(page: Page, path: string): Promise<void> {
 	await waitForHydration(page);
 }
 
-const manage = (page: Page) => page.getByRole('region', { name: 'Manage pool' });
 const visibilityText = (page: Page, text: string) => page.getByText(`Picks show ${text}`, { exact: false });
-
-async function creatorsPool(page: Page): Promise<string> {
-	await signUp(page);
-	return createPool(page, `Reveal ${crypto.randomUUID().slice(0, 8)}`, '');
-}
 
 test('48.1 the Creator chooses Pick visibility on create and Edit Pool, and readers see it', async ({
 	page,
@@ -40,12 +47,14 @@ test('48.1 the Creator chooses Pick visibility on create and Edit Pool, and read
 	await open(visitor, path);
 	await expect(visibilityText(visitor, 'at the reveal time')).toBeVisible();
 
-	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
-	await expect(manage(page).getByLabel('Pick visibility')).toHaveValue('at_reveal_time');
-	await expect(manage(page).getByLabel('Reveal time')).toHaveValue('2030-06-15T13:30');
-	await manage(page).getByLabel('Pick visibility').selectOption('always');
-	await manage(page).getByRole('button', { name: 'Save changes' }).click();
-	await expect(manage(page).getByRole('status')).toHaveText('Changes saved.');
+	const manage = await openManagePool(page);
+	await manage.getByRole('button', { name: 'Edit pool' }).click();
+	await expect(manage.getByLabel('Pick visibility')).toHaveValue('at_reveal_time');
+	await expect(manage.getByLabel('Reveal time')).toHaveValue('2030-06-15T13:30');
+	await manage.getByLabel('Pick visibility').selectOption('always');
+	await manage.getByRole('button', { name: 'Save changes' }).click();
+	await expect(manage.getByRole('status')).toHaveText('Changes saved.');
+	await backToPool(page, path);
 	await expect(visibilityText(page, 'always')).toBeVisible();
 	await open(visitor, path);
 	await expect(visibilityText(visitor, 'always')).toBeVisible();
@@ -144,9 +153,9 @@ test('48.4, 48.7, 48.8 and 48.9 a closed Bet waits for the reveal; the Member se
 	await open(ben.page, path);
 	const revealedCard = betCard(ben.page, WINNER.statement);
 	await expect(revealedCard.getByText('Resolved — winning outcome: Away')).toBeVisible();
-	await expect(revealedCard.getByRole('region', { name: "Everyone's picks" }).getByRole('listitem')).toHaveText([
-		new RegExp(`${ben.name}\\s*Home`)
-	]);
+	await expect(revealedCard.getByRole('heading', { name: "Everyone's picks" })).toBeVisible();
+	await revealedCard.getByText('Other outcomes', { exact: true }).click();
+	await expect(revealedCard.getByRole('link', { name: ben.name, exact: true })).toBeVisible();
 	await expect(leaderboardRow.getByRole('cell')).toHaveText(['1', '0', '1']);
 });
 
@@ -166,8 +175,9 @@ test('48.5 the Creator reveals now through a confirm step, and every closed Bet 
 	await closePool(path);
 	await open(page, path);
 
-	await manage(page).getByRole('button', { name: 'Reveal now' }).click();
-	const confirm = manage(page).getByRole('form', { name: 'Reveal now?' });
+	let manage = await openManagePool(page);
+	await manage.getByRole('button', { name: 'Reveal now' }).click();
+	const confirm = manage.getByRole('form', { name: 'Reveal now?' });
 	await expect(confirm).toBeVisible();
 	await confirm.getByRole('button', { name: 'Cancel' }).click();
 	await expect(confirm).toHaveCount(0);
@@ -175,14 +185,16 @@ test('48.5 the Creator reveals now through a confirm step, and every closed Bet 
 	await expect(betCard(ben.page, WINNER.statement).getByRole('region', { name: "Everyone's picks" })).toHaveCount(0);
 
 	await open(page, path);
-	await manage(page).getByRole('button', { name: 'Reveal now' }).click();
-	await manage(page).getByRole('form', { name: 'Reveal now?' }).getByRole('button', { name: 'Confirm reveal' }).click();
-	await expect(manage(page).getByRole('button', { name: 'Reveal now' })).toHaveCount(0);
+	manage = await openManagePool(page);
+	await manage.getByRole('button', { name: 'Reveal now' }).click();
+	await manage.getByRole('form', { name: 'Reveal now?' }).getByRole('button', { name: 'Confirm reveal' }).click();
+	await expect(manage.getByRole('button', { name: 'Reveal now' })).toHaveCount(0);
 	// Editing another field after Reveal now keeps its exact reveal time.
-	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
-	await manage(page).getByLabel('Name').fill('Cup final renamed');
-	await manage(page).getByRole('button', { name: 'Save changes' }).click();
-	await expect(manage(page).getByRole('status')).toHaveText('Changes saved.');
+	await manage.getByRole('button', { name: 'Edit pool' }).click();
+	await manage.getByLabel('Name').fill('Cup final renamed');
+	await manage.getByRole('button', { name: 'Save changes' }).click();
+	await expect(manage.getByRole('status')).toHaveText('Changes saved.');
+	await backToPool(page, path);
 	await expect(page.getByRole('heading', { name: 'Cup final renamed', level: 1 })).toBeVisible();
 
 	await open(ben.page, path);
@@ -205,11 +217,12 @@ test('48.6 a revealed Bet never hides again when Pick visibility changes', async
 	).toBeVisible();
 
 	await open(page, path);
-	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
-	await manage(page).getByLabel('Pick visibility').selectOption('at_reveal_time');
-	await manage(page).getByLabel('Reveal time').fill('2030-06-15T13:30');
-	await manage(page).getByRole('button', { name: 'Save changes' }).click();
-	await expect(manage(page).getByRole('alert')).toHaveText('A revealed bet can never be hidden again.');
+	let manage = await openManagePool(page);
+	await manage.getByRole('button', { name: 'Edit pool' }).click();
+	await manage.getByLabel('Pick visibility').selectOption('at_reveal_time');
+	await manage.getByLabel('Reveal time').fill('2030-06-15T13:30');
+	await manage.getByRole('button', { name: 'Save changes' }).click();
+	await expect(manage.getByRole('alert')).toHaveText('A revealed bet can never be hidden again.');
 
 	// The change that would hide it was refused; the revealed Bet is still public.
 	await open(ben.page, path);
@@ -219,9 +232,11 @@ test('48.6 a revealed Bet never hides again when Pick visibility changes', async
 
 	// A change that keeps it revealed is saved.
 	await open(page, path);
-	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
-	await manage(page).getByLabel('Pick visibility').selectOption('always');
-	await manage(page).getByRole('button', { name: 'Save changes' }).click();
-	await expect(manage(page).getByRole('status')).toHaveText('Changes saved.');
+	manage = await openManagePool(page);
+	await manage.getByRole('button', { name: 'Edit pool' }).click();
+	await manage.getByLabel('Pick visibility').selectOption('always');
+	await manage.getByRole('button', { name: 'Save changes' }).click();
+	await expect(manage.getByRole('status')).toHaveText('Changes saved.');
+	await backToPool(page, path);
 	await expect(visibilityText(page, 'always')).toBeVisible();
 });

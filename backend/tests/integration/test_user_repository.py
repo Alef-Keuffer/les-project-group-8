@@ -66,3 +66,34 @@ def test_update_is_not_visible_to_others_until_committed(repo, conn, observer, m
 
 def test_update_returns_none_for_an_unknown_id(repo):
     assert repo.update(str(uuid.uuid4()), name="Nobody") is None
+
+
+def test_search_by_name_finds_names_containing_the_text_ignoring_case(repo, make_account):
+    token = uuid.uuid4().hex[:12]
+    alef = make_account(f"Alef {token}")
+    make_account(f"Bruno {token[::-1]}")
+
+    found = repo.search_by_name(token.upper())
+
+    assert found == [User(id=alef, name=f"Alef {token}", confirm_before_resolution=True)]
+
+
+def test_search_by_name_treats_wildcard_and_regex_characters_literally(repo, make_account):
+    token = uuid.uuid4().hex[:12]
+    literal = make_account(f"{token} 50%_a*b?[c]")
+    make_account(f"{token} 50xya-b-c")
+
+    found = repo.search_by_name(f"{token} 50%_a*b?[c]")
+
+    assert [user.id for user in found] == [literal]
+
+
+def test_search_by_name_orders_by_name_ignoring_case_then_id_and_caps_at_the_limit(repo, make_account):
+    token = uuid.uuid4().hex[:12]
+    twins = sorted(make_account(f"{token} Alef") for _ in range(2))
+    ana = make_account(f"{token} ana")
+    make_account(f"{token} Beta")
+
+    found = repo.search_by_name(token, limit=3)
+
+    assert [user.id for user in found] == [*twins, ana]

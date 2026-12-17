@@ -90,6 +90,16 @@ describe('PoolForm', () => {
 		expect(posted).toBe(new Date('2030-01-01T12:00').toISOString());
 	});
 
+	it('explains the optional pick lock and posts it as UTC ISO', async () => {
+		const screen = await render(PoolForm);
+		const lock = screen.getByLabelText('Pick lock (optional)');
+		await expect.element(lock).toHaveValue('');
+		await expect.element(lock).toHaveAccessibleDescription(/members can no longer make or change picks/);
+		await lock.fill('2030-01-01T10:00');
+		const input = lock.element() as HTMLInputElement;
+		expect(new FormData(input.form!).get('lock_at')).toBe(new Date('2030-01-01T10:00').toISOString());
+	});
+
 	it('restores a failed submission with its errors', async () => {
 		const deadline = '2030-01-01T12:00:00.000Z';
 		const screen = await render(PoolForm, {

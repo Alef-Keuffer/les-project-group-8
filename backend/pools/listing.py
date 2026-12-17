@@ -1,4 +1,4 @@
-"""The list of Pools on home: which Pools, by scope, status and role (US39)."""
+"""The list of Pools on home: which Pools, by scope, status, role, name, Creator and Member (US39–US42)."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -6,9 +6,12 @@ from datetime import datetime
 from enum import Enum
 
 from shared.errors import ValidationError
+from shared.validation import normalize_uuid
 
 from .models import Pool
 from .states import PoolStatus
+
+MAX_POOL_NAME_SEARCH = 100
 
 
 class Scope(str, Enum):
@@ -38,7 +41,7 @@ class PoolListItem:
 
     def status(self, now: datetime) -> PoolStatus:
         if not self.pool.is_past_deadline(now):
-            return PoolStatus.OPEN
+            return self.pool.status(now)
         if self.bet_count > 0 and self.unresolved_bet_count == 0:
             return PoolStatus.RESOLVED
         return PoolStatus.CLOSED
@@ -51,15 +54,30 @@ class PoolListItem:
 
 
 @dataclass(frozen=True)
+class PoolSearch:
+    """A Pool name search: case-insensitive "contains", or a POSIX regex when `regex` is on (US40)."""
+
+    text: str
+    regex: bool = False
+
+
+@dataclass(frozen=True)
 class PoolQuery:
     """Mine: the Pools the viewer created or is a Member of. Explore: the listed Pools."""
 
     scope: Scope = Scope.EXPLORE
     status: StatusFilter = StatusFilter.ALL
     role: RoleFilter = RoleFilter.ALL
+    search: PoolSearch | None = None
+    creator: str | None = None
+    member: str | None = None
 
     def matches(self, pool: Pool, viewer_id: str | None, now: datetime) -> bool:
-        return self._status_matches(pool, now) and self._role_matches(pool, viewer_id)
+        return (
+            self._status_matches(pool, now)
+            and self._role_matches(pool, viewer_id)
+            and self._creator_matches(pool)
+        )
 
     def _status_matches(self, pool: Pool, now: datetime) -> bool:
         # Closed means past the deadline, including Resolved Pools (US39, US54).
@@ -74,16 +92,55 @@ class PoolQuery:
         created = pool.creator.id == viewer_id
         return created == (self.role is RoleFilter.CREATED)
 
+    def _creator_matches(self, pool: Pool) -> bool:
+        return self.creator is None or pool.creator.id == self.creator
+
 
 def parse_pool_query(args: Mapping[str, str]) -> PoolQuery:
     query = PoolQuery(
         scope=_choice(args, "scope", Scope, Scope.EXPLORE),
         status=_choice(args, "status", StatusFilter, StatusFilter.ALL),
         role=_choice(args, "role", RoleFilter, RoleFilter.ALL),
+        search=_search(args),
+        creator=_user_id(args, "creator"),
+        member=_user_id(args, "member"),
     )
     if query.scope is not Scope.MINE and "role" in args:
         raise ValidationError("Query parameter 'role' needs scope 'mine'.")
     return query
+
+
+def _user_id(args: Mapping[str, str], name: str) -> str | None:
+    raw = args.get(name)
+    if raw is None or not raw.strip():
+        return None
+    user_id = normalize_uuid(raw.strip())
+    if user_id is None:
+        raise ValidationError(f"Query parameter '{name}' must be a user id.")
+    return user_id
+
+
+def _search(args: Mapping[str, str]) -> PoolSearch | None:
+    raw = args.get("name", "")
+    if len(raw) > MAX_POOL_NAME_SEARCH:
+        raise ValidationError(f"Search must be at most {MAX_POOL_NAME_SEARCH} characters.")
+    regex = _flag(args, "regex")
+    text = raw.strip()
+    if not text:
+        return None
+    # A regex's validity is Postgres's to judge (POSIX ARE, not Python's re); the service maps a refusal to 400.
+    return PoolSearch(text, regex)
+
+
+def _flag(args: Mapping[str, str], name: str) -> bool:
+    raw = args.get(name)
+    if raw is None:
+        return False
+    if raw == "true":
+        return True
+    if raw == "false":
+        return False
+    raise ValidationError(f"Query parameter '{name}' must be 'true' or 'false'.")
 
 
 def _choice[E: Enum](args: Mapping[str, str], name: str, kind: type[E], default: E) -> E:

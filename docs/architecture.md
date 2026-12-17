@@ -152,6 +152,14 @@ deadline only while the stored one is still ahead (`deadline > now`), so a Pool 
 after it was read is never reopened. Later stories add their fields to `PoolChanges` and the
 same `PATCH`.
 
+**The Creator locks Picks** (US46). The same `PATCH` takes `lock_at`, and
+`POST /api/pools/{pool_id}/lock` sets it to now through the same path. A Pool past its lock and
+before its deadline is Locked: it takes no Pick, Bet or Join request. `update_pool()` guards
+each lock change in its `UPDATE` (the deadline still ahead, a lock not yet passed for Lock picks
+now, and `lock_at <= deadline`). The Pick write checks the lock, or with none the deadline,
+on the Pool row it first locks `FOR SHARE`. Then it locks the Bet and checks the answer as
+described below.
+
 **Pick visibility and the reveal** (US48) are one Pool-level setting: `always`,
 `at_bet_deadline` (the default, also for existing Pools), `at_pool_deadline`, or
 `at_reveal_time` with a nullable `reveal_at` timestamp. `Pool.bet_revealed()` works out
@@ -159,11 +167,25 @@ from times whether a Bet is revealed: always, or `now` at least the later of the
 deadline (today the Pool's) and the moment the visibility names. Revealing early sets
 the visibility to `at_reveal_time` and `reveal_at` to now, so closed Bets reveal at once
 and open Bets at their deadline. A PATCH that would hide an already revealed Bet is
-refused with 409; revealedness is never stored. `Pool.reveals_bet_to()` lets readers see
-only revealed Bets, except the Creator/Decider on closed Bets (to resolve them), and
-every viewer always keeps their own Picks. `bet_to_json()` gates `resolution` and
-`winning_outcome_id` behind that check and carries `revealed`; Picks carry
-`results_at_reveal` for a resolved Pick whose result is still hidden.
+refused with 409, and `update_pool()` repeats the check in its `UPDATE` so a concurrent
+Reveal now or passing deadline cannot be overwritten; revealedness is never stored.
+`Pool.reveals_bet_to()` lets readers see only revealed Bets, except the Creator/Decider
+on closed Bets (to resolve them), and every viewer always keeps their own Picks.
+`bet_to_json()` gates `resolution` and `winning_outcome_id` behind that check and carries
+`revealed`; Picks carry `results_at_reveal` for a resolved Pick whose result is still hidden.
+
+**The Creator edits a Bet before the deadline** (US50, US46). `PATCH /api/bets/{bet_id}` reads the
+body into a `BetChangesInput`, and `Pool.bet_changes_from()` checks it against the Pool's state
+and the Bet's Pick count: once Picks are locked or the Bet has Picks, only the statement and
+presentation change (409 for changes to Outcomes or answer type).
+`update_bet()` then saves the `BetChanges` in the request's transaction. It locks the Bet row
+(`FOR UPDATE`), which waits for a Pick still being saved, and checks for Picks again before
+replacing the Outcomes, so `ON DELETE CASCADE` never takes a Pick with an old Outcome. A failed
+Outcome insert rolls back the whole edit. The lock only delays a Pick that arrives during the
+edit, so the Pick write guards itself too: `PostgresPickRepository.create_or_replace()` shares the
+Bet's lock (`FOR SHARE`), checks that the Bet is unresolved and still takes that kind of answer,
+and, in a statement of its own, that a chosen Outcome still belongs to the Bet. Otherwise it saves
+nothing and the Member gets a 409, never a text Pick on a choice Bet or a 500.
 
 ## Who is calling: token verifier and login guard
 
@@ -294,9 +316,9 @@ so a client cannot impersonate another User by changing an id.
 `picks/` and `scores/` are worked examples of these four steps. `scores/` has no
 table of its own, so it has no repository or fake: `ScoreService` reads the Pool
 through `PoolService`, the User through `UserService.get_user()` and every Pick
-through `PickService.all_picks()`. The authenticated Pick route uses
-`list_picks()`, which keeps only the caller's own Picks before a Bet is revealed
-(US16, US48). Removing a Member can delete
+through `PickService.all_picks()`. The authenticated Pick route uses `list_picks()`,
+which keeps only the caller's own Picks before a Bet is revealed (US16, US48).
+Removing a Member can delete
 their Picks, so `PickService` runs it (US38): `Pool.remove()` checks the rules, `PoolService`
 deletes the membership, then the Picks go if the Creator asked. The public leaderboard
 is empty while the Pool is OPEN (AC 31.6). `ScoreService` only loads; the
@@ -321,27 +343,23 @@ Bet needs both Bets and Picks, and `PoolService` cannot ask `PickService` about
 Picks without a cycle, since `PickService` already depends on it. It holds no
 rules: `ResolutionService` loads the Pool and calls `Pool.resolve()`, which
 checks the Decider, the deadline and that the Bet is not resolved yet, then
-lets the Bet read the body by answer type. Resolution is allowed before a Bet is
-revealed; until the reveal its result and judgements are hidden from everyone
-but the Creator, and it counts in no Record or Leaderboard (US48). For a free-text Bet, the Bet asks for
+lets the Bet read the body by answer type. For a free-text Bet, the Bet asks for
 the ids of the Picks to judge through a function from `ResolutionService`, which
 calls `PickService.pick_ids_to_judge()`; the map must classify exactly those
 Picks. `PoolService.publish_resolution()` then writes either
 `winning_outcome_id` or the whole `text_judgements` map in one conditional
-update on `bets` (`where resolved = false`, a generated column), so a Resolution
-is all-or-nothing without a transaction and a second confirmation gets 409.
-Its route returns the resolved Bet with `pools.serializers.bet_to_json`, the
-same JSON as the pool routes.
+update on `bets` (`where resolved = false`, a generated column), so a second
+confirmation finds no unresolved row and gets 409.
+Resolution is allowed before a Bet is revealed; until the reveal its result and
+judgements are hidden from everyone but the Creator, and it counts in no Record
+or Leaderboard (US48). Its route returns the resolved Bet with
+`pools.serializers.bet_to_json`, the same JSON as the pool routes.
 
 ## Not done yet (on purpose)
 
 - **Rounds.** A future design decision; #29 introduces no Round table.
-- **Transactions.** Deferred to #31. The #29 migration removes the unused `002_create_pool_fn.sql` function if installed. Separate reads and writes can leave two races.
+- **Guards for two Pick races.** Each request is one transaction, but a concurrent Pick can still commit between a check and the write that relies on it. Closing either race takes a SQL guard in the repository ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md)), not a second check or an undo after a failure.
   - A Pick that passed the deadline check can arrive after the Decider's free-text Resolution was validated. That Pick counts as neither a win nor a loss.
-  - When editing a Bet (US50), the Pool decides from the loaded Pick count whether
-    the Creator may replace Outcomes. A conditional update on the Bet alone cannot
-    protect Picks in another table. If a Member saves a Pick after the check but
-    before the old Outcome is deleted, `ON DELETE CASCADE` can delete that Pick.
 
 
 ## Database access: Flask is the only door
@@ -350,7 +368,7 @@ Row-level security is **on** for `users`, `pools`, `bets`, `outcomes`, `picks` a
 
 **The database keeps the Members** ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)): `memberships` holds one row per Pool and User, a pending Join request (`requested`) or a Member (`member`). An `AFTER INSERT` trigger on `pools` makes the Creator a Member, so Flask's Pool insert needs no second write, and a `BEFORE UPDATE OR DELETE` trigger on `memberships` refuses to remove or demote the Creator while the Pool exists (deleting the Pool still cascades). `pools.listed` defaults to false: a new Pool is unlisted.
 
-**Home's list reads the Members too** (US39): `GET /api/pools?scope=mine` first reads the viewer's `member` rows in `memberships`, then those Pools; `scope=explore` (the default) reads `listed` Pools. One query counts each Pool's Bets instead of loading them. `pools/listing.py` parses `scope`, `status` and `role` and filters status and role on the domain `Pool`, so "closed" stays the Pool's own rule (past the deadline). Search and the Creator and Member filters (US40–US42) can extend that query (grilling Q53, Q55).
+**Home's list reads the Members too** (US39): `GET /api/pools?scope=mine` reads the Pools whose `memberships` hold a `member` row for the viewer (a subquery in the same statement); `scope=explore` (the default) reads `listed` Pools. One query counts each Pool's Bets instead of loading them. `pools/listing.py` parses `scope`, `status` and `role` and filters status and role on the domain `Pool`, so "closed" stays the Pool's own rule (past the deadline). Search (US40) narrows that same query by name in SQL: `p.name ~* %s` with the pattern as a parameter, every metacharacter escaped unless regex mode is on. Postgres judges a regex, so the repository returns `None` when it refuses one (`InvalidRegularExpression`) and the service answers 400. Flask connects as an owner role with no statement timeout, so the repository bounds a search with `SET LOCAL statement_timeout = '8s'`, which ends with the request's transaction; a search that runs past it fails the request with 500. The Creator filter (US41) adds `p.creator_id = %s`, and the Member filter (US42) adds the same membership subquery for the chosen User on top of the scope, so it narrows and never widens: an unlisted Pool still needs the viewer to be a Member (grilling Q53, Q55).
 
 Flask connects to Postgres directly as the owner role, which bypasses RLS, and enforces who may do what in its services ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md)): every table goes through `DATABASE_URL` (Supavisor transaction mode, `prepare_threshold=None`), one Psycopg pool per worker, and one transaction per request that Flask commits before a response under 400 and rolls back otherwise (`backend/shared/db.py`), so a write spanning several rows (a Bet and its Outcomes, a removed Member and their Picks) is saved whole or not at all. So:
 

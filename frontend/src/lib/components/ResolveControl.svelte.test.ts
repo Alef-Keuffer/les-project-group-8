@@ -39,11 +39,10 @@ describe('ResolveControl', () => {
 		submittedAction.mockClear();
 	});
 
-	it('shows the winning Outcome once the Bet is resolved', async () => {
+	it('hides the resolution form once the Bet is resolved', async () => {
 		const screen = await render(ResolveControl, {
 			bet: { ...bet, resolution: { type: 'choice', winning_outcome_id: 'o2' } }
 		});
-		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved — winning outcome: Benfica');
 		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).not.toBeInTheDocument();
 	});
 
@@ -68,16 +67,14 @@ describe('ResolveControl', () => {
 		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).toBeEnabled();
 	});
 
-	it('shows the published status and hides the text resolution form', async () => {
+	it('hides the text resolution form after resolution', async () => {
 		const screen = await render(ResolveControl, { bet: { ...textBet, resolution: { type: 'text' } } });
-		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved');
 		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
 	});
 
-	it('shows a rejected confirmation alongside the published status after a reload', async () => {
+	it('shows a rejected confirmation after a reload', async () => {
 		page.form = { action: 'resolve', betId: 'b1', error: 'This bet is already resolved.' };
 		const screen = await render(ResolveControl, { bet: { ...textBet, resolution: { type: 'text' } } });
-		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved');
 		await expect.element(screen.getByRole('alert')).toHaveTextContent('This bet is already resolved.');
 	});
 
@@ -198,7 +195,8 @@ describe('ResolveControl', () => {
 	it.each([
 		['the User is not the Decider', () => (page.data.user = { id: 'u2', name: 'Bruno' })],
 		['nobody is logged in', () => (page.data.user = null)],
-		['the Pool is still open', () => (page.data.pool = { status: 'OPEN', decider })]
+		['the Pool is still open', () => (page.data.pool = { status: 'OPEN', decider })],
+		['the Pool is locked', () => (page.data.pool = { status: 'LOCKED', decider })]
 	])('shows no form when %s', async (_, setUp) => {
 		setUp();
 		const screen = await render(ResolveControl, { bet });

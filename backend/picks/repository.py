@@ -3,10 +3,11 @@
 `get_connection` returns the request's connection; Flask commits or rolls back its transaction."""
 
 from collections.abc import Callable
+from datetime import datetime
 
 from psycopg import Connection
 
-from pools.answers import Answer, ChoiceAnswer, TextAnswer
+from pools.answers import Answer, AnswerType, ChoiceAnswer, TextAnswer
 from shared.db import execute
 from users.models import User
 
@@ -59,19 +60,39 @@ class PostgresPickRepository:
             "DELETE FROM picks WHERE bet_id = ANY(%s::uuid[]) AND user_id = %s", (list(bet_ids), user_id)
         ).rowcount
 
-    def create_or_replace(self, bet_id: str, user_id: str, answer: Answer) -> Pick:
-        outcome_id, answer_text = _answer_columns(answer)
+    def create_or_replace(self, bet_id: str, user_id: str, answer: Answer, now: datetime) -> Pick | None:
+        """Save the Pick only while its Pool accepts Picks and the answer still fits its Bet."""
+        connection = self._get_connection()
+        answer_type, outcome_id, answer_text = _answer_columns(answer)
+        # Match Pool deletion's lock order. The shared locks also wait for a change to the lock
+        # time, deadline, answer type, or Resolution, and keep both rows stable until commit.
+        if execute(
+            connection,
+            "SELECT 1 FROM pools WHERE id = (SELECT pool_id FROM bets WHERE id = %s)"
+            " AND %s < COALESCE(lock_at, deadline) FOR SHARE",
+            (bet_id, now),
+        ).fetchone() is None:
+            return None
+        if execute(
+            connection,
+            "SELECT 1 FROM bets WHERE id = %s AND answer_type = %s AND NOT resolved FOR SHARE",
+            (bet_id, answer_type),
+        ).fetchone() is None:
+            return None
+        # A statement of its own sees Outcomes an edit replaced while the Bet lock was awaited.
         row = execute(
-            self._get_connection(),
+            connection,
             "WITH p AS ("
-            " INSERT INTO picks (bet_id, user_id, outcome_id, answer_text) VALUES (%s, %s, %s, %s)"
+            " INSERT INTO picks (bet_id, user_id, outcome_id, answer_text)"
+            " SELECT %s, %s, %s, %s"
+            " WHERE %s::uuid IS NULL OR EXISTS (SELECT 1 FROM outcomes WHERE id = %s AND bet_id = %s)"
             " ON CONFLICT (bet_id, user_id) DO UPDATE"
             " SET outcome_id = EXCLUDED.outcome_id, answer_text = EXCLUDED.answer_text"
             " RETURNING *)"
             f" SELECT {_PICK_COLUMNS} FROM p JOIN users u ON u.id = p.user_id",
-            (bet_id, user_id, outcome_id, answer_text),
+            (bet_id, user_id, outcome_id, answer_text, outcome_id, outcome_id, bet_id),
         ).fetchone()
-        return _to_pick(row)
+        return _to_pick(row) if row else None
 
 
 def _to_pick(row: dict) -> Pick:
@@ -86,11 +107,12 @@ def _to_pick(row: dict) -> Pick:
     )
 
 
-def _answer_columns(answer: Answer) -> tuple[str | None, str | None]:
-    """(outcome_id, answer_text): both are always written, so replacing a Pick clears the other one."""
+def _answer_columns(answer: Answer) -> tuple[str, str | None, str | None]:
+    """(answer_type, outcome_id, answer_text): both columns are always written, so replacing a Pick
+    clears the other one."""
     match answer:
         case ChoiceAnswer(outcome_id):
-            return outcome_id, None
+            return AnswerType.CHOICE.value, outcome_id, None
         case TextAnswer(text):
-            return None, text
+            return AnswerType.TEXT.value, None, text
     raise TypeError(f"Unknown answer: {answer!r}")

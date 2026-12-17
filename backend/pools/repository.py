@@ -8,14 +8,17 @@ from collections.abc import Callable
 from datetime import datetime
 
 from psycopg import Connection
+from psycopg.errors import InvalidRegularExpression, QueryCanceled
 from psycopg.types.json import Jsonb
 
 from shared.db import execute
 
 from .answers import AnswerType, answer_strategy_for
-from .listing import PoolListItem
+from .listing import PoolListItem, PoolSearch
 from .models import (
+    UNSET,
     Bet,
+    BetChanges,
     BetPresentation,
     ChoiceResolution,
     Membership,
@@ -42,38 +45,83 @@ _BET_COLUMNS = (
 
 # Read from `p` (pools) joined to `c` (its Creator's users row).
 _POOL_COLUMNS = (
-    "p.id, p.name, p.description, p.deadline, p.created_at, p.listed, p.pick_visibility, p.reveal_at,"
-    " c.id AS creator_id, c.name AS creator_name"
+    "p.id, p.name, p.description, p.deadline, p.lock_at, p.pick_visibility, p.reveal_at,"
+    " p.created_at, p.listed, c.id AS creator_id, c.name AS creator_name"
 )
 
 # Read from `m` (memberships, or rows returned by a write) joined to `u` (users).
 _MEMBERSHIP_COLUMNS = "m.status, m.created_at, u.id AS user_id, u.name"
+
+# The ids of the Pools one User (the single parameter) is a Member of.
+_MEMBER_POOL_IDS = "SELECT pool_id FROM memberships WHERE user_id = %s AND status = 'member'"
+
+# Bounds a user-supplied name search: Flask connects as an owner role with no timeout of its own (US40).
+_SEARCH_STATEMENT_TIMEOUT = "8s"
 
 
 class PostgresPoolRepository:
     def __init__(self, get_connection: Callable[[], Connection]):
         self._get_connection = get_connection
 
-    def list_pools(self, member_id: str | None = None, viewer_id: str | None = None) -> list[PoolListItem]:
-        """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools.
+    def list_pools(
+        self,
+        mine_of: str | None = None,
+        viewer_id: str | None = None,
+        search: PoolSearch | None = None,
+        creator_id: str | None = None,
+        member_id: str | None = None,
+    ) -> list[PoolListItem] | None:
+        """Newest first: Explore's listed Pools, or with `mine_of` the Pools that User is a Member of.
 
-        Each Pool's Decider is left as its Creator, and its memberships hold only the viewer's row."""
-        if member_id is None:
+        Each Pool's Decider is left as its Creator, and its memberships hold only the viewer's row.
+        A `search` narrows by name in the database, under a statement timeout that guards slow patterns (US40).
+        A `creator_id` narrows to the Pools that User created (US41).
+        A `member_id` narrows to the Pools that User is a Member of; it never widens the scope, so an
+        unlisted Pool still needs `mine_of` to be a Member of it (US42).
+        Returns None when Postgres refuses the search pattern or the search outlives its timeout.
+        """
+        if mine_of is None:
             chosen, params = "p.listed", ()
         else:
-            chosen = "p.id IN (SELECT pool_id FROM memberships WHERE user_id = %s AND status = 'member')"
-            params = (member_id,)
-        rows = execute(
-            self._get_connection(),
-            f"SELECT {_POOL_COLUMNS}, count(b.id) AS bet_count,"
-            " count(b.id) FILTER (WHERE NOT b.resolved) AS unresolved_bet_count,"
-            " v.status AS viewer_status, v.created_at AS viewer_since"
-            " FROM pools p JOIN users c ON c.id = p.creator_id"
-            " LEFT JOIN bets b ON b.pool_id = p.id"
-            " LEFT JOIN memberships v ON v.pool_id = p.id AND v.user_id = %s"
-            f" WHERE {chosen} GROUP BY p.id, c.id, v.pool_id, v.user_id ORDER BY p.created_at DESC, p.id",
-            (viewer_id, *params),
-        ).fetchall()
+            chosen, params = f"p.id IN ({_MEMBER_POOL_IDS})", (mine_of,)
+        if member_id is not None:
+            chosen += f" AND p.id IN ({_MEMBER_POOL_IDS})"
+            params = (*params, member_id)
+        search_condition, search_params = ("", ())
+        if search is not None:
+            # Both modes are POSIX regexes; literal mode escapes every metacharacter first (US40).
+            pattern = search.text if search.regex else _literal_pattern(search.text)
+            search_condition = " AND p.name ~* %s"
+            search_params = (pattern,)
+            # SET LOCAL lasts only until the request's transaction ends, so the pooled connection is left as it was.
+            execute(self._get_connection(), f"SET LOCAL statement_timeout = '{_SEARCH_STATEMENT_TIMEOUT}'")
+        creator_condition, creator_params = ("", ())
+        if creator_id is not None:
+            creator_condition = " AND p.creator_id = %s"
+            creator_params = (creator_id,)
+        try:
+            rows = execute(
+                self._get_connection(),
+                f"SELECT {_POOL_COLUMNS}, count(b.id) AS bet_count,"
+                " count(b.id) FILTER (WHERE NOT b.resolved) AS unresolved_bet_count,"
+                " v.status AS viewer_status, v.created_at AS viewer_since"
+                " FROM pools p JOIN users c ON c.id = p.creator_id"
+                " LEFT JOIN bets b ON b.pool_id = p.id"
+                " LEFT JOIN memberships v ON v.pool_id = p.id AND v.user_id = %s"
+                f" WHERE {chosen}{search_condition}{creator_condition}"
+                " GROUP BY p.id, c.id, v.pool_id, v.user_id ORDER BY p.created_at DESC, p.id",
+                (viewer_id, *params, *search_params, *creator_params),
+            ).fetchall()
+        except InvalidRegularExpression:
+            # Postgres alone judges a regex (POSIX ARE); the service answers its refusal with 400.
+            if search is not None and search.regex:
+                return None
+            raise
+        except QueryCanceled:
+            # Only a search sets the timeout; the service answers it with 400, like a refused pattern (US40).
+            if search is not None:
+                return None
+            raise
         return [_to_list_item(row, viewer_id) for row in rows]
 
     def get_pool(self, pool_id: str) -> Pool | None:
@@ -143,8 +191,8 @@ class PostgresPoolRepository:
         pool_id = execute(
             self._get_connection(),
             "INSERT INTO pools"
-            " (name, description, deadline, creator_id, decider_id, listed, pick_visibility, reveal_at)"
-            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            " (name, description, deadline, creator_id, decider_id, listed, lock_at, pick_visibility, reveal_at)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
             (
                 new_pool.name,
                 new_pool.description,
@@ -152,6 +200,7 @@ class PostgresPoolRepository:
                 new_pool.creator.id,
                 new_pool.decider.id,
                 new_pool.listed,
+                new_pool.lock_at,
                 new_pool.pick_visibility.value,
                 new_pool.reveal_at,
             ),
@@ -161,10 +210,12 @@ class PostgresPoolRepository:
     def update_pool(self, pool_id: str, changes: PoolChanges, now: datetime) -> Pool | None:
         """Save the fields `changes` sets and return the Pool, or None if it no longer accepts them.
 
-        A new deadline is saved only while the stored one is still after `now`,
-        so a Pool closed after it was read is never reopened (US45).
+        A new deadline or Pick lock is saved only while the stored row still allows it (`_timing_guards`),
+        so a Pool closed or locked after it was read is never changed by a stale check (US45, US46).
+        A visibility change is also refused if a concurrent reveal or the passing deadline would
+        let it hide a Bet that is already revealed (US48).
         """
-        assignments: dict[str, object] = {
+        values = {
             column: value
             for column, value in (
                 ("name", changes.name),
@@ -174,57 +225,49 @@ class PostgresPoolRepository:
             )
             if value is not None
         }
-        visibility_changed = changes.pick_visibility is not None or changes.set_reveal_at
+        if changes.lock_at is not UNSET:
+            values["lock_at"] = changes.lock_at
         if changes.pick_visibility is not None:
-            assignments["pick_visibility"] = changes.pick_visibility.value
-        if changes.set_reveal_at:
-            assignments["reveal_at"] = changes.reveal_at
-        if not assignments:
+            values["pick_visibility"] = changes.pick_visibility.value
+        if changes.reveal_at is not UNSET:
+            values["reveal_at"] = changes.reveal_at
+        if not values:
             # Nothing to save, as in the fake: the Pool as it is, or None if there is none.
             return self.get_pool(pool_id)
-        set_clause = ", ".join(f"{column} = %s" for column in assignments)
-        guard = " AND p.deadline > %s" if "deadline" in assignments else ""
-        guard_params = (now,) if "deadline" in assignments else ()
+        guards, guard_params = _timing_guards(changes, now)
+        assignments = ", ".join(f"{column} = %s" for column in values)
+        visibility_changed = changes.pick_visibility is not None or changes.reveal_at is not UNSET
         if not visibility_changed:
             updated = execute(
                 self._get_connection(),
-                f"UPDATE pools AS p SET {set_clause} WHERE p.id = %s{guard}",
-                (*assignments.values(), pool_id, *guard_params),
+                f"UPDATE pools AS p SET {assignments} WHERE p.id = %s{guards}",
+                (*values.values(), pool_id, *guard_params),
             ).rowcount
             return self.get_pool(pool_id) if updated else None
-        # A concurrent reveal_now, or the deadline passing after the read, must not let this
-        # visibility change hide a Bet that is already revealed (US48). The guard compares the
-        # stored settings (p.*) with the proposed ones (t.*) at the move's actual time.
-        cte = (
-            "WITH t AS (SELECT GREATEST(%s::timestamptz, clock_timestamp()) AS at,"
-            " %s::text AS new_visibility, %s::boolean AS set_reveal, %s::timestamptz AS new_reveal) "
-        )
-        old_revealed = (
-            "(p.pick_visibility = 'always' OR (t.at >= p.deadline"
-            " AND (p.pick_visibility <> 'at_reveal_time' OR t.at >= p.reveal_at)))"
-        )
-        new_visibility = "COALESCE(t.new_visibility, p.pick_visibility)"
-        new_reveal = "CASE WHEN t.set_reveal THEN t.new_reveal ELSE p.reveal_at END"
-        new_revealed = (
-            f"({new_visibility} = 'always' OR (t.at >= p.deadline"
-            f" AND ({new_visibility} <> 'at_reveal_time' OR t.at >= {new_reveal})))"
-        )
-        query = (
-            f"{cte}UPDATE pools AS p SET {set_clause} FROM t WHERE p.id = %s{guard}"
-            f" AND NOT EXISTS (SELECT 1 FROM bets b WHERE b.pool_id = p.id"
-            f" AND {old_revealed} AND NOT {new_revealed})"
-        )
-        params = (
-            now,
-            changes.pick_visibility.value if changes.pick_visibility is not None else None,
-            changes.set_reveal_at,
-            changes.reveal_at,
-            *assignments.values(),
-            pool_id,
-            *guard_params,
-        )
-        updated = execute(self._get_connection(), query, params).rowcount
+        cte, cte_params, visibility_guard = _visibility_guard(changes, now)
+        updated = execute(
+            self._get_connection(),
+            f"{cte}UPDATE pools AS p SET {assignments} FROM t WHERE p.id = %s{guards}{visibility_guard}",
+            (*cte_params, *values.values(), pool_id, *guard_params),
+        ).rowcount
         return self.get_pool(pool_id) if updated else None
+
+    def delete_pool(self, pool_id: str, creator_id: str) -> bool:
+        """Delete the Creator's Pool only while none of its Bets is resolved (US52).
+
+        The database cascades to its Bets, Outcomes, Picks and Memberships. Locking the Pool keeps new
+        Bets out, and locking its Bets waits for a Resolution still being written, so the guard reads
+        every Bet as it is when the Pool is deleted. A Resolution that comes after finds no Bet.
+        """
+        connection = self._get_connection()
+        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR UPDATE", (pool_id,))
+        execute(connection, "SELECT 1 FROM bets WHERE pool_id = %s FOR UPDATE", (pool_id,))
+        return bool(execute(
+            connection,
+            "DELETE FROM pools p WHERE p.id = %s AND p.creator_id = %s"
+            " AND NOT EXISTS (SELECT 1 FROM bets b WHERE b.pool_id = p.id AND b.resolved)",
+            (pool_id, creator_id),
+        ).rowcount)
 
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
         """Saves a pending request; None if the User already has a row for this Pool."""
@@ -305,6 +348,114 @@ class PostgresPoolRepository:
         ).fetchone()
         return _to_bet(row)
 
+    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
+        """Save the fields `changes` sets and return the Bet, or None if it no longer accepts them (US50).
+
+        Saved only before the deadline and while the Bet is unresolved. Outcomes and
+        answer type can change only before the Pick lock and while the Bet has no Picks.
+        """
+        connection = self._get_connection()
+        # Pool deletion takes locks in the same order. Keep the Pool's times stable,
+        # then wait for any active Pick or Resolution on the Bet.
+        if execute(
+            connection,
+            "SELECT 1 FROM pools WHERE id = %s AND deadline > %s"
+            " AND (NOT %s OR %s < COALESCE(lock_at, deadline)) FOR SHARE",
+            (pool_id, now, changes.changes_structure, now),
+        ).fetchone() is None:
+            return None
+        if execute(
+            connection,
+            "SELECT 1 FROM bets WHERE id = %s AND pool_id = %s AND NOT resolved FOR UPDATE",
+            (bet_id, pool_id),
+        ).fetchone() is None:
+            return None
+        # A statement of its own, so it sees a Pick committed while the lock was awaited.
+        if changes.changes_structure and execute(
+            connection, "SELECT EXISTS (SELECT 1 FROM picks WHERE bet_id = %s) AS picked", (bet_id,)
+        ).fetchone()["picked"]:
+            return None
+        if changes.options is not None:
+            # No Pick points at them, so deleting them cascades to none. A text Bet gets no Outcomes.
+            execute(connection, "DELETE FROM outcomes WHERE bet_id = %s", (bet_id,))
+            execute(
+                connection,
+                "INSERT INTO outcomes (bet_id, label, position)"
+                " SELECT %s, label, ord - 1 FROM unnest(%s::text[]) WITH ORDINALITY AS o(label, ord)",
+                (bet_id, list(changes.options)),
+            )
+        row = execute(
+            connection,
+            "WITH b AS (UPDATE bets SET statement = coalesce(%s, statement),"
+            " answer_type = coalesce(%s, answer_type), presentation = coalesce(%s, presentation)"
+            f" WHERE id = %s RETURNING *) SELECT {_BET_COLUMNS} FROM b",
+            (
+                changes.statement,
+                changes.answer_type.value if changes.answer_type is not None else None,
+                changes.presentation.value if changes.presentation is not None else None,
+                bet_id,
+            ),
+        ).fetchone()
+        return _to_bet(row)
+
+
+def _literal_pattern(text: str) -> str:
+    """A POSIX regex matching `text` exactly, for case-insensitive "contains" without regex mode (US40)."""
+    metacharacters = set("\\.^$|?*+()[]{}")
+    return "".join(f"\\{char}" if char in metacharacters else char for char in text)
+
+
+def _timing_guards(changes: PoolChanges, now: datetime) -> tuple[str, tuple]:
+    """The conditions the stored row must still meet for `changes` to apply, checked in the UPDATE itself.
+
+    A Pool closed after it was read is never reopened (US45), Lock picks now never moves a lock that
+    already passed, and the saved row always keeps `lock_at <= deadline` (US46).
+    """
+    guards: list[tuple[str, tuple]] = []
+    if changes.deadline is not None or changes.lock_at is not UNSET:
+        guards.append(("deadline > %s", (now,)))
+    if changes.require_unlocked:
+        guards.append(("(lock_at IS NULL OR lock_at > %s)", (now,)))
+    if changes.deadline is not None and changes.lock_at is UNSET:
+        guards.append(("(lock_at IS NULL OR lock_at <= %s)", (changes.deadline,)))
+    if isinstance(changes.lock_at, datetime) and changes.deadline is None:
+        guards.append(("deadline >= %s", (changes.lock_at,)))
+    conditions = "".join(f" AND {condition}" for condition, _ in guards)
+    return conditions, tuple(param for _, params in guards for param in params)
+
+
+def _visibility_guard(changes: PoolChanges, now: datetime) -> tuple[str, tuple, str]:
+    """SQL that refuses a visibility change hiding a Bet already revealed at the UPDATE's time (US48).
+
+    The model decides from the Pool it read; this rechecks the stored settings in the same
+    statement, so a concurrent Reveal now or a deadline passing cannot be overwritten.
+    """
+    cte = (
+        "WITH t AS (SELECT GREATEST(%s::timestamptz, clock_timestamp()) AS at,"
+        " %s::text AS new_visibility, %s::boolean AS set_reveal, %s::timestamptz AS new_reveal) "
+    )
+    params = (
+        now,
+        changes.pick_visibility.value if changes.pick_visibility is not None else None,
+        changes.reveal_at is not UNSET,
+        changes.reveal_at if isinstance(changes.reveal_at, datetime) else None,
+    )
+    old_revealed = (
+        "(p.pick_visibility = 'always' OR (t.at >= p.deadline"
+        " AND (p.pick_visibility <> 'at_reveal_time' OR t.at >= p.reveal_at)))"
+    )
+    new_visibility = "COALESCE(t.new_visibility, p.pick_visibility)"
+    new_reveal = "CASE WHEN t.set_reveal THEN t.new_reveal ELSE p.reveal_at END"
+    new_revealed = (
+        f"({new_visibility} = 'always' OR (t.at >= p.deadline"
+        f" AND ({new_visibility} <> 'at_reveal_time' OR t.at >= {new_reveal})))"
+    )
+    guard = (
+        f" AND NOT EXISTS (SELECT 1 FROM bets b WHERE b.pool_id = p.id"
+        f" AND {old_revealed} AND NOT {new_revealed})"
+    )
+    return cte, params, guard
+
 
 def _only(memberships: list[Membership]) -> Membership | None:
     return memberships[0] if memberships else None
@@ -329,6 +480,7 @@ def _to_pool(
         bets=bets,
         listed=row["listed"],
         memberships=memberships,
+        lock_at=row["lock_at"],
         pick_visibility=PickVisibility(row["pick_visibility"]),
         reveal_at=row["reveal_at"],
     )

@@ -6,7 +6,7 @@ from pools.models import Pool, TextResolution
 from pools.requests import parse_answer
 from pools.service import PoolService
 from shared.clock import Clock
-from shared.errors import NotFoundError, ValidationError
+from shared.errors import ConflictError, NotFoundError, ValidationError
 from shared.validation import normalize_uuid
 from users.models import User
 
@@ -117,8 +117,19 @@ class PickService:
 
         bet_id = str(bet_id)
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
-        answer = pool.answer(bet_id, fields, by=user, now=self._clock())
-        return self._repository.create_or_replace(bet_id, user.id, answer)
+        now = self._clock()
+        answer = pool.answer(bet_id, fields, by=user, now=now)
+        saved = self._repository.create_or_replace(bet_id, user.id, answer, now)
+        if saved is not None:
+            return saved
+
+        current = self._pools.get_pool(pool_id)
+        bet = current.pickable_bet(bet_id, by=user, now=self._clock())
+        try:
+            bet.parse_answer(fields)
+        except ValidationError as error:
+            raise ConflictError("This bet changed while your pick was being saved. Try again.") from error
+        raise ConflictError("This pool changed while your pick was being saved. Try again.")
 
 
 def _bet_ids(pool: Pool) -> tuple[str, ...]:

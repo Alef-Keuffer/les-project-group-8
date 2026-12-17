@@ -266,6 +266,27 @@ def test_a_bet_whose_outcomes_fail_to_save_leaves_nothing_and_the_next_bet_saves
     assert saved_bets(observer, pool_id) == [("Who scores?", ["Yes", "No"])]
 
 
+def test_a_bet_edit_whose_new_outcomes_fail_to_save_keeps_the_old_ones_and_the_next_edit_saves(
+    live_client, observer, make_account, refuse
+):
+    headers = bearer(token_for(make_account("Ana")))
+    pool_id = create_pool(live_client, headers)["id"]
+    bet = create_bet(live_client, pool_id, headers, statement="Who wins?", options=["Yes", "No"])
+    refuse("outcomes", "INSERT", "label", "Refused")
+
+    failed = live_client.patch(
+        f"/api/bets/{bet['id']}", json={"statement": "Who scores?", "options": ["Maybe", "Refused"]}, headers=headers
+    )
+
+    assert failed.status_code == 500
+    assert observer.execute(
+        "SELECT id::text FROM outcomes WHERE bet_id = %s ORDER BY position", (bet["id"],)
+    ).fetchall() == [(option["id"],) for option in bet["options"]]
+    edited = live_client.patch(f"/api/bets/{bet['id']}", json={"options": ["Home", "Away"]}, headers=headers)
+    assert edited.status_code == 200
+    assert saved_bets(observer, pool_id) == [("Who wins?", ["Home", "Away"])]
+
+
 def test_removing_a_member_whose_picks_fail_to_delete_keeps_both_and_the_next_removal_succeeds(
     live_client, observer, make_account, refuse
 ):
@@ -288,6 +309,23 @@ def test_removing_a_member_whose_picks_fail_to_delete_keeps_both_and_the_next_re
         "SELECT user_id::text FROM memberships WHERE pool_id = %s", (pool_id,)
     ).fetchall()) == {(ana,), (bruno,)}
     assert observer.execute("SELECT user_id::text FROM picks WHERE bet_id = %s", (bet["id"],)).fetchall() == [(bruno,)]
+
+
+def test_a_search_pattern_postgres_refuses_answers_400_and_the_next_request_succeeds(live_client):
+    # Given the database refuses a regex partway through the request's transaction
+    refused = live_client.get("/api/pools", query_string={"name": "(", "regex": "true"})
+
+    # Then it answers 400, and the aborted transaction does not keep the pool's only connection
+    assert (refused.status_code, refused.get_json()) == (400, {"error": "Invalid search pattern"})
+    assert live_client.get("/api/pools", query_string={"name": "cup"}).status_code == 200
+
+
+def test_a_regex_only_postgres_understands_is_searched_not_refused(live_client):
+    # Given a regex in POSIX ARE syntax that Python's re rejects (\m is the start of a word)
+    response = live_client.get("/api/pools", query_string={"name": r"\mcup", "regex": "true"})
+
+    # Then Postgres runs the search instead of the request being refused
+    assert response.status_code == 200, response.get_json()
 
 
 def test_health_and_rejected_tokens_check_out_no_connection(real_client, pool, make_account):

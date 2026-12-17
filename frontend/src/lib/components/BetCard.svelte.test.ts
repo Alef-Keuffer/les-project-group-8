@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Bet, Pick } from '#lib/types.ts';
 import BetCard from './BetCard.svelte';
-import { finishSubmit, invalidateAll } from './form-actions.mock.ts';
+import { finishSubmit, invalidateAll, submittedAction, submittedFormData } from './form-actions.mock.ts';
 
 // BetCard's children read `page`; an empty page hides them, so these tests see BetCard alone.
 vi.mock('$app/state', () => ({ page: { data: {}, form: null } }));
@@ -32,6 +32,8 @@ const base = { bet, poolStatus: 'OPEN' as const, loggedIn: true, user, loginHref
 describe('BetCard', () => {
 	beforeEach(() => {
 		invalidateAll.mockClear();
+		submittedAction.mockClear();
+		submittedFormData.mockClear();
 	});
 
 	describe('while picks are open', () => {
@@ -46,7 +48,7 @@ describe('BetCard', () => {
 			const screen = await render(BetCard, base);
 			await expect.element(screen.getByRole('radio', { name: 'Porto' })).not.toBeChecked();
 			await expect.element(screen.getByRole('radio', { name: 'Benfica' })).not.toBeChecked();
-			await expect.element(screen.getByRole('button', { name: 'Save pick' })).toBeEnabled();
+			await expect.element(screen.getByRole('button', { name: 'Save pick' })).not.toBeInTheDocument();
 			await expect.element(screen.getByText('Saved:')).not.toBeInTheDocument();
 		});
 
@@ -56,7 +58,7 @@ describe('BetCard', () => {
 			await expect.element(screen.getByRole('radio', { name: 'Benfica Your pick' })).toBeChecked();
 			await expect.element(screen.getByRole('radio', { name: 'Porto', exact: true })).not.toBeChecked();
 			await expect.element(screen.getByText('Saved: Benfica')).toBeVisible();
-			await expect.element(screen.getByRole('button', { name: 'Change pick' })).toBeVisible();
+			await expect.element(screen.getByRole('button', { name: 'Change pick' })).not.toBeInTheDocument();
 		});
 
 		it('offers a dropdown when the Bet asks for one', async () => {
@@ -71,29 +73,59 @@ describe('BetCard', () => {
 			await expect.element(screen.getByRole('radio', { name: 'Porto' })).toBeChecked();
 		});
 
-		it('confirms a saved pick', async () => {
-			const screen = await render(BetCard, { ...base, pick, form: { saved: true } });
-			await expect.element(screen.getByRole('status')).toHaveTextContent('Pick saved.');
+		it('saves a selected radio option without a save button', async () => {
+			const screen = await render(BetCard, base);
+			await screen.getByRole('radio', { name: 'Benfica' }).click();
+			expect(submittedAction).toHaveBeenCalledExactlyOnceWith('?/pick');
+			expect(submittedFormData.mock.calls[0][0].get('outcome_id')).toBe('o2');
+			await expect.element(screen.getByRole('status')).toHaveTextContent('Saving pick…');
+			await finishSubmit('success', () => screen.rerender({ pick }));
+			await expect.element(screen.getByRole('status')).toHaveTextContent('Saved: Benfica');
 		});
 
-		it.each([
-			['reloads the page after a failed save', 'failure', 1],
-			['keeps the page after a successful save', 'success', 0]
-		] as const)('disables the button while saving and %s', async (_, type, reloads) => {
+		it('saves the newest dropdown choice after an earlier request finishes', async () => {
+			const screen = await render(BetCard, { ...base, bet: { ...bet, presentation: 'dropdown' } });
+			const dropdown = screen.getByRole('combobox', { name: 'Your pick' });
+			await dropdown.selectOptions('Porto');
+			await dropdown.selectOptions('Benfica');
+			expect(submittedFormData.mock.calls.map(([data]) => data.get('outcome_id'))).toEqual(['o1']);
+			await finishSubmit('success', () => screen.rerender({ pick: { ...pick, outcome_id: 'o1' } }));
+			expect(submittedFormData.mock.calls.map(([data]) => data.get('outcome_id'))).toEqual(['o1', 'o2']);
+			await expect.element(dropdown).toHaveValue('o2');
+			await finishSubmit('success', () => screen.rerender({ pick }));
+			await expect.element(screen.getByRole('status')).toHaveTextContent('Saved: Benfica');
+		});
+
+		it('does not refresh or submit a queued pick after leaving the form', async () => {
 			const screen = await render(BetCard, base);
 			await screen.getByRole('radio', { name: 'Porto' }).click();
-			await screen.getByRole('button', { name: 'Save pick' }).click();
-			await expect.element(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
-			await finishSubmit(type);
-			await expect.element(screen.getByRole('button', { name: 'Save pick' })).toBeEnabled();
-			expect(invalidateAll).toHaveBeenCalledTimes(reloads);
+			await screen.getByRole('radio', { name: 'Benfica' }).click();
+			await screen.unmount();
+
+			const update = vi.fn(async () => {});
+			await finishSubmit('success', update);
+			expect(update).not.toHaveBeenCalled();
+			expect(submittedFormData.mock.calls.map(([data]) => data.get('outcome_id'))).toEqual(['o1']);
+		});
+
+		it('offers Retry on failure and keeps the selected option', async () => {
+			const screen = await render(BetCard, base);
+			await screen.getByRole('radio', { name: 'Benfica' }).click();
+			await finishSubmit('failure', undefined, { error: 'Could not save your pick.' });
+			expect(invalidateAll).toHaveBeenCalledTimes(1);
+			await expect.element(screen.getByRole('alert')).toHaveTextContent('Could not save your pick.');
+			await expect.element(screen.getByRole('radio', { name: 'Benfica' })).toBeChecked();
+			await screen.getByRole('button', { name: 'Retry pick' }).click();
+			expect(submittedFormData.mock.calls.map(([data]) => data.get('outcome_id'))).toEqual(['o2', 'o2']);
+			await finishSubmit('success', () => screen.rerender({ pick }));
+			await expect.element(screen.getByRole('status')).toHaveTextContent('Saved: Benfica');
 		});
 
 		it('asks a visitor to log in', async () => {
 			const screen = await render(BetCard, { ...base, loggedIn: false, user: null });
 			await expect.element(screen.getByText('Log in to save your pick.')).toBeVisible();
 			await expect.element(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', base.loginHref);
-			await expect.element(screen.getByText('Picks are closed.')).not.toBeInTheDocument();
+			await expect.element(screen.getByText(/^Picks are closed\./)).not.toBeInTheDocument();
 			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
 		});
 
@@ -134,7 +166,7 @@ describe('BetCard', () => {
 			['that the User did not answer', undefined, 'You did not answer.']
 		] as const)('shows %s once answers are closed, with no option list', async (_, saved, text) => {
 			const screen = await render(BetCard, { ...base, poolStatus: 'CLOSED', bet: textBet, pick: saved });
-			await expect.element(screen.getByText('Answers are closed.')).toBeVisible();
+			await expect.element(screen.getByText(/^Answers are closed\./)).toBeVisible();
 			await expect.element(screen.getByText(text)).toBeVisible();
 			await expect.element(screen.getByRole('textbox')).not.toBeInTheDocument();
 			await expect.element(screen.getByRole('listitem')).not.toBeInTheDocument();
@@ -149,12 +181,23 @@ describe('BetCard', () => {
 		});
 	});
 
+	describe('once picks are locked', () => {
+		const locked = { ...base, poolStatus: 'LOCKED' as const };
+
+		it('hides the pick form and shows Picks are locked with the saved pick (46.4)', async () => {
+			const screen = await render(BetCard, { ...locked, pick });
+			await expect.element(screen.getByText('Picks are locked.')).toBeVisible();
+			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();
+			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
+		});
+	});
+
 	describe('once picks are closed', () => {
 		const closed = { ...base, poolStatus: 'CLOSED' as const };
 
 		it("shows the User's pick and no form", async () => {
 			const screen = await render(BetCard, { ...closed, pick });
-			await expect.element(screen.getByText('Picks are closed.')).toBeVisible();
+			await expect.element(screen.getByText(/^Picks are closed\./)).toBeVisible();
 			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();
 			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
 		});
@@ -169,14 +212,14 @@ describe('BetCard', () => {
 			await expect.element(screen.getByText('Log in to see your saved pick.')).toBeVisible();
 		});
 
-		it('marks the winner of a resolved Bet, even while the Pool is open', async () => {
+		it('shows only the winning Outcome of a resolved Bet, even while the Pool is open', async () => {
 			const screen = await render(BetCard, {
 				...base,
 				bet: { ...bet, resolution: { type: 'choice', winning_outcome_id: 'o1' } }
 			});
-			await expect.element(screen.getByRole('listitem').filter({ hasText: 'Porto' })).toHaveTextContent('Porto Winner');
-			await expect.element(screen.getByRole('listitem').filter({ hasText: 'Benfica' })).toHaveTextContent('Benfica');
-			await expect.element(screen.getByText('Picks are closed.')).toBeVisible();
+			await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved — winning outcome: Porto');
+			await expect.element(screen.getByText('Benfica', { exact: true })).not.toBeVisible();
+			await expect.element(screen.getByText(/^Picks are closed\./)).not.toBeInTheDocument();
 		});
 
 		it('shows Awaiting resolution to the Creator for a closed, unresolved Bet (54.1)', async () => {
@@ -184,8 +227,9 @@ describe('BetCard', () => {
 			await expect.element(screen.getByText('Awaiting resolution', { exact: true })).toBeVisible();
 		});
 
-		it('hides Awaiting resolution from a non-Creator (54.1)', async () => {
+		it('shows a pending result to a non-Creator without the Creator action cue (54.1)', async () => {
 			const screen = await render(BetCard, { ...closed, isCreator: false });
+			await expect.element(screen.getByText('Picks are closed. Result pending.')).toBeVisible();
 			await expect.element(screen.getByText('Awaiting resolution')).not.toBeInTheDocument();
 		});
 

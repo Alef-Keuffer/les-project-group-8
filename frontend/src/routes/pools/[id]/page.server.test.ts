@@ -3,11 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	ApiError,
 	deleteBet,
+	deletePool,
 	getLeaderboard,
 	getPool,
 	listJoinRequests,
 	listPicks,
+	lockPicks,
 	revealNow,
+	updateBet,
 	updateCurrentUser,
 	updatePool
 } from '#lib/server/api.ts';
@@ -17,11 +20,14 @@ import { actions, load } from './+page.server.ts';
 vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	...(await importOriginal()),
 	deleteBet: vi.fn(),
+	deletePool: vi.fn(),
 	getLeaderboard: vi.fn(),
 	getPool: vi.fn(),
 	listJoinRequests: vi.fn(),
 	listPicks: vi.fn(),
+	lockPicks: vi.fn(),
 	revealNow: vi.fn(),
+	updateBet: vi.fn(),
 	updateCurrentUser: vi.fn(),
 	updatePool: vi.fn()
 }));
@@ -42,6 +48,7 @@ const preview: PoolPreview = {
 const fullPool: Pool = {
 	...preview,
 	view: 'full',
+	lock_at: null,
 	pick_visibility: 'at_bet_deadline',
 	reveal_at: null,
 	decider: creator,
@@ -158,7 +165,7 @@ function poolActionEvent(
 			locals,
 			cookies,
 			url: new URL(`https://bets.example/pools/pool-1?/${action}`)
-		} as unknown as Parameters<typeof actions.updatePool>[0],
+		} as unknown as Parameters<typeof actions.deleteBet>[0],
 		readFormData
 	};
 }
@@ -214,6 +221,117 @@ describe('Pool page updatePool action', () => {
 		expect(result).toEqual({ action: 'updatePool', saved: true });
 	});
 
+	it('sends lock_at when set and null when cleared (46.1, 46.7)', async () => {
+		vi.mocked(updatePool).mockResolvedValue({ ...fullPool, lock_at: '2030-06-14T12:30:00.000Z' });
+		const setEvent = poolActionEvent({
+			name: 'Updated Derby',
+			description: '',
+			listed: 'on',
+			deadline: '2030-06-15T12:30:00Z',
+			lock_at: '2030-06-14T12:30:00Z'
+		});
+		expect(await actions.updatePool(setEvent.event)).toEqual({ action: 'updatePool', saved: true });
+		expect(updatePool).toHaveBeenCalledWith(
+			fullPool.id,
+			{
+				name: 'Updated Derby',
+				description: '',
+				listed: true,
+				deadline: '2030-06-15T12:30:00.000Z',
+				lock_at: '2030-06-14T12:30:00.000Z'
+			},
+			session.access_token
+		);
+
+		const clearEvent = poolActionEvent({
+			name: 'Updated Derby',
+			description: '',
+			listed: 'on',
+			deadline: '2030-06-15T12:30:00Z',
+			lock_at: ''
+		});
+		expect(await actions.updatePool(clearEvent.event)).toEqual({ action: 'updatePool', saved: true });
+		expect(updatePool).toHaveBeenLastCalledWith(
+			fullPool.id,
+			{
+				name: 'Updated Derby',
+				description: '',
+				listed: true,
+				deadline: '2030-06-15T12:30:00.000Z',
+				lock_at: null
+			},
+			session.access_token
+		);
+	});
+
+	it('locks picks now via lockPicks action (46.3)', async () => {
+		vi.mocked(lockPicks).mockResolvedValueOnce({ ...fullPool, status: 'LOCKED', lock_at: '2026-12-15T12:00:00Z' });
+		const { event } = poolActionEvent({});
+		const result = await actions.lockPicks(event);
+		expect(lockPicks).toHaveBeenCalledWith(fullPool.id, session.access_token);
+		expect(result).toEqual({ action: 'lockPicks', saved: true });
+	});
+
+	it('sends Pick visibility and keeps the exact reveal time (48.1, 48.5)', async () => {
+		const revealAt = '2030-06-15T13:30:12.345678Z';
+		vi.mocked(updatePool).mockResolvedValueOnce({
+			...fullPool,
+			pick_visibility: 'at_reveal_time',
+			reveal_at: revealAt
+		});
+		const { event } = poolActionEvent({
+			name: 'Derby',
+			description: '',
+			pick_visibility: 'at_reveal_time',
+			reveal_at: revealAt
+		});
+		expect(await actions.updatePool(event)).toEqual({ action: 'updatePool', saved: true });
+		expect(updatePool).toHaveBeenCalledWith(
+			fullPool.id,
+			{
+				name: 'Derby',
+				description: '',
+				listed: false,
+				pick_visibility: 'at_reveal_time',
+				reveal_at: revealAt
+			},
+			session.access_token
+		);
+	});
+
+	it('rejects a missing reveal time before calling the API (48.1)', async () => {
+		const { event } = poolActionEvent({
+			name: 'Derby',
+			description: '',
+			pick_visibility: 'at_reveal_time'
+		});
+		const result = await actions.updatePool(event);
+		expect(updatePool).not.toHaveBeenCalled();
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(400);
+			expect(result.data).toMatchObject({ fields: { reveal_at: 'Choose a reveal time.' } });
+		}
+	});
+
+	it('reveals now via revealNow action (48.5)', async () => {
+		vi.mocked(revealNow).mockResolvedValueOnce(fullPool);
+		const { event } = poolActionEvent({}, session, 'revealNow');
+		await expect(actions.revealNow(event)).resolves.toEqual({ action: 'revealNow', saved: true });
+		expect(revealNow).toHaveBeenCalledExactlyOnceWith(fullPool.id, session.access_token);
+	});
+
+	it('returns the API refusal when Reveal now would hide a revealed Bet', async () => {
+		vi.mocked(revealNow).mockRejectedValueOnce(new ApiError('A revealed bet can never be hidden again.', 409));
+		const { event } = poolActionEvent({}, session, 'revealNow');
+		const result = await actions.revealNow(event);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(409);
+			expect(result.data).toEqual({ action: 'revealNow', error: 'A revealed bet can never be hidden again.' });
+		}
+	});
+
 	it('sends name, description and listed without deadline when deadline is omitted (closed pool)', async () => {
 		vi.mocked(updatePool).mockResolvedValueOnce({ ...fullPool, status: 'CLOSED', listed: false });
 		const { event } = poolActionEvent({
@@ -231,75 +349,6 @@ describe('Pool page updatePool action', () => {
 			session.access_token
 		);
 		expect(result).toEqual({ action: 'updatePool', saved: true });
-	});
-
-	it('sends Pick visibility and normalizes a set reveal time (48.1)', async () => {
-		vi.mocked(updatePool).mockResolvedValueOnce(fullPool);
-		const { event } = poolActionEvent({
-			name: 'Derby',
-			description: '',
-			pick_visibility: 'at_reveal_time',
-			reveal_at: '2030-06-08T20:00:00+01:00'
-		});
-		const result = await actions.updatePool(event);
-		expect(updatePool).toHaveBeenCalledWith(
-			fullPool.id,
-			{
-				name: 'Derby',
-				description: '',
-				listed: false,
-				pick_visibility: 'at_reveal_time',
-				reveal_at: '2030-06-08T19:00:00.000Z'
-			},
-			session.access_token
-		);
-		expect(result).toEqual({ action: 'updatePool', saved: true });
-	});
-
-	it('refuses a set reveal time that is missing before calling the API (48.1)', async () => {
-		const { event } = poolActionEvent({
-			name: 'Derby',
-			description: '',
-			pick_visibility: 'at_reveal_time'
-		});
-		const result = await actions.updatePool(event);
-		expect(updatePool).not.toHaveBeenCalled();
-		expect(isActionFailure(result)).toBe(true);
-		if (isActionFailure(result)) {
-			expect(result.status).toBe(400);
-			expect(result.data).toEqual({
-				action: 'updatePool',
-				error: 'Please fix the errors below.',
-				fields: { reveal_at: 'Choose a reveal time.' },
-				values: {
-					name: 'Derby',
-					description: '',
-					listed: false,
-					pick_visibility: 'at_reveal_time'
-				}
-			});
-		}
-	});
-
-	it('reveals now through the API (48.5)', async () => {
-		vi.mocked(revealNow).mockResolvedValueOnce(fullPool);
-		const { event } = poolActionEvent({}, session, 'revealNow');
-		await expect(actions.revealNow(event)).resolves.toEqual({ action: 'revealNow', saved: true });
-		expect(revealNow).toHaveBeenCalledExactlyOnceWith(fullPool.id, session.access_token);
-	});
-
-	it('returns the API refusal when Reveal now is not allowed', async () => {
-		vi.mocked(revealNow).mockRejectedValueOnce(new ApiError("Only the pool's creator can edit the pool.", 403));
-		const { event } = poolActionEvent({}, session, 'revealNow');
-		const result = await actions.revealNow(event);
-		expect(isActionFailure(result)).toBe(true);
-		if (isActionFailure(result)) {
-			expect(result.status).toBe(403);
-			expect(result.data).toEqual({
-				action: 'revealNow',
-				error: "Only the pool's creator can edit the pool."
-			});
-		}
 	});
 
 	it('rejects invalid name and description with create form errors without calling the API', async () => {
@@ -354,6 +403,36 @@ describe('Pool page updatePool action', () => {
 	});
 });
 
+describe('Pool page deletePool action', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+	});
+
+	it('deletes the current Pool as the signed-in User and redirects home (52.2)', async () => {
+		vi.mocked(deletePool).mockResolvedValueOnce(undefined);
+		const { event } = poolActionEvent({}, session, 'deletePool');
+		await expect(actions.deletePool(event)).rejects.toMatchObject({ status: 303, location: '/' });
+		expect(deletePool).toHaveBeenCalledExactlyOnceWith(fullPool.id, session.access_token);
+	});
+
+	it('redirects signed-out visitors to login without attempting a deletion', async () => {
+		const { event } = poolActionEvent({}, null, 'deletePool');
+		await expect(actions.deletePool(event)).rejects.toMatchObject({
+			status: 303,
+			location: '/login?redirectTo=%2Fpools%2Fpool-1'
+		});
+		expect(deletePool).not.toHaveBeenCalled();
+	});
+
+	it.each([403, 404, 409])('returns API status %s without redirecting home', async (status) => {
+		vi.mocked(deletePool).mockRejectedValueOnce(new ApiError('Cannot delete this pool.', status));
+		const { event } = poolActionEvent({}, session, 'deletePool');
+		const result = await actions.deletePool(event);
+		expect(isActionFailure(result)).toBe(true);
+		expect(result).toMatchObject({ status, data: { action: 'deletePool', error: 'Cannot delete this pool.' } });
+	});
+});
+
 describe('Pool page deleteBet action', () => {
 	beforeEach(() => {
 		vi.resetAllMocks();
@@ -377,6 +456,147 @@ describe('Pool page deleteBet action', () => {
 		if (isActionFailure(result)) {
 			expect(result.status).toBe(status);
 			expect(result.data).toEqual({ action: 'deleteBet', betId: 'bet-1', error: 'Cannot delete this bet.' });
+		}
+	});
+});
+
+function updateBetEvent(
+	fields: Record<string, string | string[]>,
+	{ withSession = true }: { withSession?: boolean } = {}
+) {
+	const locals = { session: withSession ? session : null } as unknown as App.Locals;
+	const deleteCookie = vi.fn();
+	const cookies = {
+		getAll: () => [{ name: 'sb-test-auth-token' }],
+		delete: deleteCookie
+	} as unknown as Cookies;
+	const form = new FormData();
+	for (const [key, value] of Object.entries(fields)) {
+		if (Array.isArray(value)) {
+			for (const item of value) form.append(key, item);
+		} else {
+			form.set(key, value);
+		}
+	}
+	const event = {
+		params: { id: preview.id },
+		locals,
+		cookies,
+		url: new URL('https://bets.example/pools/pool-1?/updateBet'),
+		request: new Request('https://bets.example/pools/pool-1?/updateBet', { method: 'POST', body: form })
+	} as unknown as Parameters<typeof actions.updateBet>[0];
+	return { locals, deleteCookie, event };
+}
+
+describe('updateBet action (US50)', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+	});
+
+	it('redirects unauthenticated callers to login', async () => {
+		const { event } = updateBetEvent({ bet_id: 'b1', statement: 'Updated?' }, { withSession: false });
+		try {
+			await actions.updateBet(event);
+			expect.unreachable('Expected redirect');
+		} catch (err) {
+			expect(isRedirect(err)).toBe(true);
+		}
+		expect(updateBet).not.toHaveBeenCalled();
+	});
+
+	it('sends every field when editing an open Bet with no Picks (50.1)', async () => {
+		const { event } = updateBetEvent({
+			bet_id: 'b1',
+			statement: '  Who wins in 90?  ',
+			answer_type: 'choice',
+			options: ['Home', 'Draw', 'Away'],
+			presentation: 'dropdown'
+		});
+		const result = await actions.updateBet(event);
+		expect(updateBet).toHaveBeenCalledExactlyOnceWith(
+			'b1',
+			{
+				answer_type: 'choice',
+				statement: 'Who wins in 90?',
+				options: ['Home', 'Draw', 'Away'],
+				presentation: 'dropdown'
+			},
+			session.access_token
+		);
+		expect(result).toEqual({ action: 'updateBet', betId: 'b1', saved: true });
+	});
+
+	it('sends only statement and presentation when the Bet has Picks (50.2)', async () => {
+		const { event } = updateBetEvent({
+			bet_id: 'b1',
+			structure_locked: '1',
+			statement: 'Clarified statement',
+			presentation: 'dropdown'
+		});
+		const result = await actions.updateBet(event);
+		expect(updateBet).toHaveBeenCalledExactlyOnceWith(
+			'b1',
+			{ statement: 'Clarified statement', presentation: 'dropdown' },
+			session.access_token
+		);
+		expect(result).toEqual({ action: 'updateBet', betId: 'b1', saved: true });
+	});
+
+	it('sends only statement when editing a text Bet with Picks', async () => {
+		const { event } = updateBetEvent({
+			bet_id: 'b2',
+			structure_locked: '1',
+			statement: 'Exact score?'
+		});
+		const result = await actions.updateBet(event);
+		expect(updateBet).toHaveBeenCalledExactlyOnceWith(
+			'b2',
+			{ statement: 'Exact score?' },
+			session.access_token
+		);
+		expect(result).toEqual({ action: 'updateBet', betId: 'b2', saved: true });
+	});
+
+	it('validates locked Bet edits and rejects empty statement without calling the API', async () => {
+		const { event } = updateBetEvent({
+			bet_id: 'b1',
+			structure_locked: '1',
+			statement: '   ',
+			presentation: 'dropdown'
+		});
+		const result = await actions.updateBet(event);
+		expect(updateBet).not.toHaveBeenCalled();
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(400);
+			expect(result.data).toMatchObject({
+				action: 'updateBet',
+				betId: 'b1',
+				fields: { statement: 'Statement cannot be empty.' }
+			});
+		}
+	});
+
+	it('returns 409 failure when the API refuses the edit', async () => {
+		vi.mocked(updateBet).mockRejectedValueOnce(
+			new ApiError('Outcomes and answer type cannot be changed once a bet has picks.', 409)
+		);
+		const { event } = updateBetEvent({
+			bet_id: 'b1',
+			statement: 'Who wins?',
+			answer_type: 'choice',
+			options: ['Home', 'Away'],
+			presentation: 'radio'
+		});
+		const result = await actions.updateBet(event);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(409);
+			expect(result.data).toMatchObject({
+				action: 'updateBet',
+				betId: 'b1',
+				error: 'Outcomes and answer type cannot be changed once a bet has picks.'
+			});
 		}
 	});
 });
