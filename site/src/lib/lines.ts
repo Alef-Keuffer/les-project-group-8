@@ -65,9 +65,15 @@ export const LINES: Line[] = [
 		key: 'environments',
 		title: 'Staging/Production server',
 		claimHeading: 'Staging/Production server',
-		pages: []
+		pages: [{ route: '/lines/environments', label: 'Staging/Production page' }]
 	},
-	{ n: 8, key: 'ci', title: 'CI/CD', claimHeading: 'CI/CD', pages: [] },
+	{
+		n: 8,
+		key: 'ci',
+		title: 'CI/CD',
+		claimHeading: 'CI/CD',
+		pages: [{ route: '/lines/ci', label: 'CI/CD page' }]
+	},
 	{
 		n: 9,
 		key: 'repository',
