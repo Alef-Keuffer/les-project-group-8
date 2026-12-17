@@ -1,5 +1,9 @@
 # How to run tests
 
+## Summary
+
+Five automated layers check the product: backend acceptance and integration tests (pytest), frontend unit and component tests (Vitest), and end-to-end tests (Playwright) through the real app and a throwaway local Supabase. CI runs each layer on the pull requests that touch it, and a red run blocks the merge. Coverage is reported per file, not enforced. The [testing policy](#testing-policy) says what each layer covers, what is left out and why, and the known gaps with their issues.
+
 ## Running them
 
 ```bash
@@ -25,7 +29,7 @@ The decisions behind this policy are in the [grilling record](assets/iterations/
 | Integration (pytest) | `backend/tests/integration/`, every backend PR | Each Postgres repository method and the per-request transaction (commit under 400, rollback otherwise, all-or-nothing writes across repositories) against the local Supabase Postgres ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md), [below](#repositories-and-the-request-transaction-integration)); RLS refuses the publishable key ([ADR 0003](adr/0003-flask-is-the-only-door-to-app-tables.md)); the JWKS key set is fetched once, refetched once for a new `kid`, and fails clearly ([ADR 0001](adr/0001-verify-supabase-tokens-locally.md)) |
 | Unit (Vitest) | `frontend/src/**/*.test.ts` and `frontend/e2e/**/*.test.ts`, every frontend PR | The pure modules in `src/lib/*.ts` and `src/env.ts`, and the screenshot workflow's `e2e/screenshot-diff.mjs` ([below](#frontend-unit-tests)) |
 | Component (Vitest browser mode) | `frontend/src/**/*.svelte.test.ts`, every frontend PR | Each Svelte component with a branch, rendered in Chromium: what it shows in each case, its validation messages and its user actions ([below](#component-tests)) |
-| Site unit (Vitest) | `site/src/**/*.test.ts`, every PR changing `site/` | The [Pages site](pipeline.md#the-site)'s pure module `site/src/lib/claim.ts`: claim sections, permalinks, which claim a ref shows, and the version switcher's entries and root |
+| Site unit (Vitest) | `site/src/**/*.test.ts`, every PR changing `site/` or a Markdown file under `docs/` | The [Pages site](pipeline.md#the-site)'s pure module `site/src/lib/claim.ts`: claim sections, permalinks, which claim a ref shows, and the version switcher's entries and root; and that each deliverable opens with its [summary](writing.md#deliverables-the-executive-summary) |
 | End to end (Playwright) | `frontend/e2e/`, PRs touching frontend, backend or `supabase/` | The browser, SvelteKit routes and server code, Flask and a local Supabase built from every migration, together ([below](#end-to-end-tests)) |
 
 ### Not tested, and why
