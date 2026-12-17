@@ -88,7 +88,7 @@ test('50.2 a Bet with Picks allows editing statement and presentation only and s
 	const card = betCard(page, WINNER.statement);
 	await card.getByRole('button', { name: 'Edit' }).click();
 
-	await expect(card.getByText('1 pick so far. Only the statement and presentation can change.')).toBeVisible();
+	await expect(card.getByText('1 pick so far. Only the statement, presentation and times can change.')).toBeVisible();
 	// Never reveals who picked what
 	await expect(card.getByText(ben.name)).toHaveCount(0);
 	await expect(card.getByRole('radio', { name: 'Multiple choice' })).toHaveCount(0);

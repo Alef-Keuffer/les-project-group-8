@@ -851,7 +851,7 @@ test('US50 Edit a Bet', async ({ record, browser }) => {
 	await open(page, path);
 	const pickedCard = betCard(page, 'Who wins in 90 minutes?');
 	await pickedCard.getByRole('button', { name: 'Edit' }).click();
-	await expect(pickedCard.getByText('1 pick so far. Only the statement and presentation can change.')).toBeVisible();
+	await expect(pickedCard.getByText('1 pick so far. Only the statement, presentation and times can change.')).toBeVisible();
 	await expect(pickedCard.getByRole('radio', { name: 'Multiple choice' })).toHaveCount(0);
 	await expect(pickedCard.getByLabel('Option 1', { exact: true })).toHaveCount(0);
 	await pickedCard.getByLabel('Bet statement').fill('Who wins the derby?');
