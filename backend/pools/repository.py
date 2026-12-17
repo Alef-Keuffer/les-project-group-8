@@ -16,6 +16,7 @@ from shared.db import execute
 from .answers import AnswerType, answer_strategy_for
 from .listing import PoolListItem, PoolSearch
 from .models import (
+    UNSET,
     Bet,
     BetChanges,
     BetPresentation,
@@ -43,7 +44,8 @@ _BET_COLUMNS = (
 
 # Read from `p` (pools) joined to `c` (its Creator's users row).
 _POOL_COLUMNS = (
-    "p.id, p.name, p.description, p.deadline, p.created_at, p.listed, c.id AS creator_id, c.name AS creator_name"
+    "p.id, p.name, p.description, p.deadline, p.lock_at, p.created_at, p.listed,"
+    " c.id AS creator_id, c.name AS creator_name"
 )
 
 # Read from `m` (memberships, or rows returned by a write) joined to `u` (users).
@@ -203,8 +205,8 @@ class PostgresPoolRepository:
     def update_pool(self, pool_id: str, changes: PoolChanges, now: datetime) -> Pool | None:
         """Save the fields `changes` sets and return the Pool, or None if it no longer accepts them.
 
-        A new deadline is saved only while the stored one is still after `now`,
-        so a Pool closed after it was read is never reopened (US45).
+        A new deadline or Pick lock is saved only while the stored row still allows it (`_timing_guards`),
+        so a Pool closed or locked after it was read is never changed by a stale check (US45, US46).
         """
         values = {
             column: value
@@ -216,13 +218,15 @@ class PostgresPoolRepository:
             )
             if value is not None
         }
+        if changes.lock_at is not UNSET:
+            values["lock_at"] = changes.lock_at
         if not values:
             # Nothing to save, as in the fake: the Pool as it is, or None if there is none.
             return self.get_pool(pool_id)
-        guard, guard_params = (" AND deadline > %s", (now,)) if "deadline" in values else ("", ())
+        guards, guard_params = _timing_guards(changes, now)
         updated = execute(
             self._get_connection(),
-            f"UPDATE pools SET {', '.join(f'{column} = %s' for column in values)} WHERE id = %s{guard}",
+            f"UPDATE pools SET {', '.join(f'{column} = %s' for column in values)} WHERE id = %s{guards}",
             (*values.values(), pool_id, *guard_params),
         ).rowcount
         return self.get_pool(pool_id) if updated else None
@@ -326,20 +330,24 @@ class PostgresPoolRepository:
     def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
         """Save the fields `changes` sets and return the Bet, or None if it no longer accepts them (US50).
 
-        Saved only while the Pool's deadline is still after `now` and the Bet is
-        unresolved; Outcomes and answer type only while the Bet has no Picks.
+        Saved only before the deadline and while the Bet is unresolved. Outcomes and
+        answer type can change only before the Pick lock and while the Bet has no Picks.
         """
         connection = self._get_connection()
-        # Locking the Bet waits for a Pick being saved, whose foreign key holds a key-share lock on the row,
-        # and keeps new ones out until the request ends. Locking the Pool keeps its deadline as checked.
-        locked = execute(
+        # Pool deletion takes locks in the same order. Keep the Pool's times stable,
+        # then wait for any active Pick or Resolution on the Bet.
+        if execute(
             connection,
-            "SELECT b.id FROM bets b JOIN pools p ON p.id = b.pool_id"
-            " WHERE b.id = %s AND b.pool_id = %s AND NOT b.resolved AND p.deadline > %s"
-            " FOR UPDATE OF b FOR SHARE OF p",
-            (bet_id, pool_id, now),
-        ).fetchone()
-        if locked is None:
+            "SELECT 1 FROM pools WHERE id = %s AND deadline > %s"
+            " AND (NOT %s OR %s < COALESCE(lock_at, deadline)) FOR SHARE",
+            (pool_id, now, changes.changes_structure, now),
+        ).fetchone() is None:
+            return None
+        if execute(
+            connection,
+            "SELECT 1 FROM bets WHERE id = %s AND pool_id = %s AND NOT resolved FOR UPDATE",
+            (bet_id, pool_id),
+        ).fetchone() is None:
             return None
         # A statement of its own, so it sees a Pick committed while the lock was awaited.
         if changes.changes_structure and execute(
@@ -376,6 +384,25 @@ def _literal_pattern(text: str) -> str:
     return "".join(f"\\{char}" if char in metacharacters else char for char in text)
 
 
+def _timing_guards(changes: PoolChanges, now: datetime) -> tuple[str, tuple]:
+    """The conditions the stored row must still meet for `changes` to apply, checked in the UPDATE itself.
+
+    A Pool closed after it was read is never reopened (US45), Lock picks now never moves a lock that
+    already passed, and the saved row always keeps `lock_at <= deadline` (US46).
+    """
+    guards: list[tuple[str, tuple]] = []
+    if changes.deadline is not None or changes.lock_at is not UNSET:
+        guards.append(("deadline > %s", (now,)))
+    if changes.require_unlocked:
+        guards.append(("(lock_at IS NULL OR lock_at > %s)", (now,)))
+    if changes.deadline is not None and changes.lock_at is UNSET:
+        guards.append(("(lock_at IS NULL OR lock_at <= %s)", (changes.deadline,)))
+    if isinstance(changes.lock_at, datetime) and changes.deadline is None:
+        guards.append(("deadline >= %s", (changes.lock_at,)))
+    conditions = "".join(f" AND {condition}" for condition, _ in guards)
+    return conditions, tuple(param for _, params in guards for param in params)
+
+
 def _only(memberships: list[Membership]) -> Membership | None:
     return memberships[0] if memberships else None
 
@@ -399,6 +426,7 @@ def _to_pool(
         bets=bets,
         listed=row["listed"],
         memberships=memberships,
+        lock_at=row["lock_at"],
     )
 
 

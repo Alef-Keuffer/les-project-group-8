@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import pytest
 
 from pools.answers import ChoiceAnswer
+from pools.models import BetChanges
 
 from tests.acceptance.steps import (
     bearer,
@@ -281,13 +282,20 @@ def test_pick_on_a_bet_edited_while_saving_is_a_conflict(
     client,
     user_repo,
     pick_repo,
+    pool_repo,
     monkeypatch,
 ):
     # Given an open bet that the Creator edits after my pick was checked against it
     _, headers = sign_in(user_repo)
     pool = create_pool(client, headers)
     bet = create_bet(client, pool["id"], headers, options=["A", "B"])
-    monkeypatch.setattr(pick_repo, "create_or_replace", lambda bet_id, user_id, answer: None)
+    create_or_replace = pick_repo.create_or_replace
+
+    def edited_first(bet_id, user_id, answer, at):
+        pool_repo.update_bet(pool["id"], bet_id, BetChanges(options=("C", "D")), at)
+        return create_or_replace(bet_id, user_id, answer, at)
+
+    monkeypatch.setattr(pick_repo, "create_or_replace", edited_first)
 
     # When I pick one of the outcomes I saw
     response = client.post(

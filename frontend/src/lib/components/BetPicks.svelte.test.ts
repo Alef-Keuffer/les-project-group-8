@@ -100,6 +100,7 @@ describe('BetPicks', () => {
 
 	it.each([
 		['the Pool is open', () => (page.data.pool = { status: 'OPEN' })],
+		['the Pool is locked', () => (page.data.pool = { status: 'LOCKED' })],
 		['nobody is logged in', () => (page.data.user = null)],
 		['the Picks failed to load', () => (page.data.pickLoadError = 'down')]
 	])('shows nothing when %s', async (_, setUp) => {

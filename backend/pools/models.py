@@ -26,6 +26,7 @@ from .answers import (
 )
 from .states import (
     CLOSED_POOL,
+    LOCKED_POOL,
     OPEN_POOL,
     RESOLVED_BET,
     RESOLVED_POOL,
@@ -91,14 +92,25 @@ class Outcome:
     label: str
 
 
+class _UnsetType:
+    """Sentinel for an omitted nullable patch field, distinct from an explicit None."""
+
+
+UNSET = _UnsetType()
+
+
 @dataclass(frozen=True)
 class PoolInput:
-    """A Pool's fields as a request sends them, checked only for type; None when left out."""
+    """A Pool's fields as a request sends them, checked only for type; None when left out.
+
+    `lock_at` can be cleared, so it is `UNSET` when left out and None when sent as null (US46).
+    """
 
     name: str | None = None
     description: str | None = None
     deadline: datetime | None = None
     listed: bool | None = None
+    lock_at: datetime | None | _UnsetType = UNSET
 
 
 @dataclass(frozen=True)
@@ -115,16 +127,18 @@ class NewPool:
 
 @dataclass(frozen=True)
 class PoolChanges:
-    """What the Creator changes in a Pool, for the repository to save; None keeps the current value.
+    """What the Creator changes in a Pool, for the repository to save.
 
-    Later stories add their fields: US46 the lock time, US48 the Pick
-    visibility.
+    None keeps the current value for non-nullable fields; `lock_at` uses `UNSET`
+    to keep its value and `None` to clear the Pick lock (US46).
     """
 
     name: str | None = None
     description: str | None = None
     listed: bool | None = None
     deadline: datetime | None = None
+    lock_at: datetime | None | _UnsetType = UNSET
+    require_unlocked: bool = False
 
 
 @dataclass(frozen=True)
@@ -233,6 +247,7 @@ class Pool:
     bets: tuple[Bet, ...] = ()
     listed: bool = False
     memberships: tuple[Membership, ...] = ()
+    lock_at: datetime | None = None
 
     @property
     def can_delete(self) -> bool:
@@ -247,9 +262,11 @@ class Pool:
         return self.is_past_deadline(now) and bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
 
     def state(self, now: datetime) -> PoolState:
-        if not self.is_past_deadline(now):
-            return OPEN_POOL
-        return RESOLVED_POOL if self.is_resolved(now) else CLOSED_POOL
+        if self.is_past_deadline(now):
+            return RESOLVED_POOL if self.is_resolved(now) else CLOSED_POOL
+        if self.lock_at is not None and now >= self.lock_at:
+            return LOCKED_POOL
+        return OPEN_POOL
 
     def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
@@ -291,7 +308,7 @@ class Pool:
         if bet is None:
             raise NotFoundError("Bet not found.")
         self._require_editor(by)
-        self.state(now).require_bet_edit()
+        self.state(now).require_bet_edit(fields.changes_structure)
         if has_picks and fields.changes_structure:
             raise BetHasPicks()
         return _bet_changes(fields, current_type=bet.answer_type)
@@ -311,33 +328,53 @@ class Pool:
             raise ConflictError("This pool has a resolved bet.")
 
     def changes_from(self, fields: PoolInput, by: User, now: datetime) -> PoolChanges:
-        """Return what `by` changes in this Pool from `fields`, for the repository to save (US45, US49).
+        """Return what `by` changes in this Pool from `fields`, for the repository to save (US45, US46, US49).
 
         The checks run in this order because it decides the status code of a
         request that breaks several rules: 403, 409, then 400 for a value. The
-        body's shape was checked before, when it was read. Only a change to the
-        deadline meets a Closed Pool, which never reopens (ADR 0009).
+        body's shape was checked before, when it was read. Only a change to
+        `deadline` or `lock_at` meets a Closed Pool, which never reopens (ADR 0009).
         """
         self._require_editor(by)
         deadline = None
         if fields.deadline is not None:
             self.state(now).require_deadline_change()
             deadline = _future_deadline(fields.deadline, now)
+        lock_at = fields.lock_at
+        if lock_at is not UNSET:
+            self.state(now).require_lock_change()
+        effective_deadline = deadline if deadline is not None else self.deadline
+        effective_lock = self.lock_at if lock_at is UNSET else lock_at
+        if effective_lock is not None and effective_lock > effective_deadline:
+            raise ValidationError("Field 'lock_at' must be no later than the deadline.")
         return PoolChanges(
             name=valid_text(fields.name, "name", MAX_NAME_LENGTH) if fields.name is not None else None,
             description=_description(fields.description) if fields.description is not None else None,
             listed=fields.listed,
             deadline=deadline,
+            lock_at=lock_at,
         )
 
     def close_picking(self, by: User, now: datetime) -> PoolChanges:
         """Return the deadline moved to `now`, for the repository to save (US45).
 
         No flag records that the Pool closed early, so its planned deadline is lost (ADR 0009).
+        If a future Pick lock was planned, clear it so `lock_at <= deadline` still holds.
         """
         self._require_editor(by)
         self.state(now).require_deadline_change()
+        if self.lock_at is not None and self.lock_at > now:
+            return PoolChanges(deadline=now, lock_at=None)
         return PoolChanges(deadline=now)
+
+    def lock_picks(self, by: User, now: datetime) -> PoolChanges:
+        """Return `lock_at` moved to `now`, for the repository to save (US46).
+
+        No flag records that Picks locked early, so any planned lock time is lost (ADR 0009).
+        """
+        self._require_editor(by)
+        self.state(now).require_lock_now()
+        return PoolChanges(lock_at=now, require_unlocked=True)
 
     def _require_editor(self, by: User) -> None:
         if by.id != self.creator.id:
@@ -443,6 +480,10 @@ class Pool:
 
     def answer(self, bet_id: str, fields: AnswerInput, by: User, now: datetime) -> Answer:
         """Return `by`'s answer in `fields` to one of this Pool's Bets, for the repository to save."""
+        return self.pickable_bet(bet_id, by, now).parse_answer(fields)
+
+    def pickable_bet(self, bet_id: str, by: User, now: datetime) -> Bet:
+        """Find the Bet and check that this User can make a Pick now."""
         if self.membership_of(by.id) != MembershipStatus.MEMBER:
             raise ForbiddenError("Only members of this pool can make picks.")
         bet = self.find_bet(bet_id)
@@ -450,7 +491,7 @@ class Pool:
             raise ValidationError("Field 'bet_id' must be the id of a bet in this pool.")
         self.state(now).require_pick()
         bet.state.require_pick()
-        return bet.parse_answer(fields)
+        return bet
 
     def resolve(
         self, bet_id: str, fields: ResolutionInput, by: User, pick_ids: Callable[[], set[str]], now: datetime

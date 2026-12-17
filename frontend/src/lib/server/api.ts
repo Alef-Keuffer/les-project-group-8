@@ -248,6 +248,11 @@ export function closePicking(poolId: string, accessToken: string): Promise<Pool>
 	return request<Pool>(poolPath(poolId, '/close'), { method: 'POST', accessToken });
 }
 
+/** The Creator locks picks now: `lock_at` becomes this moment while Picks stay hidden until the deadline (US46). */
+export function lockPicks(poolId: string, accessToken: string): Promise<Pool> {
+	return request<Pool>(poolPath(poolId, '/lock'), { method: 'POST', accessToken });
+}
+
 export function createBet(
 	poolId: string,
 	input: CreateBetInput,

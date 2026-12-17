@@ -8,6 +8,7 @@ export type PoolFieldErrors = {
 	name?: string;
 	description?: string;
 	deadline?: string;
+	lock_at?: string;
 };
 
 export type PoolFormValues = {
@@ -15,6 +16,7 @@ export type PoolFormValues = {
 	description: string;
 	listed: boolean;
 	deadline?: string;
+	lock_at?: string;
 };
 
 export type PoolFormState = {
@@ -34,6 +36,9 @@ export function readPoolForm(form: FormData, options?: { requireDeadline?: boole
 	};
 	if (options?.requireDeadline || form.has('deadline')) {
 		values.deadline = readField(form, 'deadline').trim();
+	}
+	if (form.has('lock_at')) {
+		values.lock_at = readField(form, 'lock_at').trim();
 	}
 	return values;
 }
@@ -86,9 +91,18 @@ export function validatePool(values: CreatePoolInput): { errors: PoolFieldErrors
 	return { errors, input: { ...values, deadline: deadlineIso } };
 }
 
-/** Checks Edit Pool fields (US45, US49): name and description use create rules, and deadline is checked only when present. */
+/** Checks Edit Pool fields (US45, US46, US49): name and description use create rules, deadline and lock_at are checked when present. */
 export function validatePoolUpdate(values: PoolFormValues): { errors: PoolFieldErrors; input?: UpdatePoolInput } {
 	const { errors, deadlineIso } = validatePoolFields(values);
+	let lockAt: string | null | undefined;
+	if (values.lock_at !== undefined) {
+		const lock = validateLockAt(values.lock_at, deadlineIso);
+		if (lock.error) {
+			errors.lock_at = lock.error;
+		} else {
+			lockAt = lock.iso;
+		}
+	}
 	if (Object.keys(errors).length > 0) {
 		return { errors };
 	}
@@ -98,9 +112,31 @@ export function validatePoolUpdate(values: PoolFormValues): { errors: PoolFieldE
 			name: values.name,
 			description: values.description,
 			listed: values.listed,
-			...(deadlineIso ? { deadline: deadlineIso } : {})
+			...(deadlineIso ? { deadline: deadlineIso } : {}),
+			...(lockAt !== undefined ? { lock_at: lockAt } : {})
 		}
 	};
+}
+
+/** Checks an optional Pick lock time (US46): empty clears it (`null`); otherwise must be a zoned timestamp no later than the deadline. */
+export function validateLockAt(
+	value: string,
+	deadlineIso?: string
+): { error?: string; iso?: string | null } {
+	if (!value) {
+		return { iso: null };
+	}
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) {
+		return { error: 'Pick lock is not a valid date.' };
+	}
+	if (!/(Z|[+-]\d\d:\d\d)$/i.test(value)) {
+		return { error: 'Pick lock must include a time zone.' };
+	}
+	if (deadlineIso && date.getTime() > new Date(deadlineIso).getTime()) {
+		return { error: 'Pick lock must be no later than the deadline.' };
+	}
+	return { iso: date.toISOString() };
 }
 
 /** Checks a deadline posted with its time zone, for a new Pool or a moved one (US45); `iso` is set only when it is valid. */

@@ -103,8 +103,8 @@
 				return timeB - timeA;
 			}
 			// deadline-asc: open pools soonest first, then closed/resolved pools most recent first.
-			const aOpen = a.status === 'OPEN';
-			const bOpen = b.status === 'OPEN';
+			const aOpen = a.status === 'OPEN' || a.status === 'LOCKED';
+			const bOpen = b.status === 'OPEN' || b.status === 'LOCKED';
 			if (aOpen !== bOpen) {
 				return aOpen ? -1 : 1;
 			}

@@ -19,7 +19,6 @@ from .models import (
     new_pool,
 )
 from .requests import parse_bet_changes, parse_new_bet, parse_new_pool, parse_pool_changes
-from .states import PoolClosed
 
 
 class PoolService:
@@ -123,21 +122,46 @@ class PoolService:
             raise ConflictError("This bet changed while it was being deleted. Try again.")
 
     def update_pool(self, pool_id, payload, editor: User) -> Pool:
-        """Edit Pool (US45, US49): name, description and listed at any time; deadline while open."""
+        """Edit Pool (US45, US46, US49): name, description and listed at any time; deadline and lock_at before it."""
         fields = parse_pool_changes(payload)
         pool, now = self.get_pool(pool_id), self._clock()
-        return self._save(pool, pool.changes_from(fields, by=editor, now=now), now)
+        return self._save(
+            pool,
+            pool.changes_from(fields, by=editor, now=now),
+            now,
+            recheck=lambda current: current.changes_from(fields, by=editor, now=self._clock()),
+        )
 
     def close_picking(self, pool_id, creator: User) -> Pool:
         """Close picking now (US45): the deadline becomes `now`, so the Pool is Closed."""
         pool, now = self.get_pool(pool_id), self._clock()
-        return self._save(pool, pool.close_picking(by=creator, now=now), now)
+        return self._save(
+            pool,
+            pool.close_picking(by=creator, now=now),
+            now,
+            recheck=lambda current: current.close_picking(by=creator, now=self._clock()),
+        )
 
-    def _save(self, pool: Pool, changes: PoolChanges, now: datetime) -> Pool:
-        # The deadline may pass, or another request close the Pool, after it was read.
+    def lock_picks(self, pool_id, creator: User) -> Pool:
+        """Lock picks now (US46): `lock_at` becomes `now`, so the Pool is Locked."""
+        pool, now = self.get_pool(pool_id), self._clock()
+        return self._save(
+            pool,
+            pool.lock_picks(by=creator, now=now),
+            now,
+            recheck=lambda current: current.lock_picks(by=creator, now=self._clock()),
+        )
+
+    def _save(self, pool: Pool, changes: PoolChanges, now: datetime, *, recheck) -> Pool:
+        # The deadline may pass, or another request change the Pool, after it was read.
         saved = self._repository.update_pool(pool.id, changes, now)
         if saved is None:
-            raise PoolClosed()
+            current = self._repository.get_pool(pool.id)
+            if current is None:
+                raise NotFoundError("Pool not found.")
+            # Raises if the Pool now refuses the change (closed, locked, lock past the deadline).
+            recheck(current)
+            raise ConflictError("This pool changed while it was being saved. Try again.")
         return saved
 
     def request_join(self, pool_id, user: User) -> tuple[Membership, bool]:

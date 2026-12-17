@@ -385,6 +385,21 @@ def test_update_bet_saves_nothing_once_the_deadline_passed_or_the_bet_is_resolve
     ]
 
 
+def test_update_bet_keeps_structure_once_the_pool_locks(repo, conn, observer, ana):
+    pool_id = make_pool(observer, ana)
+    bet_id, (first, second) = make_bet(observer, pool_id)
+    now = datetime.now(timezone.utc)
+    observer.execute("UPDATE pools SET lock_at = %s WHERE id = %s", (now, pool_id))
+
+    refused = repo.update_bet(pool_id, bet_id, BetChanges(options=("C", "D")), now)
+    saved = repo.update_bet(pool_id, bet_id, BetChanges(statement="Edited", presentation=BetPresentation.DROPDOWN), now)
+    conn.commit()
+
+    assert refused is None
+    assert (saved.statement, saved.presentation) == ("Edited", BetPresentation.DROPDOWN)
+    assert [outcome_id for outcome_id, _ in saved_outcomes(observer, bet_id)] == [first, second]
+
+
 def test_update_bet_with_picks_saves_the_statement_but_never_the_outcomes(repo, conn, observer, ana):
     pool_id = make_pool(observer, ana)
     bet_id, (first, second) = make_bet(observer, pool_id)
@@ -633,6 +648,73 @@ def test_update_pool_with_no_changes_returns_the_pool_as_it_is(repo, observer, a
 
     assert unchanged == repo.get_pool(pool_id)
     assert repo.update_pool("00000000-0000-0000-0000-000000000000", PoolChanges(), now) is None
+
+
+def saved_lock(observer, pool_id: str):
+    return observer.execute("SELECT lock_at FROM pools WHERE id = %s", (pool_id,)).fetchone()[0]
+
+
+def test_update_pool_saves_a_lock_time_no_later_than_the_stored_deadline(repo, conn, observer, ana):
+    pool_id = make_pool(observer, ana, deadline="now() + interval '2 days'")
+    now = datetime.now(timezone.utc)
+    lock_at = now + timedelta(days=1)
+
+    saved = repo.update_pool(pool_id, PoolChanges(lock_at=lock_at), now)
+    too_late = repo.update_pool(pool_id, PoolChanges(lock_at=now + timedelta(days=3)), now)
+    conn.commit()
+
+    assert saved.lock_at == lock_at
+    assert too_late is None
+    assert saved_lock(observer, pool_id) == lock_at
+    assert {item.pool.id: item.pool.lock_at for item in repo.list_pools(mine_of=ana)} == {pool_id: lock_at}
+
+
+def test_update_pool_clears_the_lock_time_only_before_the_deadline(repo, conn, observer, ana):
+    open_id = make_pool(observer, ana)
+    closed_id = make_pool(observer, ana, deadline="now() - interval '1 day'")
+    observer.execute("UPDATE pools SET lock_at = deadline - interval '1 hour' WHERE id IN (%s, %s)", (open_id, closed_id))
+    now = datetime.now(timezone.utc)
+
+    cleared = repo.update_pool(open_id, PoolChanges(lock_at=None), now)
+    refused = repo.update_pool(closed_id, PoolChanges(lock_at=None), now)
+    conn.commit()
+
+    assert cleared.lock_at is None
+    assert saved_lock(observer, open_id) is None
+    assert refused is None
+    assert saved_lock(observer, closed_id) is not None
+
+
+def test_update_pool_locks_now_only_while_the_lock_has_not_passed(repo, conn, observer, ana):
+    unlocked_id = make_pool(observer, ana)
+    locked_id = make_pool(observer, ana)
+    observer.execute("UPDATE pools SET lock_at = now() - interval '1 hour' WHERE id = %s", (locked_id,))
+    earlier_lock = saved_lock(observer, locked_id)
+    now = datetime.now(timezone.utc)
+
+    locked = repo.update_pool(unlocked_id, PoolChanges(lock_at=now, require_unlocked=True), now)
+    refused = repo.update_pool(locked_id, PoolChanges(lock_at=now, require_unlocked=True), now)
+    conn.commit()
+
+    assert locked.lock_at == now
+    assert saved_lock(observer, unlocked_id) == now
+    assert refused is None
+    assert saved_lock(observer, locked_id) == earlier_lock
+
+
+def test_update_pool_refuses_a_deadline_earlier_than_the_stored_lock(repo, conn, observer, ana):
+    pool_id = make_pool(observer, ana, deadline="now() + interval '3 days'")
+    observer.execute("UPDATE pools SET lock_at = now() + interval '2 days' WHERE id = %s", (pool_id,))
+    now = datetime.now(timezone.utc)
+
+    refused = repo.update_pool(pool_id, PoolChanges(deadline=now + timedelta(days=1)), now)
+    moved = repo.update_pool(pool_id, PoolChanges(deadline=now + timedelta(days=1), lock_at=None), now)
+    conn.commit()
+
+    assert refused is None
+    assert (moved.deadline, moved.lock_at) == (now + timedelta(days=1), None)
+    saved = observer.execute("SELECT deadline, lock_at FROM pools WHERE id = %s", (pool_id,)).fetchone()
+    assert saved == (now + timedelta(days=1), None)
 
 
 def test_add_join_request_saves_one_pending_request(repo, conn, observer, make_account, ana):

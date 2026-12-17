@@ -41,7 +41,7 @@ class PoolListItem:
 
     def status(self, now: datetime) -> PoolStatus:
         if not self.pool.is_past_deadline(now):
-            return PoolStatus.OPEN
+            return self.pool.status(now)
         if self.bet_count > 0 and self.unresolved_bet_count == 0:
             return PoolStatus.RESOLVED
         return PoolStatus.CLOSED

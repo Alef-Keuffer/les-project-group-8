@@ -3,6 +3,7 @@
 `get_connection` returns the request's connection; Flask commits or rolls back its transaction."""
 
 from collections.abc import Callable
+from datetime import datetime
 
 from psycopg import Connection
 
@@ -59,23 +60,26 @@ class PostgresPickRepository:
             "DELETE FROM picks WHERE bet_id = ANY(%s::uuid[]) AND user_id = %s", (list(bet_ids), user_id)
         ).rowcount
 
-    def create_or_replace(self, bet_id: str, user_id: str, answer: Answer) -> Pick | None:
-        """Save the answer as the User's Pick, or return None if the Bet no longer takes it.
-
-        A Bet edit (US50) can change the answer type or replace the Outcomes after the
-        answer was checked, so the write checks the Bet again inside the transaction.
-        """
+    def create_or_replace(self, bet_id: str, user_id: str, answer: Answer, now: datetime) -> Pick | None:
+        """Save the Pick only while its Pool accepts Picks and the answer still fits its Bet."""
         connection = self._get_connection()
         answer_type, outcome_id, answer_text = _answer_columns(answer)
-        # Sharing the Bet's lock waits for an edit or Resolution in progress and holds off new ones
-        # until the request ends. Re-checked after the wait, so it sees the Bet as that write left it.
+        # Match Pool deletion's lock order. The shared locks also wait for a change to the lock
+        # time, deadline, answer type, or Resolution, and keep both rows stable until commit.
+        if execute(
+            connection,
+            "SELECT 1 FROM pools WHERE id = (SELECT pool_id FROM bets WHERE id = %s)"
+            " AND %s < COALESCE(lock_at, deadline) FOR SHARE",
+            (bet_id, now),
+        ).fetchone() is None:
+            return None
         if execute(
             connection,
             "SELECT 1 FROM bets WHERE id = %s AND answer_type = %s AND NOT resolved FOR SHARE",
             (bet_id, answer_type),
         ).fetchone() is None:
             return None
-        # A statement of its own, so it sees Outcomes an edit replaced while the lock was awaited.
+        # A statement of its own sees Outcomes an edit replaced while the Bet lock was awaited.
         row = execute(
             connection,
             "WITH p AS ("
@@ -89,6 +93,7 @@ class PostgresPickRepository:
             (bet_id, user_id, outcome_id, answer_text, outcome_id, outcome_id, bet_id),
         ).fetchone()
         return _to_pick(row) if row else None
+
 
 def _to_pick(row: dict) -> Pick:
     answer_text = row["answer_text"]

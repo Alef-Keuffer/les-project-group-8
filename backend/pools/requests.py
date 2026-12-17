@@ -12,7 +12,7 @@ from shared.errors import ValidationError
 from shared.validation import accept_only, require_json_object
 
 from .answers import AnswerInput, AnswerType, ResolutionInput
-from .models import OPTIONS_RULE, BetChangesInput, BetInput, BetPresentation, PoolInput
+from .models import OPTIONS_RULE, UNSET, BetChangesInput, BetInput, BetPresentation, PoolInput
 
 
 def parse_new_pool(payload) -> PoolInput:
@@ -29,9 +29,9 @@ def parse_new_pool(payload) -> PoolInput:
 
 
 def parse_pool_changes(payload) -> PoolInput:
-    """A field left out keeps its value."""
+    """A field left out keeps its value; `lock_at` sent as null clears the Pick lock (US46)."""
     payload = require_json_object(payload)
-    accept_only(payload, "name", "description", "listed", "deadline")
+    accept_only(payload, "name", "description", "listed", "deadline", "lock_at")
     if not payload:
         raise ValidationError("Send at least one field to change.")
     return PoolInput(
@@ -39,6 +39,7 @@ def parse_pool_changes(payload) -> PoolInput:
         description=_string(payload["description"], "description") if "description" in payload else None,
         deadline=_timestamp(payload["deadline"]) if "deadline" in payload else None,
         listed=_boolean(payload["listed"], "listed") if "listed" in payload else None,
+        lock_at=_optional_timestamp(payload["lock_at"], "lock_at") if "lock_at" in payload else UNSET,
     )
 
 
@@ -117,16 +118,20 @@ def _boolean(raw, field: str) -> bool:
     return raw
 
 
-def _timestamp(raw) -> datetime:
+def _timestamp(raw, field: str = "deadline") -> datetime:
     if not isinstance(raw, str):
-        raise ValidationError("Field 'deadline' must be an ISO-8601 string.")
+        raise ValidationError(f"Field '{field}' must be an ISO-8601 string.")
     try:
-        deadline = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        moment = datetime.fromisoformat(raw.replace("Z", "+00:00"))
     except ValueError:
-        raise ValidationError("Field 'deadline' is not a valid ISO-8601 timestamp.")
-    if deadline.tzinfo is None:
-        deadline = deadline.replace(tzinfo=timezone.utc)
-    return deadline.astimezone(timezone.utc)
+        raise ValidationError(f"Field '{field}' is not a valid ISO-8601 timestamp.")
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc)
+
+
+def _optional_timestamp(raw, field: str) -> datetime | None:
+    return None if raw is None else _timestamp(raw, field)
 
 
 def _choice(raw, kind: type[AnswerType] | type[BetPresentation], field: str):

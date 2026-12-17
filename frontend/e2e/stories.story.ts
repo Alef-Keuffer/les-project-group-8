@@ -764,6 +764,30 @@ test('US51 Delete a Bet', async ({ record, browser }) => {
 	await expect(betCard(page, GOALS.statement)).toBeVisible();
 });
 
+test('US46 Lock picks', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	const page = await record();
+	await signUp(page, ana);
+	const path = await poolWith(page, 'Kickoff lock', [WINNER]);
+	await offCamera(browser, ben, async (member) => {
+		await join(member, path);
+		await pickOutcome(member, WINNER.statement, 'Away');
+	});
+	await open(page, path);
+	const manage = page.getByRole('region', { name: 'Manage pool' });
+	await manage.getByRole('button', { name: 'Lock picks now' }).click();
+	await page.getByRole('form', { name: 'Lock picks now?' }).getByRole('button', { name: 'Confirm lock' }).click();
+	await expect(page.getByText('Locked', { exact: true })).toBeVisible();
+	await expect(betCard(page, WINNER.statement).getByText('Picks are locked.')).toBeVisible();
+	await expect(betCard(page, WINNER.statement).getByRole('region', { name: "Everyone's picks" })).toHaveCount(0);
+
+	// Unlock by clearing the lock time before the deadline
+	await manage.getByRole('button', { name: 'Edit pool' }).click();
+	await manage.getByRole('button', { name: 'Clear lock' }).click();
+	await manage.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText('Open', { exact: true })).toBeVisible();
+});
+
 test('US52 Delete a Pool', async ({ record, browser }) => {
 	const page = await record();
 	const { ana, ben } = people();

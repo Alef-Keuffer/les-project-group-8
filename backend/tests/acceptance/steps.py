@@ -16,9 +16,12 @@ from users.models import User
 SIGNING_KEY = ec.generate_private_key(ec.SECP256R1())
 FORGERY_KEY = ec.generate_private_key(ec.SECP256R1())
 
+# When seed_pick saves its Picks: before any Pool a test creates locks or closes.
+SEEDED_AT = datetime(2000, 1, 1, tzinfo=timezone.utc)
+
 # The required fields of the OpenAPI `Pool` schema, plus the workflow fields for the Creator.
 POOL_KEYS = {
-    "view", "id", "name", "description", "deadline", "status", "creator", "decider",
+    "view", "id", "name", "description", "deadline", "lock_at", "status", "creator", "decider",
     "bets", "created_at", "listed", "membership", "members",
 }
 CREATOR_POOL_KEYS = POOL_KEYS | {"awaiting_resolution_count", "can_delete"}
@@ -137,7 +140,8 @@ def seed_pick(client, pool_repo, pick_repo, user, pool, headers, *, winner=None,
     """
     make_member(pool_repo, pool, user)
     bet = create_bet(client, pool["id"], headers)
-    pick_repo.create_or_replace(bet["id"], user.id, ChoiceAnswer(bet["options"][choice]["id"]))
+    # Seeded as if picked long before the Pool locked, so a test may then move its clock past the deadline.
+    pick_repo.create_or_replace(bet["id"], user.id, ChoiceAnswer(bet["options"][choice]["id"]), SEEDED_AT)
     if winner is not None:
         pool_repo.resolve_bet(pool["id"], bet["id"], bet["options"][winner]["id"])
     return bet

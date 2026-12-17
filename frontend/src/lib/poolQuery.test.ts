@@ -202,38 +202,41 @@ describe('filterPoolsByRole', () => {
 describe('filterPoolsByStatus', () => {
 	const pools = [
 		makePool({ id: 'open-1', status: 'OPEN' }),
+		makePool({ id: 'locked-1', status: 'LOCKED' }),
 		makePool({ id: 'closed-1', status: 'CLOSED' }),
 		makePool({ id: 'resolved-1', status: 'RESOLVED' })
 	];
 
-	it('filters pools by open, closed (including resolved), or all (54.5)', () => {
-		expect(filterPoolsByStatus(pools, 'all').map((p) => p.id)).toEqual(['open-1', 'closed-1', 'resolved-1']);
-		expect(filterPoolsByStatus(pools, 'open').map((p) => p.id)).toEqual(['open-1']);
+	it('filters pools by open (including locked), closed (including resolved), or all (46.9, 54.5)', () => {
+		expect(filterPoolsByStatus(pools, 'all').map((p) => p.id)).toEqual(['open-1', 'locked-1', 'closed-1', 'resolved-1']);
+		expect(filterPoolsByStatus(pools, 'open').map((p) => p.id)).toEqual(['open-1', 'locked-1']);
 		expect(filterPoolsByStatus(pools, 'closed').map((p) => p.id)).toEqual(['closed-1', 'resolved-1']);
 	});
 });
 
 describe('countPoolStatuses', () => {
-	it('counts open, closed (including resolved), and total pools', () => {
+	it('counts open (including locked), closed (including resolved), and total pools (46.9, 54.5)', () => {
 		const pools = [
 			makePool({ id: 'o1', status: 'OPEN' }),
+			makePool({ id: 'l1', status: 'LOCKED' }),
 			makePool({ id: 'c1', status: 'CLOSED' }),
 			makePool({ id: 'r1', status: 'RESOLVED' }),
 			makePool({ id: 'o2', status: 'OPEN' })
 		];
-		expect(countPoolStatuses(pools)).toEqual({ open: 2, closed: 2, all: 4 });
+		expect(countPoolStatuses(pools)).toEqual({ open: 3, closed: 2, all: 5 });
 		expect(countPoolStatuses([])).toEqual({ open: 0, closed: 0, all: 0 });
 	});
 });
 
 describe('pickFeaturedPool', () => {
-	it('picks the open pool with the soonest deadline', () => {
+	it('picks the open or locked pool with the soonest deadline and skips resolved pools', () => {
 		const pools = [
 			makePool({ id: 'closed-soon', status: 'CLOSED', deadline: '2026-01-01T00:00:00Z' }),
+			makePool({ id: 'resolved-soon', status: 'RESOLVED', deadline: '2026-02-01T00:00:00Z' }),
 			makePool({ id: 'open-later', status: 'OPEN', deadline: '2027-06-01T00:00:00Z' }),
-			makePool({ id: 'open-sooner', status: 'OPEN', deadline: '2027-02-01T00:00:00Z' })
+			makePool({ id: 'locked-sooner', status: 'LOCKED', deadline: '2027-02-01T00:00:00Z' })
 		];
-		expect(pickFeaturedPool(pools)?.id).toBe('open-sooner');
+		expect(pickFeaturedPool(pools)?.id).toBe('locked-sooner');
 	});
 
 	it('falls back to the first pool when none are open, or null when empty', () => {

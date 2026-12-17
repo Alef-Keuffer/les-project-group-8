@@ -8,6 +8,7 @@ import {
 	getPool,
 	listJoinRequests,
 	listPicks,
+	lockPicks,
 	updateBet,
 	updateCurrentUser,
 	updatePool
@@ -23,6 +24,7 @@ vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	getPool: vi.fn(),
 	listJoinRequests: vi.fn(),
 	listPicks: vi.fn(),
+	lockPicks: vi.fn(),
 	updateBet: vi.fn(),
 	updateCurrentUser: vi.fn(),
 	updatePool: vi.fn()
@@ -44,6 +46,7 @@ const preview: PoolPreview = {
 const fullPool: Pool = {
 	...preview,
 	view: 'full',
+	lock_at: null,
 	decider: creator,
 	bets: [],
 	created_at: '2026-01-01T00:00:00Z',
@@ -212,6 +215,57 @@ describe('Pool page updatePool action', () => {
 			session.access_token
 		);
 		expect(result).toEqual({ action: 'updatePool', saved: true });
+	});
+
+	it('sends lock_at when set and null when cleared (46.1, 46.7)', async () => {
+		vi.mocked(updatePool).mockResolvedValue({ ...fullPool, lock_at: '2030-06-14T12:30:00.000Z' });
+		const setEvent = poolActionEvent({
+			name: 'Updated Derby',
+			description: '',
+			listed: 'on',
+			deadline: '2030-06-15T12:30:00Z',
+			lock_at: '2030-06-14T12:30:00Z'
+		});
+		expect(await actions.updatePool(setEvent.event)).toEqual({ action: 'updatePool', saved: true });
+		expect(updatePool).toHaveBeenCalledWith(
+			fullPool.id,
+			{
+				name: 'Updated Derby',
+				description: '',
+				listed: true,
+				deadline: '2030-06-15T12:30:00.000Z',
+				lock_at: '2030-06-14T12:30:00.000Z'
+			},
+			session.access_token
+		);
+
+		const clearEvent = poolActionEvent({
+			name: 'Updated Derby',
+			description: '',
+			listed: 'on',
+			deadline: '2030-06-15T12:30:00Z',
+			lock_at: ''
+		});
+		expect(await actions.updatePool(clearEvent.event)).toEqual({ action: 'updatePool', saved: true });
+		expect(updatePool).toHaveBeenLastCalledWith(
+			fullPool.id,
+			{
+				name: 'Updated Derby',
+				description: '',
+				listed: true,
+				deadline: '2030-06-15T12:30:00.000Z',
+				lock_at: null
+			},
+			session.access_token
+		);
+	});
+
+	it('locks picks now via lockPicks action (46.3)', async () => {
+		vi.mocked(lockPicks).mockResolvedValueOnce({ ...fullPool, status: 'LOCKED', lock_at: '2026-12-15T12:00:00Z' });
+		const { event } = poolActionEvent({});
+		const result = await actions.lockPicks(event);
+		expect(lockPicks).toHaveBeenCalledWith(fullPool.id, session.access_token);
+		expect(result).toEqual({ action: 'lockPicks', saved: true });
 	});
 
 	it('sends name, description and listed without deadline when deadline is omitted (closed pool)', async () => {
@@ -411,7 +465,7 @@ describe('updateBet action (US50)', () => {
 	it('sends only statement and presentation when the Bet has Picks (50.2)', async () => {
 		const { event } = updateBetEvent({
 			bet_id: 'b1',
-			has_picks: '1',
+			structure_locked: '1',
 			statement: 'Clarified statement',
 			presentation: 'dropdown'
 		});
@@ -427,7 +481,7 @@ describe('updateBet action (US50)', () => {
 	it('sends only statement when editing a text Bet with Picks', async () => {
 		const { event } = updateBetEvent({
 			bet_id: 'b2',
-			has_picks: '1',
+			structure_locked: '1',
 			statement: 'Exact score?'
 		});
 		const result = await actions.updateBet(event);
@@ -442,7 +496,7 @@ describe('updateBet action (US50)', () => {
 	it('validates locked Bet edits and rejects empty statement without calling the API', async () => {
 		const { event } = updateBetEvent({
 			bet_id: 'b1',
-			has_picks: '1',
+			structure_locked: '1',
 			statement: '   ',
 			presentation: 'dropdown'
 		});

@@ -93,6 +93,17 @@ describe('EditBetControl', () => {
 		await expect.element(screen.getByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
 	});
 
+	it('keeps statement and presentation editable after the Pool locks, even with no Picks', async () => {
+		const screen = await render(EditBetControl, { bet: editableBet, poolStatus: 'LOCKED' });
+		await screen.getByRole('button', { name: 'Edit' }).click();
+
+		await expect.element(screen.getByLabelText('Bet statement')).toBeEnabled();
+		await expect.element(screen.getByRole('radio', { name: 'Dropdown' })).toBeEnabled();
+		await expect.element(screen.getByRole('radio', { name: 'Multiple choice' })).toBeDisabled();
+		await expect.element(screen.getByLabelText('Option 1')).toBeDisabled();
+		await expect.element(screen.getByText('Picks are locked. Only the statement and presentation can change.')).toBeVisible();
+	});
+
 	it('uses singular Pick count for 1 pick and statement-only copy for a text Bet', async () => {
 		const screen = await render(EditBetControl, {
 			bet: { ...editableBet, answer_type: 'text', options: [], pick_count: 1 },

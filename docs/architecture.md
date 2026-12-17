@@ -151,9 +151,18 @@ deadline only while the stored one is still ahead (`deadline > now`), so a Pool 
 after it was read is never reopened. Later stories add their fields to `PoolChanges` and the
 same `PATCH`.
 
-**The Creator edits a Bet while it is open** (US50). `PATCH /api/bets/{bet_id}` reads the
+**The Creator locks Picks** (US46). The same `PATCH` takes `lock_at`, and
+`POST /api/pools/{pool_id}/lock` sets it to now through the same path. A Pool past its lock and
+before its deadline is Locked: it takes no Pick, Bet or Join request. `update_pool()` guards
+each lock change in its `UPDATE` (the deadline still ahead, a lock not yet passed for Lock picks
+now, and `lock_at <= deadline`). The Pick write checks the lock, or with none the deadline,
+on the Pool row it first locks `FOR SHARE`. Then it locks the Bet and checks the answer as
+described below.
+
+**The Creator edits a Bet before the deadline** (US50, US46). `PATCH /api/bets/{bet_id}` reads the
 body into a `BetChangesInput`, and `Pool.bet_changes_from()` checks it against the Pool's state
-and the Bet's Pick count: with Picks, only the statement and presentation change (409 otherwise).
+and the Bet's Pick count: once Picks are locked or the Bet has Picks, only the statement and
+presentation change (409 for changes to Outcomes or answer type).
 `update_bet()` then saves the `BetChanges` in the request's transaction. It locks the Bet row
 (`FOR UPDATE`), which waits for a Pick still being saved, and checks for Picks again before
 replacing the Outcomes, so `ON DELETE CASCADE` never takes a Pick with an old Outcome. A failed

@@ -14,6 +14,7 @@ import {
 	leavePool,
 	listJoinRequests,
 	listPicks,
+	lockPicks,
 	requestToJoin,
 	resolveBet,
 	savePick,
@@ -283,7 +284,7 @@ async function submitPoolChange<Fields extends { action: string }>(
 }
 
 async function changePool(
-	action: 'updatePool' | 'closePicking',
+	action: 'updatePool' | 'closePicking' | 'lockPicks',
 	event: PoolEvent,
 	call: (accessToken: string) => Promise<unknown>,
 	values?: PoolFormValues
@@ -316,6 +317,8 @@ export const actions = {
 	},
 
 	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
+
+	lockPicks: (event) => changePool('lockPicks', event, (token) => lockPicks(event.params.id, token)),
 
 	deletePool: async (event) => {
 		const failure = await submitPoolChange(
@@ -479,7 +482,7 @@ export const actions = {
 
 		const form = await event.request.formData();
 		const betId = readField(form, 'bet_id').trim();
-		const hasPicks = readField(form, 'has_picks') === '1';
+		const structureLocked = readField(form, 'structure_locked') === '1';
 		const statement = readField(form, 'statement').trim();
 		const rawPresentation = form.has('presentation') ? readField(form, 'presentation') : null;
 		const values: BetValues = {
@@ -498,7 +501,7 @@ export const actions = {
 			});
 		}
 
-		const { fields, input } = hasPicks
+		const { fields, input } = structureLocked
 			? validateLockedBetUpdate(statement, rawPresentation)
 			: validateBet(values);
 		if (!input) {

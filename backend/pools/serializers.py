@@ -21,6 +21,7 @@ def pool_to_json(
         "name": pool.name,
         "description": pool.description,
         "deadline": _utc_iso(pool.deadline),
+        "lock_at": _utc_iso(pool.lock_at) if pool.lock_at is not None else None,
         "status": pool.status(now).value,
         "creator": _user_to_json(pool.creator),
         "decider": _user_to_json(pool.decider),

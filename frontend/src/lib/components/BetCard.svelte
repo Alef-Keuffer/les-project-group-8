@@ -175,7 +175,9 @@
 				{/each}
 			</ul>
 		{/if}
-		{#if status !== 'OPEN'}
+		{#if status === 'LOCKED'}
+			<p class="mt-4 text-sm font-semibold text-[var(--warn)]">Picks are locked.</p>
+		{:else if status !== 'OPEN'}
 			<p class="mt-4 text-sm font-semibold text-[var(--text)]">{Noun}s are closed.</p>
 		{/if}
 		{#if !loggedIn}

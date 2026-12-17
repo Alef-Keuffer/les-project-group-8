@@ -15,6 +15,7 @@ from picks.models import Pick
 from pools.answers import Answer, AnswerType, ChoiceAnswer, TextAnswer, answer_strategy_for
 from pools.listing import PoolListItem, PoolSearch
 from pools.models import (
+    UNSET,
     Bet,
     BetChanges,
     ChoiceResolution,
@@ -193,8 +194,15 @@ class FakePoolRepository:
 
     def update_pool(self, pool_id: str, changes: PoolChanges, now: datetime) -> Pool | None:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
-        # Like the real update, a new deadline is saved only while the stored one is after `now`.
-        if pool is None or (changes.deadline is not None and pool.deadline <= now):
+        # Like the real update, deadline and lock changes are saved only while the stored deadline is after `now`.
+        changes_timing = changes.deadline is not None or changes.lock_at is not UNSET
+        if pool is None or (changes_timing and pool.deadline <= now):
+            return None
+        if changes.require_unlocked and pool.lock_at is not None and pool.lock_at <= now:
+            return None
+        if changes.deadline is not None and changes.lock_at is UNSET and pool.lock_at is not None and pool.lock_at > changes.deadline:
+            return None
+        if isinstance(changes.lock_at, datetime) and changes.deadline is None and pool.deadline < changes.lock_at:
             return None
         if changes.name is not None:
             pool.name = changes.name
@@ -204,6 +212,8 @@ class FakePoolRepository:
             pool.listed = changes.listed
         if changes.deadline is not None:
             pool.deadline = changes.deadline
+        if changes.lock_at is not UNSET:
+            pool.lock_at = changes.lock_at
         return self.get_pool(pool_id)
 
     def delete_pool(self, pool_id: str, creator_id: str) -> bool:
@@ -294,7 +304,10 @@ class FakePoolRepository:
         bet = pool.find_bet(bet_id)
         if bet is None or bet.resolution is not None:
             return None
-        if changes.changes_structure and any(pick.bet_id == bet_id for pick in self.picks.values()):
+        if changes.changes_structure and (
+            now >= (pool.lock_at or pool.deadline)
+            or any(pick.bet_id == bet_id for pick in self.picks.values())
+        ):
             return None
         if changes.statement is not None:
             bet.statement = changes.statement
@@ -382,10 +395,15 @@ class FakePickRepository:
         bet_id: str,
         user_id: str,
         answer: Answer,
+        now: datetime,
     ) -> Pick | None:
-        bet = next((bet for pool in self._pools.pools for bet in pool.bets if bet.id == bet_id), None)
-        # Like the real write, which checks the Bet again: an edit or Resolution may have come first.
-        if bet is None or bet.resolution is not None or not _fits(bet, answer):
+        for pool in self._pools.pools:
+            bet = pool.find_bet(bet_id)
+            if bet is not None:
+                break
+        else:
+            return None
+        if now >= (pool.lock_at or pool.deadline) or bet.resolution is not None or not _fits(bet, answer):
             return None
         key = (bet_id, user_id)
         existing = self.picks.get(key)

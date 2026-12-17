@@ -30,6 +30,16 @@ describe('JoinRequests', () => {
 		await expect.element(screen.getByText('No pending requests.')).toBeVisible();
 	});
 
+	it('disables Approve and Approve all while picks are locked (46.6)', async () => {
+		const screen = await render(JoinRequests, { requests, poolStatus: 'LOCKED' });
+		await expect.element(screen.getByRole('button', { name: 'Approve Bruno' })).toBeDisabled();
+		await expect.element(screen.getByRole('button', { name: 'Approve all' })).toBeDisabled();
+		await expect.element(screen.getByRole('button', { name: 'Reject Bruno' })).toBeEnabled();
+		await expect
+			.element(screen.getByText('Picks are locked, so requests can no longer be approved.'))
+			.toBeVisible();
+	});
+
 	it('keeps requests listed after the deadline, with Approve disabled (35.9)', async () => {
 		const screen = await render(JoinRequests, { requests, poolStatus: 'CLOSED' });
 		await expect.element(screen.getByRole('button', { name: 'Approve Bruno' })).toBeDisabled();
