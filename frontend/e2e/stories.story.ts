@@ -187,7 +187,7 @@ test('US13 Be refused a pick after the deadline', async ({ record }) => {
 	await closePool(path); // while the page still offers the pick
 	const card = betCard(page, WINNER.statement);
 	await card.getByRole('radio', { name: 'Away' }).check();
-	await expect(card.getByRole('alert')).toHaveText('Picks are closed.');
+	await expect(card.getByRole('alert')).toHaveText('Picks are closed for this pool.');
 	await expect(card.getByText('Your pick: Home')).toBeVisible();
 });
 
