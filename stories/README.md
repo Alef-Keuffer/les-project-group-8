@@ -1,6 +1,6 @@
 # Story gallery
 
-One GIF per user story, recorded from `frontend/e2e/stories.story.ts` at 95d4bd3c2b0612e362416f278998c362051c7cb7.
+One GIF per user story, recorded from `frontend/e2e/stories.story.ts` at f98aec00f7d9e3bbe8a1e9503a53e7d9c34cbfa2.
 Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each manual run.
 
 ## US1: Create an account
@@ -139,6 +139,14 @@ Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each 
 
 ![US39](US39.gif)
 
+## US40: Search Pools by name
+
+![US40](US40.gif)
+
+## US41: Filter Pools by Creator
+
+![US41](US41.gif)
+
 ## US45: Change the deadline and close picking early
 
 ![US45](US45.gif)
@@ -154,6 +162,10 @@ Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each 
 ## US51: Delete a Bet
 
 ![US51](US51.gif)
+
+## US52: Delete a Pool
+
+![US52](US52.gif)
 
 ## US53: Confirm before Resolution
 
