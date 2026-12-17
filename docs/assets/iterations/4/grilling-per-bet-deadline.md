@@ -58,13 +58,28 @@ At `origin/staging` commit `93e0fa9`:
 | Q10 | Fallback order | (1) ADR and backend: `Schedule`, `BetState`, migration, API, acceptance tests; (2) the report sections, written against the merged backend commit; (3) the frontend form and Bet card; (4) 47.6. The report needs only (1). |
 | Q11 | Awaiting Resolution | `awaiting_resolution_count` and "Needs resolution" count closed, unresolved Bets while the Pool is still open or locked. |
 
-## 4. Glossary changes
+## 4. Patterns in the Q7 design
+
+Asked after the session closed: "Which patterns are we using in Q7?"
+
+| Pattern | Where | New or reused |
+| :- | :- | :- |
+| State (GoF), [§5.2](../../../design/5-design-patterns.md#52-state--what-a-pool-and-a-bet-allow-in-each-phase) | Two parallel hierarchies: `PoolState` (open, locked, closed, resolved) keeps the Pool-wide actions; `BetState` (open, locked, closed, resolved as a kind of closed) takes the per-Bet actions. Both derived on every call, never stored. | Extended |
+| Value Object (DDD), [§5.7](../../../design/5-design-patterns.md#57-value-objects--describing-answers-results-and-references-without-identity) | `Schedule(lock_at, deadline)`: immutable, no identity, holds the only time rule in `phase(now)`. | New use |
+| Closure of Operations (Evans, Supple Design) | `Schedule.within(other) -> Schedule` returns the type it takes, so clamping composes. Described under §5.7. | New |
+| Side-Effect-Free Functions, [§5.10](../../../design/5-design-patterns.md#510-side-effect-free-functions--the-pool-decides-the-repository-writes) | `phase(now)` and `within` compute without writing. | Reused |
+| Aggregate, [§5.5](../../../design/5-design-patterns.md#55-aggregates--deciding-which-objects-must-change-together) | `Pool.bet_state(bet, now)` stays on the root, since a Bet needs its Pool's Schedule. | Reused |
+
+The shared state instances (`OPEN_POOL` and the others) resemble Flyweight but
+predate this design, so the report does not claim them as new.
+
+## 5. Glossary changes
 
 - **Bet:** its own times are set no later than its Pool's, and each is the
   earlier of its own and its Pool's (Q9).
 - **Pick:** withdrawn while the Bet is open, not the Pool (Q3).
 
-## 5. Next step
+## 6. Next step
 
 Alef runs `/to-tickets` on this record. Each ticket is then implemented in a
 fresh session with `/implement <ticket>`.
