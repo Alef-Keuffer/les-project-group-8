@@ -108,6 +108,9 @@ test('US5 See who I am', async ({ record }) => {
 	await expect(page.getByRole('banner').getByText('Ana Silva')).toBeVisible();
 	await page.reload();
 	await expect(page.getByRole('banner').getByText('Ana Silva')).toBeVisible();
+	// Ends on my own Record, so the last frame is not the empty home other stories end on.
+	await page.getByRole('banner').getByRole('link', { name: 'Ana Silva', exact: true }).click();
+	await expect(page.getByText('Your record')).toBeVisible();
 });
 
 test('US6 Set a deadline in my local time', async ({ record }) => {
@@ -151,6 +154,9 @@ test('US9 See a pool’s status on its page', async ({ record }) => {
 	await open(page, path);
 	await expect(page.getByText('Closed', { exact: true })).toBeVisible();
 	await resolve(page, WINNER.statement, 'Home');
+	// Ends on the status, not on the Bet, which US19 and US20 end on.
+	await page.getByRole('heading', { name: 'Weekend derby', level: 1 }).scrollIntoViewIfNeeded();
+	await expect(page.getByText('Resolved', { exact: true })).toBeVisible();
 });
 
 test('US10 Pick an outcome', async ({ record }) => {
@@ -180,7 +186,9 @@ test('US12 See my own pick', async ({ record }) => {
 	await pickOutcome(page, WINNER.statement, 'Home');
 	await closePool(path);
 	await open(page, path);
-	await expect(betCard(page, WINNER.statement).getByText('Your pick: Home')).toBeVisible();
+	const myPick = betCard(page, WINNER.statement).getByText('Your pick: Home');
+	await myPick.scrollIntoViewIfNeeded(); // the last frame shows it
+	await expect(myPick).toBeVisible();
 });
 
 test('US13 Be refused a pick after the deadline', async ({ record }) => {
@@ -266,11 +274,14 @@ test('US20 Resolve a Bet only once', async ({ record }) => {
 	const page = await record();
 	await logInAsNewUser(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
+	await pickOutcome(page, WINNER.statement, 'Away'); // a lost Pick, so the last frame differs from US19's
 	await closePool(path);
 	await open(page, path);
 	await resolve(page, WINNER.statement, 'Home');
 	await open(page, path);
-	await expect(page.getByText('Resolved — winning outcome: Home')).toBeVisible();
+	const resolved = page.getByText('Resolved — winning outcome: Home');
+	await resolved.scrollIntoViewIfNeeded();
+	await expect(resolved).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Resolve bet' })).toHaveCount(0);
 });
 
@@ -338,7 +349,9 @@ test('US25 Create a pool as a group of Bets', async ({ record }) => {
 	await pick(page, 'Home', '2–3');
 	await open(page, path);
 	await expect(betCard(page, WINNER.statement).getByText('Saved: Home')).toBeVisible();
-	await expect(betCard(page, GOALS.statement).getByText('Saved: 2–3')).toBeVisible();
+	const second = betCard(page, GOALS.statement).getByText('Saved: 2–3');
+	await second.scrollIntoViewIfNeeded(); // the last frame shows both Bets' Picks
+	await expect(second).toBeVisible();
 });
 
 test('US26 Create a multiple-choice Bet with n options', async ({ record }) => {
@@ -824,6 +837,8 @@ test('US52 Delete a Pool', async ({ record, browser }) => {
 	await confirmation.getByRole('button', { name: 'Confirm deletion' }).click();
 	await expect(page).toHaveURL('/');
 	await expect(page.getByText('No pools here yet.')).toBeVisible();
+	// Ends on the deleted Pool's link, gone, not on the empty home other stories end on.
+	expect((await page.goto(path))?.status()).toBe(404);
 });
 
 test('US50 Edit a Bet', async ({ record, browser }) => {
@@ -943,6 +958,7 @@ test('US55 Warn about a Pool with no Bets', async ({ record }) => {
 	await expect(warning).toBeVisible();
 	await addBet(page, WINNER);
 	await expect(warning).toHaveCount(0);
+	await betCard(page, WINNER.statement).scrollIntoViewIfNeeded(); // the last frame shows the new Bet
 });
 
 test('US48 Pick visibility and reveal', async ({ record, browser }) => {
@@ -989,6 +1005,9 @@ test('US58 Confirm my email', async ({ record }) => {
 	await page.getByRole('button', { name: 'Confirm my email' }).click();
 	await page.waitForURL('/');
 	await expect(page.getByRole('banner').getByText(ana.name, { exact: true })).toBeVisible();
+	// Ends on the confirmed Account, not on the empty home US57 ends on.
+	await open(page, '/account');
+	await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
 });
 
 test('US56 Withdraw a Pick', async ({ record, browser }) => {
