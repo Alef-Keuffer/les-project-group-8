@@ -529,9 +529,9 @@
      },
      "enabling": {
       "items": 62,
-      "done": 32,
+      "done": 33,
       "points": 183.0,
-      "pointsDone": 94.0,
+      "pointsDone": 95.0,
       "unestimated": 10
      },
      "bugs": {
@@ -702,14 +702,6 @@
      "kind": "enabling",
      "group": "added",
      "points": 3.0
-    },
-    {
-     "number": 633,
-     "title": "Vision board i04: one footnote instead of a link on each block prompt",
-     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/633",
-     "kind": "enabling",
-     "group": "added",
-     "points": 1.0
     },
     {
      "number": 637,
@@ -945,7 +937,7 @@
     },
     {
      "date": "2026-12-17",
-     "closed": 161.0
+     "closed": 162.0
     }
    ]
   }
