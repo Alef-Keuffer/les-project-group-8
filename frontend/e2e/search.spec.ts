@@ -1,14 +1,15 @@
 import { expect, test } from './ac-tags.ts';
 import type { Browser, Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import { createPool } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // US40: Search Pools by name, with an optional regex mode. Every test shares one database, so each
 // searches inside its own My Pools tab, where only its own Pools can appear.
 
 async function person(browser: Browser): Promise<Page> {
 	const page = await (await browser.newContext()).newPage();
-	await signUp(page);
+	await logInAsNewUser(page);
 	return page;
 }
 

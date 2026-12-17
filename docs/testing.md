@@ -187,7 +187,7 @@ pnpm test:e2e
 
 | Spec | What it checks |
 | :- | :- |
-| `e2e/signup.spec.ts` | a new visitor signs up and the header shows their name (AC 5.1) |
+| `e2e/confirm-email.spec.ts` | sign-up sends a confirmation email and logs no one in, the emailed link confirms the Account and logs it in, an unconfirmed Account is asked to confirm first, Resend email, a used link, and an Account made before confirmation (AC 58.1–58.7); the header shows the confirmed name (AC 5.1) |
 | `e2e/session.spec.ts` | log in, the session survives a reload, log out; an expired session that can't be renewed and a forged access token both send the create-pool page to login; a logged-out visitor is sent to login and back (AC 2.11) |
 | `e2e/pools.spec.ts` | a new Pool is created empty and shows its name, description and deadline; the pick/detail flow; another User sees neither the creator's Picks nor the authoring controls, and each keeps their own Pick (AC 16.1–16.2); a dropdown Bet's labelled, ordered Outcomes with none selected (AC 27.2); a free-text Bet is added, answered, and its answer changed after a reload (AC 28.1, 28.3, 28.6) |
 | `e2e/leaderboard.spec.ts` | after the deadline, a User sees every Record, ranked by wins then fewer losses, with ties sharing a rank (AC 24.1, 31.1–31.3); a Pool with no Picks shows an empty Leaderboard (AC 31.4); before the deadline, a Pool with Picks shows no Leaderboard (AC 31.6) |
