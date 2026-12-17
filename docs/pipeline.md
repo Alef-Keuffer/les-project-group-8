@@ -226,7 +226,15 @@ ref.
   `SiteHeader.svelte` (logo, version switcher, page links) and `site.css`
   (base styles, `.wrap` page width, `.label` mono label), both in
   `site/src/lib/`.
-- **Front page.** A ledger of the grading sheet's lines (ADR 0017): the ten
+- **Front page.** First a hero
+  ([`Hero.svelte`](../site/src/lib/Hero.svelte)): the core user journey as
+  one recording, the story `JOURNEY` in
+  [`hero.ts`](../site/src/lib/hero.ts) (US31, which walks the
+  [MVP path](mvp.md#core-user-journey-mvp-path) on camera), with the story
+  gallery's playback rules; MVP progress from `traceability.json`'s
+  `progress`, the badge's own data; and the production and staging links,
+  read from the claim's lines that start with "Production" and "Staging".
+  A missing one shows as a gap. Then a ledger of the grading sheet's lines (ADR 0017): the ten
   lines of [evaluation](evaluation.md#the-ten-lines) in sheet order, plus
   Product Delivery when the claim has that section (the Finale). The lines
   are `LINES` in [`site/src/lib/lines.ts`](../site/src/lib/lines.ts), each
