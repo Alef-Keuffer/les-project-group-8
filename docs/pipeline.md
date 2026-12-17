@@ -237,6 +237,18 @@ ref.
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.
+- **Retrospective chain** (`/retrospectives/`, grilling Q12). Every
+  `I<N>-DD<k>` action in a retrospective's "Do differently" table, and every
+  previous action its "What went well" table rates
+  ([format](templates/retrospective.md)), with its outcome linked to that
+  row's table in iteration N+1. A carried-forward action links back to its old
+  id. An action not yet rated shows no outcome. The parser is
+  [`site/src/lib/retro.ts`](../site/src/lib/retro.ts).
+- **Story gallery** (`/gallery/`, grilling Q12). Each story's GIF from the
+  `screenshots` branch the [Stories workflow](../.github/workflows/stories.yml)
+  writes, read through the GitHub API at build time, with its title and derived
+  status from `traceability.json`. A story without a GIF is listed with none;
+  when GitHub cannot be read, no GIFs show.
 - **Link check.** lychee checks the built directory before the push, offline:
   the site's own files and anchors, and the repo's `blob`, `raw` and `tree`
   links remapped to the checkout being published. Those are the claim's
