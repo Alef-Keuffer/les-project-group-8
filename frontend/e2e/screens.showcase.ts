@@ -303,7 +303,10 @@ test('every screen', async ({ page, browser }) => {
 	if (await betLock.count()) {
 		await betLock.fill('2030-06-14T18:00');
 		await page.getByLabel('Bet deadline (optional)').fill('2030-06-14T20:00');
-		await expect.soft(page.getByRole('region', { name: 'Add a bet' })).toHaveScreenshot('bet-form-times.png');
+		// The whole page: the form is taller than the viewport, and an element capture puts the sticky header over it.
+		await page.getByLabel('Bet deadline (optional)').blur();
+		await page.evaluate(() => window.scrollTo(0, 0));
+		await expect.soft(page).toHaveScreenshot('bet-form-times.png', { fullPage: true });
 		await addBet(page, WINNER);
 		await addBet(page, GOALS);
 		await addTextBet(page, SCORER);

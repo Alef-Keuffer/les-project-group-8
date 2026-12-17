@@ -1,7 +1,7 @@
 import { test as base, expect, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 import { PASSWORD, waitForHydration } from './account.ts';
 import { emailCount, linkInEmail } from './mail.ts';
-import { addBet, addTextBet, answerText, backToPool, betCard, closePool, createPool, GOALS, join, openManagePool, pick, pickOutcome, resolve, resolveText, SCORER, WINNER, type NewBet } from './pool.ts';
+import { addBet, addTextBet, answerText, backToPool, betCard, closePool, createPool, GOALS, join, openManagePool, pick, pickOutcome, resolve, resolveText, SCORER, setBetTimes, WINNER, type NewBet } from './pool.ts';
 import { logInAsNewUser, seedUser } from './seed.ts';
 
 // One test per Done user story with a UI, titled `USn …`: stories.yml turns each recording
@@ -1006,4 +1006,27 @@ test('US56 Withdraw a Pick', async ({ record, browser }) => {
 	await card.getByRole('button', { name: 'Withdraw', exact: true }).click();
 	await expect(card.getByRole('status')).toHaveText('Pick withdrawn.');
 	await pickOutcome(page, WINNER.statement, 'Away');
+});
+
+test('US47 Per-Bet lock and deadline', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	const page = await record();
+	await logInAsNewUser(page, ana);
+	const path = await createPool(page, 'Matchday', 'Matches on different days.');
+	await page.getByLabel('Bet pick lock (optional)').fill('2030-06-14T18:00');
+	await page.getByLabel('Bet deadline (optional)').fill('2030-06-14T20:00');
+	await addBet(page, WINNER);
+	await addBet(page, GOALS);
+	await offCamera(browser, ben, async (member) => {
+		await join(member, path);
+		await pick(member, 'Home', '2–3');
+	});
+
+	// Off camera, Saturday's match is played: the server judges Bet times by its real clock.
+	await setBetTimes(path, WINNER.statement, { lock_at: '2026-05-31T10:00:00Z', deadline: '2026-05-31T12:00:00Z' });
+	await open(page, path);
+	await expect(betCard(page, WINNER.statement).getByText('Closed', { exact: true })).toBeVisible();
+	await resolve(page, WINNER.statement, 'Home');
+	await expect(page.getByText('Open', { exact: true })).toBeVisible(); // the Pool and its other Bet play on
+	await expect(row(await leaderboard(page), ben.name)).toBeVisible();
 });
