@@ -1,0 +1,58 @@
+name: Site CI
+
+# The Pages site in site/ (grilling Q13): lint, type-check, test and build it. Not a required check, so a
+# `paths:` filter is fine here (ADR 0007 is about required checks). publish.yml builds and publishes it.
+on:
+  push:
+    branches: [staging]
+    paths:
+      - "site/**"
+      - ".github/workflows/site-ci.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - ".github/workflows/site-ci.yml"
+  workflow_dispatch:
+
+# A new push to a PR cancels its older run; pushes to staging always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0 # keep in sync with publish.yml
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22 # keep in sync with publish.yml
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Type-check
+        run: pnpm check
+
+      - name: Test
+        run: pnpm test
+
+      # No generated views here: the page builds from this checkout's latest claim alone.
+      - name: Build
+        run: pnpm build
