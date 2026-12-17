@@ -241,10 +241,16 @@ describe('ManagePool', () => {
 		const screen = await render(ManagePool, openPool);
 		await screen.getByRole('button', { name: 'Edit pool' }).click();
 		const visibility = screen.getByLabelText('Pick visibility');
-		await expect.element(visibility).toHaveValue('at_bet_deadline');
+		await expect.element(visibility).toHaveValue('at_pool_deadline');
 		await expect.element(screen.getByLabelText('Reveal time')).not.toBeInTheDocument();
 		await visibility.selectOptions('at_reveal_time');
 		await expect.element(screen.getByLabelText('Reveal time')).toBeVisible();
+	});
+
+	it('shows a Pool stored with the Bet deadline as the Pool deadline (#622)', async () => {
+		const screen = await render(ManagePool, { ...openPool, pickVisibility: 'at_bet_deadline' });
+		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		await expect.element(screen.getByLabelText('Pick visibility')).toHaveValue('at_pool_deadline');
 	});
 
 	it('shows stored Pick visibility and reveal time, keeping microseconds untouched when editing another field (48.5)', async () => {

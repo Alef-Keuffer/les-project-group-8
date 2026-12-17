@@ -25,7 +25,7 @@
 		listed,
 		deadline,
 		lockAt = null,
-		pickVisibility = 'at_bet_deadline',
+		pickVisibility = 'at_pool_deadline',
 		revealAt = null,
 		status,
 		canDelete = false,

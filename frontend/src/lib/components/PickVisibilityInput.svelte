@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { localInputToIso, toLocalInput } from '#lib/format.ts';
 	import { errorClass, inputClass, labelClass } from '#lib/form.ts';
-	import { PICK_VISIBILITIES, pickVisibilityLabel } from '#lib/pool.ts';
+	import { PICK_VISIBILITIES, pickVisibilityLabel, shownPickVisibility } from '#lib/pool.ts';
 
 	// Pick visibility and its optional reveal time (US48), for the create and Edit Pool forms.
 	let {
-		value = 'at_bet_deadline',
+		value = 'at_pool_deadline',
 		revealAt = '',
 		deadline = '',
 		error,
@@ -19,7 +19,7 @@
 	} = $props();
 
 	// svelte-ignore state_referenced_locally -- the prop is synced below after a failed submission.
-	let selected = $state(value);
+	let selected = $state(shownPickVisibility(value));
 	let localReveal = $state('');
 	let revealInput: HTMLInputElement | undefined = $state();
 	const revealBeforeDeadline = $derived(
@@ -28,7 +28,7 @@
 
 	// A failed submission restores the chosen values.
 	$effect(() => {
-		selected = value;
+		selected = shownPickVisibility(value);
 	});
 	$effect(() => {
 		localReveal = toLocalInput(revealAt);

@@ -36,7 +36,7 @@
 		</div>
 
 		<PickVisibilityInput
-			value={form?.values?.pick_visibility ?? 'at_bet_deadline'}
+			value={form?.values?.pick_visibility ?? 'at_pool_deadline'}
 			revealAt={form?.values?.reveal_at ?? ''}
 			deadline={deadlineDraft}
 			error={form?.fields?.pick_visibility}

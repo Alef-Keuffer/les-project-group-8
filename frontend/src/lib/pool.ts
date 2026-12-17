@@ -4,16 +4,18 @@ import type { Bet, CreatePoolInput, Outcome, PickVisibility, UpdatePoolInput } f
 export const POOL_NAME_MAX = 120;
 export const POOL_DESCRIPTION_MAX = 500;
 
-export const PICK_VISIBILITIES: PickVisibility[] = [
-	'always',
-	'at_bet_deadline',
-	'at_pool_deadline',
-	'at_reveal_time'
-];
+// The choices the forms offer. Bets have no deadline of their own (US47 was dropped), so
+// `at_bet_deadline` is the Pool's deadline: Pools stored with it show as `at_pool_deadline` (#622).
+export const PICK_VISIBILITIES: PickVisibility[] = ['always', 'at_pool_deadline', 'at_reveal_time'];
+
+/** The choice a stored Pick visibility shows as; see PICK_VISIBILITIES. */
+export function shownPickVisibility(value: string): string {
+	return value === 'at_bet_deadline' ? 'at_pool_deadline' : value;
+}
 
 export const PICK_VISIBILITY_LABELS: Record<PickVisibility, string> = {
 	always: 'Always',
-	at_bet_deadline: "At the bet's deadline",
+	at_bet_deadline: "At the pool's deadline",
 	at_pool_deadline: "At the pool's deadline",
 	at_reveal_time: 'At a set reveal time'
 };
@@ -22,11 +24,11 @@ export function pickVisibilityLabel(value: PickVisibility): string {
 	return PICK_VISIBILITY_LABELS[value];
 }
 
-/** Lowercase wording for the Pool page, e.g. "Picks show at the bet's deadline". */
+/** Lowercase wording for the Pool page, e.g. "Picks show at the pool's deadline". */
 export function pickVisibilitySummary(value: PickVisibility): string {
 	return {
 		always: 'always',
-		at_bet_deadline: "at the bet's deadline",
+		at_bet_deadline: "at the pool's deadline",
 		at_pool_deadline: "at the pool's deadline",
 		at_reveal_time: 'at the reveal time'
 	}[value];

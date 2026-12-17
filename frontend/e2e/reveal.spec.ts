@@ -78,10 +78,10 @@ test('48.2 with visibility always, a Pick is public at once', async ({ page, bro
 	await expect(picks.getByRole('listitem')).toHaveText([new RegExp(`${ben.name}\\s*Away`)]);
 });
 
-test('48.3 by default Picks reveal at the Bet’s deadline', async ({ page, browser }) => {
+test('48.3 by default Picks reveal at the Pool’s deadline', async ({ page, browser }) => {
 	await logInAsNewUser(page);
 	const path = await createPool(page, `Default ${crypto.randomUUID().slice(0, 8)}`, '');
-	await expect(visibilityText(page, "at the bet's deadline")).toBeVisible();
+	await expect(visibilityText(page, "at the pool's deadline")).toBeVisible();
 	await addBet(page, WINNER);
 	const ben = await person(browser);
 	await join(ben.page, path);
@@ -99,11 +99,11 @@ test('48.3 by default Picks reveal at the Bet’s deadline', async ({ page, brow
 	).toHaveText([new RegExp(`${ben.name}\\s*Away`)]);
 });
 
-test('48.10 Pools made before the story use at the Bet’s deadline', async ({ page }) => {
+test('48.10 Pools made before the story reveal at the Pool’s deadline', async ({ page }) => {
 	const creator = await seedUser();
 	const poolId = await seedPool(creator.id); // no pick_visibility: the database default applies
 	await open(page, `/pools/${poolId}`);
-	await expect(visibilityText(page, "at the bet's deadline")).toBeVisible();
+	await expect(visibilityText(page, "at the pool's deadline")).toBeVisible();
 });
 
 test('48.4, 48.7, 48.8 and 48.9 a closed Bet waits for the reveal; the Member sees only their own Pick until then', async ({
