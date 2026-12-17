@@ -467,6 +467,35 @@ paths:
                   value:
                     error: "This pool changed while it was being saved. Try again."
 
+    delete:
+      summary: Delete a Pool
+      description: >
+        Only the Pool's Creator can delete it. The Pool, its Bets, Outcomes
+        and Picks are deleted together. A Pool with any Bet that has a
+        Resolution cannot be deleted, even if the Resolution is not revealed.
+      operationId: deletePool
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '204':
+          description: The Pool and its Bets, Outcomes and Picks were deleted.
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+        '409':
+          description: At least one Bet in the Pool has a Resolution.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "This pool has a resolved bet."
+
   /pools/{pool_id}/lock:
     post:
       summary: Lock picks now
@@ -518,35 +547,6 @@ paths:
                 changed:
                   value:
                     error: "This pool changed while it was being saved. Try again."
-
-    delete:
-      summary: Delete a Pool
-      description: >
-        Only the Pool's Creator can delete it. The Pool, its Bets, Outcomes
-        and Picks are deleted together. A Pool with any Bet that has a
-        Resolution cannot be deleted, even if the Resolution is not revealed.
-      operationId: deletePool
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/PoolId'
-      responses:
-        '204':
-          description: The Pool and its Bets, Outcomes and Picks were deleted.
-        '401':
-          $ref: '#/components/responses/AuthenticationRequired'
-        '403':
-          $ref: '#/components/responses/CreatorOnly'
-        '404':
-          $ref: '#/components/responses/PoolNotFound'
-        '409':
-          description: At least one Bet in the Pool has a Resolution.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                error: "This pool has a resolved bet."
 
   /pools/{pool_id}/close:
     post:
@@ -709,48 +709,6 @@ paths:
                   value:
                     error: "Outcomes and answer type cannot be changed while picks are locked."
 
-  /pools/{pool_id}/picks:
-    get:
-      summary: List the Picks in a Pool
-      description: >
-        Strictly before the deadline, returns only the logged-in User's Picks
-        (US16). From the deadline on, returns every User's Picks for the Bets in
-        this Pool (US15), which is also how a client finds who picked a Bet's
-        winning Outcome (US23). The array is empty for an empty Pool or no Picks.
-        A User who can't read the Pool gets 404, as for an unknown Pool (US37).
-      operationId: listPicks
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/PoolId'
-      responses:
-        '200':
-          description: The visible Picks for this Pool.
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - picks
-                properties:
-                  picks:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Pick'
-        '401':
-          $ref: '#/components/responses/AuthenticationRequired'
-        '403':
-          $ref: '#/components/responses/NoUserForAccount'
-        '404':
-          description: Unknown pool id, or an unlisted Pool the User is not a Member of.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                error: "Pool not found."
-
-  /bets/{bet_id}:
     delete:
       summary: Delete a Bet
       description: >
@@ -792,6 +750,47 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "This bet is already resolved."
+
+  /pools/{pool_id}/picks:
+    get:
+      summary: List the Picks in a Pool
+      description: >
+        Strictly before the deadline, returns only the logged-in User's Picks
+        (US16). From the deadline on, returns every User's Picks for the Bets in
+        this Pool (US15), which is also how a client finds who picked a Bet's
+        winning Outcome (US23). The array is empty for an empty Pool or no Picks.
+        A User who can't read the Pool gets 404, as for an unknown Pool (US37).
+      operationId: listPicks
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The visible Picks for this Pool.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - picks
+                properties:
+                  picks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pick'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/NoUserForAccount'
+        '404':
+          description: Unknown pool id, or an unlisted Pool the User is not a Member of.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Pool not found."
 
   /pools/{pool_id}/bets/{bet_id}/picks:
     post:
@@ -877,6 +876,63 @@ paths:
                 betChanged:
                   value:
                     error: "This bet changed while your pick was being saved. Try again."
+
+  /pools/{pool_id}/bets/{bet_id}/picks/me:
+    delete:
+      summary: Withdraw my Pick
+      description: >
+        The logged-in Member deletes their own Pick, for either answer type,
+        strictly before the Bet's effective Pick lock (ADR 0009). The Member
+        can save a new Pick while the Bet remains open. A withdrawn Pick no
+        longer counts in any Record or Leaderboard (US56).
+      operationId: withdrawPick
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+        - $ref: '#/components/parameters/BetId'
+      responses:
+        '204':
+          description: The Pick was withdrawn.
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: The Account has no User, or the User is not a Member of the Pool.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                noUser:
+                  value:
+                    error: "No user exists for this account."
+                notMember:
+                  value:
+                    error: "Only members of this pool can withdraw picks."
+        '404':
+          description: The Pool or Bet was not found, the Bet is outside the Pool, or the User has no Pick on this Bet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unknownPool:
+                  value:
+                    error: "Pool not found."
+                unknownBet:
+                  value:
+                    error: "Bet not found."
+                noPick:
+                  value:
+                    error: "Pick not found."
+        '409':
+          description: The Bet has reached its effective Pick lock, including if it is closed. The Pick is kept.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Picks are locked for this bet."
 
   /pools/{pool_id}/bets/{bet_id}/resolve:
     post:
