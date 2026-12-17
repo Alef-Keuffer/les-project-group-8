@@ -1,0 +1,88 @@
+name: Traceability
+
+# The AC-to-test matrix (grilling Q9, Q17, Q22): scripts/traceability.py reads docs/stories/, the tests' AC ids and,
+# when they exist, the JUnit artifacts of this tree's key, and writes the matrix to the job summary. It fails on a
+# test naming an unknown or superseded AC, or a story file missing a required field. It never waits on the test
+# workflows: a suite whose results are not uploaded yet shows "no result yet".
+on:
+  pull_request:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+
+# A new push to a PR cancels its older run; pushes to main/staging always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Required checks can't sit behind `paths:` (ADR 0007): the PR filter runs here and the
+  # real job skips, reporting Success, when it doesn't match. Push and dispatch runs always run.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read # the filter lists the PR's files through the API, without a checkout
+    outputs:
+      trace: ${{ github.event_name != 'pull_request' || steps.filter.outputs.trace == 'true' }}
+    steps:
+      - name: Filter changed paths
+        id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            trace:
+              - "docs/stories/**"
+              - "backend/**"
+              - "frontend/**"
+              - "supabase/**"
+              - "scripts/local-supabase.sh"
+              - "scripts/test-key*.sh"
+              - "scripts/*traceability.py"
+              - ".github/workflows/backend-ci.yml"
+              - ".github/workflows/e2e.yml"
+              - ".github/workflows/traceability.yml"
+
+  traceability:
+    needs: changes
+    if: needs.changes.outputs.trace == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # find and download this key's JUnit artifacts
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test the generator
+        run: python3 -m unittest discover -s scripts -p 'test_traceability.py'
+
+      # Backend CI and E2E upload `junit-<key>-<suite>` for this same tree (grilling Q21); the newest unexpired one wins.
+      - name: Download this key's JUnit results
+        id: junit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          key=$(scripts/test-key.sh)
+          args=()
+          for suite in backend e2e; do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=junit-$key-$suite&per_page=100" \
+              --jq '[.artifacts[] | select(.expired | not)][0].id // empty')
+            [ -n "$id" ] || { echo "No junit-$key-$suite yet."; continue; }
+            mkdir -p "$RUNNER_TEMP/$suite"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$suite.zip"
+            unzip -q -o "$RUNNER_TEMP/$suite.zip" -d "$RUNNER_TEMP/$suite"
+            args+=(--junit "$suite=$RUNNER_TEMP/$suite/junit.xml")
+          done
+          echo "args=${args[*]}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the matrix
+        env:
+          ARGS: ${{ steps.junit.outputs.args }}
+        run: |
+          # shellcheck disable=SC2086 # ARGS holds several words; RUNNER_TEMP has no spaces
+          python3 scripts/traceability.py $ARGS > "$RUNNER_TEMP/traceability.md" \
+            && status=0 || status=$?
+          cat "$RUNNER_TEMP/traceability.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+

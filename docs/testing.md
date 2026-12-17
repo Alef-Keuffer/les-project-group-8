@@ -108,7 +108,7 @@ Line and branch coverage per file, copied from the CI runs below. It is refreshe
 
 ## Acceptance tests
 
-The backend pytest suite (`backend/tests/acceptance/`) is the acceptance suite: it checks the acceptance criteria from [i03.d003-user-stories.md](iterations/3/i03.d003-user-stories.md) through the public HTTP API. The same pytest run, with the integration tests, is also the source of the backend [coverage](#coverage) report. Each story's ACs, the pytest and Playwright tests that check them, the CI job that runs them, and the full AC-to-test map are in [i03.d011-acceptance-tests.md](iterations/3/i03.d011-acceptance-tests.md).
+The backend pytest suite (`backend/tests/acceptance/`) is the acceptance suite: it checks the acceptance criteria in the [story files](stories/README.md) through the public HTTP API. The same pytest run, with the integration tests, is also the source of the backend [coverage](#coverage) report. Each test names the ACs it checks (the pytest marker `ac`, the Playwright tag `@ac:<id>`), and CI generates the AC-to-test matrix from those ids and the test results: see the summary of any [Traceability run](https://github.com/MESW-LES-2627/les-project-group-8/actions/workflows/traceability.yml) and [the check](pipeline.md#extra-checks). Nobody edits the matrix by hand ([ADR 0014](adr/0014-generated-views-are-published-never-committed.md)).
 
 We test through HTTP because the API is the contract the frontend relies on. Payloads are built by test fixtures; the suite does not run SvelteKit or prove that its actual requests match the API. Tests are written as **Given / When / Then** comments and named after the behavior (`test_pool_naming_its_creator_is_rejected`).
 

@@ -19,7 +19,17 @@ issue and the board. The one exception is `status` on a legacy story (below).
 | `issue`   | yes, once the issue exists | The story issue's number: `472`. A new story's file comes first (see [issue-tracker.md](../agents/issue-tracker.md#story-files)); a legacy story has none. |
 | `route`   | no       | Where to see the story on production: `/signup`. |
 | `amends`  | no       | The ids of other stories' ACs this story changes: `[1.1, 1.6]`. |
+| `manual`  | no       | The ACs checked by hand, each with the reason, one indented `AC: reason` line per AC (below). The AC-to-test matrix shows the reason instead of a gap. |
 | `status`  | legacy only | The frozen status of a story that predates story issues and so has no issue: `Done`, `Obsolete`, `Later`. Every other story's status comes from its issue. |
+
+An AC with no automated test is a gap in the AC-to-test matrix
+([`scripts/traceability.py`](../../scripts/traceability.py)). When it is
+checked by hand, say why:
+
+```yaml
+manual:
+  58.6: <why this AC is checked by hand>
+```
 
 ## Body
 
