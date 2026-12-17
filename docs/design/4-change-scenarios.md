@@ -335,3 +335,110 @@ coupling. The last link is still unbalanced, because storage, scoring and JSON
 still branch on the answer type, as
 [§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) lists
 among the pattern's disadvantages.
+
+## 4.3. Scenario 3 — Per-Bet lock and deadline (Iteration 4)
+
+**First documented:** 2026-12-17. The analysis describes the code at
+[`29a0c78`](https://github.com/MESW-LES-2627/les-project-group-8/tree/29a0c78c3b3f52712711bc2d7872768021e2fe13)
+(`staging`, 17 December 2026). The change it chose is at
+[`86fea0e`](https://github.com/MESW-LES-2627/les-project-group-8/tree/86fea0e610911583b0e70901ef49bc6f12352088),
+the head of [#415](https://github.com/MESW-LES-2627/les-project-group-8/issues/415).
+The decision is [ADR 0016](../adr/0016-a-bet-has-its-own-phase-from-one-shared-schedule.md),
+taken in the [per-Bet grilling session](../assets/iterations/4/grilling-per-bet-deadline.md).
+
+### Change scenario and design context
+
+[US47](../stories/US47.md) lets the Creator give one Bet its own Pick lock
+and deadline, earlier than the Pool's. A Pool about a match weekend can then
+close Saturday's Bets on Saturday while Sunday's still take Picks.
+
+At `29a0c78`, one Pool phase decides every action. The per-Bet actions ask
+two states. Making a Pick asks the Pool's state, then the Bet's
+([`models.py` lines 586–587](https://github.com/MESW-LES-2627/les-project-group-8/blob/29a0c78c3b3f52712711bc2d7872768021e2fe13/backend/pools/models.py#L586-L587)),
+and withdrawing a Pick and resolving do the same. The Pool's state answers
+for the Pick lock and deadline, through
+[`require_pick`, `require_bet_edit` and `require_resolution` on `PoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/29a0c78c3b3f52712711bc2d7872768021e2fe13/backend/pools/states.py#L30-L66).
+The Bet's state answers only whether it has a Resolution. The Pick write
+in the repository checks the Pool's lock
+([`picks/repository.py` line 112](https://github.com/MESW-LES-2627/les-project-group-8/blob/29a0c78c3b3f52712711bc2d7872768021e2fe13/backend/picks/repository.py#L112)).
+
+US47 therefore moves the question "may this Pick be made?" from the Pool to
+the Bet. A Bet can be locked or closed while its Pool is open.
+
+### Coupling and cohesion analysis
+
+**Strength.** The per-Bet actions in `Pool` have model coupling to
+`PoolState`: they rely on the Pool's phase standing for every Bet's. With
+US47, that knowledge is wrong for any Bet with its own times. Each per-Bet
+action would have to compare the Bet's times with the clock itself, which is
+functional coupling on the time rule: the same comparison in every action.
+
+**Distance.** `Pool`, `Bet`, `states.py` and the new `schedule.py` are all in
+`pools/`, so the links inside the model are close. The Pick, Bet edit and
+Resolution SQL guards are in `picks/repository.py` and `pools/repository.py`,
+a layer away from the model.
+
+**Volatility.** Times have changed often: US45 moved the deadline, US46
+added the Pick lock, US48 added a reveal time, and US47 adds a pair per
+Bet. The time rule is likely to change again, for example with the Rounds of
+[§4.1](#41-scenario-1--multiple-rounds-and-the-interaction-between-pools-and-picks-iteration-1).
+
+Each link, before → after the change, in the terms of the balanced coupling
+model of §4.1:
+
+| Link | Strength | Distance | Volatility | Balance |
+| :- | :- | :- | :- | :- |
+| Per-Bet actions → the time rule | Model: they trust the Pool's phase → contract: they ask `BetState` | Close: `pools/` | Often | High cohesion, balanced → unchanged, and the Pool's phase no longer stands in for the Bet's |
+| `PoolState` → per-Bet actions | Functional: four per-Bet methods → none | Close | Often | Low cohesion: Pool-wide and per-Bet rules in one class → high cohesion |
+| `Pool.state` and `Pool.bet_state` → the time comparison | – → functional: both call `Schedule.phase` | Close | Often | – → high cohesion, balanced: one comparison |
+| SQL guards → the time rule | Functional: `COALESCE(lock_at, deadline)` on the Pool → functional: `LEAST` over the Bet's and the Pool's times | Far: the repository layer | Often | Tight coupling on volatile knowledge, unbalanced → unchanged |
+
+The last link stays unbalanced. A write must close a race in its own
+transaction ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)), so
+the SQL repeats the rule `Schedule.phase` holds. A change to the rule edits
+both. The repository tests in `backend/tests/integration/` exercise each
+guard against a Bet with its own times.
+
+### Alternatives, decision, and consequences
+
+| Option | Benefits | Drawbacks | Complexity |
+| :- | :- | :- | :- |
+| **Keep one Pool state and test the Bet's times in each action.** | Fewest classes. | Every per-Bet action restates the time rule: the conditional the State pattern removed ([§5.2](5-design-patterns.md#52-state--what-a-pool-and-a-bet-allow-in-each-phase)). | Low at first, growing with each action. |
+| **A Pool state composed from its Bets' states.** | One state for the page. | Loses the Pool's own lock and deadline, which still govern Join requests and adding Bets. | Medium. |
+| **Give the Bet its own phase states, derived from one shared `Schedule`** (chosen). | Each action asks the state of what it acts on; one comparison of times with the clock. | Two parallel hierarchies, and the Pool, not the Bet, derives the Bet's state. | Medium. |
+| **Rewrite a Bet's times when the Pool's move earlier.** | No clamping on read. | Loses what the Creator set, and cannot be undone if the Pool's deadline moves later again. | Medium, with data loss. |
+
+**Decision.** Option 3
+([ADR 0016](../adr/0016-a-bet-has-its-own-phase-from-one-shared-schedule.md)).
+What changed, and where, at `86fea0e`:
+
+- **`Schedule`** ([`schedule.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/schedule.py#L14-L37)):
+  a value object with `phase(now)` and `within(other)`
+  ([§5.7](5-design-patterns.md#57-value-objects--describing-answers-results-and-references-without-identity)).
+- **`BetState`** ([`states.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/states.py#L122-L226)):
+  open, locked, closed and resolved, with the four per-Bet methods
+  `PoolState` lost
+  ([§5.2](5-design-patterns.md#iteration-4-moving-the-phase-to-the-bet)).
+- **`Pool`** ([`models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L293-L314)):
+  `bet_schedule` clamps a Bet's times by the Pool's, and `bet_state` derives
+  its state. The per-Bet actions call `bet_state` instead of two states.
+- **Saving a Bet's times**
+  ([`_validate_bet_times`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L724-L742)):
+  a Bet's times must be no later than the Pool's deadline when they are
+  saved. Later moves of the Pool's times are handled by clamping on read.
+- **SQL guards**: the Pick, Bet edit and Resolution writes compare `now` with
+  the Bet's effective times
+  ([Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/picks/repository.py#L19-L21),
+  [Bet edit and Resolution](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/repository.py#L46-L49)).
+- **API**: a Bet's response carries its stored and effective times and its
+  `status` ([`docs/openapi.yaml`](../openapi.yaml)).
+
+**Consequences.** A Bet can be resolved while its Pool is open or locked. A
+new per-Bet action asks `BetState` and a new Pool-wide action asks
+`PoolState`; neither touches the time rule. The reveal still uses the Pool's
+deadline: `Pool.bet_deadline` ignores its Bet until
+[#630](https://github.com/MESW-LES-2627/les-project-group-8/issues/630)
+([§6.11](6-code-smells.md#611-speculative-generality--bet_deadline-ignores-its-bet)).
+The acceptance tests in
+[`test_us47_bet_lock_and_deadline.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/tests/acceptance/test_us47_bet_lock_and_deadline.py)
+cover the per-Bet rules.

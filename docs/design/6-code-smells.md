@@ -6,8 +6,9 @@ Evidence for §§6.1–6.3 points to commit
 [`28e3f6d`](https://github.com/MESW-LES-2627/les-project-group-8/tree/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16)
 on `staging`. Evidence for §§6.4–6.5 points to commit
 [`ce99813`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ce99813b30439c65a648cb67e2ef868829033d72), for §6.6 to
-[`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3), the Iteration 4 snapshot, and for §§6.7–6.10 to
-[`06aac94`](https://github.com/MESW-LES-2627/les-project-group-8/tree/06aac943ff024195c0e925039186f85efd2c7dad).
+[`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3), the Iteration 4 snapshot, for §§6.7–6.10 to
+[`06aac94`](https://github.com/MESW-LES-2627/les-project-group-8/tree/06aac943ff024195c0e925039186f85efd2c7dad), and for §6.11 to
+[`29a0c78`](https://github.com/MESW-LES-2627/les-project-group-8/tree/29a0c78c3b3f52712711bc2d7872768021e2fe13).
 These links keep showing the code as reviewed after it changes.
 
 | | Smell | Where | Refactoring | Status |
@@ -22,6 +23,7 @@ These links keep showing the code as reviewed after it changes.
 | 6.8 | Divergent Change | `Pool`, `Bet` reading request bodies | Extract Class, Move Method | Implemented |
 | 6.9 | Data Clumps | `(user_id, user_name)` in `scores` | Preserve Whole Object | Implemented |
 | 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method, Move Method | Not implemented |
+| 6.11 | Speculative Generality | `Pool.bet_deadline` | Build the deferred case (US47) | Partially implemented |
 
 ## 6.1. Comments — the deadline rule on `list_all_picks`
 
@@ -478,7 +480,24 @@ must not change. Acceptance tests in `test_us35_request_to_join.py`,
 
 ### Implementation status
 
-Not implemented.
+Not implemented. US47 changed the class without splitting it. At
+[`86fea0e`](https://github.com/MESW-LES-2627/les-project-group-8/tree/86fea0e610911583b0e70901ef49bc6f12352088),
+the head of [#415](https://github.com/MESW-LES-2627/les-project-group-8/issues/415):
+
+- `Pool` gains three methods:
+  [`schedule`, `bet_schedule` and `bet_state`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L293-L314).
+  The comparison of times with the clock moves out of `Pool.state` into the
+  [`Schedule`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/schedule.py#L14-L37)
+  value object, an Extract Class of one rule, not of the four
+  responsibilities above.
+- [`PoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/states.py#L34-L56)
+  loses its per-Bet methods, `require_bet_edit`, `require_pick`,
+  `require_pick_withdrawal` and `require_resolution`, to
+  [`BetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/states.py#L130-L154)
+  ([§5.2](5-design-patterns.md#iteration-4-moving-the-phase-to-the-bet)).
+  The Pool's states now hold only Pool-wide rules.
+- `Bet.state` is gone. A Bet's phase needs its Pool's times, so the Pool
+  derives it, and responsibility 2 grows inside the root.
 
 ## 6.8. Divergent Change — `Pool` and `Bet` parse raw HTTP JSON payloads inside domain methods
 
@@ -659,3 +678,60 @@ would cover each status.
 ### Implementation status
 
 Not implemented.
+
+## 6.11. Speculative Generality — `bet_deadline` ignores its Bet
+
+### Location and evidence
+
+At [`29a0c78`](https://github.com/MESW-LES-2627/les-project-group-8/tree/29a0c78c3b3f52712711bc2d7872768021e2fe13)
+(`staging`, 17 December 2026),
+[`Pool.bet_deadline(bet)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/29a0c78c3b3f52712711bc2d7872768021e2fe13/backend/pools/models.py#L280-L282)
+takes a Bet and returns the Pool's deadline. Its docstring says why: "Until
+US47 gives Bets their own deadlines, it is the Pool's." US48 added it
+([`a01603e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/a01603e02c5180adece12fff66e04b41092d1366))
+so that
+[`bet_closed`](https://github.com/MESW-LES-2627/les-project-group-8/blob/29a0c78c3b3f52712711bc2d7872768021e2fe13/backend/pools/models.py#L284-L285),
+[`bet_revealed`](https://github.com/MESW-LES-2627/les-project-group-8/blob/29a0c78c3b3f52712711bc2d7872768021e2fe13/backend/pools/models.py#L287-L293)
+and, through them,
+[`reveals_bet_to`](https://github.com/MESW-LES-2627/les-project-group-8/blob/29a0c78c3b3f52712711bc2d7872768021e2fe13/backend/pools/models.py#L302-L306)
+would not change when US47 came. At the time US47 was closed as Not planned,
+so the parameter waited for a feature nobody was building. This is
+[Speculative Generality](https://refactoring.guru/smells/speculative-generality):
+an unused parameter added for a case that may never come.
+
+### Design consequences
+
+The signature promised more than the code did. "At the bet's deadline", the
+default Pick visibility, read like a per-Bet rule, but it always meant the
+Pool's deadline. [#622](https://github.com/MESW-LES-2627/les-project-group-8/issues/622)
+proposed removing that option from the form as redundant with "At the
+pool's deadline". The two options differed only in name, because
+`bet_deadline` ignored its Bet. The
+[per-Bet grilling session](../assets/iterations/4/grilling-per-bet-deadline.md)
+closed #622 and reopened US47 instead.
+
+### Possible refactoring
+
+Refactoring.Guru's treatment for an unused parameter is
+[Remove Parameter](https://refactoring.guru/remove-parameter). Here the
+product already defined a Bet's own lock and deadline in `GLOSSARY.md`, so
+the generality was not speculative for long. We chose the other way out:
+build the case the parameter waited for, so the parameter is used.
+US47 gives each Bet its own times
+([§4.3](4-change-scenarios.md#43-scenario-3--per-bet-lock-and-deadline-iteration-4)),
+and the per-Bet phase of
+[§5.2](5-design-patterns.md#iteration-4-moving-the-phase-to-the-bet) reads them.
+The acceptance tests of US47 and US48 cover the behaviour.
+
+### Implementation status
+
+Partially implemented. At
+[`86fea0e`](https://github.com/MESW-LES-2627/les-project-group-8/tree/86fea0e610911583b0e70901ef49bc6f12352088),
+the head of [#415](https://github.com/MESW-LES-2627/les-project-group-8/issues/415),
+[`Pool.bet_schedule(bet)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L300-L305)
+reads the Bet's own times and decides what the Bet allows. The reveal still
+does not:
+[`bet_deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L316-L319)
+returns the Pool's deadline, and its docstring now names
+[#630](https://github.com/MESW-LES-2627/les-project-group-8/issues/630),
+which moves the reveal, awaiting Resolution and the Leaderboard to each Bet.

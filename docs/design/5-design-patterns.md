@@ -458,6 +458,132 @@ action depends on whether it asks a new question of the state.
 Putting deletion on `PoolState` would have made both Pool phases consult
 the Bet to reach the same decision.
 
+### Iteration 4: moving the phase to the Bet
+
+US47 gives each Bet its own Pick lock and deadline, so a Bet can be locked
+or closed while its Pool is still open
+([ADR 0016](../adr/0016-a-bet-has-its-own-phase-from-one-shared-schedule.md)).
+This subsection describes
+[`86fea0e`](https://github.com/MESW-LES-2627/les-project-group-8/tree/86fea0e610911583b0e70901ef49bc6f12352088),
+the head of [#415](https://github.com/MESW-LES-2627/les-project-group-8/issues/415),
+and tests the claims above against its diff from `staging`.
+
+**Two parallel hierarchies.** The pattern is extended, not replaced. Each
+action now asks the state of the thing it acts on:
+
+- [`PoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/states.py#L34-L56)
+  (open, locked, closed, resolved) keeps the Pool-wide actions: adding a Bet,
+  Join requests and their approval, and changing the Pool's own times.
+- [`BetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/states.py#L130-L154)
+  takes the per-Bet actions: making and withdrawing a Pick, resolving, and
+  editing a Bet. It has the same phases as the Pool:
+  [`OpenBetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/states.py#L157-L170),
+  [`LockedBetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/states.py#L173-L187),
+  [`ClosedBetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/states.py#L190-L203)
+  and
+  [`ResolvedBetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/states.py#L206-L216),
+  a subclass of the closed state, because a resolved Bet is closed.
+
+Both are derived on every call from one
+[`Schedule`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/schedule.py#L14-L37)
+([§5.7](#57-value-objects--describing-answers-results-and-references-without-identity)),
+whose `phase(now)` holds the comparison of the times with the clock.
+[`Pool.state`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L356-L360)
+maps the Pool's Schedule to a `PoolState`.
+[`Pool.bet_state`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L307-L314)
+maps the Bet's effective Schedule,
+[`bet_schedule`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L300-L305),
+to a `BetState`. The effective Schedule is the Bet's own, clamped by the
+Pool's, so a closed Pool always has closed Bets.
+
+**Mapping to the implementation at `86fea0e`.**
+
+| Pattern role | Concrete implementation | What changed from `staging` |
+| --- | --- | --- |
+| State | `PoolState`: `require_bet_creation`, `require_join`, `require_deadline_change`, `require_lock_change`, `require_lock_now` | Lost `require_bet_edit`, `require_pick`, `require_pick_withdrawal` and `require_resolution`. |
+| State | `BetState`: `require_pick`, `require_pick_withdrawal`, `require_resolution`, `require_edit`, `require_deletion` | Gained `require_edit` and a `status`; phases decide `require_pick` and `require_resolution`, not only the Resolution. |
+| ConcreteState | `OpenBetState`, `LockedBetState`, `ClosedBetState`, `ResolvedBetState` | Replace `UnresolvedBetState`. |
+| Context | `Pool`: `state(now)` and `bet_state(bet, now)` | `Bet.state` is gone: a Bet's phase needs its Pool's Schedule, so the Pool derives it ([§5.5](#55-aggregates--deciding-which-objects-must-change-together)). |
+| Code that uses | [`pickable_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L616-L624), [`require_pick_withdrawal`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L626-L633), [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L635-L649), [`bet_changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L381-L399), [`require_bet_deletion`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L401-L407) | Each asked the Pool's state and the Bet's; each now asks only `bet_state`. |
+
+```mermaid
+classDiagram
+    direction LR
+    class Schedule {
+        <<Value Object>>
+        +lock_at: datetime
+        +deadline: datetime
+        +phase(now) Phase
+        +within(other) Schedule
+    }
+    class Pool {
+        <<Context>>
+        +schedule: Schedule
+        +state(now) PoolState
+        +bet_schedule(bet) Schedule
+        +bet_state(bet, now) BetState
+    }
+    class Bet {
+        +lock_at: datetime
+        +deadline: datetime
+        +resolution: Resolution
+    }
+    class PoolState {
+        <<State>>
+        +require_bet_creation()
+        +require_join()
+        +require_deadline_change()
+        +require_lock_change()
+        +require_lock_now()
+    }
+    class BetState {
+        <<State>>
+        +require_pick()
+        +require_pick_withdrawal()
+        +require_resolution()
+        +require_edit(changes_structure)
+        +require_deletion()
+    }
+    Pool o--> "*" Bet : bets
+    Pool ..> Schedule : derives from
+    Pool ..> PoolState : selects by its Schedule
+    Pool ..> BetState : selects by the Bet's effective Schedule
+    PoolState <|.. OpenPoolState
+    PoolState <|.. LockedPoolState
+    PoolState <|.. ClosedPoolState
+    ClosedPoolState <|-- ResolvedPoolState
+    BetState <|.. OpenBetState
+    BetState <|.. LockedBetState
+    BetState <|.. ClosedBetState
+    ClosedBetState <|-- ResolvedBetState
+```
+
+*Figure: State at `86fea0e`. The Pool is the Context of both hierarchies.
+The shared instances of each state, such as `OPEN_POOL`, predate this
+change.*
+
+**Did the claims hold?**
+
+| Claim above | Verdict | Evidence in the diff |
+| --- | --- | --- |
+| *A new phase leaves the actions unchanged.* | Held for the Pool; held in part for the Bet. | The `Schedule` prefactor ([`389cddb`](https://github.com/MESW-LES-2627/les-project-group-8/commit/389cddb381b320a486a6d86a7f5a1f681e775051)) rewrote `Pool.state` and changed no action. No action gained a branch for the Bet's three new phases either. They did move the Context, though: a Bet cannot know its phase without its Pool's times, so `Bet.state` became `Pool.bet_state`, and the five actions in the table above each changed a line. `require_bet_deletion` also gained a `now` parameter, because a Bet's state now depends on the clock. The claim assumed a new phase lives in the same Context; this one did not. |
+| *A new action edits every state.* | Confirmed. | Moving Bet edits to the Bet added `require_edit` to `BetState` and to three of its four states; `ResolvedBetState` inherits the closed one. Moving four actions out of `PoolState` removed twelve methods from its three concrete states. Inheritance limited the cost: `require_deletion` has a default on `BetState`, so only the resolved state overrides it. |
+
+Two disadvantages listed above changed. *More classes than two phases need*
+no longer applies: the Bet has four phases. *The order of the checks stays
+in the actions* applies less: `resolve` asked the Bet's state and then the
+Pool's, and now asks one state, so `bet_state` sets the order by testing the
+Resolution first.
+
+One new cost: the time rule is written twice. `Schedule.phase` decides in
+Python, and the SQL guards repeat it with `LEAST` over the Bet's and the
+Pool's times
+([Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/picks/repository.py#L19-L21),
+[Bet edit and Resolution](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/repository.py#L46-L49)),
+because a write must close a race in its own transaction
+([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)). A change to
+the rule edits both.
+
 ## 5.3. Dependency Injection — choosing each service's collaborators in one place
 
 The backend implementation and figure below describe [`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/tree/0a00d85b92a940f7a445c2c98d45cdc649957d08) (7 December 2026).
@@ -1603,6 +1729,45 @@ docstring says US46 will add the Pick lock time and US48 the Pick
 visibility, settings that
 [ADR 0009](../adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md)
 introduces. Each is a new field in a value the repository already saves.
+
+**`Schedule`: when picking locks and closes (US47).** At
+[`86fea0e`](https://github.com/MESW-LES-2627/les-project-group-8/tree/86fea0e610911583b0e70901ef49bc6f12352088),
+the head of [#415](https://github.com/MESW-LES-2627/les-project-group-8/issues/415),
+a Pool and each of its Bets have a Pick lock and a deadline
+([ADR 0016](../adr/0016-a-bet-has-its-own-phase-from-one-shared-schedule.md)).
+[`Schedule`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/schedule.py#L14-L37)
+holds that pair. It is a value object for the same reasons as the others:
+
+- *Only its attributes matter.* It is a frozen dataclass of `lock_at` and
+  `deadline`; two Schedules with the same times are equal. Neither the Pool
+  nor the Bet stores one: [`Pool.schedule`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L293-L295)
+  builds it from the Pool's columns when asked.
+- *It carries the related behaviour.*
+  [`phase(now)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/schedule.py#L21-L27)
+  is the comparison of the times with the clock that the Pool's and the
+  Bet's states both derive from
+  ([§5.2](#iteration-4-moving-the-phase-to-the-bet)). Before
+  [`389cddb`](https://github.com/MESW-LES-2627/les-project-group-8/commit/389cddb381b320a486a6d86a7f5a1f681e775051)
+  it was written inline in `Pool.state`.
+- *Its operations are side-effect-free functions*
+  ([§5.10](#510-side-effect-free-functions--the-pool-decides-the-repository-writes)).
+  `phase` and `within` return a result and change nothing.
+
+[`within(other)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/schedule.py#L34-L37)
+is also an example of **Closure of Operations** (Evans, *Domain-Driven Design
+Reference*, 2015, Part III, “Closure of Operations”). Evans suggests, where
+it fits, an operation whose return type is the type of its arguments, so it
+adds no dependency on another concept. `within` takes a Schedule and returns
+one, with each time the earlier of the two.
+[`Pool.bet_schedule`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L300-L305)
+is a Bet's own Schedule `within` the Pool's, and the result answers
+`phase(now)` like any other Schedule. A third level of times, such as the
+Rounds of [§4.1](4-change-scenarios.md#41-scenario-1--multiple-rounds-and-the-interaction-between-pools-and-picks-iteration-1),
+would be one more `within`.
+
+The cost is the one listed above for every value here: the Bet keeps its
+times as the Creator set them, and the clamped Schedule is built again on
+each read, never stored.
 
 ## 5.8. Entities — what makes a User, Pool, Bet or Pick the same thing
 

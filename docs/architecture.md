@@ -156,9 +156,17 @@ same `PATCH`.
 `POST /api/pools/{pool_id}/lock` sets it to now through the same path. A Pool past its lock and
 before its deadline is Locked: it takes no Pick, Bet or Join request. `update_pool()` guards
 each lock change in its `UPDATE` (the deadline still ahead, a lock not yet passed for Lock picks
-now, and `lock_at <= deadline`). The Pick write checks the lock, or with none the deadline,
-on the Pool row it first locks `FOR SHARE`. Then it locks the Bet and checks the answer as
-described below.
+now, and `lock_at <= deadline`).
+
+**A Bet has its own lock and deadline** (US47, [ADR 0016](adr/0016-a-bet-has-its-own-phase-from-one-shared-schedule.md)).
+A Bet stores the times the Creator set, each no later than the Pool's deadline when saved, and
+`Pool.bet_schedule()` clamps them by the Pool's on every read, so moving the Pool's times rewrites
+no Bet. `Pool.bet_state()` derives the Bet's state (open, locked, closed or resolved) from that
+`Schedule`, and the per-Bet actions ask it: making or withdrawing a Pick, resolving, editing and
+deleting a Bet. The Pool's state keeps the Pool-wide actions: adding Bets, Join requests and
+changing the Pool's times. The Pick write locks the Pool row `FOR SHARE`, then the Bet, and checks
+`now` against the Bet's effective lock (the earliest of both locks and both deadlines) and the
+answer as described below.
 
 **Pick visibility and the reveal** (US48) are one Pool-level setting: `always`,
 `at_bet_deadline` (the default, also for existing Pools), `at_pool_deadline`, or
@@ -174,10 +182,10 @@ on closed Bets (to resolve them), and every viewer always keeps their own Picks.
 `bet_to_json()` gates `resolution` and `winning_outcome_id` behind that check and carries
 `revealed`; Picks carry `results_at_reveal` for a resolved Pick whose result is still hidden.
 
-**The Creator edits a Bet before the deadline** (US50, US46). `PATCH /api/bets/{bet_id}` reads the
-body into a `BetChangesInput`, and `Pool.bet_changes_from()` checks it against the Pool's state
-and the Bet's Pick count: once Picks are locked or the Bet has Picks, only the statement and
-presentation change (409 for changes to Outcomes or answer type).
+**The Creator edits a Bet before its deadline** (US50, US46, US47). `PATCH /api/bets/{bet_id}` reads the
+body into a `BetChangesInput`, and `Pool.bet_changes_from()` checks it against the Bet's state
+and Pick count: once the Bet's Picks are locked or it has Picks, only the statement,
+presentation and its own times change (409 for changes to Outcomes or answer type).
 `update_bet()` then saves the `BetChanges` in the request's transaction. It locks the Bet row
 (`FOR UPDATE`), which waits for a Pick still being saved, and checks for Picks again before
 replacing the Outcomes, so `ON DELETE CASCADE` never takes a Pick with an old Outcome. A failed

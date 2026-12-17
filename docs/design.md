@@ -26,13 +26,15 @@ the SvelteKit server, and only Flask reads and writes the application's tables.
 
 ## [4. Future change scenarios](design/4-change-scenarios.md)
 
-Two changes we expect, the coupling and cohesion they would strain, and the
+Three changes we expect, the coupling and cohesion they would strain, and the
 design decision for each.
 
 - [4.1. Multiple Rounds and the interaction between Pools and Picks](design/4-change-scenarios.md#41-scenario-1--multiple-rounds-and-the-interaction-between-pools-and-picks-iteration-1)
   (Iteration 1).
 - [4.2. Open-ended Bets alongside multiple-choice Bets](design/4-change-scenarios.md#42-scenario-2--supporting-open-ended-bets-alongside-multiple-choice-bets-iteration-2)
   (Iteration 2).
+- [4.3. Per-Bet lock and deadline](design/4-change-scenarios.md#43-scenario-3--per-bet-lock-and-deadline-iteration-4)
+  (Iteration 4).
 
 ## [5. Design patterns](design/5-design-patterns.md)
 
@@ -62,7 +64,7 @@ Iteration 4 snapshot.
 
 ## [6. Code smells and refactorings](design/6-code-smells.md)
 
-Ten smells, named after the Refactoring.Guru catalog, each with its evidence,
+Eleven smells, named after the Refactoring.Guru catalog, each with its evidence,
 the refactoring that treats it and whether it is implemented. The
 [summary table](design/6-code-smells.md#6-code-smells-and-refactorings) gives
 the status of each.
@@ -77,3 +79,4 @@ the status of each.
 - [6.8. Divergent Change](design/6-code-smells.md#68-divergent-change--pool-and-bet-parse-raw-http-json-payloads-inside-domain-methods)
 - [6.9. Data Clumps](design/6-code-smells.md#69-data-clumps--user_id-user_name-in-scores)
 - [6.10. Duplicate Code](design/6-code-smells.md#610-duplicate-code--repeated-action-session-and-error-handling-on-the-pool-page)
+- [6.11. Speculative Generality](design/6-code-smells.md#611-speculative-generality--bet_deadline-ignores-its-bet)
