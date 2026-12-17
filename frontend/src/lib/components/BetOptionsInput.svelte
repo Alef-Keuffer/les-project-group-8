@@ -6,13 +6,11 @@
 	let {
 		idPrefix = 'bet',
 		rows = $bindable<OptionRow[]>(),
-		disabled = false,
 		error,
 		onAdd
 	}: {
 		idPrefix?: string;
 		rows: OptionRow[];
-		disabled?: boolean;
 		error?: string;
 		onAdd: () => void;
 	} = $props();
@@ -31,14 +29,13 @@
 					<input
 						id={`${idPrefix}-option-${row.key}`}
 						name="options"
-						required={!disabled}
-						{disabled}
+						required
 						maxlength="100"
 						bind:value={row.value}
 						class={inputClass}
 						aria-invalid={error ? 'true' : undefined}
 					/>
-					{#if !disabled && rows.length > 2}
+					{#if rows.length > 2}
 						<button
 							type="button"
 							onclick={() => (rows = rows.filter((item) => item.key !== row.key))}
@@ -51,7 +48,7 @@
 			</div>
 		{/each}
 	</div>
-	{#if !disabled && rows.length < 10}
+	{#if rows.length < 10}
 		<button type="button" onclick={onAdd} class="mt-3 {secondaryButtonClass}">
 			+ Add option
 		</button>

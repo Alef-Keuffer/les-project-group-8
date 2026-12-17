@@ -20,6 +20,7 @@ const editableBet: Bet = {
 	answer_type: 'choice',
 	presentation: 'dropdown',
 	resolution: null,
+	revealed: false,
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' },
@@ -75,7 +76,7 @@ describe('EditBetControl', () => {
 		await expect.element(screen.getByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
 	});
 
-	it('shows Pick count and disables answer type and options when the Bet has Picks (50.2)', async () => {
+	it('shows Pick count and hides answer type and options when the Bet has Picks (50.2)', async () => {
 		const screen = await render(EditBetControl, { bet: { ...editableBet, pick_count: 3 }, poolStatus: 'OPEN' });
 		await screen.getByRole('button', { name: 'Edit' }).click();
 
@@ -85,10 +86,10 @@ describe('EditBetControl', () => {
 		await expect.element(screen.getByLabelText('Bet statement')).toBeEnabled();
 		await expect.element(screen.getByRole('radio', { name: 'Radio buttons' })).toBeEnabled();
 		await expect.element(screen.getByRole('radio', { name: 'Dropdown' })).toBeEnabled();
-		await expect.element(screen.getByRole('radio', { name: 'Multiple choice' })).toBeDisabled();
-		await expect.element(screen.getByRole('radio', { name: 'Free text' })).toBeDisabled();
-		await expect.element(screen.getByLabelText('Option 1')).toBeDisabled();
-		await expect.element(screen.getByLabelText('Option 2')).toBeDisabled();
+		await expect.element(screen.getByRole('radio', { name: 'Multiple choice' })).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('radio', { name: 'Free text' })).not.toBeInTheDocument();
+		await expect.element(screen.getByLabelText('Option 1')).not.toBeInTheDocument();
+		await expect.element(screen.getByLabelText('Option 2')).not.toBeInTheDocument();
 		await expect.element(screen.getByRole('button', { name: '+ Add option' })).not.toBeInTheDocument();
 		await expect.element(screen.getByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
 	});
@@ -99,8 +100,8 @@ describe('EditBetControl', () => {
 
 		await expect.element(screen.getByLabelText('Bet statement')).toBeEnabled();
 		await expect.element(screen.getByRole('radio', { name: 'Dropdown' })).toBeEnabled();
-		await expect.element(screen.getByRole('radio', { name: 'Multiple choice' })).toBeDisabled();
-		await expect.element(screen.getByLabelText('Option 1')).toBeDisabled();
+		await expect.element(screen.getByRole('radio', { name: 'Multiple choice' })).not.toBeInTheDocument();
+		await expect.element(screen.getByLabelText('Option 1')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('Picks are locked. Only the statement and presentation can change.')).toBeVisible();
 	});
 
@@ -115,7 +116,7 @@ describe('EditBetControl', () => {
 			.element(screen.getByText('1 pick so far. Only the statement can change.'))
 			.toBeVisible();
 		await expect.element(screen.getByLabelText('Bet statement')).toBeEnabled();
-		await expect.element(screen.getByRole('radio', { name: 'Free text' })).toBeDisabled();
+		await expect.element(screen.getByRole('radio', { name: 'Free text' })).not.toBeInTheDocument();
 	});
 
 	it('hides Edit for non-Creators, closed Bets and resolved Bets (50.4, 50.5)', async () => {

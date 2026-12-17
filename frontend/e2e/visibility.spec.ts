@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, join, pickOutcome, WINNER } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // US37: Unlisted Pools (ADR 0011). 37.3 is an API rule (404 on an unlisted Pool's Leaderboard and
 // Picks), checked in backend/tests/acceptance/test_us37_unlisted_pools.py.
@@ -10,7 +11,7 @@ const membership = (page: Page) => page.getByRole('region', { name: 'Membership'
 
 async function person(browser: Browser): Promise<{ page: Page; name: string; email: string }> {
 	const page = await (await browser.newContext()).newPage();
-	return { page, ...(await signUp(page)) };
+	return { page, ...(await logInAsNewUser(page)) };
 }
 
 async function open(page: Page, path: string): Promise<void> {
@@ -30,7 +31,7 @@ async function unlistedPool(browser: Browser) {
 }
 
 test('37.1, 37.7 a new Pool is unlisted unless ticked, and only listed Pools are on the list', async ({ page }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const hidden = uniqueName('Quiet pool');
 	await page.goto('/pools/new');
 	await waitForHydration(page);
@@ -42,6 +43,29 @@ test('37.1, 37.7 a new Pool is unlisted unless ticked, and only listed Pools are
 	await open(page, '/?tab=explore');
 	await expect(page.getByRole('link', { name: shown, exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: hidden, exact: true })).toHaveCount(0);
+});
+
+test('offers a clean invitation link after creating an unlisted Pool', async ({ browser, page }) => {
+	await logInAsNewUser(page);
+	await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+	const path = await createPool(page, uniqueName('Friends pool'), '', { listed: false });
+	const invite = page.getByRole('region', { name: 'Pool created' });
+	await expect(invite).toContainText('Share the link with friends');
+
+	await invite.getByRole('button', { name: 'Copy invite link' }).click();
+	await expect(invite.getByText('Link copied.')).toBeVisible();
+	const copied = await page.evaluate(() => navigator.clipboard.readText());
+	expect(copied).toBe(new URL(path, page.url()).href);
+
+	const guest = await browser.newPage();
+	await open(guest, copied);
+	await expect(guest.getByText(UNLISTED_NOTE)).toBeVisible();
+	await expect(membership(guest).getByRole('link', { name: 'Request to join' })).toBeVisible();
+	await expect(guest.getByRole('button', { name: 'Copy invite link' })).toHaveCount(0);
+	await guest.close();
+
+	await createPool(page, uniqueName('Listed pool'), '', { listed: true });
+	await expect(page.getByRole('button', { name: 'Copy invite link' })).toHaveCount(0);
 });
 
 test('37.2 a non-Member, logged out included, sees only the join page', async ({ browser, page }) => {

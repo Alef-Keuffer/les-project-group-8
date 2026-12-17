@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
-import { addBet, betCard, closePool, createPool, join, pickOutcome, WINNER } from './pool.ts';
+import { waitForHydration } from './account.ts';
+import { addBet, betCard, closePool, createPool, openManagePool, join, pickOutcome, WINNER } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // US49: Edit a Pool's name, description and Listed, and approve all Join requests.
 test.use({ timezoneId: 'Asia/Kolkata' });
@@ -10,7 +11,7 @@ const UNLISTED_NOTE = 'This pool is unlisted. Only its members can see its bets 
 
 async function person(browser: Browser): Promise<{ page: Page; name: string; email: string }> {
 	const page = await (await browser.newContext()).newPage();
-	return { page, ...(await signUp(page)) };
+	return { page, ...(await logInAsNewUser(page)) };
 }
 
 async function open(page: Page, path: string): Promise<void> {
@@ -23,7 +24,7 @@ async function creatorsPool(
 	page: Page,
 	{ listed = true, description = 'Original description.' }: { listed?: boolean; description?: string } = {}
 ): Promise<{ path: string; name: string }> {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const name = `Derby ${crypto.randomUUID().slice(0, 8)}`;
 	const path = await createPool(page, name, description, { listed });
 	return { path, name };
@@ -39,6 +40,7 @@ async function savePoolDetails(
 	{ name, description, listed }: { name: string; description: string; listed: boolean },
 	{ closed = false }: { closed?: boolean } = {}
 ): Promise<void> {
+	await openManagePool(page);
 	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
 	if (closed) {
 		await expect(manage(page).getByLabel('Deadline')).toHaveCount(0);
@@ -108,6 +110,7 @@ test('49.1 the Creator changes name, description and Listed on an open or Closed
 
 	const updatedName = `Updated ${crypto.randomUUID().slice(0, 8)}`;
 	await savePoolDetails(page, { name: updatedName, description: 'Full ninety minutes.', listed: false });
+	await open(page, path);
 	await expect(page.getByRole('heading', { name: updatedName, level: 1 })).toBeVisible();
 	await expect(page.getByText('Full ninety minutes.')).toBeVisible();
 	await expect(page.getByText(CREATED_DEADLINE, { exact: true })).toBeVisible();
@@ -131,6 +134,7 @@ test('49.1 the Creator changes name, description and Listed on an open or Closed
 
 	const closedName = `Final ${crypto.randomUUID().slice(0, 8)}`;
 	await savePoolDetails(page, { name: closedName, description: 'Final whistle.', listed: true }, { closed: true });
+	await open(page, path);
 	await expect(page.getByRole('heading', { name: closedName, level: 1 })).toBeVisible();
 	await expect(page.getByText('Final whistle.')).toBeVisible();
 
@@ -148,13 +152,14 @@ test('49.1 the Creator changes name, description and Listed on an open or Closed
 });
 
 test('49.2 an invalid name or description shows the create form’s errors', async ({ page }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	await open(page, '/pools/new');
 	await page.getByLabel('Deadline').fill('2030-06-15T12:30');
 	await submitInvalidPoolValues(page, 'Create pool');
 
 	const originalName = `Derby ${crypto.randomUUID().slice(0, 8)}`;
 	const path = await createPool(page, originalName, 'Original description.');
+	await openManagePool(page);
 	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
 	await submitInvalidPoolValues(manage(page), 'Save changes');
 

@@ -12,26 +12,43 @@ from shared.errors import ValidationError
 from shared.validation import accept_only, require_json_object
 
 from .answers import AnswerInput, AnswerType, ResolutionInput
-from .models import OPTIONS_RULE, UNSET, BetChangesInput, BetInput, BetPresentation, PoolInput
+from .models import (
+    OPTIONS_RULE,
+    UNSET,
+    BetChangesInput,
+    BetInput,
+    BetPresentation,
+    PickVisibility,
+    PoolInput,
+)
 
 
 def parse_new_pool(payload) -> PoolInput:
     payload = require_json_object(payload)
     # The creator and decider come from the token, and Bets are added separately.
-    accept_only(payload, "name", "description", "deadline", "listed")
+    accept_only(
+        payload, "name", "description", "deadline", "listed", "lock_at", "pick_visibility", "reveal_at"
+    )
     return PoolInput(
         name=_text(payload.get("name"), "name"),
         description=_string(payload.get("description", ""), "description"),
         deadline=_timestamp(payload.get("deadline")),
+        lock_at=_optional_timestamp(payload.get("lock_at"), "lock_at"),
+        pick_visibility=_required_choice(payload["pick_visibility"], PickVisibility, "pick_visibility")
+        if "pick_visibility" in payload
+        else None,
+        reveal_at=_optional_timestamp(payload.get("reveal_at"), "reveal_at"),
         # New Pools are unlisted unless the Creator says otherwise (ADR 0011).
         listed=_boolean(payload.get("listed", False), "listed"),
     )
 
 
 def parse_pool_changes(payload) -> PoolInput:
-    """A field left out keeps its value; `lock_at` sent as null clears the Pick lock (US46)."""
+    """A field left out keeps its value; `lock_at` and `reveal_at` sent as null clear them (US46, US48)."""
     payload = require_json_object(payload)
-    accept_only(payload, "name", "description", "listed", "deadline", "lock_at")
+    accept_only(
+        payload, "name", "description", "listed", "deadline", "lock_at", "pick_visibility", "reveal_at"
+    )
     if not payload:
         raise ValidationError("Send at least one field to change.")
     return PoolInput(
@@ -40,6 +57,12 @@ def parse_pool_changes(payload) -> PoolInput:
         deadline=_timestamp(payload["deadline"]) if "deadline" in payload else None,
         listed=_boolean(payload["listed"], "listed") if "listed" in payload else None,
         lock_at=_optional_timestamp(payload["lock_at"], "lock_at") if "lock_at" in payload else UNSET,
+        pick_visibility=_required_choice(payload["pick_visibility"], PickVisibility, "pick_visibility")
+        if "pick_visibility" in payload
+        else None,
+        reveal_at=_optional_timestamp(payload["reveal_at"], "reveal_at")
+        if "reveal_at" in payload
+        else UNSET,
     )
 
 
@@ -134,7 +157,7 @@ def _optional_timestamp(raw, field: str) -> datetime | None:
     return None if raw is None else _timestamp(raw, field)
 
 
-def _choice(raw, kind: type[AnswerType] | type[BetPresentation], field: str):
+def _choice(raw, kind: type[AnswerType] | type[BetPresentation] | type[PickVisibility], field: str):
     if raw is None:
         return None
     if not isinstance(raw, str) or raw.lower() not in [item.value for item in kind]:
@@ -142,12 +165,16 @@ def _choice(raw, kind: type[AnswerType] | type[BetPresentation], field: str):
     return kind(raw.lower())
 
 
-def _choice_error(kind: type[AnswerType] | type[BetPresentation], field: str) -> ValidationError:
+def _choice_error(
+    kind: type[AnswerType] | type[BetPresentation] | type[PickVisibility], field: str
+) -> ValidationError:
     allowed = " or ".join(f"'{item.value}'" for item in kind)
     return ValidationError(f"Field '{field}' must be {allowed}.")
 
 
-def _required_choice(raw, kind: type[AnswerType] | type[BetPresentation], field: str):
+def _required_choice(
+    raw, kind: type[AnswerType] | type[BetPresentation] | type[PickVisibility], field: str
+):
     """A value that was sent: null is refused, since leaving the field out is how to keep it."""
     if raw is None:
         raise _choice_error(kind, field)

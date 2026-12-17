@@ -20,6 +20,7 @@ const bet: Bet = {
 	answer_type: 'choice',
 	presentation: 'radio',
 	resolution: null,
+	revealed: true,
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' }
@@ -38,11 +39,10 @@ describe('ResolveControl', () => {
 		submittedAction.mockClear();
 	});
 
-	it('shows the winning Outcome once the Bet is resolved', async () => {
+	it('hides the resolution form once the Bet is resolved', async () => {
 		const screen = await render(ResolveControl, {
 			bet: { ...bet, resolution: { type: 'choice', winning_outcome_id: 'o2' } }
 		});
-		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved — winning outcome: Benfica');
 		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).not.toBeInTheDocument();
 	});
 
@@ -67,16 +67,14 @@ describe('ResolveControl', () => {
 		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).toBeEnabled();
 	});
 
-	it('shows the published status and hides the text resolution form', async () => {
+	it('hides the text resolution form after resolution', async () => {
 		const screen = await render(ResolveControl, { bet: { ...textBet, resolution: { type: 'text' } } });
-		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved');
 		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
 	});
 
-	it('shows a rejected confirmation alongside the published status after a reload', async () => {
+	it('shows a rejected confirmation after a reload', async () => {
 		page.form = { action: 'resolve', betId: 'b1', error: 'This bet is already resolved.' };
 		const screen = await render(ResolveControl, { bet: { ...textBet, resolution: { type: 'text' } } });
-		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved');
 		await expect.element(screen.getByRole('alert')).toHaveTextContent('This bet is already resolved.');
 	});
 

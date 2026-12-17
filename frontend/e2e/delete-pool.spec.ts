@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { logIn, waitForHydration } from './account.ts';
-import { betCard } from './pool.ts';
+import { backToPool, betCard, openManagePool } from './pool.ts';
 import { poolRows, resolve, seedBet, seedPick, seedPool, seedUser } from './seed.ts';
 
 // US52: Delete a Pool.
@@ -45,13 +45,11 @@ async function postDeleteAction(page: Page) {
 	});
 }
 
-const managePool = (page: Page) => page.getByRole('region', { name: 'Manage pool' });
-
 test('52.1 the Creator opens an inline confirmation for a Pool without resolved Bets', async ({ page }) => {
 	// Given an open Pool with unresolved Bets, viewed by its Creator.
 	const { creator, path } = await setupPool();
 	await openAs(page, path, creator.email);
-	const manage = managePool(page);
+	const manage = await openManagePool(page);
 	const confirmation = manage.getByRole('form', { name: confirmLabel });
 	await expect(confirmation).toHaveCount(0);
 
@@ -59,7 +57,7 @@ test('52.1 the Creator opens an inline confirmation for a Pool without resolved 
 	await manage.getByRole('button', { name: 'Delete pool', exact: true }).click();
 
 	// Then the confirmation appears within Manage pool on the same page.
-	await expect(page).toHaveURL(path);
+	await expect(page).toHaveURL(`${path}/manage`);
 	await expect(confirmation).toContainText('This will permanently delete the pool and all its bets, outcomes, and picks.');
 	await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeVisible();
 	await expect(confirmation.getByRole('button', { name: 'Confirm deletion' })).toBeVisible();
@@ -77,7 +75,7 @@ test('52.2 confirming returns home and hard-deletes a closed Pool, its Bets, Out
 	expect(before.picks).toHaveLength(2);
 
 	// When the Creator opens and confirms the deletion.
-	const manage = managePool(page);
+	const manage = await openManagePool(page);
 	await manage.getByRole('button', { name: 'Delete pool', exact: true }).click();
 	await manage.getByRole('form', { name: confirmLabel }).getByRole('button', { name: 'Confirm deletion' }).click();
 
@@ -92,7 +90,7 @@ test('52.3 cancelling leaves the Pool, its Bets, Outcomes and Picks unchanged', 
 	const { creator, poolId, betIds, path } = await setupPool();
 	await openAs(page, path, creator.email);
 	const before = await poolRows(poolId, betIds);
-	const manage = managePool(page);
+	const manage = await openManagePool(page);
 	const deleteButton = manage.getByRole('button', { name: 'Delete pool', exact: true });
 	await deleteButton.click();
 	const confirmation = manage.getByRole('form', { name: confirmLabel });
@@ -103,7 +101,7 @@ test('52.3 cancelling leaves the Pool, its Bets, Outcomes and Picks unchanged', 
 	// Then the Pool remains open on the same page and its data is unchanged.
 	await expect(confirmation).toHaveCount(0);
 	await expect(deleteButton).toBeVisible();
-	await expect(page).toHaveURL(path);
+	await expect(page).toHaveURL(`${path}/manage`);
 	expect(await poolRows(poolId, betIds)).toEqual(before);
 });
 
@@ -119,7 +117,7 @@ test('52.4 one resolved Bet hides Delete pool and the deletion action returns 40
 	await expect(memberScore.getByRole('cell')).toHaveText(['1', '1', '0']);
 
 	// When the Creator looks for the button and submits the deletion action anyway.
-	const manage = managePool(page);
+	const manage = await openManagePool(page);
 	await expect(manage).toBeVisible();
 	await expect(manage.getByRole('button', { name: 'Delete pool', exact: true })).toHaveCount(0);
 	const result = await postDeleteAction(page);
@@ -128,7 +126,7 @@ test('52.4 one resolved Bet hides Delete pool and the deletion action returns 40
 	expect(result).toMatchObject({ type: 'failure', status: 409 });
 	expect(result.data).toContain('This pool has a resolved bet.');
 	expect(await poolRows(poolId, betIds)).toEqual(before);
-	await page.reload();
+	await backToPool(page, path);
 	await expect(memberScore.getByRole('cell')).toHaveText(['1', '1', '0']);
 });
 

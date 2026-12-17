@@ -1,13 +1,12 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import { tick } from 'svelte';
 	import BetPicks from '#lib/components/BetPicks.svelte';
-	import CorrectPickers from '#lib/components/CorrectPickers.svelte';
 	import DeleteBetControl from '#lib/components/DeleteBetControl.svelte';
 	import EditBetControl from '#lib/components/EditBetControl.svelte';
 	import ResolveControl from '#lib/components/ResolveControl.svelte';
-	import { choiceInputClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
-	import { getWinningOutcomeId } from '#lib/pool.ts';
+	import { choiceInputClass, inputClass, labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
 	import type { Bet, BetStatus, Pick, PoolStatus, UserSummary } from '#lib/types.ts';
 
 	let {
@@ -39,20 +38,71 @@
 		} | null;
 	} = $props();
 	let submitting = $state(false);
+	let choiceDraft = $state<string | null>(null);
+	let choiceError = $state<string | null>(null);
 	const status = $derived<BetStatus>(bet.resolution ? 'RESOLVED' : poolStatus);
 	const awaitingResolution = $derived(isCreator && poolStatus !== 'OPEN' && !bet.resolution);
-	const winningOutcomeId = $derived(getWinningOutcomeId(bet));
-	const selected = $derived(form?.outcomeId ?? pick?.outcome_id ?? '');
+	const selected = $derived(choiceDraft ?? form?.outcomeId ?? pick?.outcome_id ?? '');
 	const isText = $derived(bet.answer_type === 'text');
 	// One switch for the wording: text Bets take answers, choice Bets take picks.
 	const noun = $derived(isText ? 'answer' : 'pick');
-	const Noun = $derived(isText ? 'Answer' : 'Pick');
+	const error = $derived(isText || choiceDraft === null ? form?.error : choiceError);
 	// What the User saved, as it reads on screen: an option's label or their own text.
 	const picked = $derived(
 		isText ? (pick?.answer_text ?? undefined) : bet.options.find((option) => option.id === pick?.outcome_id)?.label
 	);
 	// After a failed submission, keep what was typed rather than the saved answer.
 	const typed = $derived(form?.error ? (form.answerText ?? '') : (pick?.answer_text ?? ''));
+
+	function saveChoice(event: Event) {
+		const input = event.currentTarget as HTMLInputElement | HTMLSelectElement;
+		choiceDraft = input.value;
+		if (!submitting) input.form?.requestSubmit();
+	}
+
+	const submitPick: SubmitFunction = ({ cancel, formData, formElement }) => {
+		if (submitting) {
+			cancel();
+			return;
+		}
+		const outcome = isText ? null : String(formData.get('outcome_id') ?? '');
+		if (outcome !== null) {
+			choiceDraft = outcome;
+			choiceError = null;
+		}
+		submitting = true;
+
+		return async ({ update, result }) => {
+			try {
+				// The user may have navigated away before the write finished.
+				if (!formElement.isConnected) return;
+				if (outcome !== null && result.type === 'error') {
+					choiceError = 'Could not save your pick. Try again.';
+					await invalidateAll();
+				} else {
+					await update({ reset: false });
+					if (result.type === 'failure') {
+						if (outcome !== null) {
+							choiceError = typeof result.data?.error === 'string' ? result.data.error : 'Could not save your pick. Try again.';
+						}
+						// Picking might have closed while this page was open.
+						await invalidateAll();
+					}
+				}
+			} finally {
+				submitting = false;
+			}
+
+			if (outcome === null || status !== 'OPEN' || !formElement.isConnected) return;
+			// A later selection waits for the current write, so an older request cannot overwrite it.
+			if (choiceDraft !== outcome) {
+				await tick();
+				if (!submitting && formElement.isConnected && status === 'OPEN') formElement.requestSubmit();
+			} else if (result.type === 'success') {
+				choiceDraft = null;
+			}
+		};
+	};
 </script>
 
 <article class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
@@ -67,16 +117,16 @@
 		{/if}
 	</div>
 	<EditBetControl {bet} {poolStatus} />
-	{#if form?.error}
+	{#if error}
 		<p
 			role="alert"
 			class="mt-4 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2.5 text-sm text-[var(--danger)]"
 		>
-			{form.error}
+			{error}
 		</p>
 	{/if}
-	{#if form?.saved}
-		<p role="status" class="mt-4 text-sm font-semibold text-[var(--accent)]">{Noun} saved.</p>
+	{#if isText && form?.saved}
+		<p role="status" class="mt-4 text-sm font-semibold text-[var(--accent)]">Answer saved.</p>
 	{/if}
 
 	{#if status === 'OPEN' && loggedIn && user && member}
@@ -84,18 +134,7 @@
 			method="POST"
 			action="?/pick"
 			class="mt-4 space-y-4"
-			use:enhance={() => {
-				submitting = true;
-				return async ({ update, result }) => {
-					// Keep the inputs: an unchanged answer would not write its value back after a reset.
-					await update({ reset: false });
-					// The shared deadline may have passed since this page was loaded.
-					if (result.type === 'failure') {
-						await invalidateAll();
-					}
-					submitting = false;
-				};
-			}}
+			use:enhance={submitPick}
 		>
 			<input type="hidden" name="bet_id" value={bet.id} />
 			{#if isText}
@@ -113,8 +152,8 @@
 				<p id={`answer-hint-${bet.id}`} class="mt-1 text-xs text-[var(--text-subtle)]">Up to 500 characters.</p>
 			{:else if bet.presentation === 'dropdown'}
 				<label for={`outcome-${bet.id}`} class={labelClass}>Your pick</label>
-				<select id={`outcome-${bet.id}`} name="outcome_id" required class={inputClass}>
-					<option value="">Select an option</option>
+				<select id={`outcome-${bet.id}`} name="outcome_id" required class={inputClass} onchange={saveChoice}>
+					<option value="" disabled selected={selected === ''}>Select an option</option>
 					{#each bet.options as option (option.id)}
 						<option value={option.id} selected={selected === option.id}>{option.label}</option>
 					{/each}
@@ -133,6 +172,7 @@
 									value={option.id}
 									required
 									checked={selected === option.id}
+									onchange={saveChoice}
 									class={choiceInputClass}
 								/>
 								<span>{option.label}</span>
@@ -146,39 +186,47 @@
 					</div>
 				</fieldset>
 			{/if}
-			<div class="flex flex-wrap items-center gap-4 border-t border-[var(--border)] pt-4">
-				<button type="submit" disabled={submitting} class={submitClass}>
-					{submitting ? 'Saving…' : `${pick ? 'Change' : 'Save'} ${noun}`}
-				</button>
-				{#if picked}
-					<span class="min-w-0 text-xs text-[var(--text-muted)] wrap-anywhere">Saved: {picked}</span>
-				{/if}
-			</div>
+			{#if isText}
+				<div class="flex flex-wrap items-center gap-4 border-t border-[var(--border)] pt-4">
+					<button type="submit" disabled={submitting} class={submitClass}>
+						{submitting ? 'Saving…' : pick ? 'Change answer' : 'Save answer'}
+					</button>
+					{#if picked}
+						<span class="min-w-0 text-xs text-[var(--text-muted)] wrap-anywhere">Saved: {picked}</span>
+					{/if}
+				</div>
+			{:else}
+				<div class="flex min-h-5 flex-wrap items-center gap-2">
+					<p role="status" class="min-w-0 text-xs text-[var(--text-muted)] wrap-anywhere">
+						{#if submitting}
+							Saving pick…
+						{:else if picked}
+							Saved: {picked}
+						{/if}
+					</p>
+					{#if error && selected && !submitting}
+						<button type="submit" class={secondaryButtonClass}>Retry pick</button>
+					{/if}
+				</div>
+				<noscript><button type="submit" class={submitClass}>Save pick</button></noscript>
+			{/if}
 		</form>
 	{:else}
-		{#if !isText}
+		{#if !isText && !bet.resolution}
 			<ul class="mt-4 grid gap-2 sm:grid-cols-2">
 				{#each bet.options as option (option.id)}
-					<li
-						class={[
-							'rounded-xl border px-3.5 py-2.5 text-sm',
-							winningOutcomeId === option.id
-								? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--text)]'
-								: 'border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]'
-						]}
-					>
+					<li class="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2.5 text-sm text-[var(--text)]">
 						{option.label}
-						{#if winningOutcomeId === option.id}
-							<strong class="ml-2 font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">Winner</strong>
-						{/if}
 					</li>
 				{/each}
 			</ul>
 		{/if}
 		{#if status === 'LOCKED'}
 			<p class="mt-4 text-sm font-semibold text-[var(--warn)]">Picks are locked.</p>
-		{:else if status !== 'OPEN'}
-			<p class="mt-4 text-sm font-semibold text-[var(--text)]">{Noun}s are closed.</p>
+		{:else if status === 'CLOSED'}
+			<p class="mt-4 text-sm font-semibold text-[var(--text)]">
+				{isText ? 'Answers' : 'Picks'} are closed.{isCreator ? '' : ' Result pending.'}
+			</p>
 		{/if}
 		{#if !loggedIn}
 			<p class="mt-3 text-sm text-[var(--text-muted)]">
@@ -193,9 +241,16 @@
 				What now?
 			</a>
 		{:else if picked}
-			<p class="mt-3 text-sm text-[var(--text-muted)] wrap-anywhere">
-				Your {noun}: <strong class="text-[var(--text)]">{picked}</strong>
-			</p>
+			{#if !bet.resolution || poolStatus === 'OPEN' || poolStatus === 'LOCKED'}
+				<p class="mt-3 text-sm text-[var(--text-muted)] wrap-anywhere">
+					Your {noun}: <strong class="text-[var(--text)]">{picked}</strong>
+				</p>
+			{/if}
+			{#if pick?.results_at_reveal}
+				<p class="mt-1.5 text-sm font-semibold text-[var(--accent)]" role="status">
+					Resolved: results at the reveal
+				</p>
+			{/if}
 		{:else if status === 'OPEN' && !member}
 			<p class="mt-3 text-sm text-[var(--text-muted)]">Join this pool to save your {noun}.</p>
 		{:else}
@@ -206,6 +261,5 @@
 	{/if}
 	<BetPicks {bet} />
 	<ResolveControl {bet} />
-	<CorrectPickers {bet} />
 	<DeleteBetControl {bet} />
 </article>
