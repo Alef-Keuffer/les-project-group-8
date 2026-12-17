@@ -2,7 +2,12 @@ import { Marked, type Token, type Tokens } from 'marked';
 import { split, type Link } from './claim.ts';
 
 /** One row of a coverage table: percentages as numbers, null where the table has none (a file with no branches). */
-export type Row = { file: string; line: number | null; branch: number | null; branches: number | null };
+export type Row = {
+	file: string;
+	line: number | null;
+	branch: number | null;
+	branches: number | null;
+};
 /** One coverage table of the metrics report, named by the bold word before it ("Backend", "Frontend"). */
 export type Suite = { name: string; files: Row[]; total: Row | null };
 
@@ -62,13 +67,24 @@ export function testingReport(markdown: string): TestingReport {
 	const marked = new Marked({ gfm: true });
 	const part = split(marked.lexer(markdown)).find((p) => p.heading?.text === 'Testing policy');
 	if (!part)
-		return { policy: null, coverage: null, suites: [], services: null, knownGaps: [], untested: [] };
+		return {
+			policy: null,
+			coverage: null,
+			suites: [],
+			services: null,
+			knownGaps: [],
+			untested: []
+		};
 	const at = part.body.findIndex(
 		(t) => t.type === 'heading' && (t as Tokens.Heading).depth === 3 && t.text === 'Coverage'
 	);
 	const before = at < 0 ? part.body : part.body.slice(0, at);
 	const report = at < 0 ? [] : part.body.slice(at + 1);
-	const raw = (tokens: Token[]) => tokens.map((t) => t.raw).join('').trim();
+	const raw = (tokens: Token[]) =>
+		tokens
+			.map((t) => t.raw)
+			.join('')
+			.trim();
 
 	const all = suites(report);
 	const services = all.flatMap((s) => s.files).filter((r) => r.file.endsWith('service.py'));

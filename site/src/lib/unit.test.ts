@@ -82,7 +82,9 @@ describe('testingReport', () => {
 	});
 
 	it('lists the files the metrics show with no line covered', () => {
-		expect(testingReport(doc).untested).toEqual([{ suite: 'Frontend', file: 'src/lib/account.ts' }]);
+		expect(testingReport(doc).untested).toEqual([
+			{ suite: 'Frontend', file: 'src/lib/account.ts' }
+		]);
 	});
 
 	it('splits the policy from the coverage report, without the other sections', () => {

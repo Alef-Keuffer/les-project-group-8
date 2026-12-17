@@ -283,6 +283,15 @@ ref.
   reason, if any, and a gap. The live ACs of Done stories with no test are
   the page's gaps. `traceability/`, the old explorer (grilling Q12), now
   redirects here.
+- **Unit Tests** (`lines/unit/`). From the first Markdown file the claim's
+  Unit Tests section links, the testing document
+  ([`testingReport`](../site/src/lib/unit.ts)): its `## Testing policy` and its
+  `### Coverage` metrics report, rendered side by side, with figures from the
+  coverage tables (branch coverage of the domain services, weighted by
+  branches, and of each suite). Its gaps are the policy's "Known gaps" line,
+  one per issue, and every file the report shows at 0% of lines. Tests per
+  pull request are a stated gap until a snapshot lists them; the page links
+  the compare from the previous tag instead.
 - **MVP burn-up.** `progress/` plots, per tag, the stories Done and the
   stories in scope, the denominator, so a drop reads as scope growth (grilling
   Q25, Q25b). Its headline is this ref's MVP progress, "N of M stories".
