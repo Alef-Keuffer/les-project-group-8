@@ -30,7 +30,7 @@ Before changing backend code, read the [dependency rules](docs/architecture.md#d
 
 ### Visual captures
 
-A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`. A PR that adds or changes any user-facing route, panel, modal, or collapsed/interactive UI state adds or updates its capture in `frontend/e2e/screens.showcase.ts` so the PR's screenshot diff shows the change (guarding newly introduced triggers with `if (await locator.count())` so the base capture still passes).
+A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`. A PR that adds or changes any user-facing route, panel, modal, or collapsed/interactive UI state adds or updates its capture in `frontend/e2e/screens.showcase.ts` so the PR's screenshot diff shows the change (guarding newly introduced triggers with `if (await locator.count())` so the base capture still passes). Site pages are captured automatically from `site/build/` (`site/e2e/screens.showcase.ts`); a site PR adds a capture there only for an interactive state, such as an expanded section.
 
 ### Writing docs
 
