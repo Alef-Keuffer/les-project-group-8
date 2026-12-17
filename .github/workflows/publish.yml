@@ -105,6 +105,8 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_publish_views.py'
           python3 -m unittest discover -s scripts -p 'test_product_increment.py'
           python3 -m unittest discover -s scripts -p 'test_iteration_backlog.py'
+          python3 -m unittest discover -s scripts -p 'test_iteration_panel.py'
+          python3 -m unittest discover -s scripts -p 'test_board.py'
 
       # The same generator as the Traceability check, with the story issues and board read through PROJECT_TOKEN.
       - name: Generate the views
@@ -147,6 +149,9 @@ jobs:
           if [ -f "$OUT/backlog.md" ]; then
             { echo; cat "$OUT/backlog.md"; } >> "$OUT/views.md"
           fi
+          # The site's iteration panel and flow chart (grilling Q25b). Without PROJECT_TOKEN it warns, and the page says so.
+          GH_TOKEN=${PROJECT_TOKEN:-$GH_TOKEN} python3 scripts/iteration_panel.py "$OUT/iterations.json" \
+            --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
 
       # The site (grilling Q10, Q13): the claim's visual layer, with the files above next to it.
       - name: Setup pnpm

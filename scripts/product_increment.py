@@ -17,7 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from traceability import ITERATION_PROJECT, stories_count, warn
+from board import PREFIX, READ_ERRORS, current_board, warn
+from traceability import stories_count
 
 
 def gh(*args):
@@ -44,10 +45,7 @@ def fetch_board(numbers, repo, iteration):
     )
     # `id` keeps the selection valid when there are no story issues; it is skipped below.
     issues = " ".join(["id"] + [f"i{n}: issue(number: {int(n)}) {{ {fields} }}" for n in numbers])
-    query = (
-        f'query {{ organization(login: "{owner}") {{ projectsV2(first: 100) {{ nodes {{ number title closed url }} }} }} '
-        f'repository(owner: "{owner}", name: "{name}") {{ {issues} }} }}'
-    )
+    query = f'query {{ repository(owner: "{owner}", name: "{name}") {{ {issues} }} }}'
     # gh exits 1 on any partial error, such as one missing issue: keep the data it read and warn about the rest.
     out = subprocess.run(["gh", "api", "graphql", "-f", f"query={query}"], capture_output=True, text=True)
     try:
@@ -57,19 +55,19 @@ def fetch_board(numbers, repo, iteration):
     for error in body.get("errors") or []:
         warn(f"Reading the story issues: {error.get('message', error)}")
     data = body.get("data") or {}
-    if not data.get("organization") or not data.get("repository"):
+    if not data.get("repository"):
         reason = body.get("message") or out.stderr.strip() or f"gh exited {out.returncode}"
         warn(f"Could not read the iteration board, so the Delivered table is not available: {reason}")
         return None
-    boards = [p for p in data["organization"]["projectsV2"]["nodes"] if p and p["title"].startswith(ITERATION_PROJECT)]
-    if iteration is None:
-        boards = [p for p in boards if not p["closed"]]
-    else:
-        boards = [p for p in boards if p["title"] == f"{ITERATION_PROJECT} {iteration}"]
-    if not boards:
-        warn(f"No {ITERATION_PROJECT} {iteration or ''} board found, so the Delivered table is not available.")
+    try:
+        board = current_board(owner, iteration)
+    except READ_ERRORS as error:
+        warn(f"Could not read the iteration board, so the Delivered table is not available: "
+             f"{getattr(error, 'stderr', None) or error!r}")
         return None
-    board = max(boards, key=lambda p: p["number"])
+    if board is None:
+        warn(f"No {PREFIX} {iteration or ''} board found, so the Delivered table is not available.")
+        return None
     found = {alias[1:]: item for alias, item in data["repository"].items() if alias != "id" and item}
     return {
         "board": board["title"],

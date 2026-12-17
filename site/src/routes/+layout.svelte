@@ -12,7 +12,8 @@
 		<a href={resolve('retrospectives/')}>Retrospective chain</a> ·
 		<a href={resolve('gallery/')}>Story gallery</a> ·
 		<a href={resolve('traceability/')}>Traceability explorer</a> ·
-		<a href={resolve('progress/')}>MVP burn-up</a>
+		<a href={resolve('progress/')}>MVP burn-up</a> ·
+		<a href={resolve('iterations/')}>Iterations</a>
 	</nav>
 </header>
 

@@ -424,23 +424,28 @@ def gh_issue(state="OPEN", reason=None, labels=(), boards=()):
 
 
 def gh_response(issues, errors=None):
-    """A `gh api graphql` stdout: projects 3 (closed) and 7, 9 (open iterations, 9 current) and 8 (not an iteration)."""
-    projects = [
-        {"number": 3, "title": "Group 8 — Iteration 3", "closed": True},
-        {"number": 7, "title": "Group 8 — Iteration 1", "closed": False},
-        {"number": 9, "title": "Group 8 — Iteration 2", "closed": False},
-        {"number": 8, "title": "Group 8 — Backlog", "closed": False},
-    ]
-    body = {"data": {"organization": {"projectsV2": {"nodes": projects}}, "repository": issues}}
+    """A `gh api graphql` stdout for the story issues."""
+    body = {"data": {"repository": issues}}
     return json.dumps(body | ({"errors": errors} if errors else {}))
+
+
+# The board lookup's stdout: projects 3 (closed) and 7, 9 (open iterations, 9 current) and 8 (not an iteration).
+BOARDS = json.dumps({"data": {"organization": {"projectsV2": {"pageInfo": {"hasNextPage": False}, "nodes": [
+    {"number": 3, "title": "Group 8 — Iteration 3", "closed": True},
+    {"number": 7, "title": "Group 8 — Iteration 1", "closed": False},
+    {"number": 9, "title": "Group 8 — Iteration 2", "closed": False},
+    {"number": 8, "title": "Group 8 — Backlog", "closed": False},
+]}}}})
 
 
 class FetchIssuesTest(unittest.TestCase):
     """fetch_issues reads GitHub's GraphQL answer, and never fails the check when GitHub cannot be read."""
 
-    def fetch(self, stdout, returncode=0, stderr=""):
+    def fetch(self, stdout, returncode=0, stderr="", boards=(BOARDS, 0)):
         def run(args, check=False, **_):
-            done = CompletedProcess(args, returncode, stdout, stderr)
+            # The board lookup asks for projectsV2; every other call reads the story issues.
+            done = (CompletedProcess(args, boards[1], boards[0], "") if "projectsV2" in args[4]
+                    else CompletedProcess(args, returncode, stdout, stderr))
             if check:
                 done.check_returncode()  # as subprocess.run does
             return done
@@ -475,6 +480,16 @@ class FetchIssuesTest(unittest.TestCase):
         self.assertEqual(found, {})
         self.assertIn("::warning::", warnings)
         self.assertIn("Bad credentials", warnings)
+
+    def test_an_unreadable_board_gives_no_issues_and_a_warning(self):
+        found, warnings = self.fetch(gh_response({"i1": gh_issue(), "i2": None}), boards=("", 1))
+        self.assertEqual(found, {})
+        self.assertIn("::warning::", warnings)
+
+    def test_no_story_issues_read_nothing_from_github(self):
+        with mock.patch("traceability.subprocess.run") as run:
+            self.assertEqual(fetch_issues([], "owner/repo"), {})
+        run.assert_not_called()
 
     def test_no_output_at_all_gives_no_issues_and_a_warning(self):
         found, warnings = self.fetch("", 4, "To get started with GitHub CLI, please run:  gh auth login\n")
