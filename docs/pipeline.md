@@ -215,6 +215,11 @@ ref.
   Product Increment (the MVP progress when there is none). The header links
   `increment.md` and `backlog.md` when they were generated. The mapping is `VIEWS_FOR` in
   [`site/src/lib/claim.ts`](../site/src/lib/claim.ts).
+- **Traceability explorer.** `traceability/` lists every story, AC, test and
+  result in `traceability.json` (grilling Q12), filtered by outcome, epic or
+  gaps only; an untested AC shows its `manual:` reason. Each test links its
+  source file (its `file` in the JSON) at the tag or commit, and the run its
+  suite's results came from.
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.
@@ -325,7 +330,7 @@ rather than show a deflated count. An `Obsolete` story's ACs are not gaps.
 | `stories[].frontmatter` | The story file's frontmatter as strings (`outcome`, `epic`, `issue`, `route`, `amends`, a legacy `status`), without `manual`. |
 | `stories[].status` | The derived status: `Done`, `Obsolete`, `Later`, `Next`, `In progress` or `Unknown`. |
 | `stories[].stretch` | `true` when the story's issue is labelled `stretch`. |
-| `stories[].acs[]` | `id`, `superseded`, `live` (counted in the matrix), `manual` (the reason, or `null`) and `tests[]`, each with `suite` (`backend` or `e2e`), `name` and `result` (`passed`, `failed`, `skipped` or `no result yet`). |
+| `stories[].acs[]` | `id`, `superseded`, `live` (counted in the matrix), `manual` (the reason, or `null`) and `tests[]`, each with `suite` (`backend` or `e2e`), `name`, `result` (`passed`, `failed`, `skipped` or `no result yet`) and `file`, the test's repo path: from the source for a scanned test, from the JUnit classname for one with a result (pytest runs in `backend/`, Playwright's `testDir` is `e2e`). |
 | `progress.available` | `false` when a story in scope is `Unknown`: then `done` undercounts, so show no figure. |
 | `progress.overall` | `{"done": N, "total": M, "unknown": U}` for the MVP; `U` is the stories in scope that are `Unknown`. |
 | `progress.outcomes` | The same per outcome: `{"O1": {"done": N, "total": M, "unknown": U}, …}`, for the outcomes with a story in scope; an outcome with `U` above 0 has no figure. |

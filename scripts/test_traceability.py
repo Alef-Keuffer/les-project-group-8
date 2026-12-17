@@ -245,16 +245,32 @@ class TraceabilityTest(unittest.TestCase):
         report = self.build()
         self.assertEqual(
             self.ac(report, "58.1")["tests"],
-            [{"suite": "backend", "name": "backend/tests/acceptance/test_us58.py::test_sign_up_sends_mail", "result": "no result yet"}],
+            [{"suite": "backend", "name": "backend/tests/acceptance/test_us58.py::test_sign_up_sends_mail", "result": "no result yet",
+              "file": "backend/tests/acceptance/test_us58.py"}],
         )
 
     def test_junit_results_replace_the_scanned_tests_of_their_suite(self):
         report = self.build(backend=JUNIT_BACKEND, e2e=JUNIT_E2E_FAILED)
         self.assertEqual(
             self.ac(report, "1.2")["tests"],
-            [{"suite": "backend", "name": "tests.acceptance.test_us58::test_sign_up_sends_mail", "result": "passed"}],
+            [{"suite": "backend", "name": "tests.acceptance.test_us58::test_sign_up_sends_mail", "result": "passed",
+              "file": "backend/tests/acceptance/test_us58.py"}],
         )
         self.assertEqual(self.ac(report, "58.2")["tests"][0]["result"], "failed")
+        self.assertEqual(self.ac(report, "58.2")["tests"][0]["file"], "frontend/e2e/signup.spec.ts")
+
+    def test_a_junit_test_in_a_class_maps_to_its_module_file(self):
+        junit = JUNIT_BACKEND.replace('classname="tests.acceptance.test_us58"', 'classname="tests.acceptance.test_us58.TestMail"', 1)
+        self.assertEqual(
+            [test["file"] for test in self.ac(self.build(backend=junit), "58.1")["tests"]],
+            ["backend/tests/acceptance/test_us58.py"],
+        )
+
+    def test_every_test_file_exists_in_the_real_tree(self):
+        root = Path(__file__).resolve().parent.parent
+        files = {test["file"] for story in build(root, {})["stories"] for ac in story["acs"] for test in ac["tests"]}
+        self.assertTrue(files)
+        self.assertEqual([file for file in sorted(files) if not (root / file).is_file()], [])
 
     def test_the_markdown_matrix_lists_story_ac_test_and_result(self):
         markdown = render_markdown(self.build(backend=JUNIT_BACKEND))

@@ -121,7 +121,7 @@ def pytestmark(body):
 
 
 def scan_backend(root):
-    """[(name, ac_ids)] of the pytest tests that carry the `ac` marker, on the function, its class or the module."""
+    """[(name, ac_ids, file)] of the pytest tests that carry the `ac` marker, on the function, its class or the module."""
     tests = []
     for path in sorted((root / "backend/tests").rglob("test_*.py")):
         tree = ast.parse(path.read_text())
@@ -135,7 +135,7 @@ def scan_backend(root):
                 elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
                     ids = inherited + marker_ids(node.decorator_list)
                     if ids:
-                        tests.append((f"{where}::{prefix}{node.name}", ids))
+                        tests.append((f"{where}::{prefix}{node.name}", ids, where))
 
         visit(tree.body, "", marker_ids(pytestmark(tree.body)))
     return tests
@@ -189,7 +189,7 @@ def group_end(source, start):
 
 
 def scan_e2e(root):
-    """[(name, ac_ids)] of the Playwright tests tagged `@ac:<id>`, on the test or on a test.describe around it."""
+    """[(name, ac_ids, file)] of the Playwright tests tagged `@ac:<id>`, on the test or on a test.describe around it."""
     tests = []
     for path in sorted((root / "frontend/e2e").glob("*.spec.ts")):
         where = path.relative_to(root).as_posix()
@@ -211,12 +211,12 @@ def scan_e2e(root):
             around = [call for call in calls if call[2] and call[0] < start < call[1]]
             ids = [ac_id for call in around for ac_id in call[4]] + own
             if ids:
-                tests.append((" › ".join([where] + [call[3] for call in around] + [title]), ids))
+                tests.append((" › ".join([where] + [call[3] for call in around] + [title]), ids, where))
     return tests
 
 
-def read_junit(path, separator):
-    """[(name, ac_ids, result)] of every testcase in a JUnit file that has `ac` properties."""
+def read_junit(path, separator, file_of):
+    """[(name, ac_ids, result, file)] of every testcase in a JUnit file that has `ac` properties."""
     tests = []
     for case in ET.parse(path).iter("testcase"):
         ids = [p.get("value") for p in case.iter("property") if p.get("name") == "ac"]
@@ -228,14 +228,23 @@ def read_junit(path, separator):
             result = "skipped"
         else:
             result = "passed"
-        tests.append((f"{case.get('classname')}{separator}{case.get('name')}", ids, result))
+        classname = case.get("classname")
+        tests.append((f"{classname}{separator}{case.get('name')}", ids, result, file_of(classname)))
     return tests
 
 
-# Each suite: how to find its tests in the source, and how its JUnit joins classname and name.
+def backend_file(classname):
+    """The repo path of a pytest classname: pytest runs in backend/, and a class (Test*) follows its module (test_*)."""
+    parts = classname.split(".")
+    module = max((i for i, part in enumerate(parts) if part.startswith("test_")), default=len(parts) - 1)
+    return f"backend/{'/'.join(parts[:module + 1])}.py"
+
+
+# Each suite: how to find its tests in the source, how its JUnit joins classname and name, and the file a classname
+# is in (Playwright's classname is the spec's path under its testDir, e2e).
 SUITES = {
-    "backend": {"scan": scan_backend, "separator": "::"},
-    "e2e": {"scan": scan_e2e, "separator": " › "},
+    "backend": {"scan": scan_backend, "separator": "::", "file": backend_file},
+    "e2e": {"scan": scan_e2e, "separator": " › ", "file": lambda classname: f"frontend/e2e/{classname}"},
 }
 
 
@@ -347,21 +356,21 @@ def build(root, junit, issues=None):
             ac["live"] = story["status"] != "Obsolete" and not ac["superseded"]
     acs = {ac["id"]: ac for story in stories for ac in story["acs"]}
     for suite, spec in SUITES.items():
-        scanned = [(name, ids, NO_RESULT) for name, ids in spec["scan"](root)]
+        scanned = [(name, ids, NO_RESULT, file) for name, ids, file in spec["scan"](root)]
         # With JUnit, its tests carry the results; a test absent from it (deleted since the run) is still checked
         # from the source, with no result so it joins no AC.
         tests = (
-            (read_junit(junit[suite]["path"], spec["separator"]) + [(name, ids, None) for name, ids, _ in scanned])
+            (read_junit(junit[suite]["path"], spec["separator"], spec["file"]) + [(name, ids, None, file) for name, ids, _, file in scanned])
             if suite in junit else scanned
         )
-        for name, ids, result in tests:
+        for name, ids, result, file in tests:
             for ac_id in dict.fromkeys(ids):
                 if ac_id not in acs:
                     errors.append(f"{name} names unknown AC {ac_id}")
                 elif acs[ac_id]["superseded"]:
                     errors.append(f"{name} names superseded AC {ac_id}")
                 elif result:
-                    acs[ac_id]["tests"].append({"suite": suite, "name": name, "result": result})
+                    acs[ac_id]["tests"].append({"suite": suite, "name": name, "result": result, "file": file})
     gaps = [
         {"story": story["id"], "ac": ac["id"], "manual": ac["manual"]}
         for story in stories for ac in story["acs"] if ac["live"] and not ac["tests"]
