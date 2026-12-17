@@ -73,6 +73,7 @@ word. The AI's questions are shortened to their decision and recommended answer.
 | 19 | Story recordings | The card shows the recording's last frame (the story's outcome) and plays on hover, tap or scroll into view; still under `prefers-reduced-motion` until clicked. Same for the first screen's core journey. A recording whose last frame misses its outcome gets a final pause in `stories.story.ts`. |
 | 20 | Iterations 0–3 | No `/iter-1/` to `/iter-3/`: the old tags lack summaries and snapshot data. They stay as burn-up and velocity points linking their claims. |
 | 21 | ADR | [ADR 0017](../../../adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract.md), superseding Q10 of the link-maxxing session. |
+| 22 | Prototype verdict | Home: the hero of variant A (journey recording, MVP progress, both environments) above the ledger of variant C (one row per line, sentence and figure, expanding in place to its visual). Each closed row also gets a small visual (meter, sparkline or chip). Line pages follow the Acceptance Tests page: summary and figures, then the main visual, then the evidence with tests collapsed to counts and gaps shown. The grid (A) is too heavy and the chapters (B) too long for a grader scanning ten lines. The prototype is on the local branch `prototype/pages-site-redesign`. |
 
 ## 4. In Alef's words
 
