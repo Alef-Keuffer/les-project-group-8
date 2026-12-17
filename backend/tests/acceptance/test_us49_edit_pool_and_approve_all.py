@@ -41,6 +41,7 @@ def pool_of_ana(client, user_repo, now):
 
 
 @pytest.mark.parametrize("closed", [False, True], ids=["open", "closed"])
+@pytest.mark.ac("49.1")
 def test_creator_edits_name_description_and_listed_open_or_closed(client, pool_of_ana, clock, now, closed):
     # Given my Pool, either open or past its deadline (Closed)
     pool, (_, ana_headers), (_, bruno_headers) = pool_of_ana
@@ -68,6 +69,7 @@ def test_creator_edits_name_description_and_listed_open_or_closed(client, pool_o
     assert [item["id"] for item in client.get("/api/pools").get_json()] == []
 
 
+@pytest.mark.ac("49.1")
 def test_omitted_fields_keep_their_values_when_editing_partial_details(client, pool_of_ana):
     # Given my Pool with its original name, description and listed flag
     pool, (_, ana_headers), _ = pool_of_ana
@@ -93,6 +95,7 @@ def test_omitted_fields_keep_their_values_when_editing_partial_details(client, p
     assert cleared.get_json()["listed"] is False
 
 
+@pytest.mark.ac("45.5")
 def test_closed_pool_rejects_deadline_even_when_details_also_sent(client, pool_of_ana, clock, now):
     # Given my Pool, past its deadline (Closed)
     pool, (_, ana_headers), _ = pool_of_ana
@@ -140,6 +143,7 @@ def test_closed_pool_rejects_deadline_even_when_details_also_sent(client, pool_o
         "null-listed",
     ],
 )
+@pytest.mark.ac("49.2")
 def test_invalid_details_get_the_create_endpoints_errors_and_change_nothing(client, pool_of_ana, payload, error):
     # Given my open Pool
     pool, (_, ana_headers), _ = pool_of_ana
@@ -156,6 +160,7 @@ def test_invalid_details_get_the_create_endpoints_errors_and_change_nothing(clie
     )
 
 
+@pytest.mark.ac("49.3")
 def test_only_the_creator_can_edit_pool_details(client, pool_of_ana):
     # Given a Pool created by Ana, where Bruno is a Member
     pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
@@ -177,6 +182,7 @@ def test_only_the_creator_can_edit_pool_details(client, pool_of_ana):
     )
 
 
+@pytest.mark.no_ac("API convention: 401 without a token, 404 for an unknown Pool")
 def test_editing_pool_requires_login_and_existing_pool(client, pool_of_ana):
     # Given an existing Pool and a signed-in User
     pool, (_, ana_headers), _ = pool_of_ana
@@ -190,6 +196,7 @@ def test_editing_pool_requires_login_and_existing_pool(client, pool_of_ana):
     assert (missing.status_code, missing.get_json()) == (404, {"error": "Pool not found."})
 
 
+@pytest.mark.ac("49.4")
 def test_creator_approves_all_pending_join_requests_oldest_first(client, pool_of_ana, user_repo):
     # Given an open Pool where Diogo is already a Member, and Bruno then Carla asked to join
     pool, (ana, ana_headers), (bruno, bruno_headers) = pool_of_ana
@@ -228,6 +235,7 @@ def test_creator_approves_all_pending_join_requests_oldest_first(client, pool_of
         assert picked.status_code == 201
 
 
+@pytest.mark.ac("49.4")
 def test_approve_all_with_no_pending_requests_returns_empty_list(client, pool_of_ana):
     # Given an open Pool with no pending Join requests
     pool, (_, ana_headers), _ = pool_of_ana
@@ -241,6 +249,7 @@ def test_approve_all_with_no_pending_requests_returns_empty_list(client, pool_of
 
 
 @pytest.mark.parametrize("has_pending", [True, False], ids=["with-pending", "no-pending"])
+@pytest.mark.ac("49.5")
 def test_approve_all_is_refused_after_the_lock_and_keeps_requests(
     client, pool_of_ana, clock, now, has_pending
 ):
@@ -261,6 +270,7 @@ def test_approve_all_is_refused_after_the_lock_and_keeps_requests(
         assert [item["user"]["id"] for item in pending] == [bruno.id]
 
 
+@pytest.mark.no_ac("Creator-only guard on approve-all; no US49 AC names it")
 def test_only_the_creator_can_approve_all_requests(client, pool_of_ana, user_repo):
     # Given an open Pool with a pending Join request from Carla
     pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
@@ -285,6 +295,7 @@ def test_only_the_creator_can_approve_all_requests(client, pool_of_ana, user_rep
     ],
     ids=["body-field", "non-object"],
 )
+@pytest.mark.no_ac("API convention: approve-all takes no body fields")
 def test_approve_all_rejects_body_fields(client, pool_of_ana, body, error):
     # Given my open Pool
     pool, (_, ana_headers), _ = pool_of_ana
@@ -297,6 +308,7 @@ def test_approve_all_rejects_body_fields(client, pool_of_ana, body, error):
     assert response.get_json() == {"error": error}
 
 
+@pytest.mark.no_ac("API convention: 401 without a token, 404 for an unknown Pool")
 def test_approve_all_requires_login_and_existing_pool(client, pool_of_ana):
     # Given an existing Pool and a signed-in User
     pool, (_, ana_headers), _ = pool_of_ana

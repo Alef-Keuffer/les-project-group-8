@@ -20,6 +20,7 @@ from tests.acceptance.steps import (
 )
 
 
+@pytest.mark.ac("56.1")
 @pytest.mark.parametrize("answer_type", ["choice", "text"])
 def test_member_can_withdraw_and_pick_again(client, user_repo, answer_type):
     # Given a Member's Pick on an open Bet of either answer type
@@ -54,6 +55,7 @@ def test_member_can_withdraw_and_pick_again(client, user_repo, answer_type):
     assert saved_again.get_json()["id"] != saved.get_json()["id"]
 
 
+@pytest.mark.ac("56.2")
 @pytest.mark.parametrize(
     ("cutoff", "message"),
     [("lock_at", "Picks are locked for this pool."), ("deadline", "Picks are closed for this pool.")],
@@ -84,6 +86,7 @@ def test_pick_is_kept_at_the_lock_boundary(client, user_repo, clock, cutoff, mes
     assert client.get(f"/api/pools/{pool['id']}/picks", headers=headers).get_json()["picks"] == [saved.get_json()]
 
 
+@pytest.mark.no_ac("auth convention: only a logged-in Member withdraws")
 def test_withdraw_requires_an_authenticated_member(client, user_repo):
     # Given a Pool with a Bet, and callers who are not its Members
     _, creator = sign_in(user_repo)
@@ -103,6 +106,7 @@ def test_withdraw_requires_an_authenticated_member(client, user_repo):
         assert response.get_json() == {"error": message}
 
 
+@pytest.mark.no_ac("API convention: 404 for an unknown Pool, Bet or Pick")
 def test_missing_pool_bet_or_own_pick_returns_404(client, user_repo):
     # Given the Creator's Pick, and a Member with no Pick, on a Bet
     _, creator = sign_in(user_repo)
@@ -129,6 +133,7 @@ def test_missing_pool_bet_or_own_pick_returns_404(client, user_repo):
     assert client.get(f"/api/pools/{pool['id']}/picks", headers=creator).get_json()["picks"] == [saved.get_json()]
 
 
+@pytest.mark.ac("56.3")
 def test_withdrawn_pick_counts_in_neither_the_record_nor_the_leaderboard(client, user_repo, clock):
     # Given two winning Picks, one of them withdrawn
     creator, creator_headers = sign_in(user_repo)
@@ -159,6 +164,7 @@ def test_withdrawn_pick_counts_in_neither_the_record_nor_the_leaderboard(client,
     assert (user_record.get_json()["wins"], user_record.get_json()["losses"]) == (0, 0)
 
 
+@pytest.mark.no_ac("race guard: a lock during the withdrawal keeps the Pick")
 def test_withdraw_is_refused_when_the_creator_locks_before_the_delete(
     client, user_repo, pick_repo, pool_repo, clock, monkeypatch,
 ):

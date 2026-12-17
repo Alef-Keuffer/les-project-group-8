@@ -2,9 +2,12 @@
 
 import uuid
 
+import pytest
+
 from tests.acceptance.steps import pool_payload, sign_in
 
 
+@pytest.mark.no_ac("API convention: health check for deployments")
 def test_health_check_reports_ok(client):
     response = client.get("/api/health")
 
@@ -12,6 +15,7 @@ def test_health_check_reports_ok(client):
     assert response.get_json() == {"status": "ok"}
 
 
+@pytest.mark.no_ac("API convention: unknown routes answer with JSON 404")
 def test_unknown_route_returns_json_404(client):
     response = client.get("/api/nope")
 
@@ -19,6 +23,7 @@ def test_unknown_route_returns_json_404(client):
     assert response.get_json() == {"error": "Not Found"}
 
 
+@pytest.mark.ac("8.3")
 def test_unknown_pool_returns_json_404(client):
     response = client.get(f"/api/pools/{uuid.uuid4()}")
 
@@ -26,6 +31,7 @@ def test_unknown_pool_returns_json_404(client):
     assert response.get_json() == {"error": "Pool not found."}
 
 
+@pytest.mark.no_ac("US1 sign-up moved to Accounts (#39); checks POST /api/users is gone")
 def test_users_cannot_be_created_through_the_api(client, user_repo):
     # Given Users only come from Accounts (a database trigger creates them at sign-up)
     # When I try to create a User directly
@@ -37,6 +43,7 @@ def test_users_cannot_be_created_through_the_api(client, user_repo):
     assert user_repo.users == {}
 
 
+@pytest.mark.no_ac("API convention: database failures answer with a generic JSON 500")
 def test_database_failure_returns_json_500_without_details(client, user_repo, pool_repo):
     # Given I am logged in and the database fails while saving
     _, headers = sign_in(user_repo)

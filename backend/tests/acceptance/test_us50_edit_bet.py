@@ -70,6 +70,7 @@ def _save_pick(client, pool_id, bet, headers, *, outcome_index=0, answer_text=No
     return response.get_json()
 
 
+@pytest.mark.ac("50.1")
 def test_creator_edits_every_field_of_open_bet_with_no_picks(client, open_pool_with_bet):
     # Given my open Bet with no Picks
     pool, bet, (_, ana_headers), _ = open_pool_with_bet
@@ -124,6 +125,7 @@ def test_creator_edits_every_field_of_open_bet_with_no_picks(client, open_pool_w
     assert choice_body["pick_count"] == 0
 
 
+@pytest.mark.ac("50.2")
 def test_creator_edits_statement_and_presentation_when_bet_has_picks(client, open_pool_with_bet):
     # Given my Bet with Picks
     pool, bet, (_, ana_headers), (_, bruno_headers) = open_pool_with_bet
@@ -151,6 +153,7 @@ def test_creator_edits_statement_and_presentation_when_bet_has_picks(client, ope
     assert picks[0]["outcome_id"] == saved_pick["outcome_id"]
 
 
+@pytest.mark.ac("50.2")
 def test_pick_count_reaches_creator_only_never_who_picked_what(client, open_pool_with_bet):
     # Given a Bet with 2 Picks from Members
     pool, bet, (_, ana_headers), (_, bruno_headers) = open_pool_with_bet
@@ -191,6 +194,7 @@ def test_pick_count_reaches_creator_only_never_who_picked_what(client, open_pool
     ],
     ids=["add-option", "same-options", "switch-to-text", "resend-choice", "statement-and-options"],
 )
+@pytest.mark.ac("50.3")
 def test_refuses_changing_outcomes_or_answer_type_when_bet_has_picks(
     client, open_pool_with_bet, payload
 ):
@@ -210,6 +214,7 @@ def test_refuses_changing_outcomes_or_answer_type_when_bet_has_picks(
     assert current["answer_type"] == "choice"
 
 
+@pytest.mark.ac("50.4")
 def test_refuses_editing_a_closed_bet(client, open_pool_with_bet, clock, now):
     # Given a closed Bet (past the Pool's deadline)
     pool, bet, (_, ana_headers), _ = open_pool_with_bet
@@ -227,6 +232,7 @@ def test_refuses_editing_a_closed_bet(client, open_pool_with_bet, clock, now):
     assert "error" in response.get_json()
 
 
+@pytest.mark.ac("50.5")
 def test_refuses_non_creator_and_unauthenticated_and_no_user(client, open_pool_with_bet):
     # Given an open Bet owned by Ana and another Member Bruno
     pool, bet, _, (_, bruno_headers) = open_pool_with_bet
@@ -247,6 +253,7 @@ def test_refuses_non_creator_and_unauthenticated_and_no_user(client, open_pool_w
 
 
 @pytest.mark.parametrize("bet_id", [str(uuid.uuid4()), "not-a-uuid"])
+@pytest.mark.no_ac("API convention: 404 for an unknown or malformed Bet id")
 def test_unknown_or_malformed_bet_id_returns_404(client, open_pool_with_bet, bet_id):
     # Given an authenticated Creator and an unknown or malformed Bet id
     _, _, (_, ana_headers), _ = open_pool_with_bet
@@ -279,6 +286,7 @@ def test_unknown_or_malformed_bet_id_returns_404(client, open_pool_with_bet, bet
         {"answer_type": "text", "presentation": "dropdown"},
     ],
 )
+@pytest.mark.no_ac("input validation shared with create Bet; no US50 AC names it")
 def test_validation_matches_create_bet_rules(client, open_pool_with_bet, payload):
     # Given an open Bet owned by Ana
     _, bet, (_, ana_headers), _ = open_pool_with_bet
@@ -291,6 +299,7 @@ def test_validation_matches_create_bet_rules(client, open_pool_with_bet, payload
     assert "error" in response.get_json()
 
 
+@pytest.mark.ac("50.2")
 def test_text_bet_edit_validation_and_switching_to_choice(client, open_pool_with_bet):
     # Given an open free-text Bet owned by Ana
     pool, _, (_, ana_headers), (_, bruno_headers) = open_pool_with_bet

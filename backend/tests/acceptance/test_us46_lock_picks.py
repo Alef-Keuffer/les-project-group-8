@@ -40,6 +40,7 @@ def lock_picks_now(client, pool, headers):
     return client.post(f"/api/pools/{pool['id']}/lock", headers=headers)
 
 
+@pytest.mark.ac("46.1", "46.2")
 @pytest.mark.parametrize("lock_days, status", [(2, 201), (8, 400)])
 def test_creator_can_schedule_a_pick_lock_when_creating_the_pool(client, user_repo, clock, now, lock_days, status):
     # Given the Creator sets a deadline one week away
@@ -64,6 +65,7 @@ def test_creator_can_schedule_a_pick_lock_when_creating_the_pool(client, user_re
         assert stored_pool(client, body, headers)["status"] == "LOCKED"
 
 
+@pytest.mark.ac("46.1")
 def test_creator_sets_lock_time_and_pool_locks_when_that_time_arrives(client, pool_of_ana, clock, now):
     # 46.1 Given my open Pool
     pool, ana, _ = pool_of_ana
@@ -87,6 +89,7 @@ def test_creator_sets_lock_time_and_pool_locks_when_that_time_arrives(client, po
     assert stored_pool(client, pool, ana)["status"] == "CLOSED"
 
 
+@pytest.mark.ac("46.1")
 def test_lock_time_equal_to_deadline_is_accepted(client, pool_of_ana, now):
     # 46.1 Given my open Pool
     pool, ana, _ = pool_of_ana
@@ -99,6 +102,7 @@ def test_lock_time_equal_to_deadline_is_accepted(client, pool_of_ana, now):
     assert response.get_json()["lock_at"] == pool["deadline"]
 
 
+@pytest.mark.ac("46.2")
 def test_lock_time_later_than_deadline_is_refused(client, pool_of_ana, now):
     # 46.2 Given a lock time later than the deadline
     pool, ana, _ = pool_of_ana
@@ -113,6 +117,7 @@ def test_lock_time_later_than_deadline_is_refused(client, pool_of_ana, now):
     assert stored_pool(client, pool, ana)["lock_at"] is None
 
 
+@pytest.mark.ac("46.2")
 def test_moving_deadline_earlier_than_existing_lock_time_is_refused(client, pool_of_ana, now):
     # 46.2 Given my open Pool with a lock time on day 5
     pool, ana, _ = pool_of_ana
@@ -130,6 +135,7 @@ def test_moving_deadline_earlier_than_existing_lock_time_is_refused(client, pool
     assert response.get_json() == {"error": "Field 'lock_at' must be no later than the deadline."}
 
 
+@pytest.mark.no_ac("API convention: lock_at must be an ISO timestamp")
 @pytest.mark.parametrize("raw", [12345, "not-a-timestamp"], ids=["not string", "bad iso"])
 def test_invalid_lock_at_value_is_refused(client, pool_of_ana, raw):
     # Given my open Pool
@@ -142,6 +148,7 @@ def test_invalid_lock_at_value_is_refused(client, pool_of_ana, raw):
     assert response.status_code == 400
 
 
+@pytest.mark.ac("46.3")
 def test_lock_picks_now_locks_pool_while_picks_stay_hidden_until_deadline(client, pool_of_ana, clock, now):
     # 46.3 Given my open Pool where Bruno has a Pick
     pool, ana, (bruno, bruno_headers) = pool_of_ana
@@ -171,6 +178,7 @@ def test_lock_picks_now_locks_pool_while_picks_stay_hidden_until_deadline(client
     assert [pick["user_id"] for pick in picks] == [bruno.id]
 
 
+@pytest.mark.ac("46.3")
 def test_lock_picks_now_refused_when_already_locked_or_closed(client, pool_of_ana, clock, now):
     # Given my Pool that I already locked
     pool, ana, _ = pool_of_ana
@@ -188,6 +196,7 @@ def test_lock_picks_now_refused_when_already_locked_or_closed(client, pool_of_an
     assert closed.get_json() == {"error": "This pool is closed, and a closed pool never reopens."}
 
 
+@pytest.mark.ac("46.4")
 def test_locked_pool_refuses_saving_or_changing_a_pick(client, pool_of_ana, now):
     # 46.4 Given a Locked Pool
     pool, ana, (bruno, bruno_headers) = pool_of_ana
@@ -212,6 +221,7 @@ def test_locked_pool_refuses_saving_or_changing_a_pick(client, pool_of_ana, now)
     assert response.get_json() == {"error": "Picks are locked for this pool."}
 
 
+@pytest.mark.ac("46.5")
 def test_locked_pool_refuses_adding_bet_but_allows_deleting_moving_deadline_closing_and_resolving(
     client, pool_of_ana, now
 ):
@@ -260,6 +270,7 @@ def test_locked_pool_refuses_adding_bet_but_allows_deleting_moving_deadline_clos
     assert resolved.status_code == 200
 
 
+@pytest.mark.ac("46.5")
 def test_locked_pool_accepts_statement_and_presentation_edits_but_refuses_structural_edits(client, pool_of_ana):
     # 46.5 Given a Locked Pool and a Bet without Picks
     pool, ana, _ = pool_of_ana
@@ -280,6 +291,7 @@ def test_locked_pool_accepts_statement_and_presentation_edits_but_refuses_struct
     assert changed_outcomes.status_code == changed_type.status_code == 409
 
 
+@pytest.mark.ac("46.6")
 def test_locked_pool_refuses_join_requests_and_approvals(client, pool_of_ana, user_repo, now):
     # 46.6 Given a Locked Pool with one pending request from Bruno and another User Carla
     pool, ana, (bruno, bruno_headers) = pool_of_ana
@@ -302,6 +314,7 @@ def test_locked_pool_refuses_join_requests_and_approvals(client, pool_of_ana, us
     assert approve_all.get_json() == {"error": "Join requests are closed while picks are locked."}
 
 
+@pytest.mark.ac("46.7")
 def test_moving_lock_later_or_clearing_it_before_deadline_unlocks_picks(client, pool_of_ana, now):
     # 46.7 Given my Locked Pool before its deadline
     pool, ana, (bruno, bruno_headers) = pool_of_ana
@@ -332,6 +345,7 @@ def test_moving_lock_later_or_clearing_it_before_deadline_unlocks_picks(client, 
     ).status_code == 201
 
 
+@pytest.mark.ac("46.8")
 def test_pool_with_no_lock_time_locks_at_deadline(client, pool_of_ana, clock, now):
     # 46.8 Given a Pool with no lock time
     pool, ana, _ = pool_of_ana
@@ -346,6 +360,7 @@ def test_pool_with_no_lock_time_locks_at_deadline(client, pool_of_ana, clock, no
     assert stored_pool(client, pool, ana)["status"] == "CLOSED"
 
 
+@pytest.mark.ac("46.9")
 def test_home_open_filter_lists_locked_pools(client, pool_of_ana, now):
     # 46.9 Given a Locked Pool
     pool, ana, _ = pool_of_ana
@@ -360,6 +375,7 @@ def test_home_open_filter_lists_locked_pools(client, pool_of_ana, now):
     assert closed_list == []
 
 
+@pytest.mark.ac("45.3")
 def test_closing_early_clears_future_planned_lock_at(client, pool_of_ana, now):
     # Given my open Pool with a lock time planned on day 2
     pool, ana, _ = pool_of_ana
@@ -373,6 +389,7 @@ def test_closing_early_clears_future_planned_lock_at(client, pool_of_ana, now):
     assert (closed.get_json()["status"], closed.get_json()["lock_at"]) == ("CLOSED", None)
 
 
+@pytest.mark.ac("46.1", "46.3")
 def test_only_creator_can_lock_picks_or_edit_lock_at(client, pool_of_ana, now):
     # Given Ana's Pool where Bruno is a Member
     pool, ana, (bruno, bruno_headers) = pool_of_ana
@@ -387,6 +404,7 @@ def test_only_creator_can_lock_picks_or_edit_lock_at(client, pool_of_ana, now):
     assert locked_by_member.status_code == 403
 
 
+@pytest.mark.ac("45.5", "46.7")
 def test_closed_pool_refuses_changing_or_clearing_lock_at(client, pool_of_ana, clock, now):
     # Given my Pool past its deadline
     pool, ana, _ = pool_of_ana
@@ -401,6 +419,7 @@ def test_closed_pool_refuses_changing_or_clearing_lock_at(client, pool_of_ana, c
     assert cleared.status_code == 409
 
 
+@pytest.mark.ac("46.3")
 def test_pool_closed_while_locking_stays_closed(client, pool_of_ana, pool_repo, now, monkeypatch):
     # Given my open Pool that another request closes between read and write
     pool, ana, _ = pool_of_ana
@@ -421,6 +440,7 @@ def test_pool_closed_while_locking_stays_closed(client, pool_of_ana, pool_repo, 
     assert stored_pool(client, pool, ana)["status"] == "CLOSED"
 
 
+@pytest.mark.ac("46.4")
 def test_pick_saved_while_another_request_locks_picks_is_refused(
     client, pool_of_ana, pool_repo, pick_repo, now, monkeypatch
 ):
@@ -449,6 +469,7 @@ def test_pick_saved_while_another_request_locks_picks_is_refused(
     assert pick_repo.picks == {}
 
 
+@pytest.mark.ac("46.4")
 def test_pick_saved_while_the_lock_moves_and_moves_back_asks_to_try_again(
     client, pool_of_ana, pool_repo, pick_repo, now, monkeypatch
 ):
@@ -479,6 +500,7 @@ def test_pick_saved_while_the_lock_moves_and_moves_back_asks_to_try_again(
     assert pick_repo.picks == {}
 
 
+@pytest.mark.ac("45.3")
 def test_lock_planned_while_closing_asks_to_try_again(client, pool_of_ana, pool_repo, now, monkeypatch):
     # Given my open Pool with no lock, where another request plans a lock between read and write
     pool, ana, _ = pool_of_ana
@@ -500,6 +522,7 @@ def test_lock_planned_while_closing_asks_to_try_again(client, pool_of_ana, pool_
     assert stored_pool(client, pool, ana)["status"] == "OPEN"
 
 
+@pytest.mark.ac("46.3")
 def test_pool_already_locked_while_locking_returns_409_and_keeps_original_lock(
     client, pool_of_ana, pool_repo, now, monkeypatch
 ):
@@ -523,6 +546,7 @@ def test_pool_already_locked_while_locking_returns_409_and_keeps_original_lock(
     assert stored_pool(client, pool, ana)["lock_at"] == iso(earlier_lock)
 
 
+@pytest.mark.ac("46.2")
 def test_moving_deadline_earlier_than_concurrently_set_lock_is_refused(
     client, pool_of_ana, pool_repo, now, monkeypatch
 ):
@@ -551,6 +575,7 @@ def test_moving_deadline_earlier_than_concurrently_set_lock_is_refused(
     assert stored_pool(client, pool, ana)["deadline"] == pool["deadline"]
 
 
+@pytest.mark.ac("46.2")
 def test_setting_lock_later_than_concurrently_moved_deadline_is_refused(
     client, pool_of_ana, pool_repo, now, monkeypatch
 ):

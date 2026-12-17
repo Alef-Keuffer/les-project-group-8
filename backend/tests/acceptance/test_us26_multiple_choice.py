@@ -6,6 +6,7 @@ from tests.acceptance.steps import bet_payload, create_bet, create_pool, sign_in
 
 
 @pytest.mark.parametrize("count", [2, 10])
+@pytest.mark.ac("8.2", "26.1", "26.2")
 def test_options_keep_the_authored_order(
     client,
     user_repo,
@@ -62,6 +63,7 @@ def test_options_keep_the_authored_order(
         "more-than-ten",
     ],
 )
+@pytest.mark.ac("2.4", "26.3")
 def test_invalid_option_lists_are_rejected_without_partial_data(
     client,
     user_repo,

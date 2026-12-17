@@ -38,6 +38,7 @@ def pools_and_user(client, user_repo):
     return headers, ana, pools
 
 
+@pytest.mark.ac("32.1")
 def test_selected_pool_records_are_summed_and_named(client, pool_repo, pick_repo, pools_and_user):
     # AC 32.1: A is 2/1, B is 1/2, unselected C is 7/0; the combined Record is 3/3.
     headers, ana, pools = pools_and_user
@@ -62,6 +63,7 @@ def test_selected_pool_records_are_summed_and_named(client, pool_repo, pick_repo
     }
 
 
+@pytest.mark.ac("32.2")
 def test_only_resolved_answered_picks_count(client, pool_repo, pick_repo, pools_and_user):
     # AC 32.2: one win, one loss, two unresolved Picks and an unanswered resolved Bet.
     headers, ana, pools = pools_and_user
@@ -81,6 +83,7 @@ def test_only_resolved_answered_picks_count(client, pool_repo, pick_repo, pools_
     assert response.get_json()["losses"] == 1
 
 
+@pytest.mark.ac("32.3")
 def test_user_without_resolved_picks_has_zero_record(client, pool_repo, pick_repo, pools_and_user):
     # AC 32.3
     headers, ana, pools = pools_and_user
@@ -95,6 +98,7 @@ def test_user_without_resolved_picks_has_zero_record(client, pool_repo, pick_rep
     assert response.get_json()["losses"] == 0
 
 
+@pytest.mark.ac("32.4")
 def test_pool_listed_twice_is_counted_once(client, pool_repo, pick_repo, pools_and_user):
     # AC 32.4
     headers, ana, pools = pools_and_user
@@ -111,6 +115,7 @@ def test_pool_listed_twice_is_counted_once(client, pool_repo, pick_repo, pools_a
     assert body["pools"] == [{"id": pool["id"], "name": "Pool A"}]
 
 
+@pytest.mark.ac("32.5")
 def test_removing_a_pool_leaves_only_the_selected_record(client, pool_repo, pick_repo, pools_and_user):
     # AC 32.5
     headers, ana, pools = pools_and_user
@@ -127,8 +132,8 @@ def test_removing_a_pool_leaves_only_the_selected_record(client, pool_repo, pick
     assert only_a.get_json()["pools"] == [{"id": pools["Pool A"]["id"], "name": "Pool A"}]
 
 
+@pytest.mark.ac("34.12")
 def test_no_selected_pools_returns_an_explanation(client, user_repo):
-    # AC 32.6: no aggregate is presented as an all-Pool Record.
     ana, _ = sign_in(user_repo, "Ana")
 
     response = client.get(f"/api/users/{ana.id}/record")
@@ -138,6 +143,7 @@ def test_no_selected_pools_returns_an_explanation(client, user_repo):
 
 
 @pytest.mark.parametrize("pool_id", [str(uuid.uuid4()), "invalid"])
+@pytest.mark.ac("32.7")
 def test_unknown_pool_is_rejected(client, pool_repo, user_repo, pool_id):
     # AC 32.7
     ana, _ = sign_in(user_repo, "Ana")
@@ -148,6 +154,7 @@ def test_unknown_pool_is_rejected(client, pool_repo, user_repo, pool_id):
     assert response.get_json() == {"error": "Pool not found."}
 
 
+@pytest.mark.ac("32.7")
 def test_open_pool_is_rejected_with_an_explanation(client, user_repo, pools_and_user):
     # AC 32.7: still before its deadline.
     _, ana, pools = pools_and_user
@@ -160,6 +167,7 @@ def test_open_pool_is_rejected_with_an_explanation(client, user_repo, pools_and_
     }
 
 
+@pytest.mark.ac("32.7")
 def test_one_open_pool_rejects_the_whole_selection(client, pool_repo, pick_repo, pools_and_user):
     # AC 32.7: no Record including the other, closed Pool is disclosed either.
     headers, ana, pools = pools_and_user
@@ -172,6 +180,7 @@ def test_one_open_pool_rejects_the_whole_selection(client, pool_repo, pick_repo,
     assert set(response.get_json()) == {"error"}
 
 
+@pytest.mark.ac("32.7")
 def test_unknown_user_is_rejected(client, pool_repo, pools_and_user):
     # AC 32.7: the selected User must exist, and no Record is returned.
     _, _, pools = pools_and_user

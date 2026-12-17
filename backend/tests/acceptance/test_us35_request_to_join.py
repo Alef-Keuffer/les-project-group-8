@@ -36,6 +36,7 @@ def close(pool_repo, pool):
     pool_repo.pools = [replace(p, deadline=passed) if p.id == pool["id"] else p for p in pool_repo.pools]
 
 
+@pytest.mark.ac("35.1")
 def test_a_request_to_join_is_pending_until_approved(client, pool_of_ana):
     # 35.1 Given an open Pool, and I am logged in but not a Member
     pool, _, (bruno, bruno_headers) = pool_of_ana
@@ -55,6 +56,7 @@ def test_a_request_to_join_is_pending_until_approved(client, pool_of_ana):
     assert membership(client, pool, bruno_headers) == "requested"
 
 
+@pytest.mark.no_ac("API convention: a repeated request is idempotent")
 def test_asking_twice_returns_the_same_pending_request(client, pool_of_ana):
     pool, _, (_, bruno_headers) = pool_of_ana
     first = ask(client, pool, bruno_headers)
@@ -65,6 +67,7 @@ def test_asking_twice_returns_the_same_pending_request(client, pool_of_ana):
     assert again.get_json() == first.get_json()
 
 
+@pytest.mark.ac("35.2")
 def test_the_creator_approves_a_request(client, pool_of_ana):
     # 35.2 Given a pending Join request
     pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
@@ -87,6 +90,7 @@ def test_the_creator_approves_a_request(client, pool_of_ana):
     assert picked.status_code == 201
 
 
+@pytest.mark.ac("35.3")
 def test_the_creator_rejects_a_request_and_the_user_can_ask_again(client, pool_of_ana):
     # 35.3 Given a pending Join request
     pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
@@ -101,6 +105,7 @@ def test_the_creator_rejects_a_request_and_the_user_can_ask_again(client, pool_o
     assert ask(client, pool, bruno_headers).status_code == 201
 
 
+@pytest.mark.ac("35.4")
 def test_i_cancel_my_pending_request(client, pool_of_ana):
     # 35.4 Given my pending Join request
     pool, _, (_, bruno_headers) = pool_of_ana
@@ -117,6 +122,7 @@ def test_i_cancel_my_pending_request(client, pool_of_ana):
     assert again.get_json() == {"error": "Join request not found."}
 
 
+@pytest.mark.ac("35.5")
 def test_a_non_member_cannot_pick(client, pool_of_ana, pick_repo):
     # 35.5 Given I am not a Member of an open Pool, even with a pending request
     pool, (_, ana_headers), (_, bruno_headers) = pool_of_ana
@@ -136,6 +142,7 @@ def test_a_non_member_cannot_pick(client, pool_of_ana, pick_repo):
     assert pick_repo.picks == {}
 
 
+@pytest.mark.ac("35.6")
 def test_the_creator_is_a_member_and_cannot_leave(client, pool_of_ana):
     # 35.6 Given I created a Pool
     pool, (_, ana_headers), _ = pool_of_ana
@@ -153,6 +160,7 @@ def test_the_creator_is_a_member_and_cannot_leave(client, pool_of_ana):
 
 
 @pytest.mark.parametrize("closed", [False, True], ids=["before", "after"])
+@pytest.mark.ac("35.7")
 def test_a_member_leaves_and_keeps_their_picks(client, pool_of_ana, pool_repo, pick_repo, closed):
     # 35.7 Given I am a Member with Picks, before or after the deadline
     pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
@@ -174,6 +182,7 @@ def test_a_member_leaves_and_keeps_their_picks(client, pool_of_ana, pool_repo, p
     assert (again.status_code, again.get_json()) == (404, {"error": "You are not a member of this pool."})
 
 
+@pytest.mark.ac("35.8")
 def test_joining_needs_a_login(client, pool_of_ana):
     # 35.8 Given I am logged out on an open Pool
     pool, _, _ = pool_of_ana
@@ -186,6 +195,7 @@ def test_joining_needs_a_login(client, pool_of_ana):
     assert membership(client, pool) == "none"
 
 
+@pytest.mark.ac("35.9")
 def test_after_the_deadline_requests_stay_but_cannot_be_made_or_approved(client, pool_of_ana, user_repo, pool_repo):
     # 35.9 Given a Pool past its deadline, with a request made before it
     pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
@@ -205,6 +215,7 @@ def test_after_the_deadline_requests_stay_but_cannot_be_made_or_approved(client,
     assert client.delete(f"/api/pools/{pool['id']}/requests/me", headers=bruno_headers).status_code == 204
 
 
+@pytest.mark.ac("35.10")
 def test_only_the_creator_sees_and_decides_requests(client, pool_of_ana, user_repo):
     # 35.10 Given pending requests from Bruno then Carla
     pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
@@ -230,6 +241,7 @@ def test_only_the_creator_sees_and_decides_requests(client, pool_of_ana, user_re
     assert membership(client, pool, carla_headers) == "requested"
 
 
+@pytest.mark.no_ac("API convention: an unknown Join request is 404")
 def test_approving_or_rejecting_an_unknown_request_is_404(client, pool_of_ana):
     pool, (_, ana_headers), (bruno, _) = pool_of_ana
 
@@ -241,6 +253,7 @@ def test_approving_or_rejecting_an_unknown_request_is_404(client, pool_of_ana):
     ] * 2
 
 
+@pytest.mark.no_ac("security: the requester comes from the token")
 def test_the_requester_comes_from_the_token_not_the_body(client, pool_of_ana, user_repo):
     pool, _, (bruno, bruno_headers) = pool_of_ana
     carla, _ = sign_in(user_repo, name="Carla")
@@ -250,6 +263,7 @@ def test_the_requester_comes_from_the_token_not_the_body(client, pool_of_ana, us
     assert (response.status_code, response.get_json()) == (400, {"error": "Field 'user_id' is not accepted."})
 
 
+@pytest.mark.no_ac("auth convention: a bad token is 401")
 def test_a_bad_token_on_a_pool_read_is_401(client, pool_of_ana):
     pool, (ana, _), _ = pool_of_ana
 
@@ -258,6 +272,7 @@ def test_a_bad_token_on_a_pool_read_is_401(client, pool_of_ana):
     assert response.status_code == 401
 
 
+@pytest.mark.ac("35.1")
 def test_the_pool_list_shows_each_pools_membership_for_the_viewer(client, pool_of_ana, user_repo):
     pool, (_, ana_headers), (_, bruno_headers) = pool_of_ana
     ask(client, pool, bruno_headers)
@@ -270,6 +285,7 @@ def test_the_pool_list_shows_each_pools_membership_for_the_viewer(client, pool_o
     assert listed({}) == [(pool["id"], "none")]
 
 
+@pytest.mark.no_ac("concurrency: simultaneous requests")
 def test_simultaneous_requests_return_the_one_the_database_kept(client, pool_of_ana, pool_repo, monkeypatch):
     # Bruno submits twice at once: both pass the Pool's check before either row is saved.
     pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
@@ -293,6 +309,7 @@ def test_simultaneous_requests_return_the_one_the_database_kept(client, pool_of_
     assert kept[0] is not None
 
 
+@pytest.mark.no_ac("concurrency: request cancelled while sending")
 def test_a_request_cancelled_while_sending_is_made_again(client, pool_of_ana, pool_repo, monkeypatch):
     pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
     save = pool_repo.add_join_request
@@ -311,6 +328,7 @@ def test_a_request_cancelled_while_sending_is_made_again(client, pool_of_ana, po
     assert [item["user"]["id"] for item in requests_seen_by(client, pool, ana_headers).get_json()] == [bruno.id]
 
 
+@pytest.mark.no_ac("concurrency: request keeps changing")
 def test_a_request_that_keeps_changing_is_a_conflict(client, pool_of_ana, pool_repo, monkeypatch):
     pool, _, (_, bruno_headers) = pool_of_ana
     monkeypatch.setattr(pool_repo, "add_join_request", lambda pool_id, request: None)

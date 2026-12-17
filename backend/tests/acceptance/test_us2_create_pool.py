@@ -17,6 +17,7 @@ from tests.acceptance.steps import (
 )
 
 
+@pytest.mark.ac("2.1", "25.1")
 def test_pool_is_created_open_with_creator_as_decider(
     client,
     user_repo,
@@ -45,6 +46,7 @@ def test_pool_is_created_open_with_creator_as_decider(
     assert [p.id for p in pool_repo.pools] == [pool["id"]]
 
 
+@pytest.mark.ac("2.10")
 def test_each_user_owns_only_the_pool_they_created(
     client,
     user_repo,
@@ -65,6 +67,7 @@ def test_each_user_owns_only_the_pool_they_created(
     assert owners == {"Ana's pool": (ana.id, ana.id), "Bruno's pool": (bruno.id, bruno.id)}
 
 
+@pytest.mark.ac("2.9")
 def test_pool_without_login_is_rejected(
     client,
     pool_repo,
@@ -83,6 +86,7 @@ def test_pool_without_login_is_rejected(
 
 
 @pytest.mark.parametrize("make_token", [expired_token, wrong_audience_token, forged_token])
+@pytest.mark.ac("2.9")
 def test_pool_with_invalid_token_is_rejected(
     client,
     user_repo,
@@ -105,6 +109,7 @@ def test_pool_with_invalid_token_is_rejected(
     assert pool_repo.pools == []
 
 
+@pytest.mark.no_ac("login guard from #35: a valid token whose Account has no User gets 403")
 def test_pool_for_an_account_without_a_user_is_forbidden(
     client,
     pool_repo,
@@ -126,6 +131,7 @@ def test_pool_for_an_account_without_a_user_is_forbidden(
 
 
 @pytest.mark.parametrize("named_creator", ["me", "someone-else", "null"])
+@pytest.mark.ac("2.3")
 def test_pool_naming_its_creator_is_rejected(
     client,
     user_repo,
@@ -153,6 +159,7 @@ def test_pool_naming_its_creator_is_rejected(
     assert pool_repo.pools == []
 
 
+@pytest.mark.ac("2.2")
 def test_deadline_is_returned_in_utc(
     client,
     user_repo,
@@ -174,6 +181,7 @@ def test_deadline_is_returned_in_utc(
 
 
 @pytest.mark.parametrize("days_from_now", [0, -1, -365])
+@pytest.mark.ac("2.5")
 def test_deadline_not_in_the_future_is_rejected(
     client,
     user_repo,
@@ -198,6 +206,7 @@ def test_deadline_not_in_the_future_is_rejected(
 
 
 @pytest.mark.parametrize("deadline", ["tomorrow", "2030-13-01T00:00:00Z", 1234])
+@pytest.mark.ac("2.6")
 def test_malformed_deadline_is_rejected(
     client,
     user_repo,
@@ -231,6 +240,7 @@ def test_malformed_deadline_is_rejected(
     ],
     ids=["empty-name", "blank-name", "long-name", "invalid-description", "long-description"],
 )
+@pytest.mark.ac("2.7")
 def test_empty_or_too_long_text_is_rejected(
     client,
     user_repo,
@@ -255,6 +265,7 @@ def test_empty_or_too_long_text_is_rejected(
     assert pool_repo.pools == []
 
 
+@pytest.mark.ac("2.8")
 def test_body_that_is_not_json_is_rejected(
     client,
     user_repo,

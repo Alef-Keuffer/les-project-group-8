@@ -1,11 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
 import { editSession, logIn } from './account.ts';
 import { logInAsNewUser, seedUser } from './seed.ts';
 
 const logOutButton = (page: Page) =>
 	page.getByRole('banner').getByRole('button', { name: 'Log out' });
 
-test('an existing Account logs in and stays logged in after a reload', async ({ page }) => {
+test('an existing Account logs in and stays logged in after a reload', { annotation: { type: 'no-ac', description: 'no story has an AC for logging in' } }, async ({ page }) => {
 	const { email, name } = await seedUser();
 
 	await page.goto('/login');
@@ -18,7 +19,7 @@ test('an existing Account logs in and stays logged in after a reload', async ({ 
 	await expect(page.getByRole('banner').getByText(name, { exact: true })).toBeVisible();
 });
 
-test('logging out ends the session', async ({ page }) => {
+test('logging out ends the session', { annotation: { type: 'no-ac', description: 'no story has an AC for logging out' } }, async ({ page }) => {
 	await logInAsNewUser(page);
 	await logOutButton(page).click();
 
@@ -28,7 +29,7 @@ test('logging out ends the session', async ({ page }) => {
 	await expect(page).toHaveURL(/\/login\?/);
 });
 
-test('an expired session that cannot be renewed is sent to login', async ({ page, context }) => {
+test('an expired session that cannot be renewed is sent to login', { annotation: { type: 'no-ac', description: 'guards session renewal, which no story has an AC for' } }, async ({ page, context }) => {
 	await logInAsNewUser(page);
 	await editSession(context, (session) => {
 		session.expires_at = Math.floor(Date.now() / 1000) - 60;
@@ -39,7 +40,7 @@ test('an expired session that cannot be renewed is sent to login', async ({ page
 	await expect(page).toHaveURL(/\/login\?/);
 });
 
-test('a session with a forged access token is sent to login', async ({ page, context }) => {
+test('a session with a forged access token is sent to login', { annotation: { type: 'no-ac', description: 'guards the frontend\'s token check; AC 2.9 checks the API\'s' } }, async ({ page, context }) => {
 	await logInAsNewUser(page);
 	await editSession(context, (session) => {
 		const [header, payload, signature] = session.access_token.split('.');
@@ -53,7 +54,7 @@ test('a session with a forged access token is sent to login', async ({ page, con
 	await expect(page).toHaveURL(/\/login\?/);
 });
 
-test('a logged-out visitor to the create-pool page logs in and comes back to it (2.11)', async ({
+test('2.11 a logged-out visitor to the create-pool page logs in and comes back to it', { tag: '@ac:2.11' }, async ({
 	page
 }) => {
 	const { email } = await seedUser();

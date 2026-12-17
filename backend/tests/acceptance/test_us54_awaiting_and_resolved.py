@@ -43,6 +43,7 @@ def resolve(client, pool_id: str, bet: dict, headers: dict):
     assert response.status_code == 200, response.get_json()
 
 
+@pytest.mark.ac("54.1", "54.2", "54.3")
 def test_awaiting_count_reaches_the_creator_only_on_pool_and_list_item(client, user_repo, clock, now):
     # Given Ana's listed Pool with two Bets, where Bruno is a Member
     _, ana = sign_in(user_repo, name="Ana")
@@ -97,6 +98,7 @@ def test_awaiting_count_reaches_the_creator_only_on_pool_and_list_item(client, u
     assert client.get("/api/pools").get_json()[0]["status"] == "RESOLVED"
 
 
+@pytest.mark.ac("54.4")
 def test_closed_pool_with_no_bets_stays_closed(client, user_repo, clock, now):
     # AC 54.4: Given a Closed Pool with no Bets, anyone sees it as CLOSED
     _, ana = sign_in(user_repo, name="Ana")
@@ -114,6 +116,7 @@ def test_closed_pool_with_no_bets_stays_closed(client, user_repo, clock, now):
     assert client.get("/api/pools").get_json()[0]["status"] == "CLOSED"
 
 
+@pytest.mark.ac("54.3")
 def test_unlisted_resolved_pool_preview_reports_resolved_without_count(client, user_repo, clock, now):
     # AC 54.3: Even a PoolPreview for a non-Member reports RESOLVED (and omits awaiting_resolution_count)
     _, ana = sign_in(user_repo, name="Ana")
@@ -129,6 +132,7 @@ def test_unlisted_resolved_pool_preview_reports_resolved_without_count(client, u
     assert "awaiting_resolution_count" not in preview
 
 
+@pytest.mark.ac("54.5")
 def test_closed_filter_includes_resolved_pools_and_rejects_resolved_filter_value(client, user_repo, clock, now):
     # AC 54.5: Home's Closed filter includes Resolved Pools; there is no Resolved filter option
     _, ana = sign_in(user_repo, name="Ana")
@@ -155,6 +159,7 @@ def test_closed_filter_includes_resolved_pools_and_rejects_resolved_filter_value
     assert bad.get_json() == {"error": "Query parameter 'status' must be 'open', 'closed' or 'all'."}
 
 
+@pytest.mark.no_ac("invariant: a Resolved Pool keeps the Closed Pool guards")
 def test_resolved_pool_keeps_closed_pool_guards(client, user_repo, clock, now):
     # A Resolved Pool behaves like a Closed Pool: no new Bets, no deadline change, Picks revealed
     _, ana = sign_in(user_repo, name="Ana")

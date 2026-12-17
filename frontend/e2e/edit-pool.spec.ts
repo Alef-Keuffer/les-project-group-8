@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Browser, Locator, Page } from '@playwright/test';
 import { waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, openManagePool, join, pickOutcome, WINNER } from './pool.ts';
 import { logInAsNewUser } from './seed.ts';
@@ -98,7 +99,7 @@ async function submitInvalidPoolValues(scope: Page | Locator, submitLabel: strin
 	await expect(scope.getByText('Description must be at most 500 characters.')).toBeVisible();
 }
 
-test('49.1 the Creator changes name, description and Listed on an open or Closed Pool, and readers see it', async ({
+test('49.1 the Creator changes name, description and Listed on an open or Closed Pool, and readers see it', { tag: '@ac:49.1' }, async ({
 	page,
 	browser
 }) => {
@@ -151,7 +152,7 @@ test('49.1 the Creator changes name, description and Listed on an open or Closed
 	await expect(cleo.page.getByText(UNLISTED_NOTE)).toHaveCount(0);
 });
 
-test('49.2 an invalid name or description shows the create form’s errors', async ({ page }) => {
+test('49.2 an invalid name or description shows the create form’s errors', { tag: '@ac:49.2' }, async ({ page }) => {
 	await logInAsNewUser(page);
 	await open(page, '/pools/new');
 	await page.getByLabel('Deadline').fill('2030-06-15T12:30');
@@ -168,7 +169,7 @@ test('49.2 an invalid name or description shows the create form’s errors', asy
 	await expect(page.getByText('Original description.')).toBeVisible();
 });
 
-test('49.3 a non-Creator sees no Edit pool, and the API refuses them with 403', async ({ page, browser }) => {
+test('49.3 a non-Creator sees no Edit pool, and the API refuses them with 403', { tag: '@ac:49.3' }, async ({ page, browser }) => {
 	const { path, name } = await creatorsPool(page, { listed: true });
 	await addBet(page, WINNER);
 	const ben = await person(browser);
@@ -196,7 +197,7 @@ test('49.3 a non-Creator sees no Edit pool, and the API refuses them with 403', 
 	await expect(page.getByText('Original description.')).toBeVisible();
 });
 
-test('49.4 the Creator approves all pending Join requests at once, and each User becomes a Member', async ({
+test('49.4 the Creator approves all pending Join requests at once, and each User becomes a Member', { tag: '@ac:49.4' }, async ({
 	page,
 	browser
 }) => {
@@ -231,7 +232,7 @@ test('49.4 the Creator approves all pending Join requests at once, and each User
 	}
 });
 
-test('49.5 after the lock, Approve all is disabled and the API refuses it with 409', async ({ page, browser }) => {
+test('49.5 after the lock, Approve all is disabled and the API refuses it with 409', { tag: '@ac:49.5' }, async ({ page, browser }) => {
 	const { path } = await creatorsPool(page, { listed: true });
 	const ben = await person(browser);
 	await askToJoin(ben.page, path);

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
 import { logIn, waitForHydration } from './account.ts';
 import { betCard } from './pool.ts';
 import { betRowCounts, resolve, seedBet, seedPick, seedPool, seedUser } from './seed.ts';
@@ -40,7 +41,7 @@ async function postDeleteAction(page: Page, betId: string) {
 for (const closed of [false, true]) {
 	const state = closed ? 'closed' : 'open';
 
-	test(`51.1 the confirm step shows the Pick count while the Pool is ${state}`, async ({ page }) => {
+	test(`51.1 the confirm step shows the Pick count while the Pool is ${state}`, { tag: '@ac:51.1' }, async ({ page }) => {
 		const { creator, path } = await setupBet({ closed });
 		await openAs(page, path, creator.email);
 		const card = betCard(page, statement);
@@ -48,7 +49,7 @@ for (const closed of [false, true]) {
 		await expect(card.getByRole('form', { name: confirmLabel })).toContainText('This will delete the bet and 1 pick.');
 	});
 
-	test(`51.2 confirming removes the Bet, Outcomes and Picks while the Pool is ${state}`, async ({ page }) => {
+	test(`51.2 confirming removes the Bet, Outcomes and Picks while the Pool is ${state}`, { tag: '@ac:51.2' }, async ({ page }) => {
 		const { creator, bet, path } = await setupBet({ closed });
 		await openAs(page, path, creator.email);
 		const card = betCard(page, statement);
@@ -61,7 +62,7 @@ for (const closed of [false, true]) {
 	});
 }
 
-test('51.3 cancelling leaves the Bet and its Picks in place', async ({ page }) => {
+test('51.3 cancelling leaves the Bet and its Picks in place', { tag: '@ac:51.3' }, async ({ page }) => {
 	const { creator, path } = await setupBet();
 	await openAs(page, path, creator.email);
 	const card = betCard(page, statement);
@@ -74,7 +75,7 @@ test('51.3 cancelling leaves the Bet and its Picks in place', async ({ page }) =
 	await expect(card.getByRole('form', { name: confirmLabel })).toContainText('This will delete the bet and 1 pick.');
 });
 
-test('51.4 a resolved Bet has no Delete button and the API returns 409', async ({ page }) => {
+test('51.4 a resolved Bet has no Delete button and the API returns 409', { tag: '@ac:51.4' }, async ({ page }) => {
 	const { creator, bet, path } = await setupBet({ closed: true });
 	await resolve(bet, 'Home');
 	await openAs(page, path, creator.email);
@@ -86,7 +87,7 @@ test('51.4 a resolved Bet has no Delete button and the API returns 409', async (
 	expect(result.data).toContain('This bet is already resolved.');
 });
 
-test('51.5 the API returns 403 when a non-Creator tries to delete a Bet', async ({ page }) => {
+test('51.5 the API returns 403 when a non-Creator tries to delete a Bet', { tag: '@ac:51.5' }, async ({ page }) => {
 	const { member, bet, path } = await setupBet();
 	await openAs(page, path, member.email);
 	const card = betCard(page, statement);

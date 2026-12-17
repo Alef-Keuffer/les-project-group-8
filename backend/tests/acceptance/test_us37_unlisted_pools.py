@@ -46,6 +46,7 @@ def preview(pool, creator, *, membership: str = "none") -> dict:
     }
 
 
+@pytest.mark.ac("37.1")
 def test_a_new_pool_is_unlisted_unless_the_creator_lists_it(client, user_repo):
     # 37.1 Given I am creating a Pool
     _, headers = sign_in(user_repo, name="Ana")
@@ -61,6 +62,7 @@ def test_a_new_pool_is_unlisted_unless_the_creator_lists_it(client, user_repo):
     assert (default.get_json()["listed"], listed["listed"]) == (False, True)
 
 
+@pytest.mark.no_ac("input validation: listed must be a boolean")
 def test_listed_must_be_a_boolean(client, user_repo):
     _, headers = sign_in(user_repo, name="Ana")
 
@@ -72,6 +74,7 @@ def test_listed_must_be_a_boolean(client, user_repo):
 
 
 @pytest.mark.parametrize("logged_in", [True, False], ids=["non-member", "logged-out"])
+@pytest.mark.ac("37.2")
 def test_a_non_member_sees_only_the_preview(client, unlisted, logged_in):
     # 37.2 Given an unlisted Pool, and I am not a Member (logged out included)
     pool, (ana, _), _, carla_headers = unlisted
@@ -84,6 +87,7 @@ def test_a_non_member_sees_only_the_preview(client, unlisted, logged_in):
     assert body == preview(pool, ana)
 
 
+@pytest.mark.ac("37.2", "37.3")
 def test_a_pending_requester_sees_only_the_preview_and_gets_404_for_details(client, unlisted, pool_repo):
     # Given an unlisted Pool, and Carla has a pending Join request (a row in memberships)
     pool, (ana, _), (bruno, _), carla_headers = unlisted
@@ -107,6 +111,7 @@ def test_a_pending_requester_sees_only_the_preview_and_gets_404_for_details(clie
     assert [read(client, path, carla_headers) for path in hidden] == [NOT_FOUND] * 3
 
 
+@pytest.mark.no_ac("counterpart of 37.2: a Member gets the full view")
 def test_a_member_reads_all_of_it(client, unlisted):
     pool, _, (_, bruno_headers), _ = unlisted
 
@@ -115,6 +120,7 @@ def test_a_member_reads_all_of_it(client, unlisted):
     assert (status, body["view"], body["membership"]) == (200, "full", "member")
 
 
+@pytest.mark.ac("37.3")
 def test_a_non_member_gets_404_for_the_leaderboard_and_picks(client, unlisted, pool_repo):
     # 37.3 Given an unlisted Pool past its deadline, and I am not a Member
     pool, _, (_, bruno_headers), carla_headers = unlisted
@@ -133,6 +139,7 @@ def test_a_non_member_gets_404_for_the_leaderboard_and_picks(client, unlisted, p
     assert read(client, f"pools/{pool['id']}/picks", bruno_headers)[0] == 200
 
 
+@pytest.mark.ac("37.4")
 def test_a_former_member_sees_the_preview_and_their_picks_still_count(client, unlisted, pool_repo, pick_repo):
     # 37.4 Given Bruno has a winning Pick in an unlisted Pool, and leaves it
     pool, (_, ana_headers), (bruno, bruno_headers), _ = unlisted
@@ -149,6 +156,7 @@ def test_a_former_member_sees_the_preview_and_their_picks_still_count(client, un
     assert [(entry["user"]["name"], entry["wins"]) for entry in board] == [("Bruno", 1)]
 
 
+@pytest.mark.ac("37.5")
 def test_a_record_leaves_out_unlisted_pools_the_viewer_is_not_in(client, unlisted, pool_repo, pick_repo):
     # 37.5 Given Bruno played in an unlisted Pool, and left it
     pool, (_, ana_headers), (bruno, bruno_headers), carla_headers = unlisted
@@ -165,6 +173,7 @@ def test_a_record_leaves_out_unlisted_pools_the_viewer_is_not_in(client, unliste
     assert refused == [NOT_FOUND] * 3
 
 
+@pytest.mark.ac("37.5")
 def test_an_open_unlisted_pool_returns_404_not_409_for_record_to_non_members(client, user_repo, unlisted):
     # Given an open unlisted Pool, a non-Member, a pending requester, and a logged-out viewer
     pool, _, (bruno, bruno_headers), carla_headers = unlisted
@@ -183,6 +192,7 @@ def test_an_open_unlisted_pool_returns_404_not_409_for_record_to_non_members(cli
     )
 
 
+@pytest.mark.ac("37.6")
 def test_a_listed_pool_is_readable_by_anyone(client, user_repo, pool_repo):
     # 37.6 Given a listed Pool
     _, ana_headers = sign_in(user_repo, name="Ana")
@@ -197,6 +207,7 @@ def test_a_listed_pool_is_readable_by_anyone(client, user_repo, pool_repo):
     assert read(client, f"pools/{pool['id']}/leaderboard") == (200, [])
 
 
+@pytest.mark.ac("37.7")
 def test_an_unlisted_pool_is_not_in_the_list(client, unlisted, user_repo):
     # 37.7 Given an unlisted Pool and a listed one
     _, (_, ana_headers), (_, bruno_headers), _ = unlisted
@@ -209,6 +220,7 @@ def test_an_unlisted_pool_is_not_in_the_list(client, unlisted, user_repo):
     assert [[pool["id"] for pool in pools] for pools in seen] == [[listed["id"]]] * 3
 
 
+@pytest.mark.no_ac("extends the 404-not-403 rule of 37.3 to resolving a Bet")
 def test_a_non_member_gets_404_when_resolving_a_bet_in_an_unlisted_pool(client, unlisted, pool_repo):
     # Given an unlisted Pool with a Bet and a listed Pool with a Bet
     pool, (_, ana_headers), (_, bruno_headers), carla_headers = unlisted

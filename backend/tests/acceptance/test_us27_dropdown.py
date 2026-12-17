@@ -6,6 +6,7 @@ from tests.acceptance.steps import bet_payload, create_bet, create_pool, sign_in
 
 
 @pytest.mark.parametrize("presentation", ["radio", "dropdown"])
+@pytest.mark.ac("27.1", "27.2")
 def test_presentation_is_preserved_after_reload(
     client,
     user_repo,
@@ -41,6 +42,7 @@ def test_presentation_is_preserved_after_reload(
     assert response.get_json() == {"picks": []}
 
 
+@pytest.mark.no_ac("default presentation when the author chooses none; no AC names it")
 def test_presentation_defaults_to_radio(
     client,
     user_repo,
@@ -63,6 +65,7 @@ def test_presentation_defaults_to_radio(
     assert bet["presentation"] == "radio"
 
 
+@pytest.mark.no_ac("input validation of the presentation field; no AC names it")
 def test_unknown_presentation_is_rejected(
     client,
     user_repo,

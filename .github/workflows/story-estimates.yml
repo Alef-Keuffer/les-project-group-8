@@ -1,0 +1,42 @@
+name: Story estimates
+
+# Keeps each story's board Estimate equal to the sum of its Task sub-issues'
+# Estimates, or empty while one of them has none (scripts/story_estimates.py).
+# schedule and workflow_dispatch run only once this file is on main; a pull
+# request that changes the script runs only its test.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the changes and write nothing
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - scripts/story_estimates.py
+      - scripts/test_story_estimates.py
+      - scripts/board.py
+      - scripts/test_board.py
+      - .github/workflows/story-estimates.yml
+
+permissions:
+  contents: read
+
+jobs:
+  sum:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the summing rule
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_story_estimates.py'
+          python3 -m unittest discover -s scripts -p 'test_board.py'
+      - name: Sum story estimates
+        if: github.event_name != 'pull_request'
+        env:
+          # github.token cannot read or write an organization's board.
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: python3 scripts/story_estimates.py ${{ inputs.dry_run && '--dry-run' || '' }}

@@ -14,7 +14,7 @@ The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`,
 
 ### PR labels
 
-Every PR gets one kind label from a workflow; the triage labels and `epic` never go on PRs. See `docs/agents/pr-labels.md`.
+Every PR gets one kind label from a workflow; issue-only labels (triage, `epic`, `story-task`) never go on PRs. See `docs/agents/pr-labels.md`.
 
 ### Domain docs
 
@@ -31,6 +31,10 @@ Before changing backend code, read the [dependency rules](docs/architecture.md#d
 ### Visual captures
 
 A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`. A PR that adds or changes any user-facing route, panel, modal, or collapsed/interactive UI state adds or updates its capture in `frontend/e2e/screens.showcase.ts` so the PR's screenshot diff shows the change (guarding newly introduced triggers with `if (await locator.count())` so the base capture still passes).
+
+### Writing docs
+
+Every document opens with a succinct summary, with detail one click away: see [the writing guide](docs/writing.md).
 
 ## Course evaluation
 

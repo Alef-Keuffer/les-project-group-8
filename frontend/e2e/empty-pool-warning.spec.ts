@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
 import { waitForHydration } from './account.ts';
 import { addBet, closePool, createPool, join, WINNER } from './pool.ts';
 import { logInAsNewUser } from './seed.ts';
@@ -13,7 +14,7 @@ async function open(page: Page, path: string): Promise<void> {
 
 const warningBanner = (page: Page) => page.getByRole('status').filter({ hasText: WARNING_TEXT });
 
-test('55.1 an open Pool with no Bets shows its Creator a warning banner without blocking actions', async ({
+test('55.1 an open Pool with no Bets shows its Creator a warning banner without blocking actions', { tag: '@ac:55.1' }, async ({
 	page,
 	browser
 }) => {
@@ -41,7 +42,7 @@ test('55.1 an open Pool with no Bets shows its Creator a warning banner without 
 	await otherContext.close();
 });
 
-test('55.2 adding a Bet removes the warning banner', async ({ page }) => {
+test('55.2 adding a Bet removes the warning banner', { tag: '@ac:55.2' }, async ({ page }) => {
 	await logInAsNewUser(page);
 	const name = `Derby ${crypto.randomUUID().slice(0, 8)}`;
 	const path = await createPool(page, name, 'Match picks.');
@@ -56,7 +57,7 @@ test('55.2 adding a Bet removes the warning banner', async ({ page }) => {
 	await expect(warningBanner(page)).toHaveCount(0);
 });
 
-test('55.3 a Pool the viewer did not create, or a Closed Pool, shows no warning banner', async ({
+test('55.3 a Pool the viewer did not create, or a Closed Pool, shows no warning banner', { tag: '@ac:55.3' }, async ({
 	page,
 	browser
 }) => {

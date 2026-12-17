@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
 import { logIn, waitForHydration } from './account.ts';
 import { poolName, resolve, seedBet, seedMember, seedPick, seedPool, seedRecord, seedUser } from './seed.ts';
 
@@ -40,7 +41,7 @@ async function offeredPools(page: Page) {
 	return chooser.locator('label');
 }
 
-test('34.1, 34.8 a Record opens on every closed Pool the User picked in, selected, named and counted', async ({
+test('34.1, 34.8 a Record opens on every closed Pool the User picked in, selected, named and counted', { tag: ['@ac:34.1', '@ac:34.8'] }, async ({
 	page
 }) => {
 	const ana = await seedUser();
@@ -65,7 +66,7 @@ test('34.1, 34.8 a Record opens on every closed Pool the User picked in, selecte
 	await expect(page.getByRole('checkbox', { name: nameB })).toBeChecked();
 });
 
-test('34.2 a User without a Pick in a closed Pool has no Pools to show yet', async ({ page }) => {
+test('34.2 a User without a Pick in a closed Pool has no Pools to show yet', { tag: '@ac:34.2' }, async ({ page }) => {
 	const ana = await seedUser();
 	const open = await seedPool(ana.id, { deadlineInMs: DAY_MS });
 	await seedPick(await seedBet(open, ['Home', 'Away']), ana.id, 'Home');
@@ -77,7 +78,7 @@ test('34.2 a User without a Pick in a closed Pool has no Pools to show yet', asy
 	await expect(figures(page)).toHaveCount(0);
 });
 
-test('34.3, 34.7 my name in the header opens my own Record, with a link to my account and no filters', async ({
+test('34.3, 34.7 my name in the header opens my own Record, with a link to my account and no filters', { tag: ['@ac:34.3', '@ac:34.7'] }, async ({
 	page
 }) => {
 	const me = await seedUser();
@@ -95,7 +96,7 @@ test('34.3, 34.7 my name in the header opens my own Record, with a link to my ac
 	await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
 });
 
-test('34.4, 34.7 logged out, the header links to no Record, and a Record has no filters', async ({ page }) => {
+test('34.4, 34.7 logged out, the header links to no Record, and a Record has no filters', { tag: ['@ac:34.4', '@ac:34.7'] }, async ({ page }) => {
 	const ana = await seedUser();
 	await seedRecord(await seedPool(ana.id), ana.id, 1, 0);
 
@@ -106,7 +107,7 @@ test('34.4, 34.7 logged out, the header links to no Record, and a Record has no 
 	await expect(filters(page)).toHaveCount(0);
 });
 
-test('34.5 an unlisted Pool counts only for its Members, and nothing reveals it to others', async ({
+test('34.5 an unlisted Pool counts only for its Members, and nothing reveals it to others', { tag: '@ac:34.5' }, async ({
 	browser,
 	page
 }) => {
@@ -137,7 +138,7 @@ test('34.5 an unlisted Pool counts only for its Members, and nothing reveals it 
 	}
 });
 
-test('34.6 another User’s Record narrows to listed Pools, then to the Pools we played together', async ({ page }) => {
+test('34.6 another User’s Record narrows to listed Pools, then to the Pools we played together', { tag: '@ac:34.6' }, async ({ page }) => {
 	const [ana, me] = await Promise.all([seedUser(), seedUser()]);
 	const [nameA, nameB, nameU] = names('A', 'B', 'U');
 	const [poolA, poolB, poolU] = await Promise.all([
@@ -165,7 +166,7 @@ test('34.6 another User’s Record narrows to listed Pools, then to the Pools we
 	await expect(covered(page)).toHaveText([nameB, nameU]);
 });
 
-test('32.3, 34.9 a Record with no resolved Pick shows 0 wins, 0 losses and no Accuracy', async ({ page }) => {
+test('32.3, 34.9 a Record with no resolved Pick shows 0 wins, 0 losses and no Accuracy', { tag: ['@ac:32.3', '@ac:34.9'] }, async ({ page }) => {
 	const ana = await seedUser();
 	const pool = await seedPool(ana.id);
 	await seedPick(await seedBet(pool, ['Home', 'Away']), ana.id, 'Home'); // unresolved
@@ -175,7 +176,7 @@ test('32.3, 34.9 a Record with no resolved Pick shows 0 wins, 0 losses and no Ac
 	await expect(figures(page)).toHaveText(['0 of 0', '—', '0', '0']);
 });
 
-test('34.10 Pool wins count first place, alone or tied, in resolved Pools only', async ({ page }) => {
+test('34.10 Pool wins count first place, alone or tied, in resolved Pools only', { tag: '@ac:34.10' }, async ({ page }) => {
 	const [ana, carla] = await Promise.all([seedUser(), seedUser()]);
 	// Ana's and Carla's [wins, losses] in each Pool: Ana first alone, tied first, second, then
 	// first in a Pool with a Bet still unresolved.
@@ -197,7 +198,7 @@ test('34.10 Pool wins count first place, alone or tied, in resolved Pools only',
 	await expect(figures(page)).toHaveText(['2 of 3', '80%', '4', '1']);
 });
 
-test('34.11 every name on a Pool’s page and in its Members list leads to that User’s Record', async ({ page }) => {
+test('34.11 every name on a Pool’s page and in its Members list leads to that User’s Record', { tag: '@ac:34.11' }, async ({ page }) => {
 	const [ana, bruno, me] = await Promise.all([seedUser(), seedUser(), seedUser()]);
 	const poolId = await seedPool(ana.id);
 	const bet = await seedBet(poolId, ['Home', 'Away']);
@@ -220,7 +221,7 @@ test('34.11 every name on a Pool’s page and in its Members list leads to that 
 	await expect(page.getByRole('heading', { name: bruno.name, level: 1 })).toBeVisible();
 });
 
-test('34.12 a Record cannot be asked for over no Pools', async ({ page }) => {
+test('34.12 a Record cannot be asked for over no Pools', { tag: ['@ac:34.12'] }, async ({ page }) => {
 	const ana = await seedUser();
 	await seedRecord(await seedPool(ana.id), ana.id, 1, 0);
 	await openRecord(page, ana);
@@ -232,7 +233,7 @@ test('34.12 a Record cannot be asked for over no Pools', async ({ page }) => {
 	await expect(page.getByText('Choose at least one Pool.')).toBeVisible();
 });
 
-test('32.1, 32.5 choosing Pools narrows the Record to them, and Back to all covers every Pool again', async ({
+test('32.1, 32.5 choosing Pools narrows the Record to them, and Back to all covers every Pool again', { tag: ['@ac:32.1', '@ac:32.5'] }, async ({
 	page
 }) => {
 	const ana = await seedUser();
@@ -253,7 +254,7 @@ test('32.1, 32.5 choosing Pools narrows the Record to them, and Back to all cove
 	await expect(figures(page)).toHaveText(['2 of 2', '50%', '3', '3']);
 });
 
-test('32.7 a Pool still before its deadline is rejected with an explanation and no Record', async ({ page }) => {
+test('32.7 a Pool still before its deadline is rejected with an explanation and no Record', { tag: '@ac:32.7' }, async ({ page }) => {
 	const ana = await seedUser();
 	const open = await seedPool(ana.id, { deadlineInMs: DAY_MS });
 	const name = await poolName(open);

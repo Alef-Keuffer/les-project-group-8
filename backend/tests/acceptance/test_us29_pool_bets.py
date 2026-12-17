@@ -19,6 +19,7 @@ from tests.acceptance.steps import (
 )
 
 
+@pytest.mark.ac("8.1", "16.3", "25.2")
 def test_creator_adds_multiple_bets_without_changing_the_pool(
     client,
     user_repo,
@@ -58,6 +59,7 @@ def test_creator_adds_multiple_bets_without_changing_the_pool(
 
 
 @pytest.mark.parametrize("description", ["", "   "])
+@pytest.mark.ac("25.1")
 def test_description_is_optional_and_blank_text_is_normalized(
     client,
     user_repo,
@@ -80,6 +82,7 @@ def test_description_is_optional_and_blank_text_is_normalized(
 
 
 @pytest.mark.parametrize("field", ["statement", "options", "presentation", "bets"])
+@pytest.mark.ac("25.1")
 def test_pool_creation_refuses_embedded_bet_fields(
     client,
     user_repo,
@@ -99,6 +102,7 @@ def test_pool_creation_refuses_embedded_bet_fields(
     assert pool_repo.pools == []
 
 
+@pytest.mark.ac("2.1")
 def test_decider_cannot_be_chosen_in_the_request(
     client,
     user_repo,
@@ -120,6 +124,7 @@ def test_decider_cannot_be_chosen_in_the_request(
     "actor, status",
     [("anonymous", 401), ("other-user", 403), ("account-without-user", 403)],
 )
+@pytest.mark.ac("25.2")
 def test_only_the_authenticated_creator_can_add_bets(
     client,
     user_repo,
@@ -150,6 +155,7 @@ def test_only_the_authenticated_creator_can_add_bets(
 
 
 @pytest.mark.parametrize("pool_id", ["not-a-uuid", str(uuid.uuid4())])
+@pytest.mark.no_ac("adding a Bet to an unknown Pool gets 404; no AC names it")
 def test_cannot_add_a_bet_to_an_unknown_pool(
     client,
     user_repo,
@@ -173,6 +179,7 @@ def test_cannot_add_a_bet_to_an_unknown_pool(
     "field",
     ["pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id", "resolution"],
 )
+@pytest.mark.no_ac("a Bet payload cannot carry Pool fields or a winner; input boundary, no AC names it")
 def test_bets_cannot_override_pool_metadata_or_set_a_winner(
     client,
     user_repo,
@@ -199,6 +206,7 @@ def test_bets_cannot_override_pool_metadata_or_set_a_winner(
 
 
 @pytest.mark.parametrize("statement", [None, "", "   ", "x" * 501])
+@pytest.mark.ac("2.7")
 def test_invalid_statement_does_not_create_a_bet(
     client,
     user_repo,
@@ -226,6 +234,7 @@ def test_invalid_statement_does_not_create_a_bet(
     [0, 1],
     ids=["at-deadline", "after-deadline"],
 )
+@pytest.mark.ac("12.3", "13.1", "13.2", "13.3")
 def test_the_shared_deadline_closes_authoring_and_picks_for_all_bets(
     client,
     user_repo,
@@ -289,6 +298,7 @@ def test_the_shared_deadline_closes_authoring_and_picks_for_all_bets(
     "target",
     ["unknown-bet", "bet-from-other-pool", "option-from-sibling-bet"],
 )
+@pytest.mark.ac("10.5")
 def test_pick_rejects_references_outside_the_selected_bet(
     client,
     user_repo,
@@ -339,6 +349,7 @@ def test_pick_rejects_references_outside_the_selected_bet(
     assert pick_repo.picks == {}
 
 
+@pytest.mark.no_ac("migrated-data invariant: a resolved Bet does not close its open sibling")
 def test_a_bet_with_a_winner_does_not_close_its_open_sibling(
     client,
     user_repo,
@@ -386,6 +397,7 @@ def test_a_bet_with_a_winner_does_not_close_its_open_sibling(
     assert client.get(f"/api/pools/{pool['id']}").get_json()["status"] == "OPEN"
 
 
+@pytest.mark.no_ac("edge case: an empty Pool returns no Picks")
 def test_empty_pool_has_no_user_picks(
     client,
     user_repo,
