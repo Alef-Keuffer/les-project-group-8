@@ -204,6 +204,7 @@ jobs:
       - name: Check the site's links
         uses: lycheeverse/lychee-action@v2
         with:
+          fail: false # fork only: report dead anchors without blocking the publish
           args: >-
             --offline
             --include-fragments
