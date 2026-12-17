@@ -846,6 +846,122 @@ paths:
               example:
                 error: "This bet is already resolved."
 
+  /bets/{bet_id}/lock:
+    post:
+      summary: Lock picks now on one Bet
+      description: >
+        The Creator locks this Bet's Picks at once (US47, AC 47.6): its own
+        `lock_at` becomes the server's current time, so only this Bet is
+        LOCKED and the Pool's other Bets stay open. No flag records it, and
+        any planned lock time of its own is lost (ADR 0009). The body is
+        empty.
+      operationId: lockBet
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BetId'
+      responses:
+        '200':
+          description: The Bet, now LOCKED, with its own `lock_at` set to the moment it locked. Includes pick_count since the caller is the Creator.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bet'
+        '400':
+          description: A field in the body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          description: Unknown Bet id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Bet not found."
+        '409':
+          description: >
+            The Bet is already LOCKED or CLOSED, or another request changed it
+            while this one was saving and the Bet read again still allows
+            locking (try again).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                alreadyLocked:
+                  value:
+                    error: "Picks are already locked for this bet."
+                betClosed:
+                  value:
+                    error: "This bet is closed, and a closed bet never reopens."
+                changed:
+                  value:
+                    error: "This bet changed while it was being edited. Try again."
+
+  /bets/{bet_id}/close:
+    post:
+      summary: Close picking now on one Bet
+      description: >
+        The Creator closes this Bet at once (US47, AC 47.6): its own deadline
+        becomes the server's current time, so only this Bet is CLOSED and can
+        be resolved while the Pool's other Bets stay open. A later lock of its
+        own is cleared so it stays no later than the deadline. No flag records
+        it, and the planned deadline is lost (ADR 0009). A closed Bet never
+        reopens. The body is empty.
+      operationId: closeBet
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BetId'
+      responses:
+        '200':
+          description: The Bet, now CLOSED, with its own deadline set to the moment it closed. Includes pick_count since the caller is the Creator.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bet'
+        '400':
+          description: A field in the body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          description: Unknown Bet id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Bet not found."
+        '409':
+          description: >
+            The Bet is already CLOSED, or another request changed it while this
+            one was saving and the Bet read again still allows closing (try
+            again).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                betClosed:
+                  value:
+                    error: "This bet is closed, and a closed bet never reopens."
+                changed:
+                  value:
+                    error: "This bet changed while it was being edited. Try again."
+
   /pools/{pool_id}/picks:
     get:
       summary: List the Picks in a Pool

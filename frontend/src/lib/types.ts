@@ -187,6 +187,10 @@ export interface FormerMember {
 
 export type Resolution = { type: 'choice'; winning_outcome_id: string } | { type: 'text' };
 
+/**
+ * Also the response of the Creator's per-Bet "now" buttons, which take an empty body (US47, AC 47.6):
+ * `POST /bets/{id}/lock` sets its own `lock_at` and `POST /bets/{id}/close` its own `deadline` to now.
+ */
 export interface Bet {
 	id: string;
 	pool_id: string;
