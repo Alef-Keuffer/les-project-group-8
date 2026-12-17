@@ -562,13 +562,17 @@ def test_list_pools_logged_out_reads_listed_pools_newest_first_without_members(r
     newer = make_pool(observer, ana, listed=True)
     unlisted = make_pool(observer, ana)
     bet_id, (winner, _) = make_bet(observer, newer)
-    make_bet(observer, newer)
+    unresolved_id, _ = make_bet(observer, newer)
     observer.execute("UPDATE bets SET winning_outcome_id = %s WHERE id = %s", (winner, bet_id))
+    (own_deadline,) = observer.execute(
+        "UPDATE bets SET deadline = now() + interval '1 hour' WHERE id = %s RETURNING deadline", (unresolved_id,)
+    ).fetchone()
 
     items = [item for item in repo.list_pools() if item.pool.id in {older, newer, unlisted}]
 
     assert [item.pool.id for item in items] == [newer, older]
-    assert [(item.bet_count, item.unresolved_bet_count) for item in items] == [(2, 1), (0, 0)]
+    # Only the unresolved Bets' own deadlines, so the model counts those awaiting Resolution (US47).
+    assert [(item.bet_count, item.unresolved_bet_deadlines) for item in items] == [(2, (own_deadline,)), (0, ())]
     assert items[0].pool.creator == items[0].pool.decider == UserSummary(ana, "Ana")
     assert items[0].pool.memberships == ()
 
@@ -768,6 +772,23 @@ def test_update_pool_refuses_a_visibility_change_that_would_hide_a_revealed_bet(
 
     assert hidden is None
     assert repo.get_pool(pool_id).pick_visibility == PickVisibility.AT_BET_DEADLINE
+
+
+def test_update_pool_refuses_hiding_a_bet_revealed_at_its_own_deadline_but_not_a_still_open_one(
+    repo, observer, ana
+):
+    # Two open Pools, one with a Bet past its own deadline, so revealed at the Bet's deadline (US47)
+    revealed_id = make_pool(observer, ana)
+    bet_id, _ = make_bet(observer, revealed_id)
+    observer.execute("UPDATE bets SET deadline = now() - interval '1 hour' WHERE id = %s", (bet_id,))
+    open_id = make_pool(observer, ana)
+    make_bet(observer, open_id)
+    now = datetime.now(timezone.utc)
+    to_pool_deadline = PoolChanges(pick_visibility=PickVisibility.AT_POOL_DEADLINE)
+
+    assert repo.update_pool(revealed_id, to_pool_deadline, now) is None
+    assert repo.get_pool(revealed_id).pick_visibility == PickVisibility.AT_BET_DEADLINE
+    assert repo.update_pool(open_id, to_pool_deadline, now).pick_visibility == PickVisibility.AT_POOL_DEADLINE
 
 
 def test_update_pool_cannot_hide_a_bet_that_revealed_after_the_edit_started(repo, observer, ana):

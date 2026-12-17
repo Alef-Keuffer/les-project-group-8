@@ -1130,8 +1130,8 @@ paths:
         win and each incorrect Pick adds one loss. Only resolved Bets that are
         revealed count (US48). Ordered by most wins, then fewest
         losses; Users with equal wins and losses share a rank (1, 2, 2, 4).
-        Empty while the Pool is OPEN, so nobody sees who has picked before the
-        deadline. Readable by whoever can read the Pool, like getPool (US22,
+        Empty until one of the Pool's Bets is closed, by its effective deadline
+        (US47), so nobody sees who has picked before then. Readable by whoever can read the Pool, like getPool (US22,
         US24, US31); anyone else gets 404, as for an unknown Pool (US37).
       operationId: getLeaderboard
       security:
@@ -1141,7 +1141,7 @@ paths:
         - $ref: '#/components/parameters/PoolId'
       responses:
         '200':
-          description: The Leaderboard; empty while the Pool is OPEN or has no Picks.
+          description: The Leaderboard; empty until any Bet is closed, or while there are no Picks.
           content:
             application/json:
               schema:

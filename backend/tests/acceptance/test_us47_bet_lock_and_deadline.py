@@ -4,7 +4,22 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from tests.acceptance.steps import BET_KEYS, create_bet, create_pool, iso, join, pick_payload, sign_in
+from tests.acceptance.steps import (
+    BET_KEYS,
+    CREATOR_POOL_KEYS,
+    create_bet,
+    create_pool,
+    iso,
+    join,
+    pick_payload,
+    sign_in,
+)
+
+# The OpenAPI `PoolSummary` fields Home's list shows the Creator (US54).
+CREATOR_POOL_SUMMARY_KEYS = {
+    "id", "name", "description", "deadline", "status", "creator", "listed", "membership", "bet_count",
+    "awaiting_resolution_count",
+}
 
 
 @pytest.fixture
@@ -307,3 +322,71 @@ def test_a_bet_with_no_times_follows_its_pool(client, user_repo, clock, now):
     assert _stored_bet(client, pool, bet, ana_headers)["status"] == "LOCKED"
     clock.now = now + timedelta(days=7)
     assert _stored_bet(client, pool, bet, ana_headers)["status"] == "CLOSED"
+
+
+@pytest.mark.no_ac("#630 criterion: a Bet with its own earlier deadline reveals its Picks then, another's stay hidden")
+def test_a_bet_reveals_its_picks_at_its_own_deadline_while_the_other_bets_stay_hidden(
+    client, user_repo, derby, clock, now
+):
+    # Given Bruno's Picks on a Bet with its own deadline and on a Bet with none, at the Bet's deadline visibility
+    pool, ana, bruno = derby
+    carla, carla_headers = sign_in(user_repo, name="Carla")
+    join(client, pool, ana, carla, carla_headers)
+    early = _bet(client, pool, ana, deadline=now + timedelta(hours=1))
+    other = _bet(client, pool, ana)
+    assert _pick(client, pool, early, bruno).status_code == 201
+    assert _pick(client, pool, other, bruno).status_code == 201
+
+    # When the early Bet's deadline passes
+    clock.now = now + timedelta(hours=1)
+
+    # Then another Member sees Bruno's Pick on that Bet only
+    picks = client.get(f"/api/pools/{pool['id']}/picks", headers=carla_headers).get_json()["picks"]
+    assert [pick["bet_id"] for pick in picks] == [early["id"]]
+    bets = client.get(f"/api/pools/{pool['id']}", headers=carla_headers).get_json()["bets"]
+    revealed = {bet["id"]: bet["revealed"] for bet in bets}
+    assert revealed == {early["id"]: True, other["id"]: False}
+
+
+@pytest.mark.no_ac("#630 criterion: an open Pool with one closed, unresolved Bet awaits 1 on the Pool and on Home")
+def test_an_open_pool_counts_a_closed_unresolved_bet_as_awaiting_resolution(client, derby, clock, now):
+    # Given an open Pool with a Bet past its own deadline and a Bet with none
+    pool, ana, _ = derby
+    early = _bet(client, pool, ana, deadline=now + timedelta(hours=1))
+    _bet(client, pool, ana)
+    clock.now = now + timedelta(hours=1)
+
+    # Then the Pool, still open, awaits one Resolution, on its page and on Home
+    stored = client.get(f"/api/pools/{pool['id']}", headers=ana).get_json()
+    assert set(stored) == CREATOR_POOL_KEYS
+    assert (stored["status"], stored["awaiting_resolution_count"]) == ("OPEN", 1)
+    (listed,) = client.get("/api/pools?scope=mine", headers=ana).get_json()
+    assert set(listed) == CREATOR_POOL_SUMMARY_KEYS
+    assert (listed["status"], listed["awaiting_resolution_count"]) == ("OPEN", 1)
+
+    # And once that Bet is resolved, none
+    assert _resolve(client, pool, early, ana).status_code == 200
+    assert client.get(f"/api/pools/{pool['id']}", headers=ana).get_json()["awaiting_resolution_count"] == 0
+    assert client.get("/api/pools?scope=mine", headers=ana).get_json()[0]["awaiting_resolution_count"] == 0
+
+
+@pytest.mark.ac("47.8")
+def test_the_leaderboard_appears_once_any_bet_is_closed(client, derby, clock, now):
+    # Given an open Pool with a Bet that has its own deadline, and Bruno's Pick on it
+    pool, ana, bruno = derby
+    early = _bet(client, pool, ana, deadline=now + timedelta(hours=1))
+    _bet(client, pool, ana)
+    assert _pick(client, pool, early, bruno).status_code == 201
+
+    # Then there is no Leaderboard before any Bet closes
+    assert client.get(f"/api/pools/{pool['id']}/leaderboard").get_json() == []
+
+    # When that Bet closes and is resolved
+    clock.now = now + timedelta(hours=1)
+    assert _resolve(client, pool, early, ana).status_code == 200
+
+    # Then anyone sees the Leaderboard, in the OpenAPI LeaderboardEntry shape, while the Pool is still open
+    (entry,) = client.get(f"/api/pools/{pool['id']}/leaderboard").get_json()
+    assert set(entry) == {"user", "wins", "losses", "rank", "former_member"}
+    assert (entry["user"]["name"], entry["wins"], entry["losses"], entry["rank"]) == ("Bruno", 1, 0, 1)
+    assert client.get(f"/api/pools/{pool['id']}").get_json()["status"] == "OPEN"

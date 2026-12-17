@@ -313,19 +313,15 @@ class Pool:
             return CLOSED_BET
         return LOCKED_BET if phase is Phase.LOCKED else OPEN_BET
 
-    def bet_deadline(self, bet: Bet) -> datetime:
-        """The deadline that reveals `bet`'s Picks and Resolution: still the Pool's, while `bet_schedule`
-        decides what the Bet allows (#630)."""
-        return self.deadline
-
     def bet_closed(self, bet: Bet, now: datetime) -> bool:
-        return Schedule(None, self.bet_deadline(bet)).phase(now) is Phase.CLOSED
+        """Past `bet`'s effective deadline, whether or not it is resolved (US47)."""
+        return self.bet_schedule(bet).phase(now) is Phase.CLOSED
 
     def bet_revealed(self, bet: Bet, now: datetime) -> bool:
         """Whether `bet`'s Picks and Resolution are public to every reader (ADR 0009, US48)."""
         if self.pick_visibility is PickVisibility.ALWAYS:
             return True
-        deadline = self.bet_deadline(bet)
+        deadline = self.bet_schedule(bet).deadline
         moment = self._reveal_moment(deadline)
         return now >= max(deadline, moment)
 
@@ -363,10 +359,12 @@ class Pool:
         return self.state(now).status
 
     def awaiting_resolution_count(self, now: datetime) -> int:
-        """How many Bets are closed and unresolved (US54); 0 while open."""
-        if not self.is_past_deadline(now):
-            return 0
-        return sum(1 for bet in self.bets if bet.resolution is None)
+        """How many Bets are closed and unresolved, by each Bet's effective deadline (US54, US47)."""
+        return sum(1 for bet in self.bets if bet.resolution is None and self.bet_closed(bet, now))
+
+    def any_bet_closed(self, now: datetime) -> bool:
+        """Whether the Leaderboard shows: once any Bet is closed (US47)."""
+        return any(self.bet_closed(bet, now) for bet in self.bets)
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)

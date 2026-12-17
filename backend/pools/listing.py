@@ -9,6 +9,7 @@ from shared.errors import ValidationError
 from shared.validation import normalize_uuid
 
 from .models import Pool
+from .schedule import Phase, Schedule
 from .states import PoolStatus
 
 MAX_POOL_NAME_SEARCH = 100
@@ -37,20 +38,22 @@ class PoolListItem:
 
     pool: Pool
     bet_count: int
-    unresolved_bet_count: int = 0
+    # Each unresolved Bet's own deadline, None where it has none.
+    unresolved_bet_deadlines: tuple[datetime | None, ...] = ()
 
     def status(self, now: datetime) -> PoolStatus:
         if not self.pool.is_past_deadline(now):
             return self.pool.status(now)
-        if self.bet_count > 0 and self.unresolved_bet_count == 0:
+        if self.bet_count > 0 and not self.unresolved_bet_deadlines:
             return PoolStatus.RESOLVED
         return PoolStatus.CLOSED
 
     def awaiting_resolution_count(self, now: datetime) -> int:
-        """How many Bets are closed and unresolved (US54); 0 while open."""
-        if not self.pool.is_past_deadline(now):
-            return 0
-        return self.unresolved_bet_count
+        """How many Bets are closed and unresolved, by each Bet's effective deadline (US54, US47)."""
+        return sum(
+            1 for deadline in self.unresolved_bet_deadlines
+            if Schedule(None, deadline or self.pool.deadline).within(self.pool.schedule).phase(now) is Phase.CLOSED
+        )
 
 
 @dataclass(frozen=True)

@@ -45,7 +45,11 @@ _BET_COLUMNS = (
 
 # A Bet's effective deadline and Pick lock, from `b` (bets) joined to `p` (its Pool): each of its own
 # times clamped by the Pool's, as `Pool.bet_schedule` (ADR 0016). LEAST skips the NULLs.
-_BET_DEADLINE = "LEAST(b.deadline, p.deadline)"
+def _bet_deadline(pool_deadline: str = "p.deadline") -> str:
+    return f"LEAST(b.deadline, {pool_deadline})"
+
+
+_BET_DEADLINE = _bet_deadline()
 _BET_LOCK = "LEAST(b.lock_at, p.lock_at, b.deadline, p.deadline)"
 
 # Read from `p` (pools) joined to `c` (its Creator's users row).
@@ -108,7 +112,7 @@ class PostgresPoolRepository:
             rows = execute(
                 self._get_connection(),
                 f"SELECT {_POOL_COLUMNS}, count(b.id) AS bet_count,"
-                " count(b.id) FILTER (WHERE NOT b.resolved) AS unresolved_bet_count,"
+                " array_agg(b.deadline) FILTER (WHERE NOT b.resolved) AS unresolved_bet_deadlines,"
                 " v.status AS viewer_status, v.created_at AS viewer_since"
                 " FROM pools p JOIN users c ON c.id = p.creator_id"
                 " LEFT JOIN bets b ON b.pool_id = p.id"
@@ -483,22 +487,26 @@ def _visibility_guard(changes: PoolChanges, now: datetime) -> tuple[str, tuple, 
         changes.reveal_at is not UNSET,
         changes.reveal_at if isinstance(changes.reveal_at, datetime) else None,
     )
-    old_revealed = (
-        "(p.pick_visibility = 'always' OR (t.at >= p.deadline"
-        " AND (p.pick_visibility <> 'at_reveal_time' OR t.at >= p.reveal_at)))"
-    )
     new_visibility = "COALESCE(t.new_visibility, p.pick_visibility)"
     new_reveal = "CASE WHEN t.set_reveal THEN t.new_reveal ELSE p.reveal_at END"
     new_deadline = "COALESCE(t.new_deadline, p.deadline)"
-    new_revealed = (
-        f"({new_visibility} = 'always' OR (t.at >= {new_deadline}"
-        f" AND ({new_visibility} <> 'at_reveal_time' OR t.at >= {new_reveal})))"
-    )
+    old_revealed = _revealed_at("t.at", "p.pick_visibility", "p.deadline", "p.reveal_at")
+    new_revealed = _revealed_at("t.at", new_visibility, new_deadline, new_reveal)
     guard = (
         f" AND NOT EXISTS (SELECT 1 FROM bets b WHERE b.pool_id = p.id"
         f" AND {old_revealed} AND NOT {new_revealed})"
     )
     return cte, params, guard
+
+
+def _revealed_at(at: str, visibility: str, pool_deadline: str, reveal_at: str) -> str:
+    """`Pool.bet_revealed` for `b` at `at`: past the Bet's effective deadline, and the Pool's deadline
+    or reveal time when the visibility names one (US47, US48)."""
+    return (
+        f"({visibility} = 'always' OR ({at} >= {_bet_deadline(pool_deadline)}"
+        f" AND ({visibility} <> 'at_pool_deadline' OR {at} >= {pool_deadline})"
+        f" AND ({visibility} <> 'at_reveal_time' OR {at} >= {reveal_at})))"
+    )
 
 
 def _only(memberships: list[Membership]) -> Membership | None:
@@ -539,7 +547,9 @@ def _to_list_item(row: dict, viewer_id: str | None) -> PoolListItem:
     )
     # PoolSummary omits decider, so the list query skips joining it.
     pool = _to_pool(row, memberships=memberships)
-    return PoolListItem(pool=pool, bet_count=row["bet_count"], unresolved_bet_count=row["unresolved_bet_count"])
+    return PoolListItem(
+        pool=pool, bet_count=row["bet_count"], unresolved_bet_deadlines=tuple(row["unresolved_bet_deadlines"] or ())
+    )
 
 
 def _to_membership(row: dict) -> Membership:

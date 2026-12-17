@@ -22,8 +22,8 @@ class ScoreService:
     def get_leaderboard(self, pool_id: str, viewer_id: str | None = None) -> list[LeaderboardEntry]:
         pool = self._pools.read_pool(pool_id, viewer_id)
         now = self._clock()
-        if not pool.is_past_deadline(now):
-            return []  # AC 31.6: empty while the Pool is open
+        if not pool.any_bet_closed(now):
+            return []  # AC 31.6, AC 47.8: empty until any Bet is closed
         scores = self._scores_in(pool, now)
         return [
             replace(entry, former_member=pool.is_former_member(entry.score.user.id))

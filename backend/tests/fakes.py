@@ -122,7 +122,7 @@ class FakePoolRepository:
             PoolListItem(
                 self._list_pool(pool, viewer_id),
                 len(pool.bets),
-                sum(1 for bet in pool.bets if bet.resolution is None),
+                tuple(bet.deadline for bet in pool.bets if bet.resolution is None),
             )
             for pool in chosen
         ]
