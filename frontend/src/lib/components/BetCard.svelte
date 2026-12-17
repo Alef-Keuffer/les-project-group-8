@@ -33,11 +33,13 @@
 		form?: {
 			error?: string;
 			saved?: boolean;
+			withdrawn?: boolean;
 			outcomeId?: string;
 			answerText?: string;
 		} | null;
 	} = $props();
 	let submitting = $state(false);
+	let withdrawing = $state(false);
 	let choiceDraft = $state<string | null>(null);
 	let choiceError = $state<string | null>(null);
 	const status = $derived<BetStatus>(bet.resolution ? 'RESOLVED' : poolStatus);
@@ -57,11 +59,11 @@
 	function saveChoice(event: Event) {
 		const input = event.currentTarget as HTMLInputElement | HTMLSelectElement;
 		choiceDraft = input.value;
-		if (!submitting) input.form?.requestSubmit();
+		if (!submitting && !withdrawing) input.form?.requestSubmit();
 	}
 
 	const submitPick: SubmitFunction = ({ cancel, formData, formElement }) => {
-		if (submitting) {
+		if (submitting || withdrawing) {
 			cancel();
 			return;
 		}
@@ -103,6 +105,25 @@
 			}
 		};
 	};
+
+	const submitWithdraw: SubmitFunction = ({ cancel }) => {
+		if (submitting || withdrawing) {
+			cancel();
+			return;
+		}
+		withdrawing = true;
+		choiceDraft = null;
+		choiceError = null;
+		return async ({ update, result }) => {
+			try {
+				await update({ reset: false });
+				// Picking might have locked while this page was open.
+				if (result.type === 'failure') await invalidateAll();
+			} finally {
+				withdrawing = false;
+			}
+		};
+	};
 </script>
 
 <article class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
@@ -127,6 +148,8 @@
 	{/if}
 	{#if isText && form?.saved}
 		<p role="status" class="mt-4 text-sm font-semibold text-[var(--accent)]">Answer saved.</p>
+	{:else if isText && form?.withdrawn}
+		<p role="status" class="mt-4 text-sm font-semibold text-[var(--accent)]">Answer withdrawn.</p>
 	{/if}
 
 	{#if status === 'OPEN' && loggedIn && user && member}
@@ -202,6 +225,8 @@
 							Saving pick…
 						{:else if picked}
 							Saved: {picked}
+						{:else if form?.withdrawn}
+							Pick withdrawn.
 						{/if}
 					</p>
 					{#if error && selected && !submitting}
@@ -211,6 +236,18 @@
 				<noscript><button type="submit" class={submitClass}>Save pick</button></noscript>
 			{/if}
 		</form>
+		{#if pick}
+			<form method="POST" action="?/withdrawPick" class="mt-3" use:enhance={submitWithdraw}>
+				<input type="hidden" name="bet_id" value={bet.id} />
+				<button
+					type="submit"
+					disabled={submitting || withdrawing}
+					class="rounded-lg border border-[var(--danger-border)] px-3 py-2 text-sm font-semibold text-[var(--danger)] hover:underline disabled:opacity-50"
+				>
+					{withdrawing ? 'Withdrawing…' : 'Withdraw'}
+				</button>
+			</form>
+		{/if}
 	{:else}
 		{#if !isText && !bet.resolution}
 			<ul class="mt-4 grid gap-2 sm:grid-cols-2">
@@ -244,6 +281,11 @@
 			{#if !bet.resolution || poolStatus === 'OPEN' || poolStatus === 'LOCKED'}
 				<p class="mt-3 text-sm text-[var(--text-muted)] wrap-anywhere">
 					Your {noun}: <strong class="text-[var(--text)]">{picked}</strong>
+				</p>
+			{/if}
+			{#if pick?.results_at_reveal}
+				<p class="mt-1.5 text-sm font-semibold text-[var(--accent)]" role="status">
+					Resolved: results at the reveal
 				</p>
 			{/if}
 		{:else if status === 'OPEN' && !member}

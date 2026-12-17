@@ -19,6 +19,7 @@ class Pick:
     user: User
     is_correct: bool | None = None
     former_member: bool = False
+    results_at_reveal: bool = False
 
 
 @dataclass(frozen=True)
