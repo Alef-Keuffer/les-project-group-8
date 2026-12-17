@@ -31,7 +31,7 @@ export const LINES: Line[] = [
 		key: 'acceptance',
 		title: 'Acceptance Tests',
 		claimHeading: 'Acceptance Tests',
-		pages: [{ route: '/traceability', label: 'Traceability explorer' }]
+		pages: [{ route: '/lines/acceptance', label: 'Acceptance Tests page' }]
 	},
 	{ n: 4, key: 'unit', title: 'Unit Tests', claimHeading: 'Unit Tests', pages: [] },
 	{

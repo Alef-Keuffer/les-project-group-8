@@ -10,7 +10,7 @@
 		{ route: '/', href: resolve('/'), label: 'Lines' },
 		{ route: '/retrospectives', href: resolve('retrospectives/'), label: 'Retrospective chain' },
 		{ route: '/gallery', href: resolve('gallery/'), label: 'Story gallery' },
-		{ route: '/traceability', href: resolve('traceability/'), label: 'Traceability explorer' },
+		{ route: '/lines/acceptance', href: resolve('/lines/acceptance'), label: 'Acceptance Tests' },
 		{ route: '/progress', href: resolve('progress/'), label: 'MVP burn-up' },
 		{ route: '/iterations', href: resolve('iterations/'), label: 'Iterations' }
 	];

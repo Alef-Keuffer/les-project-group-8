@@ -253,11 +253,28 @@ ref.
   [claim template](templates/claim.md). The page links `views.md`,
   `traceability.json`, `increment.md` and `backlog.md` when they were
   generated.
-- **Traceability explorer.** `traceability/` lists every story, AC, test and
-  result in `traceability.json` (grilling Q12), filtered by outcome, epic or
-  gaps only; an untested AC shows its `manual:` reason. Each test links its
-  source file (its `file` in the JSON) at the tag or commit, and the run its
-  suite's results came from.
+- **Line pages.** A line's page is `lines/<key>/`, built on one template,
+  [`LinePage.svelte`](../site/src/lib/LinePage.svelte) (grilling decision 22):
+  crumbs, the line's number and title, a summary box, figures, the line's main
+  visual, its gaps (each said plainly, as a `.pill.gap` count), the links of
+  the line's claim section (so they match the claim, never typed in the site),
+  and a "generated from" bar. Its loader calls `lineClaim(key)` in
+  [`line.server.ts`](../site/src/lib/line.server.ts) for the line and its
+  claim section. To add one: create `site/src/routes/lines/<key>/` with a
+  `+page.server.ts` returning `lineClaim('<key>')` plus the line's data, and a
+  `+page.svelte` that fills `LinePage`; then point the line's `pages` in
+  `LINES` at `/lines/<key>`, which links it from the home row, and replace the
+  old page it supersedes with a redirect.
+- **Acceptance Tests** (`lines/acceptance/`). From `traceability.json`
+  ([`coverage`](../site/src/lib/traceability.ts)): the share of live ACs of
+  Done stories with a test (the home row's figure), the distinct tests passed,
+  and a heat grid of stories coloured by the share of their live ACs with a
+  test. A cell opens its story below, where each AC shows its tests as a count
+  per suite that expands to the test ids, each linking its source file at the
+  tag or commit and its suite's run; an AC with no test shows its `manual:`
+  reason, if any, and a gap. The live ACs of Done stories with no test are
+  the page's gaps. `traceability/`, the old explorer (grilling Q12), now
+  redirects here.
 - **MVP burn-up.** `progress/` plots, per tag, the stories Done and the
   stories in scope, the denominator, so a drop reads as scope growth (grilling
   Q25, Q25b). Its headline is this ref's MVP progress, "N of M stories".

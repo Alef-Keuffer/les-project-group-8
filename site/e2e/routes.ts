@@ -1,10 +1,12 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-/** Every page of a static build: each prerendered route is a <route>/index.html, so a new route needs no list. */
+/** Every page of a static build but redirects: each prerendered route is a <route>/index.html, so a new route needs no list. */
 export function siteRoutes(buildDir: string): string[] {
 	return readdirSync(buildDir, { recursive: true, encoding: 'utf8' })
 		.map((file) => file.split('\\').join('/'))
 		.filter((file) => file === 'index.html' || file.endsWith('/index.html'))
+		.filter((file) => !readFileSync(join(buildDir, file), 'utf8').includes('http-equiv="refresh"'))
 		.map((file) => '/' + file.slice(0, -'index.html'.length))
 		.sort();
 }
