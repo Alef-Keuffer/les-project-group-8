@@ -1,4 +1,4 @@
-"""HTTP layer for users: who the logged-in User is, and what they are called.
+"""HTTP layer for users: who the logged-in User is, what they are called, and public name search.
 
 Users are never created here: a database trigger creates each one when its Account signs up.
 """
@@ -25,6 +25,11 @@ def create_users_blueprint(service: UserService, login_required: LoginGuard) -> 
         user = service.update_user(current_user.id, request.get_json(silent=True))
         return jsonify(user_to_json(user))
 
+    @blueprint.get("/users")
+    def search_users():
+        users = service.search_users(request.args.get("name"))
+        return jsonify([user_summary_to_json(user) for user in users])
+
     return blueprint
 
 
@@ -34,3 +39,8 @@ def user_to_json(user: User) -> dict:
         "name": user.name,
         "confirm_before_resolution": user.confirm_before_resolution,
     }
+
+
+def user_summary_to_json(user: User) -> dict:
+    """Public view of a User: only id and name, never the User's own settings (US41)."""
+    return {"id": user.id, "name": user.name}

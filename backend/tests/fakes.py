@@ -5,17 +5,19 @@ objects it stores: like the real one, which builds new objects from the rows, it
 returns copies, and only its own methods change what it stores.
 """
 
+import re
 import uuid
 from copy import copy
 from dataclasses import replace
 from datetime import datetime, timezone
 
 from picks.models import Pick
-from pools.answers import Answer, TextAnswer, answer_strategy_for
-from pools.listing import PoolListItem
+from pools.answers import Answer, AnswerType, ChoiceAnswer, TextAnswer, answer_strategy_for
+from pools.listing import PoolListItem, PoolSearch
 from pools.models import (
     UNSET,
     Bet,
+    BetChanges,
     ChoiceResolution,
     Membership,
     MembershipStatus,
@@ -72,6 +74,22 @@ class FakeUserRepository:
         self.users[user_id] = updated
         return updated
 
+    def search_by_name(self, text: str, limit: int = 10) -> list[User]:
+        matches = [user for user in self.users.values() if text.lower() in user.name.lower()]
+        matches.sort(key=lambda user: (user.name.lower(), user.name, user.id))
+        return matches[:limit]
+
+
+def _name_matcher(search: PoolSearch | None):
+    """The real read matches names in Postgres; Python's re stands in for its POSIX dialect,
+    compiled up front so a pattern it refuses is refused whatever the Pools."""
+    if search is None:
+        return lambda name: True
+    if search.regex:
+        pattern = re.compile(search.text, re.IGNORECASE)
+        return lambda name: pattern.search(name) is not None
+    return lambda name: search.text.casefold() in name.casefold()
+
 
 class FakePoolRepository:
     def __init__(self, users: FakeUserRepository):
@@ -79,10 +97,24 @@ class FakePoolRepository:
         self.pools: list[Pool] = []
         self.picks: dict[tuple[str, str], Pick] = {}
 
-    def list_pools(self, member_id: str | None = None, viewer_id: str | None = None) -> list[PoolListItem]:
+    def list_pools(
+        self,
+        mine_of: str | None = None,
+        viewer_id: str | None = None,
+        search: PoolSearch | None = None,
+        creator_id: str | None = None,
+        member_id: str | None = None,
+    ) -> list[PoolListItem] | None:
+        try:
+            matches = _name_matcher(search)
+        except re.error:
+            return None  # like Postgres, which refuses the pattern even when no Pool is a candidate
         chosen = [
             pool for pool in reversed(self.pools)
-            if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
+            if (pool.listed if mine_of is None else pool.membership_of(mine_of) == MembershipStatus.MEMBER)
+            and (member_id is None or pool.membership_of(member_id) == MembershipStatus.MEMBER)
+            and matches(pool.name)
+            and (creator_id is None or pool.creator.id == creator_id)
         ]
         return [
             PoolListItem(
@@ -184,6 +216,16 @@ class FakePoolRepository:
             pool.lock_at = changes.lock_at
         return self.get_pool(pool_id)
 
+    def delete_pool(self, pool_id: str, creator_id: str) -> bool:
+        pool = next((pool for pool in self.pools if pool.id == pool_id and pool.creator.id == creator_id), None)
+        if pool is None or not pool.can_delete:
+            return False
+        bet_ids = {bet.id for bet in pool.bets}
+        for key in [key for key in self.picks if key[0] in bet_ids]:
+            del self.picks[key]
+        self.pools.remove(pool)
+        return True
+
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
         # Like ON CONFLICT DO NOTHING on the (pool_id, user_id) key.
         if any(self._find(pool_id, request.user.id, status) for status in MembershipStatus):
@@ -254,6 +296,28 @@ class FakePoolRepository:
                 pool.bets = pool.bets + (bet,)
                 return copy(bet)
         raise AssertionError("Cannot seed a bet without its pool.")
+
+    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
+        pool = next((pool for pool in self.pools if pool.id == pool_id), None)
+        if pool is None or pool.deadline <= now:
+            return None
+        bet = pool.find_bet(bet_id)
+        if bet is None or bet.resolution is not None:
+            return None
+        if changes.changes_structure and (
+            now >= (pool.lock_at or pool.deadline)
+            or any(pick.bet_id == bet_id for pick in self.picks.values())
+        ):
+            return None
+        if changes.statement is not None:
+            bet.statement = changes.statement
+        if changes.answer_type is not None:
+            bet.answer_strategy = answer_strategy_for(changes.answer_type)
+        if changes.presentation is not None:
+            bet.presentation = changes.presentation
+        if changes.options is not None:
+            bet.options = tuple(Outcome(id=str(uuid.uuid4()), label=label) for label in changes.options)
+        return copy(bet)
 
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, ChoiceResolution(winning_outcome_id))
@@ -333,9 +397,13 @@ class FakePickRepository:
         answer: Answer,
         now: datetime,
     ) -> Pick | None:
-        # Like the real INSERT, nothing is saved once the Pool's lock (or, with none, its deadline) passed.
-        pool = next((pool for pool in self._pools.pools if any(bet.id == bet_id for bet in pool.bets)), None)
-        if pool is None or now >= (pool.lock_at or pool.deadline):
+        for pool in self._pools.pools:
+            bet = pool.find_bet(bet_id)
+            if bet is not None:
+                break
+        else:
+            return None
+        if now >= (pool.lock_at or pool.deadline) or bet.resolution is not None or not _fits(bet, answer):
             return None
         key = (bet_id, user_id)
         existing = self.picks.get(key)
@@ -353,3 +421,12 @@ class FakePickRepository:
         )
         self.picks[key] = pick
         return pick
+
+
+def _fits(bet: Bet, answer: Answer) -> bool:
+    match answer:
+        case ChoiceAnswer(outcome_id):
+            return bet.answer_type == AnswerType.CHOICE and any(option.id == outcome_id for option in bet.options)
+        case TextAnswer():
+            return bet.answer_type == AnswerType.TEXT
+    return False

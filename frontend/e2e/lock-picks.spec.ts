@@ -33,6 +33,7 @@ async function setLockTime(page: Page, local: string): Promise<void> {
 async function lockNow(page: Page): Promise<void> {
 	await manage(page).getByRole('button', { name: 'Lock picks now' }).click();
 	await page.getByRole('form', { name: 'Lock picks now?' }).getByRole('button', { name: 'Confirm lock' }).click();
+	await expect(badge(page, 'Locked')).toBeVisible();
 }
 
 test('46.1 setting a lock time no later than the deadline shows it on the Pool, and it locks from that time', async ({
@@ -119,7 +120,7 @@ test('46.4 on a Locked Pool, the page shows Picks are locked and the API refuses
 	expect(result).toEqual(['failure', 400]);
 });
 
-test('46.5 on a Locked Pool, adding a Bet is refused while deleting a Bet, moving the deadline and Resolution still work', async ({
+test('46.5 on a Locked Pool, adding a Bet is refused while permitted edits, deletion, deadline changes and Resolution still work', async ({
 	page
 }) => {
 	const path = await creatorsPool(page);
@@ -129,6 +130,16 @@ test('46.5 on a Locked Pool, adding a Bet is refused while deleting a Bet, movin
 
 	await expect(page.getByText('Picks are locked. Bets cannot be added.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add bet' })).toHaveCount(0);
+
+	// Edit the statement and presentation while Locked, with Outcomes unavailable.
+	const winnerCard = betCard(page, WINNER.statement);
+	const editedStatement = 'Who wins the tournament?';
+	await winnerCard.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(winnerCard.getByLabel('Option 1')).toBeDisabled();
+	await winnerCard.getByLabel('Bet statement').fill(editedStatement);
+	await winnerCard.getByRole('radio', { name: 'Dropdown' }).check();
+	await winnerCard.getByRole('button', { name: 'Save changes' }).click();
+	await expect(betCard(page, editedStatement).getByRole('status')).toHaveText('Changes saved.');
 
 	// Delete GOALS while Locked
 	const goalsCard = betCard(page, GOALS.statement);
@@ -147,7 +158,7 @@ test('46.5 on a Locked Pool, adding a Bet is refused while deleting a Bet, movin
 	await manage(page).getByRole('button', { name: 'Close picking now' }).click();
 	await page.getByRole('form', { name: 'Close picking now?' }).getByRole('button', { name: 'Confirm close' }).click();
 	await expect(badge(page, 'Closed')).toBeVisible();
-	await resolve(page, WINNER.statement, 'Home');
+	await resolve(page, editedStatement, 'Home');
 });
 
 test('46.6 on a Locked Pool, Request to join is hidden, Approve is disabled, and the API refuses both', async ({

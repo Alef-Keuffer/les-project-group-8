@@ -31,6 +31,21 @@ role, which bypasses RLS, instead of using the secret API key.
 
 ## Consequences
 
+- Keep application operations in Flask. Do not add database functions exposed
+  as RPCs for application logic. Migrations can still define schemas, constraints
+  and triggers that enforce data integrity.
+- Repositories use the database dependency injected by the application.
+  Opening a connection inside a method would put its writes outside the
+  request's transaction.
+- One transaction does not stop a concurrent request from committing between a
+  check and the write that relies on it. Close such a race in the repository,
+  in the request's transaction, instead of repeating the check or undoing a
+  write after a failure. A conditional `UPDATE` or `DELETE ... WHERE` the
+  checked state still holds is enough only when both requests write that same
+  row. When they write different tables, for example a Pick insert and a
+  Resolution or an Outcome replacement on its Bet, both must lock the same row
+  first (`SELECT ... FOR UPDATE` or `FOR SHARE` on the Bet) so one waits for
+  the other.
 - `DATABASE_URL` holds the database password. Like the secret key before it,
   it lives only in server environments (Render, local `backend/.env`), never in
   the frontend or in git.

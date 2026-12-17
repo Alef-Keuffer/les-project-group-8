@@ -73,6 +73,17 @@ async function captureEditPool(page: Page, name: string): Promise<void> {
 	}
 }
 
+/** Expands the Creator's folded Edit Bet form on a Bet card and captures it (US50). */
+async function captureEditBet(page: Page, statement: string, name: string): Promise<void> {
+	const card = betCard(page, statement);
+	const button = card.getByRole('button', { name: 'Edit' });
+	if (await button.count()) {
+		await button.click();
+		await expect.soft(card).toHaveScreenshot(name);
+		await button.click();
+	}
+}
+
 test('every screen', async ({ page, browser }) => {
 	test.slow(); // three sign-ups and two Pools through the UI
 	await screen(page, '/signup', 'signup.png');
@@ -126,7 +137,39 @@ test('every screen', async ({ page, browser }) => {
 
 	await askAs(browser, BEN, open);
 	await screen(page, '/', 'pools.png');
+	// Skipped against the base app, which has no Creator type-ahead yet (US41).
+	const createdBy = page.getByRole('combobox', { name: 'Created by' });
+	if (await createdBy.count()) {
+		await createdBy.click();
+		await page.getByRole('searchbox', { name: 'Filter Users' }).fill('An');
+		await expect(page.getByRole('checkbox', { name: ANA.name, exact: true }).first()).toBeVisible();
+		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('created-by-suggestions.png');
+		await page.getByRole('checkbox', { name: ANA.name, exact: true }).first().click();
+		await expect(page).toHaveURL(/creator=/);
+		await expect(createdBy).toHaveText(ANA.name);
+		await createdBy.click();
+		await expect(page.getByRole('checkbox', { name: ANA.name, exact: true }).first()).toBeChecked();
+		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('created-by-selected.png');
+	}
+	// Skipped against the base app, which has no Member type-ahead yet (US42).
+	const member = page.getByRole('combobox', { name: 'Member' });
+	if (await member.count()) {
+		const clearCreator = page.getByRole('button', { name: 'Clear Created by filter' });
+		if (await clearCreator.count()) await clearCreator.click();
+		await member.click();
+		const memberDialog = page.getByRole('dialog', { name: 'Member options' });
+		await memberDialog.getByRole('searchbox').fill('An');
+		await expect(memberDialog.getByRole('checkbox', { name: ANA.name, exact: true }).first()).toBeVisible();
+		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('member-suggestions.png');
+		await memberDialog.getByRole('checkbox', { name: ANA.name, exact: true }).first().click();
+		await expect(page).toHaveURL(/member=/);
+		await expect(member).toHaveText(ANA.name);
+		await member.click();
+		await expect(page.getByRole('checkbox', { name: ANA.name, exact: true }).first()).toBeChecked();
+		await expect.soft(page.getByRole('region', { name: 'Pools list' })).toHaveScreenshot('member-selected.png');
+	}
 	await screen(page, open, 'pool-open.png');
+	await captureEditBet(page, WINNER.statement, 'edit-bet-open.png');
 	await captureEditPool(page, 'edit-pool-open.png');
 	// Skipped against the base app, which has no Lock picks now yet (US46).
 	const lockPicks = page.getByRole('region', { name: 'Manage pool' }).getByRole('button', { name: 'Lock picks now' });
@@ -143,6 +186,15 @@ test('every screen', async ({ page, browser }) => {
 		await deleteBet.click();
 		const confirmation = winnerCard.getByRole('form', { name: 'Confirm bet deletion' });
 		await expect.soft(confirmation).toHaveScreenshot('delete-bet-confirmation.png');
+		await confirmation.getByRole('button', { name: 'Cancel' }).click();
+	}
+	// Skipped against the base app, which cannot delete Pools yet.
+	const poolControls = page.getByRole('region', { name: 'Manage pool' });
+	const deletePool = poolControls.getByRole('button', { name: 'Delete pool', exact: true });
+	if (await deletePool.count()) {
+		await deletePool.click();
+		const confirmation = poolControls.getByRole('form', { name: 'Confirm pool deletion' });
+		await expect.soft(confirmation).toHaveScreenshot('delete-pool-confirmation.png');
 		await confirmation.getByRole('button', { name: 'Cancel' }).click();
 	}
 	// Skipped against the base app, which has no Members page yet.

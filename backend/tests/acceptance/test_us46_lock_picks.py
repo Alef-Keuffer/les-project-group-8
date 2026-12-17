@@ -236,6 +236,26 @@ def test_locked_pool_refuses_adding_bet_but_allows_deleting_moving_deadline_clos
     assert resolved.status_code == 200
 
 
+def test_locked_pool_accepts_statement_and_presentation_edits_but_refuses_structural_edits(client, pool_of_ana):
+    # 46.5 Given a Locked Pool and a Bet without Picks
+    pool, ana, _ = pool_of_ana
+    bet = create_bet(client, pool["id"], ana, statement="Who wins?", presentation="radio")
+    assert lock_picks_now(client, pool, ana).status_code == 200
+    path = f"/api/bets/{bet['id']}"
+
+    # When the Creator edits the statement and presentation, then tries to change the answer
+    edited = client.patch(path, json={"statement": "Who wins the final?", "presentation": "dropdown"}, headers=ana)
+    changed_outcomes = client.patch(path, json={"options": ["A", "B"]}, headers=ana)
+    changed_type = client.patch(path, json={"answer_type": "text"}, headers=ana)
+
+    # Then only the statement and presentation change
+    assert edited.status_code == 200
+    assert edited.get_json()["statement"] == "Who wins the final?"
+    assert edited.get_json()["presentation"] == "dropdown"
+    assert edited.get_json()["options"] == bet["options"]
+    assert changed_outcomes.status_code == changed_type.status_code == 409
+
+
 def test_locked_pool_refuses_join_requests_and_approvals(client, pool_of_ana, user_repo, now):
     # 46.6 Given a Locked Pool with one pending request from Bruno and another User Carla
     pool, ana, (bruno, bruno_headers) = pool_of_ana

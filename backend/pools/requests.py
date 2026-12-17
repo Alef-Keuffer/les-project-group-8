@@ -12,7 +12,7 @@ from shared.errors import ValidationError
 from shared.validation import accept_only, require_json_object
 
 from .answers import AnswerInput, AnswerType, ResolutionInput
-from .models import OPTIONS_RULE, UNSET, BetInput, BetPresentation, PoolInput
+from .models import OPTIONS_RULE, UNSET, BetChangesInput, BetInput, BetPresentation, PoolInput
 
 
 def parse_new_pool(payload) -> PoolInput:
@@ -51,6 +51,24 @@ def parse_new_bet(payload) -> BetInput:
         answer_type=_choice(payload.get("answer_type"), AnswerType, "answer_type") or AnswerType.CHOICE,
         options=_options(payload["options"]) if "options" in payload else None,
         presentation=_choice(payload["presentation"], BetPresentation, "presentation")
+        if "presentation" in payload
+        else None,
+    )
+
+
+def parse_bet_changes(payload) -> BetChangesInput:
+    """A field left out keeps its value (US50)."""
+    payload = require_json_object(payload)
+    accept_only(payload, "statement", "answer_type", "options", "presentation")
+    if not payload:
+        raise ValidationError("Send at least one field to change.")
+    return BetChangesInput(
+        statement=_text(payload["statement"], "statement") if "statement" in payload else None,
+        answer_type=_required_choice(payload["answer_type"], AnswerType, "answer_type")
+        if "answer_type" in payload
+        else None,
+        options=_options(payload["options"]) if "options" in payload else None,
+        presentation=_required_choice(payload["presentation"], BetPresentation, "presentation")
         if "presentation" in payload
         else None,
     )
@@ -119,11 +137,21 @@ def _optional_timestamp(raw, field: str) -> datetime | None:
 def _choice(raw, kind: type[AnswerType] | type[BetPresentation], field: str):
     if raw is None:
         return None
-    values = [item.value for item in kind]
-    if not isinstance(raw, str) or raw.lower() not in values:
-        allowed = " or ".join(f"'{value}'" for value in values)
-        raise ValidationError(f"Field '{field}' must be {allowed}.")
+    if not isinstance(raw, str) or raw.lower() not in [item.value for item in kind]:
+        raise _choice_error(kind, field)
     return kind(raw.lower())
+
+
+def _choice_error(kind: type[AnswerType] | type[BetPresentation], field: str) -> ValidationError:
+    allowed = " or ".join(f"'{item.value}'" for item in kind)
+    return ValidationError(f"Field '{field}' must be {allowed}.")
+
+
+def _required_choice(raw, kind: type[AnswerType] | type[BetPresentation], field: str):
+    """A value that was sent: null is refused, since leaving the field out is how to keep it."""
+    if raw is None:
+        raise _choice_error(kind, field)
+    return _choice(raw, kind, field)
 
 
 def _options(raw) -> tuple[str, ...]:

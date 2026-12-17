@@ -3,7 +3,7 @@
 from datetime import datetime
 
 from shared.clock import Clock
-from shared.errors import AuthenticationError, ConflictError, NotFoundError
+from shared.errors import AuthenticationError, ConflictError, NotFoundError, ValidationError
 from shared.validation import require_uuid
 from users.models import User
 
@@ -18,7 +18,7 @@ from .models import (
     UserSummary,
     new_pool,
 )
-from .requests import parse_new_bet, parse_new_pool, parse_pool_changes
+from .requests import parse_bet_changes, parse_new_bet, parse_new_pool, parse_pool_changes
 
 
 class PoolService:
@@ -27,13 +27,18 @@ class PoolService:
         self._clock = clock
 
     def list_pools(self, query: PoolQuery, viewer_id: str | None) -> list[PoolListItem]:
-        """Home's list (US39); it never holds a Pool the viewer may not read."""
+        """Home's list (US39, filtered by Creator in US41 and Member in US42); it never holds a Pool the viewer may not read."""
         if query.scope is Scope.MINE and viewer_id is None:
             raise AuthenticationError()
         items = self._repository.list_pools(
-            member_id=viewer_id if query.scope is Scope.MINE else None,
+            mine_of=viewer_id if query.scope is Scope.MINE else None,
             viewer_id=viewer_id,
+            search=query.search,
+            creator_id=query.creator,
+            member_id=query.member,
         )
+        if items is None:
+            raise ValidationError("Invalid search pattern")
         now = self._clock()
         return [item for item in items if query.matches(item.pool, viewer_id, now)]
 
@@ -64,10 +69,44 @@ class PoolService:
         fields = parse_new_pool(payload)
         return self._repository.create_pool(new_pool(fields, creator=UserSummary.of(creator), now=self._clock()))
 
+    def delete_pool(self, pool_id: str, creator: User) -> None:
+        """Delete Pool (US52): the Creator's Pool, with its Bets, Outcomes and Picks, while no Bet is resolved."""
+        pool = self.get_pool(pool_id)
+        pool.require_deletion(by=creator)
+        if not self._repository.delete_pool(pool.id, creator.id):
+            # The Pool was deleted, or one of its Bets resolved, after it was read.
+            self.get_pool(pool.id).require_deletion(by=creator)
+            raise ConflictError("This pool changed while it was being deleted. Try again.")
+
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
         fields = parse_new_bet(payload)
         pool = self.get_pool(pool_id)
         return self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=self._clock()))
+
+    def update_bet(self, bet_id, payload, editor: User) -> Bet:
+        """Edit a Bet while it is open (US50); with Picks only statement and presentation change."""
+        fields = parse_bet_changes(payload)
+        bet_id = require_uuid(bet_id, "Bet not found.")
+        pool, now = self._pool_for_bet(bet_id), self._clock()
+        changes = pool.bet_changes_from(bet_id, fields, by=editor, now=now, has_picks=self._has_picks(pool, bet_id))
+        saved = self._repository.update_bet(pool.id, bet_id, changes, now)
+        if saved is None:
+            # A Pick, a Resolution or the deadline came after the Pool was read: say which.
+            current_pool = self._pool_for_bet(bet_id)
+            current_pool.bet_changes_from(
+                bet_id, fields, by=editor, now=self._clock(), has_picks=self._has_picks(current_pool, bet_id)
+            )
+            raise ConflictError("This bet changed while it was being edited. Try again.")
+        return saved
+
+    def _pool_for_bet(self, bet_id: str) -> Pool:
+        pool = self._repository.get_pool_for_bet(bet_id)
+        if pool is None:
+            raise NotFoundError("Bet not found.")
+        return pool
+
+    def _has_picks(self, pool: Pool, bet_id: str) -> bool:
+        return self._repository.get_pick_counts(pool.id, pool.creator.id).get(bet_id, 0) > 0
 
     def delete_bet(self, bet_id: str, creator: User) -> None:
         bet_id = require_uuid(bet_id, "Bet not found.")

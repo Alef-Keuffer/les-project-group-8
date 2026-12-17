@@ -13,7 +13,8 @@ const openPool = {
 	description: 'Match picks',
 	listed: true,
 	deadline,
-	status: 'OPEN' as const
+	status: 'OPEN' as const,
+	canDelete: true
 };
 
 describe('ManagePool', () => {
@@ -112,10 +113,8 @@ describe('ManagePool', () => {
 
 	it('shows a Closed Pool’s deadline read-only, with no way to reopen it, while allowing details edits (45.5, 49.1)', async () => {
 		const screen = await render(ManagePool, {
-			name: 'Weekend derby',
-			description: 'Match picks',
+			...openPool,
 			listed: false,
-			deadline,
 			status: 'CLOSED'
 		});
 		await expect.element(screen.getByRole('button', { name: 'Close picking now' })).not.toBeInTheDocument();
@@ -191,5 +190,52 @@ describe('ManagePool', () => {
 		const error = 'This pool is closed, and a closed pool never reopens.';
 		const screen = await render(ManagePool, { ...openPool, form: { action: 'closePicking', error } });
 		await expect.element(screen.getByRole('alert')).toHaveTextContent(error);
+	});
+
+	it('asks for confirmation before deleting and returns focus on Cancel (52.1, 52.3)', async () => {
+		const screen = await render(ManagePool, openPool);
+		const deleteButton = screen.getByRole('button', { name: 'Delete pool' });
+		const confirmation = screen.getByRole('form', { name: 'Confirm pool deletion' });
+		await expect.element(confirmation).not.toBeInTheDocument();
+		await deleteButton.click();
+		await expect.element(confirmation).toBeVisible();
+		await expect.element(confirmation.getByText('This will permanently delete the pool and all its bets, outcomes, and picks.')).toBeVisible();
+		const cancel = confirmation.getByRole('button', { name: 'Cancel' });
+		await expect.element(cancel).toHaveFocus();
+		await expect.element(cancel).toHaveAttribute('type', 'button');
+		await cancel.click();
+		await expect.element(confirmation).not.toBeInTheDocument();
+		await expect.element(deleteButton).toHaveFocus();
+	});
+
+	it('lets the Creator delete a Closed Pool when it has no resolved Bet', async () => {
+		const screen = await render(ManagePool, { ...openPool, status: 'CLOSED' });
+		await expect.element(screen.getByRole('button', { name: 'Delete pool' })).toBeVisible();
+	});
+
+	it.each([false, undefined])('hides deletion when eligibility is %s (52.4)', async (canDelete) => {
+		const screen = await render(ManagePool, { ...openPool, canDelete });
+		await expect.element(screen.getByRole('button', { name: 'Delete pool' })).not.toBeInTheDocument();
+	});
+
+	it('blocks duplicate deletion and refreshes the pool when the API refuses', async () => {
+		invalidateAll.mockClear();
+		const screen = await render(ManagePool, openPool);
+		await screen.getByRole('button', { name: 'Delete pool' }).click();
+		const confirmation = screen.getByRole('form', { name: 'Confirm pool deletion' });
+		await expect.element(confirmation).toHaveAttribute('action', '?/deletePool');
+		await confirmation.getByRole('button', { name: 'Confirm deletion' }).click();
+		await expect.element(confirmation.getByRole('button', { name: 'Deleting…' })).toBeDisabled();
+		await expect.element(confirmation.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+		await finishSubmit('failure', () =>
+			screen.rerender({
+				canDelete: false,
+				form: { action: 'deletePool', error: 'This pool has a resolved bet.' }
+			})
+		);
+		await expect.element(confirmation).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: 'Delete pool' })).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('alert')).toHaveTextContent('This pool has a resolved bet.');
+		expect(invalidateAll).toHaveBeenCalledOnce();
 	});
 });

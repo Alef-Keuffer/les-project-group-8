@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { tick } from 'svelte';
 	import { enhanceReloadOnFailure } from '#lib/components/enhance.ts';
 	import { labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
 	import type { PoolFormState } from '#lib/pool.ts';
@@ -26,6 +27,7 @@
 		deadline,
 		lockAt = null,
 		status,
+		canDelete = false,
 		awaitingResolutionCount = 0,
 		form = null
 	}: {
@@ -35,6 +37,7 @@
 		deadline: string;
 		lockAt?: string | null;
 		status: PoolStatus;
+		canDelete?: boolean;
 		/** Closed, unresolved Bets waiting for the Creator's Resolution (US54). */
 		awaitingResolutionCount?: number;
 		form?: ManageForm | null;
@@ -43,14 +46,22 @@
 	let editing = $state(false);
 	let confirming = $state<'close' | 'lock' | null>(null);
 	let submitting = $state(false);
+	let confirmingDelete = $state(false);
+	let deleting = $state(false);
+	let deleteButton = $state<HTMLButtonElement>();
+	let cancelDeleteButton = $state<HTMLButtonElement>();
 	const isBeforeDeadline = $derived(status === 'OPEN' || status === 'LOCKED');
-	const outcome = $derived(
-		form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'lockPicks' ? form : null
-	);
 	const edit = $derived(form?.action === 'updatePool' ? form : null);
 
 	// A refusal reloads the Pool, so one locked or closed in the meantime reflects its live state.
 	const submit = (done: () => void) => enhanceReloadOnFailure((value) => (submitting = value), done);
+	const submitDelete = enhanceReloadOnFailure((value) => (deleting = value));
+
+	async function toggleDeleteConfirmation(open: boolean) {
+		confirmingDelete = open;
+		await tick();
+		(open ? cancelDeleteButton : deleteButton)?.focus();
+	}
 </script>
 
 <section class="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6" aria-labelledby="manage-heading">
@@ -64,12 +75,12 @@
 			</p>
 		{/if}
 	</div>
-	{#if outcome?.error}
+	{#if form?.error}
 		<p
 			role="alert"
 			class="mb-4 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2.5 text-sm text-[var(--danger)]"
 		>
-			{outcome.error}
+			{form.error}
 		</p>
 	{/if}
 	{#if edit?.saved && !editing}
@@ -89,6 +100,14 @@
 		{/if}
 		{#if isBeforeDeadline && confirming !== 'close'}
 			<button type="button" class={secondaryButtonClass} onclick={() => (confirming = 'close')}>Close picking now</button>
+		{/if}
+		{#if canDelete && !confirmingDelete}
+			<button
+				type="button"
+				bind:this={deleteButton}
+				class="rounded-lg border border-[var(--danger-border)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--danger-soft)]"
+				onclick={() => toggleDeleteConfirmation(true)}>Delete pool</button
+			>
 		{/if}
 	</div>
 
@@ -123,6 +142,34 @@
 				<button type="submit" disabled={submitting} class={secondaryButtonClass}>Confirm close</button>
 				<button type="button" class={secondaryButtonClass} onclick={() => (confirming = null)}>Cancel</button>
 			</span>
+		</form>
+	{/if}
+
+	{#if canDelete && confirmingDelete}
+		<form
+			method="POST"
+			action="?/deletePool"
+			use:enhance={submitDelete}
+			class="mt-4 space-y-3 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] p-3 text-sm"
+			aria-label="Confirm pool deletion"
+		>
+			<p class="text-[var(--text)]">This will permanently delete the pool and all its bets, outcomes, and picks.</p>
+			<div class="flex flex-wrap gap-2">
+				<button
+					type="submit"
+					disabled={deleting}
+					class="rounded-lg border border-[var(--danger-border)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)] hover:underline disabled:opacity-50"
+				>
+					{deleting ? 'Deleting…' : 'Confirm deletion'}
+				</button>
+				<button
+					type="button"
+					bind:this={cancelDeleteButton}
+					disabled={deleting}
+					class={secondaryButtonClass}
+					onclick={() => toggleDeleteConfirmation(false)}>Cancel</button
+				>
+			</div>
 		</form>
 	{/if}
 

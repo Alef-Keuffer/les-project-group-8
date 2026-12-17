@@ -1,12 +1,17 @@
 """PostgresPickRepository against the local Supabase Postgres (ADR 0012). Writes are checked
 from a separate connection, so a test only passes once the repository's change is committed."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from time import monotonic, sleep
 
+import psycopg
 import pytest
 
 from picks.repository import PostgresPickRepository
-from pools.answers import ChoiceAnswer, TextAnswer
+from pools.answers import AnswerType, ChoiceAnswer, TextAnswer
+from pools.models import BetChanges
+from pools.repository import PostgresPoolRepository
 from tests.integration.conftest import make_bet, make_pool
 from users.models import User
 
@@ -65,15 +70,67 @@ def test_create_or_replace_saves_nothing_once_picks_lock_or_the_deadline_passes(
     assert saved_answers(observer, locked_bet) == saved_answers(observer, closed_bet) == set()
 
 
-def test_replacing_keeps_one_pick_and_clears_the_other_answer_column(repo, conn, observer, ana, pool_id):
-    bet_id, (first, _) = make_bet(observer, pool_id)
+def test_replacing_keeps_one_pick_with_the_new_answer(repo, conn, observer, ana, pool_id):
+    bet_id, (first, second) = make_bet(observer, pool_id)
     created = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), NOW)
 
-    replaced = repo.create_or_replace(bet_id, ana, TextAnswer("Mbappé"), NOW)
+    replaced = repo.create_or_replace(bet_id, ana, ChoiceAnswer(second), NOW)
     conn.commit()
 
-    assert (replaced.id, replaced.answer) == (created.id, TextAnswer("Mbappé"))
-    assert saved_answers(observer, bet_id) == {(ana, None, "Mbappé")}
+    assert (replaced.id, replaced.answer) == (created.id, ChoiceAnswer(second))
+    assert saved_answers(observer, bet_id) == {(ana, second, None)}
+
+
+def test_create_saves_nothing_when_the_answer_no_longer_fits_the_bet(repo, conn, observer, ana, pool_id):
+    bet_id, (first, _) = make_bet(observer, pool_id)
+    text_bet_id, _ = make_bet(observer, pool_id, options=0, answer_type="text")
+    resolved_id, (winner, _) = make_bet(observer, pool_id)
+    observer.execute("UPDATE bets SET winning_outcome_id = %s WHERE id = %s", (winner, resolved_id))
+    _, (elsewhere, _) = make_bet(observer, pool_id)
+
+    assert repo.create_or_replace(bet_id, ana, TextAnswer("Mbappé"), NOW) is None
+    assert repo.create_or_replace(text_bet_id, ana, ChoiceAnswer(first), NOW) is None
+    assert repo.create_or_replace(resolved_id, ana, ChoiceAnswer(winner), NOW) is None
+    assert repo.create_or_replace(bet_id, ana, ChoiceAnswer(elsewhere), NOW) is None
+    conn.commit()
+
+    assert observer.execute(
+        "SELECT count(*) FROM picks WHERE bet_id = ANY(%s::uuid[])", ([bet_id, text_bet_id, resolved_id],)
+    ).fetchone() == (0,)
+
+
+@pytest.mark.parametrize(
+    "answer_type, changes, answer",
+    [
+        ("text", BetChanges(answer_type=AnswerType.CHOICE, options=("A", "B")), lambda outcomes: TextAnswer("Messi")),
+        ("choice", BetChanges(options=("C", "D")), lambda outcomes: ChoiceAnswer(outcomes[0])),
+    ],
+    ids=["answer type changed", "outcomes replaced"],
+)
+def test_create_waits_for_a_bet_edit_and_then_saves_nothing(
+    conn, observer, database_url, ana, pool_id, answer_type, changes, answer
+):
+    bet_id, outcomes = make_bet(observer, pool_id, options=0 if answer_type == "text" else 2, answer_type=answer_type)
+    # The Pick request checked its answer against the Bet before the edit changed it.
+    stale = answer(outcomes)
+    PostgresPoolRepository(lambda: conn).update_bet(pool_id, bet_id, changes, datetime.now(timezone.utc))
+
+    with ThreadPoolExecutor(max_workers=1) as executor, psycopg.connect(database_url) as picking:
+        pending = executor.submit(PostgresPickRepository(lambda: picking).create_or_replace, bet_id, ana, stale, NOW)
+        give_up = monotonic() + 5
+        while not observer.execute(
+            "SELECT 1 FROM pg_locks WHERE NOT granted AND %s = ANY(pg_blocking_pids(pid))",
+            (conn.info.backend_pid,),
+        ).fetchone():
+            assert not pending.done(), "the Pick did not wait for the edit"
+            assert monotonic() < give_up, "the Pick never reached the Bet's lock"
+            sleep(0.02)
+        conn.commit()
+
+        assert pending.result(timeout=5) is None
+        picking.commit()
+
+    assert saved_answers(observer, bet_id) == set()
 
 
 def test_list_all_picks_returns_every_users_picks_on_the_bets_oldest_first(

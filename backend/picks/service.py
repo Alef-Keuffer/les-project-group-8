@@ -107,12 +107,17 @@ class PickService:
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
         now = self._clock()
         answer = pool.answer(bet_id, fields, by=user, now=now)
-        pick = self._repository.create_or_replace(bet_id, user.id, answer, now)
-        if pick is None:
-            # The Pool locked or closed, or the Bet went, after it was read: answer as the Pool now says.
-            self._pools.get_pool(pool_id).answer(bet_id, fields, by=user, now=self._clock())
-            raise ConflictError("This pool changed while your pick was being saved. Try again.")
-        return pick
+        saved = self._repository.create_or_replace(bet_id, user.id, answer, now)
+        if saved is not None:
+            return saved
+
+        current = self._pools.get_pool(pool_id)
+        bet = current.pickable_bet(bet_id, by=user, now=self._clock())
+        try:
+            bet.parse_answer(fields)
+        except ValidationError as error:
+            raise ConflictError("This bet changed while your pick was being saved. Try again.") from error
+        raise ConflictError("This pool changed while your pick was being saved. Try again.")
 
 
 def _bet_ids(pool: Pool) -> tuple[str, ...]:
