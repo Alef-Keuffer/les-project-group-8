@@ -215,6 +215,12 @@ ref.
   Product Increment (the MVP progress when there is none). The header links
   `increment.md` and `backlog.md` when they were generated. The mapping is `VIEWS_FOR` in
   [`site/src/lib/claim.ts`](../site/src/lib/claim.ts).
+- **Traceability explorer.** `traceability/` lists every story, AC, test and
+  result in `traceability.json` (grilling Q12), filtered by outcome, epic or
+  gaps only; an untested AC shows its `manual:` reason. Each test links its
+  source file at the tag or commit, and the run its suite's results came from.
+  A JUnit name maps back to its file in
+  [`site/src/lib/traceability.ts`](../site/src/lib/traceability.ts).
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.
