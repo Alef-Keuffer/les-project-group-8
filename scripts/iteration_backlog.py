@@ -5,7 +5,7 @@
 
 Reads the board "Group 8 — Iteration N" (--iteration), or the open one with the highest number, and writes
 OUT_DIR/backlog.md and OUT_DIR/backlog.json: one row per story on it (label user-story, never an epic), with its
-epic (the parent issue), board Estimate, assignees, blocked-by issues (GitHub's issue relationships) and outcome
+epic (the parent issue), board Estimate, assignees, open blocked-by issues (GitHub's issue relationships) and outcome
 (from the story file, matched through the traceability JSON's `issue` frontmatter). Needs a token with the project
 scope in GH_TOKEN (PROJECT_TOKEN in CI). Self-check: scripts/test_iteration_backlog.py.
 """
@@ -22,7 +22,7 @@ ITEMS = (
     "query($o:String!,$n:Int!,$c:String){organization(login:$o){projectV2(number:$n){title "
     "items(first:50,after:$c){pageInfo{hasNextPage endCursor}nodes{" + ESTIMATE + " "
     "content{... on Issue{number title url labels(first:20){nodes{name}} assignees(first:10){nodes{login}} "
-    "parent{number title} blockedBy(first:20){nodes{number title}}}}}}}}}"
+    "parent{number title} blockedBy(first:20){nodes{number title state}}}}}}}}}"
 )
 
 
@@ -57,7 +57,8 @@ def backlog_rows(items, report):
             "epic": {"number": issue["parent"]["number"], "title": issue["parent"]["title"]} if issue["parent"] else None,
             "estimate": None if estimate is None else (int(estimate) if estimate == int(estimate) else estimate),
             "assignees": [a["login"] for a in issue["assignees"]["nodes"]],
-            "blocked_by": [{"number": b["number"], "title": b["title"]} for b in issue["blockedBy"]["nodes"]],
+            "blocked_by": [{"number": b["number"], "title": b["title"]}
+                           for b in issue["blockedBy"]["nodes"] if b["state"] == "OPEN"],
             "outcome": story["frontmatter"].get("outcome") if story else None,
         })
     return rows

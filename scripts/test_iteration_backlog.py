@@ -25,7 +25,8 @@ ITEMS = [
     {"estimate": {"number": 13.0}, "content": issue(
         408, "US46: Lock picks", ["user-story"], assignees=["alice", "bob"],
         parent={"number": 300, "title": "E9: Creator Pool management"},
-        blocked_by=[{"number": 407, "title": "Change the deadline", "url": f"{ISSUES}/407"}])},
+        blocked_by=[{"number": 407, "title": "Change the deadline", "state": "OPEN"},
+                    {"number": 406, "title": "Edit a Pool", "state": "CLOSED"}])},
     {"estimate": None, "content": issue(500, "Confirm my email", ["user-story"])},
     {"estimate": {"number": 3.0}, "content": issue(501, "Contract: lock time", [], parent={"number": 408, "title": "Lock picks"})},
     {"estimate": None, "content": issue(300, "E9: Creator Pool management", ["epic", "user-story"])},
@@ -49,6 +50,9 @@ class IterationBacklogTest(unittest.TestCase):
             "assignees": ["alice", "bob"], "blocked_by": [{"number": 407, "title": "Change the deadline"}],
             "outcome": "O2",
         })
+
+    def test_blocked_by_lists_only_open_blockers(self):
+        self.assertEqual([b["number"] for b in backlog_rows(ITEMS, REPORT)[0]["blocked_by"]], [407])
 
     def test_the_story_file_title_replaces_the_issue_title(self):
         self.assertEqual(backlog_rows(ITEMS, REPORT)[0]["title"], "Lock picks")
