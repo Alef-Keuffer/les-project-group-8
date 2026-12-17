@@ -53,7 +53,7 @@
 			{#each otherOutcomes as outcome (outcome.id)}
 				{@const rows = picks.filter((pick) => pick.outcome_id === outcome.id)}
 				<li class="text-sm text-[var(--text)]">
-					{outcome.label}
+					<span>{outcome.label}</span>
 					{#if includePicks && rows.length}
 						{@render pickList(rows, false)}
 					{/if}
