@@ -40,7 +40,8 @@ jobs:
               - "scripts/local-supabase.sh"
               - "scripts/test-key*.sh"
               - "scripts/*traceability.py"
-              - "scripts/junit-artifacts.sh"
+              - "scripts/junit-artifacts*.sh"
+              - "scripts/*publish_views.py"
               - ".github/workflows/backend-ci.yml"
               - ".github/workflows/e2e.yml"
               - ".github/workflows/traceability.yml"
@@ -57,7 +58,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Test the generator
-        run: python3 -m unittest discover -s scripts -p 'test_traceability.py'
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_traceability.py'
+          python3 -m unittest discover -s scripts -p 'test_publish_views.py'
+          scripts/junit-artifacts.test.sh
 
       # Backend CI and E2E upload `junit-<key>-<suite>` for this same tree (grilling Q21); the newest unexpired one wins.
       - name: Download this key's JUnit results

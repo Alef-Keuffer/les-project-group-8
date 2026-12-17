@@ -110,14 +110,17 @@ the MVP progress, the AC-to-test matrix, the story index and the epic map.
 
 The site is <https://mesw-les-2627.github.io/les-project-group-8/>. Pages
 serves the `gh-pages` branch, and each run replaces only its own directory,
-so the `/iter-N/` directories accumulate. A manual run publishes the ref it
-runs on: `gh workflow run publish.yml --ref iter-N`. Any other ref fails.
+so the `/iter-N/` directories accumulate. The first run creates `gh-pages`;
+after it, an admin sets Settings > Pages to deploy from the `gh-pages` branch,
+`/` (root), once. A manual run publishes the ref it runs on:
+`gh workflow run publish.yml --ref iter-N`. Any other ref fails.
 
 1. **`find`** picks the directory and computes the [test results key](#extra-checks).
-   For each suite it looks for a `junit-<key>-<suite>` artifact from a run
-   that passed, with [`scripts/junit-artifacts.sh`](../scripts/junit-artifacts.sh)
-   `--passed`: a failed run uploads its XML too, so its results are not
-   reused.
+   For each suite it looks for a `junit-<key>-<suite>` artifact whose
+   uploading job passed (`test` for backend, `e2e` for E2E), with
+   [`scripts/junit-artifacts.sh`](../scripts/junit-artifacts.sh) `--passed`:
+   a failed job uploads its XML too, so its results are not reused. Results
+   reused from a PR run name their commit "PR head `<sha>`".
 2. **`backend`** and **`e2e`** run only for a suite with no such artifact:
    they call [`backend-ci.yml`](../.github/workflows/backend-ci.yml) and
    [`e2e.yml`](../.github/workflows/e2e.yml), which have a `workflow_call`
@@ -129,13 +132,17 @@ runs on: `gh workflow run publish.yml --ref iter-N`. Any other ref fails.
    when the generator reports errors. Then
    [`scripts/publish_views.py`](../scripts/publish_views.py) writes the
    directory and the job pushes it to `gh-pages`. On a tag, it creates the
-   Release, or replaces the body and assets of an existing one.
+   Release, or replaces the body and assets of an existing one that this
+   workflow wrote. It fails rather than replace a Release whose body does not
+   start with "Generated from", such as the hand-written `iter-1` to `iter-3`
+   ones. A tag with no `docs/iterations/N/` folder, such as a test tag
+   `iter-99`, gets a draft Release: not public, and never Latest.
 
 Each directory holds:
 
 | File | Content |
 | --- | --- |
-| `views.md` | The Release body: the ref, commit and run it came from, each suite's results run and commit, then the MVP progress, the matrix, the story index and the epic map. |
+| `views.md` | The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite's results run and commit, then the MVP progress, the matrix, the story index and the epic map. |
 | `traceability.json` | The [JSON output](#the-json-output). Also a Release asset. |
 | `badge.svg` | MVP progress, "N of M stories" or "not available". Also a Release asset. The claim embeds it from Pages ([evaluation](evaluation.md#rules-that-cap-scores)). |
 | `index.html` | A plain page linking the files above, until the site app exists. |
@@ -232,4 +239,4 @@ rather than show a deflated count. An `Obsolete` story's ACs are not gaps.
 | `progress.outcomes` | The same per outcome: `{"O1": {"done": N, "total": M, "unknown": U}, …}`, for the outcomes with a story in scope; an outcome with `U` above 0 has no figure. |
 | `gaps[]` | Each live AC with no test: `story`, `ac`, `manual`. |
 | `errors[]` | The messages that fail the check. |
-| `junit` | Per suite with results: the `key`, `run_id` and `head_sha` they came from. |
+| `junit` | Per suite with results: the `key`, `run_id`, `head_sha` and `event` (`pull_request`, `push`, or empty when not given) they came from. |

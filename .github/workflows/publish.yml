@@ -109,7 +109,7 @@ jobs:
           for suite in backend e2e; do
             xml="$RUNNER_TEMP/called/junit-$KEY-$suite/junit.xml"
             if [[ $args != *"--junit $suite="* && -f $xml ]]; then
-              args+=" --junit $suite=$xml --run $suite=$GITHUB_RUN_ID:$GITHUB_SHA"
+              args+=" --junit $suite=$xml --run $suite=$GITHUB_RUN_ID:$GITHUB_SHA:$GITHUB_EVENT_NAME"
             fi
           done
           [ -n "$PROJECT_TOKEN" ] && args+=" --github"
@@ -135,17 +135,28 @@ jobs:
             git worktree add --orphan -b gh-pages "$pages"
           fi
           cd "$pages"
-          rm -rf "$DIR"
-          cp -R "$OUT" "$DIR"
-          touch .nojekyll # serve the files as they are
-          git add -A
-          if git diff --cached --quiet; then echo "Pages already up to date."; exit 0; fi
-          git commit -q -m "Publish /$DIR/ from $GITHUB_SHA (run $GITHUB_RUN_ID)"
+          # Replaces this ref's directory and commits; fails when nothing changed.
+          copy() {
+            rm -rf "$DIR"
+            cp -R "$OUT" "$DIR"
+            touch .nojekyll # serve the files as they are
+            git add -A
+            if git diff --cached --quiet; then return 1; fi
+            git commit -q -m "Publish /$DIR/ from $GITHUB_SHA (run $GITHUB_RUN_ID)" || exit 1
+          }
+          copy || { echo "Pages already up to date."; exit 0; }
           # Another ref's run may push first; it wrote another directory, so the rebase never conflicts.
           for _ in 1 2 3; do
             git push origin HEAD:gh-pages && exit 0
             git fetch --depth 1 origin gh-pages
-            git rebase --onto FETCH_HEAD HEAD~1
+            if git rev-parse -q --verify HEAD~1 > /dev/null; then
+              git rebase --onto FETCH_HEAD HEAD~1
+            else
+              # gh-pages did not exist when this run started, so this commit is an orphan root: start from the
+              # branch the other run created and copy again.
+              git reset -q --hard FETCH_HEAD
+              copy || { echo "Pages already up to date."; exit 0; }
+            fi
           done
           exit 1
 
@@ -155,11 +166,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag=$GITHUB_REF_NAME
-          if gh release view "$tag" > /dev/null 2>&1; then
+          # A tag with no iteration folder (a test tag such as iter-99) gets a draft: not public, never Latest.
+          draft=()
+          [ -d "docs/iterations/${tag#iter-}" ] || draft=(--draft)
+          if body=$(gh release view "$tag" --json body --jq .body 2> /dev/null); then
+            # Only a Release this workflow wrote is replaced; the hand-written iter-1 to iter-3 ones are kept.
+            if [[ $body != "Generated from \`"* ]]; then
+              echo "::error::Release $tag has a body this workflow did not write; not overwriting it. Edit or delete it by hand."
+              exit 1
+            fi
             gh release edit "$tag" --notes-file "$OUT/views.md"
             gh release upload "$tag" "$OUT/traceability.json" "$OUT/badge.svg" --clobber
           else
-            gh release create "$tag" --verify-tag --title "Iteration ${tag#iter-}" --notes-file "$OUT/views.md" \
+            gh release create "$tag" "${draft[@]}" --verify-tag --title "Iteration ${tag#iter-}" --notes-file "$OUT/views.md" \
               "$OUT/traceability.json" "$OUT/badge.svg"
           fi
           pages="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
