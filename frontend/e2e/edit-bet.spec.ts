@@ -58,7 +58,7 @@ test('50.1 the Creator edits every field of an open Bet with no Picks', async ({
 	await card.getByRole('button', { name: 'Save changes' }).click();
 
 	const updated = betCard(page, 'Who wins in 90 minutes?');
-	await expect(updated.getByRole('status')).toHaveText('Changes saved.');
+	await expect(updated.getByRole('status').filter({ hasText: 'Changes saved.' })).toHaveText('Changes saved.');
 	await expect(updated.getByRole('combobox', { name: 'Your pick' })).toBeVisible();
 	await expect(updated.getByRole('option')).toHaveText(['Select an option', 'Home team', 'Away team']);
 
@@ -69,7 +69,7 @@ test('50.1 the Creator edits every field of an open Bet with no Picks', async ({
 	await updated.getByRole('button', { name: 'Save changes' }).click();
 
 	const textCard = betCard(page, 'Exact final score?');
-	await expect(textCard.getByRole('status')).toHaveText('Changes saved.');
+	await expect(textCard.getByRole('status').filter({ hasText: 'Changes saved.' })).toHaveText('Changes saved.');
 	await expect(textCard.getByRole('textbox', { name: 'Your answer' })).toBeVisible();
 });
 
@@ -100,7 +100,7 @@ test('50.2 a Bet with Picks allows editing statement and presentation only and s
 	await card.getByRole('button', { name: 'Save changes' }).click();
 
 	const updated = betCard(page, 'Who wins the derby?');
-	await expect(updated.getByRole('status')).toHaveText('Changes saved.');
+	await expect(updated.getByRole('status').filter({ hasText: 'Changes saved.' })).toHaveText('Changes saved.');
 	await expect(updated.getByRole('combobox', { name: 'Your pick' })).toBeVisible();
 
 	// Ben's Pick is preserved

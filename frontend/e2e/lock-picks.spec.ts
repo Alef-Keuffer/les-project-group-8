@@ -160,7 +160,7 @@ test('46.5 on a Locked Pool, adding a Bet is refused while permitted edits, dele
 	await winnerCard.getByLabel('Bet statement').fill(editedStatement);
 	await winnerCard.getByRole('radio', { name: 'Dropdown' }).check();
 	await winnerCard.getByRole('button', { name: 'Save changes' }).click();
-	await expect(betCard(page, editedStatement).getByRole('status')).toHaveText('Changes saved.');
+	await expect(betCard(page, editedStatement).getByRole('status').filter({ hasText: 'Changes saved.' })).toHaveText('Changes saved.');
 
 	// Delete GOALS while Locked
 	const goalsCard = betCard(page, GOALS.statement);

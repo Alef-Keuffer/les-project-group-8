@@ -835,7 +835,7 @@ test('US50 Edit a Bet', async ({ record, browser }) => {
 	await card.getByLabel('Bet statement').fill('Who wins in 90 minutes?');
 	await card.getByLabel('Option 3', { exact: true }).fill('Tie');
 	await card.getByRole('button', { name: 'Save changes' }).click();
-	await expect(betCard(page, 'Who wins in 90 minutes?').getByRole('status')).toHaveText('Changes saved.');
+	await expect(betCard(page, 'Who wins in 90 minutes?').getByRole('status').filter({ hasText: 'Changes saved.' })).toHaveText('Changes saved.');
 
 	// Ben joins and makes a Pick off camera
 	await offCamera(browser, ben, async (other) => {
@@ -853,7 +853,7 @@ test('US50 Edit a Bet', async ({ record, browser }) => {
 	await pickedCard.getByLabel('Bet statement').fill('Who wins the derby?');
 	await pickedCard.getByRole('radio', { name: 'Dropdown' }).check();
 	await pickedCard.getByRole('button', { name: 'Save changes' }).click();
-	await expect(betCard(page, 'Who wins the derby?').getByRole('status')).toHaveText('Changes saved.');
+	await expect(betCard(page, 'Who wins the derby?').getByRole('status').filter({ hasText: 'Changes saved.' })).toHaveText('Changes saved.');
 	await expect(betCard(page, 'Who wins the derby?').getByRole('combobox', { name: 'Your pick' })).toBeVisible();
 });
 
