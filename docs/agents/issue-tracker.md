@@ -78,6 +78,8 @@ From iteration 4, a story is never one person's vertical slice. It gets one `Tas
 3. **Frontend**: the UI, coded against `frontend/src/lib/types.ts`, with the API calls faked in its own tests, so it never waits for the backend.
 4. **Acceptance**: the story's e2e acceptance tests and its recording in `frontend/e2e/stories.story.ts`. Its PR body lists both `Closes #<acceptance task>` and `Closes #<story>`, because `close-epic.yml` only closes epics.
 
+Add the `story-task` label to each of these Tasks when the story is split (`gh issue create --label story-task ...`), so the **Technical work** view can filter story steps out. A story step is a `Task` whose parent issue has the `user-story` label. The label never goes on a technical epic's Tasks (such as #31 or #573), on Bugs or on PRs.
+
 Contract blocks Backend and Frontend; Backend and Frontend block Acceptance. Record each edge as a native dependency (see **Blocking** under **Wayfinding operations**). A story that changes no contract has no Contract Task, so its Backend and Frontend Tasks start at once. The story moves to `In progress` when its first Task does (`start-issue.sh` does that). It moves to `In review` when a pull request closes the story itself, not when a Task's pull request opens.
 
 **Find the board and the issue's item** (adding an issue that is already on the board returns its existing item):
