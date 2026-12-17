@@ -7,7 +7,7 @@ from pools.requests import parse_answer
 from pools.service import PoolService
 from pools.states import PicksNotRevealed
 from shared.clock import Clock
-from shared.errors import NotFoundError, ValidationError
+from shared.errors import ConflictError, NotFoundError, ValidationError
 from shared.validation import normalize_uuid
 from users.models import User
 
@@ -90,7 +90,7 @@ class PickService:
     def pick_ids_to_judge(self, bet_id: str) -> set[str]:
         """The ids of the text Picks on `bet_id`, which its Resolution must judge."""
         pick_ids, total = self._repository.text_pick_ids_for_resolution(bet_id)
-        # A capped PostgREST response must not make a partial judgement look complete.
+        # Every Pick on the Bet must be a text Pick this Resolution judges.
         if total != len(pick_ids):
             raise ValidationError("Classify every answer to this bet.")
         return pick_ids
@@ -105,8 +105,19 @@ class PickService:
 
         bet_id = str(bet_id)
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
-        answer = pool.answer(bet_id, fields, by=user, now=self._clock())
-        return self._repository.create_or_replace(bet_id, user.id, answer)
+        now = self._clock()
+        answer = pool.answer(bet_id, fields, by=user, now=now)
+        saved = self._repository.create_or_replace(bet_id, user.id, answer, now)
+        if saved is not None:
+            return saved
+
+        current = self._pools.get_pool(pool_id)
+        bet = current.pickable_bet(bet_id, by=user, now=self._clock())
+        try:
+            bet.parse_answer(fields)
+        except ValidationError as error:
+            raise ConflictError("This bet changed while your pick was being saved. Try again.") from error
+        raise ConflictError("This pool changed while your pick was being saved. Try again.")
 
 
 def _bet_ids(pool: Pool) -> tuple[str, ...]:

@@ -62,6 +62,9 @@
 			{/if}
 			<div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-[var(--border)] pt-4">
 				<p class="font-mono text-xs text-[var(--text-muted)]">Deadline <LocalTime iso={pool.deadline} /></p>
+				{#if pool.view === 'full' && pool.lock_at}
+					<p class="font-mono text-xs text-[var(--warn)]">Picks lock <LocalTime iso={pool.lock_at} /></p>
+				{/if}
 				<p class="text-xs text-[var(--text-subtle)]">
 					By <a href={recordHref(pool.creator.id)} class="hover:underline">{pool.creator.name}</a>
 				</p>
@@ -107,7 +110,7 @@
 			{/if}
 
 			<!-- A Pool has no Leaderboard until its deadline has passed. -->
-			{#if pool.status !== 'OPEN'}
+			{#if pool.status === 'CLOSED' || pool.status === 'RESOLVED'}
 				{#if data.leaderboardLoadError}
 					<p
 						role="alert"
@@ -151,9 +154,11 @@
 					description={pool.description}
 					listed={pool.listed}
 					deadline={pool.deadline}
+					lockAt={pool.lock_at}
 					status={pool.status}
+					canDelete={pool.can_delete}
 					awaitingResolutionCount={pool.awaiting_resolution_count ?? 0}
-					form={form?.action === 'updatePool' || form?.action === 'closePicking' ? form : null}
+					form={form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'lockPicks' || form?.action === 'deletePool' ? form : null}
 				/>
 				<section
 					class="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6"
@@ -167,6 +172,10 @@
 							<p role="status" class="mb-5 text-sm font-semibold text-[var(--accent)]">Bet added.</p>
 						{/if}
 						<BetForm form={form?.action === 'addBet' ? form : null} />
+					{:else if pool.status === 'LOCKED'}
+						<p class="text-sm text-[var(--text-muted)]">
+							Picks are locked. Bets cannot be added.
+						</p>
 					{:else}
 						<p class="text-sm text-[var(--text-muted)]">
 							The pool deadline has passed. Bets cannot be added.

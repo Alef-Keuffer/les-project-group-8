@@ -15,6 +15,7 @@ const poolWith = (membership: MembershipStatus, status: PoolStatus = 'OPEN'): Po
 	name: 'Derby',
 	description: '',
 	deadline: '2030-01-01T12:00:00Z',
+	lock_at: null,
 	status,
 	creator: ana,
 	decider: ana,
@@ -66,6 +67,17 @@ describe('MembershipPanel', () => {
 		await expect.element(screen.getByText('This account has no User profile yet.')).toBeVisible();
 		await expect.element(screen.getByRole('link', { name: 'What now?' })).toHaveAttribute('href', '/no-user');
 		await expect.element(screen.getByRole('link', { name: 'Request to join' })).not.toBeInTheDocument();
+	});
+
+	it('offers no Request to join when picks are locked (46.6)', async () => {
+		const screen = await render(MembershipPanel, {
+			pool: poolWith('none', 'LOCKED'),
+			loggedIn: true,
+			user: bruno,
+			loginHref
+		});
+		await expect.element(screen.getByRole('button', { name: 'Request to join' })).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Picks are locked, so this pool takes no new members.')).toBeVisible();
 	});
 
 	it('offers no Request to join after the deadline (35.9)', async () => {
