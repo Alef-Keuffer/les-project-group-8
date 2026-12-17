@@ -101,7 +101,8 @@ Besides the tests, CI does the following.
 
 [`publish.yml`](../.github/workflows/publish.yml) publishes the views that are
 generated, never committed ([ADR 0014](adr/0014-generated-views-are-published-never-committed.md)):
-the [Product Increment](#product-increment), the MVP progress, the AC-to-test matrix, the story index and the epic map.
+the [Product Increment](#product-increment), the MVP progress, the AC-to-test matrix, the story index, the epic map and
+the iteration backlog.
 
 | Ref | Pages directory | Release |
 | --- | --- | --- |
@@ -131,7 +132,11 @@ after it, an admin sets Settings > Pages to deploy from the `gh-pages` branch,
    uploaded in this run, even if they failed. It fails, publishing nothing,
    when the generator reports errors. Then
    [`scripts/product_increment.py`](../scripts/product_increment.py) writes the
-   [Product Increment](#product-increment) and
+   [Product Increment](#product-increment), and
+   [`scripts/iteration_backlog.py`](../scripts/iteration_backlog.py) reads the
+   board through `PROJECT_TOKEN`: on tag `iter-N`, the board "Group 8 —
+   Iteration N"; on `staging` or a tag with no iteration folder, the open
+   board. With no `PROJECT_TOKEN`, there is no backlog. Then
    [`scripts/publish_views.py`](../scripts/publish_views.py) writes the
    directory and the job pushes it to `gh-pages`. On a tag, it creates the
    Release, or replaces the body and assets of an existing one that this
@@ -144,12 +149,13 @@ Each directory holds:
 
 | File | Content |
 | --- | --- |
-| `views.md` | The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite's results run and commit, then the Product Increment, the matrix with each story's status (the MVP progress instead when there is no Product Increment), the story index and the epic map. |
+| `views.md` | The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite's results run and commit, then the Product Increment, the matrix with each story's status (the MVP progress instead when there is no Product Increment), the story index and the epic map, then `backlog.md`. |
 | `traceability.json` | The [JSON output](#the-json-output). Also a Release asset. |
 | `badge.svg` | MVP progress, "N of M stories" or "not available". Also a Release asset. The claim embeds it from Pages ([evaluation](evaluation.md#rules-that-cap-scores)). |
 | `increment.md` | The [Product Increment](#product-increment): the MVP progress block, then "Delivered in `<ref>`". |
 | `increment.json` | The same as JSON: `ref`, `progress` (as in [the JSON output](#the-json-output)), `board` (`title`, `url`), `gallery` and `delivered[]`, each with `id`, `title`, `issue`, `outcome`, `status`, `route`, `gif` and `debt[]` (`number`, `title`); `delivered` is `null` when the board could not be read. Also a Release asset. |
-| `index.html` | A plain page linking the files above, until the site app exists. |
+| `backlog.md`, `backlog.json` | The iteration backlog (grilling Q27): one row per story on the board, with its epic (the parent issue), board Estimate, assignees, blocked-by issues and outcome (from its story file). Also Release assets. |
+| `index.html` | A plain page linking every file above, until the site app exists. |
 
 ### Product Increment
 

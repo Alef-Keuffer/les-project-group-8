@@ -98,6 +98,7 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_traceability.py'
           python3 -m unittest discover -s scripts -p 'test_publish_views.py'
           python3 -m unittest discover -s scripts -p 'test_product_increment.py'
+          python3 -m unittest discover -s scripts -p 'test_iteration_backlog.py'
 
       # The same generator as the Traceability check, with the story issues and board read through PROJECT_TOKEN.
       - name: Generate the views
@@ -127,8 +128,19 @@ jobs:
           [ -n "$PROJECT_TOKEN" ] && github=(--github)
           GH_TOKEN=${PROJECT_TOKEN:-$GH_TOKEN} python3 scripts/product_increment.py "$OUT/traceability.json" "$OUT" \
             --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${github[@]}"
+          # The iteration backlog (grilling Q27): tag iter-N reads board N, staging the open board.
+          if [ -n "$PROJECT_TOKEN" ]; then
+            iteration=()
+            n=${GITHUB_REF_NAME#iter-}
+            [[ $GITHUB_REF_NAME == iter-* && -d docs/iterations/$n ]] && iteration=(--iteration "$n")
+            GH_TOKEN=$PROJECT_TOKEN python3 scripts/iteration_backlog.py "$OUT/traceability.json" "$OUT" \
+              --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" "${iteration[@]}"
+          fi
           python3 scripts/publish_views.py "$OUT/traceability.json" "$OUT" \
             --ref "$GITHUB_REF_NAME" --sha "$GITHUB_SHA" --run-url "$RUN_URL" --repo "$GITHUB_REPOSITORY"
+          if [ -f "$OUT/backlog.md" ]; then
+            { echo; cat "$OUT/backlog.md"; } >> "$OUT/views.md"
+          fi
 
       - name: Publish to Pages
         run: |
@@ -172,6 +184,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag=$GITHUB_REF_NAME
+          assets=("$OUT/traceability.json" "$OUT/badge.svg" "$OUT/increment.json")
+          [ -f "$OUT/backlog.json" ] && assets+=("$OUT/backlog.json" "$OUT/backlog.md")
           # A tag with no iteration folder (a test tag such as iter-99) gets a draft: not public, never Latest.
           draft=()
           [ -d "docs/iterations/${tag#iter-}" ] || draft=(--draft)
@@ -182,10 +196,10 @@ jobs:
               exit 1
             fi
             gh release edit "$tag" --notes-file "$OUT/views.md"
-            gh release upload "$tag" "$OUT/traceability.json" "$OUT/badge.svg" "$OUT/increment.json" --clobber
+            gh release upload "$tag" "${assets[@]}" --clobber
           else
             gh release create "$tag" "${draft[@]}" --verify-tag --title "Iteration ${tag#iter-}" --notes-file "$OUT/views.md" \
-              "$OUT/traceability.json" "$OUT/badge.svg" "$OUT/increment.json"
+              "${assets[@]}"
           fi
           pages="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
           echo "Published $tag at $GITHUB_SHA (run $GITHUB_RUN_ID): $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag and $pages/$tag/" \

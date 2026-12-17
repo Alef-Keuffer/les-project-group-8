@@ -8,7 +8,8 @@ Writes into OUT_DIR, the directory the publish workflow copies to GitHub Pages:
   matrix, the story index and the epic map.
 - badge.svg: the MVP progress, "N of M stories", which the claim embeds.
 - traceability.json: the input, as a Release asset and for the site.
-- index.html: a plain page linking the files above, until the site app exists.
+- index.html: a plain page linking the files above and any file another generator wrote into OUT first, such as
+  scripts/iteration_backlog.py's backlog.md, until the site app exists.
 When OUT_DIR already holds increment.md and increment.json (`scripts/product_increment.py`), the Release body puts the
 Product Increment before the matrix and index.html links them.
 Self-check: scripts/test_publish_views.py.
@@ -120,7 +121,9 @@ def main(argv=None):
     (args.out / "views.md").write_text(release_body(report, args.ref, args.sha, args.run_url, args.repo, increment))
     if args.report.resolve() != (args.out / "traceability.json").resolve():
         shutil.copyfile(args.report, args.out / "traceability.json")
-    files = ["views.md", "traceability.json", "badge.svg"] + (["increment.md", "increment.json"] if increment else [])
+    files = ["views.md", "traceability.json", "badge.svg"]
+    # Views other generators wrote into OUT first, such as scripts/iteration_backlog.py's.
+    files += sorted(path.name for path in args.out.iterdir() if path.name not in files + ["index.html"])
     (args.out / "index.html").write_text(index_page(args.ref, args.sha, args.run_url, files))
     return 0
 
