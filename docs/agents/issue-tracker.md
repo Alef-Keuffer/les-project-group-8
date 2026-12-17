@@ -13,7 +13,7 @@ Epics and user stories for this repo live as GitHub issues. Use the `gh` CLI for
 - **Close**: `gh issue close <number> --comment "..."`
 
 - **Link to a repo file from an issue, PR or comment body**: use an absolute URL, `https://github.com/MESW-LES-2627/les-project-group-8/blob/<commit-sha>/<path>`. GitHub resolves a relative path such as `docs/foo.md` against the page URL there (`…/pull/docs/foo.md`), not the repo, so the link breaks. Use a commit SHA instead of a branch name so the link still works after the branch is deleted.
-  The one exception is a story issue's link to its story file (see **Story files**): it targets `staging`, `https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/USn.md`, because the file is living, named by id only, and `staging` is never deleted.
+  The one exception is a story issue's link to its story file: see **Story files**.
 - **Files an issue refers to must already be on `staging`**: link every repo file an issue body names (an ADR, a grilling record, a spec), using a `staging` commit SHA. If the file only exists on an unmerged branch (for example a grilling's ADR and record before `/to-tickets`), merge that docs PR into `staging` first, then create the issues.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
@@ -61,13 +61,13 @@ If a board workflow fails with a permission error, check first that the token ha
 
 ### Story files
 
-From iteration 4, a user story's acceptance criteria live in its story file, `docs/stories/USn.md` ([format](../stories/README.md), [ADR 0013](../adr/0013-one-file-per-story-holds-its-acceptance-criteria.md)). The story issue's body is only the story sentence and a link to that file on `staging`. It holds no AC table and no `**Estimate:**` text: points live only in the board's `Estimate` field. Changing an AC means a pull request that edits the file.
+From iteration 4, a user story's acceptance criteria live in its story file, `docs/stories/USn.md` ([format](../stories/README.md), [ADR 0013](../adr/0013-one-file-per-story-holds-its-acceptance-criteria.md)). The story issue's body is only the story sentence and a link to that file on `staging`, `https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/USn.md`: the one exception to the commit-SHA rule, because the file is living, named by id only, and `staging` is never deleted. The body holds no AC table and no `**Estimate:**` text. What the file holds, and what never goes in it, is in the [format](../stories/README.md). Changing an AC means a pull request that edits the file.
 
 A new story starts with its file:
 
 1. Write `docs/stories/USn.md`, with every required field except `issue`, and open a pull request into `staging`.
 2. Once it merges, create the story issue (label `user-story`, sub-issue of its epic) with the story sentence and the `staging` link to the file.
-3. Add `issue: <number>` to the file in a follow-up commit or the story's first Task pull request.
+3. Add `issue: <number>` to the file in the story's first Task pull request.
 
 ### Splitting a story into Tasks
 
