@@ -132,9 +132,8 @@ def test_removing_a_pool_leaves_only_the_selected_record(client, pool_repo, pick
     assert only_a.get_json()["pools"] == [{"id": pools["Pool A"]["id"], "name": "Pool A"}]
 
 
-@pytest.mark.ac("34.12")  # replaces 32.6
+@pytest.mark.ac("34.12")
 def test_no_selected_pools_returns_an_explanation(client, user_repo):
-    # AC 34.12: no Record of no Pools can be asked for (32.6 said no aggregate is presented as an all-Pool Record).
     ana, _ = sign_in(user_repo, "Ana")
 
     response = client.get(f"/api/users/{ana.id}/record")
