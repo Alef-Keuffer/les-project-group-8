@@ -8,7 +8,11 @@
 	// `route` is the route id, which marks the page on show: a prerendered href is relative, so not comparable.
 	const pages = [
 		{ route: '/', href: resolve('/'), label: 'Lines' },
-		{ route: '/retrospectives', href: resolve('retrospectives/'), label: 'Retrospective chain' },
+		{
+			route: '/lines/retrospective',
+			href: resolve('/lines/retrospective'),
+			label: 'Sprint Retrospective'
+		},
 		{ route: '/gallery', href: resolve('gallery/'), label: 'Story gallery' },
 		{ route: '/lines/acceptance', href: resolve('/lines/acceptance'), label: 'Acceptance Tests' },
 		{ route: '/progress', href: resolve('progress/'), label: 'MVP burn-up' },

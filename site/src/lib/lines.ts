@@ -18,7 +18,13 @@ export type Line = {
 
 /** The ten lines in sheet order, then Product Delivery, which only the Finale's claim has (grilling decision 6). */
 export const LINES: Line[] = [
-	{ n: 1, key: 'vision', title: 'Product Vision', claimHeading: 'Product Vision', pages: [] },
+	{
+		n: 1,
+		key: 'vision',
+		title: 'Product Vision',
+		claimHeading: 'Product Vision',
+		pages: [{ route: '/lines/vision', label: 'Product Vision page' }]
+	},
 	{
 		n: 2,
 		key: 'stories',
@@ -33,13 +39,19 @@ export const LINES: Line[] = [
 		claimHeading: 'Acceptance Tests',
 		pages: [{ route: '/lines/acceptance', label: 'Acceptance Tests page' }]
 	},
-	{ n: 4, key: 'unit', title: 'Unit Tests', claimHeading: 'Unit Tests', pages: [] },
+	{
+		n: 4,
+		key: 'unit',
+		title: 'Unit Tests',
+		claimHeading: 'Unit Tests',
+		pages: [{ route: '/lines/unit', label: 'Unit Tests page' }]
+	},
 	{
 		n: 5,
 		key: 'retrospective',
 		title: 'Sprint Retrospective',
 		claimHeading: 'Sprint Retrospective',
-		pages: [{ route: '/retrospectives', label: 'Retrospective chain' }]
+		pages: [{ route: '/lines/retrospective', label: 'Sprint Retrospective page' }]
 	},
 	{
 		n: 6,

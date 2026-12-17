@@ -5,17 +5,21 @@ import { join } from 'node:path';
 import { claimPath } from '#lib/claim.ts';
 import { claimDocuments, renderDocument } from '#lib/document.ts';
 import { ref, repo, root, target } from '#lib/env.ts';
+import { adrPaths } from '#lib/vision.server.ts';
 
-/** Every Markdown file this ref's claim links that exists in the checkout (the tag, or the staging commit). */
+/**
+ * Every Markdown file this ref's claim links that exists in the checkout (the tag, or the staging commit), and every
+ * ADR, which the Product Vision page's index links (#651).
+ */
 function documents(): string[] {
 	const claims = readdirSync(join(root, 'docs/iterations'))
 		.map((n) => `docs/iterations/${n}/CLAIM.md`)
 		.filter((p) => existsSync(join(root, p)));
 	const path = claimPath(claims, ref);
-	if (!path) return [];
-	return claimDocuments(readFileSync(join(root, path), 'utf8'), { repo, target, path }).filter(
-		(p) => existsSync(join(root, p))
-	);
+	const linked = path
+		? claimDocuments(readFileSync(join(root, path), 'utf8'), { repo, target, path })
+		: [];
+	return [...new Set([...linked, ...adrPaths()])].filter((p) => existsSync(join(root, p)));
 }
 
 // Prerender needs each page listed: one per document the claim links (ADR 0017).

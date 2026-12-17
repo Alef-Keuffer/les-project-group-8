@@ -27,6 +27,13 @@ describe('renderDocument', () => {
 		expect(doc.sections.map((s) => s.title)).toEqual(['Scope']);
 	});
 
+	it('leaves out a YAML frontmatter block', () => {
+		const doc = renderDocument('---\nstatus: accepted\n---\n\n# ADR\n\n## Context\n\nX.\n', at);
+		expect(doc.title).toBe('ADR');
+		expect(doc.sections.map((s) => s.title)).toEqual(['Context']);
+		expect(doc.intro).not.toContain('status');
+	});
+
 	it('falls back to the file name when there is no `#` title', () => {
 		expect(renderDocument('## Summary\n\nS.\n', at).title).toBe('i04.d004-testing.md');
 	});

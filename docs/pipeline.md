@@ -310,6 +310,27 @@ ref.
   dates and approvers, and a secondary "GitHub ↗" link. Merged pull requests
   with no approval, a part the snapshot could not read, or no snapshot at all
   are the page's gaps.
+- **Product Vision** (`lines/vision/`). From the vision and MVP documents
+  the claim's Product Vision section links, read at the tag
+  ([`vision.ts`](../site/src/lib/vision.ts)): the vision board's fields (the
+  `###` blocks of `## Product Vision Board`, without the template's prompts),
+  its `## Non-goals`, and the list under the MVP's `## MVP Outcomes`, each
+  linking its rendered document. A board field of the
+  [template](templates/product-vision-board.md) that is missing, a missing
+  non-goals section, or an unlinked document is a gap. Then the ADR index:
+  every `docs/adr/` file at the tag with its title and status, from its
+  frontmatter `status:`, else a `> Superseded by ADR N` or `> Partly
+  superseded by ADR N` banner, else accepted; a superseded ADR links the one
+  that superseded it.
+- **Unit Tests** (`lines/unit/`). From the first Markdown file the claim's
+  Unit Tests section links, the testing document
+  ([`testingReport`](../site/src/lib/unit.ts)): its `## Testing policy` and its
+  `### Coverage` metrics report, rendered side by side, with figures from the
+  coverage tables (branch coverage of the domain services, weighted by
+  branches, and of each suite). Its gaps are the policy's "Known gaps" line,
+  one per issue, and every file the report shows at 0% of lines. Tests per
+  pull request are a stated gap until a snapshot lists them; the page links
+  the compare from the previous tag instead.
 - **MVP burn-up.** `progress/` plots, per tag, the stories Done and the
   stories in scope, the denominator, so a drop reads as scope growth (grilling
   Q25, Q25b). Its headline is this ref's MVP progress, "N of M stories".
@@ -354,9 +375,10 @@ ref.
   boards through `PROJECT_TOKEN`; when it cannot, it warns and the page says
   the panel is not available.
 - **Documents** (`docs/<repo path without .md>/`, ADR 0017). Every Markdown
-  file the claim links, relative or as a `blob` link at any ref, gets a page
+  file the claim links, relative or as a `blob` link at any ref, and every
+  ADR in `docs/adr/`, gets a page
   built from the checkout being published: the tag, or on `staging` the
-  commit. The page opens with the document's `## Summary`
+  commit. A frontmatter block (an ADR's `status:`) is left out. The page opens with the document's `## Summary`
   ([format](writing.md#deliverables-the-executive-summary)), or a gap when it
   has none; every other `##` section starts collapsed, and a link to a
   section or a heading inside one opens it. A contents list follows the
@@ -387,13 +409,19 @@ ref.
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.
-- **Retrospective chain** (`/retrospectives/`, grilling Q12). Every
-  `I<N>-DD<k>` action in a retrospective's "Do differently" table, and every
-  previous action its "What went well" table rates
-  ([format](templates/retrospective.md)), with its outcome linked to that
-  row's table in iteration N+1. A carried-forward action links back to its old
-  id. An action not yet rated shows no outcome. The parser is
-  [`site/src/lib/retro.ts`](../site/src/lib/retro.ts).
+- **Sprint Retrospective** (`lines/retrospective/`, grilling Q12). The
+  retrospective chain: every `I<N>-DD<k>` action in a retrospective's "Do
+  differently" table, and every previous action its "What went well" table
+  rates ([format](templates/retrospective.md)), grouped by iteration, with its
+  Problem, Evidence and Owner, its outcome linked to that row's table in
+  iteration N+1, and its change: the `iter-N...iter-(N+1)` compare, up to this
+  build's commit while N+1 is the latest retrospective's iteration. A field the
+  retrospective does not record (iteration 3 wrote its actions as bullets)
+  shows as "not recorded" and is a gap, as are the previous iteration's
+  unrated actions and a latest retrospective with no `**Next action:**`. The
+  summary names the latest real next action. A carried-forward action links
+  back to its old id. `retrospectives/`, the old chain, redirects here. The
+  parser is [`site/src/lib/retro.ts`](../site/src/lib/retro.ts).
 - **Story gallery** (`/gallery/`, grilling Q12). Each story's recording from
   the `screenshots` branch the [Stories workflow](../.github/workflows/stories.yml)
   writes, as `scripts/product_increment.py` read it into `increment.json`'s
