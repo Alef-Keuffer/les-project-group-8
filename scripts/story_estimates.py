@@ -36,7 +36,8 @@ def gql(query, **variables):
     return json.loads(subprocess.run(args, check=True, capture_output=True, text=True).stdout)["data"]
 
 
-def find_project(owner):
+def find_project(owner, iteration=None):
+    """The board's number: "Group 8 — Iteration N" when given, otherwise the open one with the highest number."""
     best, cursor = None, None
     while True:
         page = gql(
@@ -45,7 +46,10 @@ def find_project(owner):
             o=owner, **({"c": cursor} if cursor else {}),
         )["organization"]["projectsV2"]
         for p in page["nodes"]:
-            if not p["closed"] and p["title"].startswith(PREFIX) and (best is None or p["number"] > best):
+            if iteration is not None:
+                if p["title"] == f"{PREFIX} {iteration}":
+                    return p["number"]
+            elif not p["closed"] and p["title"].startswith(PREFIX) and (best is None or p["number"] > best):
                 best = p["number"]
         if not page["pageInfo"]["hasNextPage"]:
             return best

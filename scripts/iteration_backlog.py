@@ -11,45 +11,26 @@ scope in GH_TOKEN (PROJECT_TOKEN in CI). Self-check: scripts/test_iteration_back
 """
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
-from story_estimates import PREFIX, gql
+from story_estimates import ESTIMATE, find_project, gql
+from traceability import warn
 
 ITEMS = (
     "query($o:String!,$n:Int!,$c:String){organization(login:$o){projectV2(number:$n){title "
-    "items(first:50,after:$c){pageInfo{hasNextPage endCursor}nodes{"
-    'estimate:fieldValueByName(name:"Estimate"){... on ProjectV2ItemFieldNumberValue{number}} '
+    "items(first:50,after:$c){pageInfo{hasNextPage endCursor}nodes{" + ESTIMATE + " "
     "content{... on Issue{number title url labels(first:20){nodes{name}} assignees(first:10){nodes{login}} "
     "parent{number title} blockedBy(first:20){nodes{number title}}}}}}}}}"
 )
 
 
-def find_board(owner, iteration=None):
-    """The board's number: "Group 8 — Iteration N" when given, otherwise the open one with the highest number."""
-    best, cursor = None, None
-    while True:
-        page = gql(
-            "query($o:String!,$c:String){organization(login:$o){projectsV2(first:50,after:$c)"
-            "{pageInfo{hasNextPage endCursor}nodes{number title closed}}}}",
-            o=owner, **({"c": cursor} if cursor else {}),
-        )["organization"]["projectsV2"]
-        for p in page["nodes"]:
-            if iteration is not None:
-                if p["title"] == f"{PREFIX} {iteration}":
-                    return p["number"]
-            elif not p["closed"] and p["title"].startswith(PREFIX) and (best is None or p["number"] > best):
-                best = p["number"]
-        if not page["pageInfo"]["hasNextPage"]:
-            return best
-        cursor = page["pageInfo"]["endCursor"]
-
-
 def fetch_board(owner, iteration=None):
-    """(board title, item nodes) through `gh api graphql`."""
-    number = find_board(owner, iteration)
+    """(board title, item nodes) through `gh api graphql`, or None when there is no such board."""
+    number = find_project(owner, iteration)
     if number is None:
-        sys.exit(f"No board {PREFIX} {iteration}." if iteration is not None else "No open iteration board.")
+        return None
     items, cursor = [], None
     while True:
         board = gql(ITEMS, o=owner, n=number, **({"c": cursor} if cursor else {}))["organization"]["projectV2"]
@@ -113,7 +94,17 @@ def main(argv=None, fetch_board=fetch_board):
     parser.add_argument("--ref", required=True, help="the tag or branch to link story files at")
     parser.add_argument("--iteration", type=int, help="the board's iteration number; default: the open board")
     args = parser.parse_args(argv)
-    title, items = fetch_board(args.repo.split("/")[0], args.iteration)
+    # The backlog is one view among many: a failed board read warns and publishes the rest, never fails it.
+    try:
+        board = fetch_board(args.repo.split("/")[0], args.iteration)
+    except (subprocess.CalledProcessError, json.JSONDecodeError, KeyError, TypeError) as error:
+        warn(f"No iteration backlog: reading the board failed: {error!r}")
+        return 0
+    if board is None:
+        warn(f"No iteration backlog: no board for iteration {args.iteration}." if args.iteration is not None
+             else "No iteration backlog: no open iteration board.")
+        return 0
+    title, items = board
     rows = backlog_rows(items, json.loads(args.report.read_text()))
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "backlog.json").write_text(json.dumps({"project": title, "stories": rows}, indent=2) + "\n")

@@ -1,4 +1,7 @@
+import contextlib
+import io
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -71,6 +74,34 @@ class IterationBacklogTest(unittest.TestCase):
         data = json.loads((work / "out" / "backlog.json").read_text())
         self.assertEqual((data["project"], len(data["stories"])), ("Group 8 — Iteration 4", 2))
         self.assertTrue((work / "out" / "backlog.md").read_text().startswith("## Iteration backlog"))
+
+    def run_main(self, board):
+        work = Path(tempfile.mkdtemp())
+        (work / "traceability.json").write_text(json.dumps(REPORT))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = main([str(work / "traceability.json"), str(work / "out"), "--repo", REPO, "--ref", "staging"],
+                        fetch_board=board)
+        return code, err.getvalue(), work / "out"
+
+    def test_a_failed_github_read_warns_and_writes_no_backlog(self):
+        def fail(error):
+            def board(owner, iteration):
+                raise error
+            return board
+        for error in (subprocess.CalledProcessError(1, ["gh"]), json.JSONDecodeError("x", "", 0), KeyError("data"),
+                      TypeError("None")):
+            with self.subTest(error=type(error).__name__):
+                code, err, out = self.run_main(fail(error))
+                self.assertEqual(code, 0)
+                self.assertTrue(err.startswith("::warning::"), err)
+                self.assertFalse(out.exists())
+
+    def test_no_matching_board_warns_and_writes_no_backlog(self):
+        code, err, out = self.run_main(lambda owner, iteration: None)
+        self.assertEqual(code, 0)
+        self.assertIn("::warning::", err)
+        self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":
