@@ -105,7 +105,8 @@ def increment(report, board, gallery, ref, repo):
         for story in report["stories"]:
             fields = story["frontmatter"]
             issue = str(fields.get("issue", ""))
-            if issue not in board["issues"]:
+            # An Obsolete story was dropped, though its issue may still be on the board.
+            if issue not in board["issues"] or story["status"] == "Obsolete":
                 continue
             has_gif = gallery is not None and story["id"] in gallery["ids"]
             delivered.append({

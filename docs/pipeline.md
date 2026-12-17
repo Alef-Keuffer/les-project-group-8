@@ -184,7 +184,9 @@ Product Increment (grilling Q3, Q28). It opens with a short block, the MVP
 progress overall and per outcome as "N of M stories". Under a `<details>`
 "See more" comes the "Delivered in `<ref>`" table, one row per story issue on
 the iteration's board: for tag `iter-N` the "Group 8 — Iteration N" board,
-otherwise the open one with the highest number. Each row has:
+otherwise the open one with the highest number. A story whose derived status
+is `Obsolete` was dropped, so it has no row even while its issue stays on the
+board. Each row has:
 
 | Column | From |
 | --- | --- |

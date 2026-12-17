@@ -42,7 +42,7 @@
     }
   },
   "board": {
-    "title": "Group 8 — Iteration 4",
+    "title": "Group 8 \u2014 Iteration 4",
     "url": "https://github.com/orgs/MESW-LES-2627/projects/27"
   },
   "gallery": "https://github.com/MESW-LES-2627/les-project-group-8/blob/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/README.md",
@@ -175,16 +175,6 @@
       "debt": []
     },
     {
-      "id": "US36",
-      "title": "Approval-only Pools",
-      "issue": "344",
-      "outcome": null,
-      "status": "Obsolete",
-      "route": null,
-      "gif": null,
-      "debt": []
-    },
-    {
       "id": "US37",
       "title": "Unlisted Pools",
       "issue": "345",
@@ -242,26 +232,6 @@
       "status": "Done",
       "route": null,
       "gif": "https://github.com/MESW-LES-2627/les-project-group-8/raw/13bbda5f2f841bdbe5dbb5bf28a1fda7465f4f7d/stories/US42.gif",
-      "debt": []
-    },
-    {
-      "id": "US43",
-      "title": "Query Pools with a text query",
-      "issue": "351",
-      "outcome": null,
-      "status": "Obsolete",
-      "route": null,
-      "gif": null,
-      "debt": []
-    },
-    {
-      "id": "US44",
-      "title": "Build a Pool query visually",
-      "issue": "352",
-      "outcome": null,
-      "status": "Obsolete",
-      "route": null,
-      "gif": null,
       "debt": []
     },
     {
