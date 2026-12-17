@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Workflow that sets a kind label on every PR: staging</title>
+		<link href="../../../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/iterations/3/ai-log/2026-12-01-1655Z-pr-kind-labels.md</code></p> <h1 class="svelte-1sgezia">Workflow that sets a kind label on every PR</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><ul>
+<li><strong>Who:</strong> Alef Keuffer.</li>
+<li><strong>Tools:</strong> Claude Code (Claude Opus 5.5), <code>implement</code> and <code>code-review</code> skills from Matt Pocock&#39;s Skills For Real Engineers.</li>
+<li><strong>Outcome:</strong> <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/pr-labels.yml"><code>pr-labels.yml</code></a>, <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/agents/pr-labels.md"><code>docs/agents/pr-labels.md</code></a> and the labels <code>ci</code>, <code>test</code>, <code>refactor</code>, <code>release</code> and <code>do-not-merge</code>, for <a href="https://github.com/MESW-LES-2627/les-project-group-8/issues/263">#263</a>.</li>
+<li><strong>Delegated:</strong> writing the workflow, the standard and its <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/AGENTS.md"><code>AGENTS.md</code></a> pointer, the <code>pipeline.md</code> row, creating the five labels, and a two-axis review by sub-agents.</li>
+<li><strong>Where it was wrong:</strong> the first draft forgot the <code>pipeline.md</code> row and stayed silent when a prefix changed to one with no kind, such as <code>chore:</code>. The review caught both, and they were fixed before the commit.</li>
+<li><strong>How we checked:</strong> the step&#39;s script ran locally against a stubbed <code>gh</code> for each case in the acceptance criteria. Not yet run on GitHub: the PR&#39;s own run is the first live check.</li>
+<li><strong>Notes:</strong> &quot;CI probes and do-not-merge demos&quot; are detected by &quot;do not merge&quot; in the title, as every past probe PR has it.</li>
+</ul>
+<!----><!--]--> <!--[--><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/ai-log/2026-12-01-1655Z-pr-kind-labels.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/iterations/3/ai-log/2026-12-01-1655Z-pr-kind-labels.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/ai-log/2026-12-01-1655Z-pr-kind-labels.md",doc:{title:"Workflow that sets a kind label on every PR",summary:null,intro:"\u003Cul>\n\u003Cli>\u003Cstrong>Who:\u003C/strong> Alef Keuffer.\u003C/li>\n\u003Cli>\u003Cstrong>Tools:\u003C/strong> Claude Code (Claude Opus 5.5), \u003Ccode>implement\u003C/code> and \u003Ccode>code-review\u003C/code> skills from Matt Pocock&#39;s Skills For Real Engineers.\u003C/li>\n\u003Cli>\u003Cstrong>Outcome:\u003C/strong> \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/pr-labels.yml\">\u003Ccode>pr-labels.yml\u003C/code>\u003C/a>, \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/agents/pr-labels.md\">\u003Ccode>docs/agents/pr-labels.md\u003C/code>\u003C/a> and the labels \u003Ccode>ci\u003C/code>, \u003Ccode>test\u003C/code>, \u003Ccode>refactor\u003C/code>, \u003Ccode>release\u003C/code> and \u003Ccode>do-not-merge\u003C/code>, for \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/263\">#263\u003C/a>.\u003C/li>\n\u003Cli>\u003Cstrong>Delegated:\u003C/strong> writing the workflow, the standard and its \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/AGENTS.md\">\u003Ccode>AGENTS.md\u003C/code>\u003C/a> pointer, the \u003Ccode>pipeline.md\u003C/code> row, creating the five labels, and a two-axis review by sub-agents.\u003C/li>\n\u003Cli>\u003Cstrong>Where it was wrong:\u003C/strong> the first draft forgot the \u003Ccode>pipeline.md\u003C/code> row and stayed silent when a prefix changed to one with no kind, such as \u003Ccode>chore:\u003C/code>. The review caught both, and they were fixed before the commit.\u003C/li>\n\u003Cli>\u003Cstrong>How we checked:\u003C/strong> the step&#39;s script ran locally against a stubbed \u003Ccode>gh\u003C/code> for each case in the acceptance criteria. Not yet run on GitHub: the PR&#39;s own run is the first live check.\u003C/li>\n\u003Cli>\u003Cstrong>Notes:\u003C/strong> &quot;CI probes and do-not-merge demos&quot; are detected by &quot;do not merge&quot; in the title, as every past probe PR has it.\u003C/li>\n\u003C/ul>\n",sections:[]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

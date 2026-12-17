@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Flask reaches Postgres directly, with plain SQL: staging</title>
+		<link href="../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/adr/0012-flask-reaches-postgres-directly.md</code></p> <h1 class="svelte-1sgezia">Flask reaches Postgres directly, with plain SQL</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#considered-options" class="svelte-1sgezia">Considered options</a></li><li class="svelte-1sgezia"><a href="#consequences" class="svelte-1sgezia">Consequences</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><p>The backend talks to the Supabase-hosted Postgres over a direct connection
+with Psycopg, through Supavisor in transaction mode (<code>DATABASE_URL</code>, port
+6543), instead of through Supabase&#39;s REST API with the Python <code>supabase</code>
+library. Queries are plain parameterized SQL; there is no ORM. Each HTTP
+request runs in one transaction that Flask commits when the response is under
+400 and rolls back otherwise. We chose this to get transactions, so writes that
+span several rows or repositories (a Bet and its Outcomes, removing a Member
+and their Picks) are all-or-nothing instead of cleaned up by deletion, and to
+drop the <code>supabase</code> library, which pulls in <code>httpx</code>, <code>gotrue</code>, <code>postgrest</code>,
+<code>realtime</code> and <code>storage3</code> and keeps the backend off lighter hosts.</p>
+<p>The rule of <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0003-flask-is-the-only-door-to-app-tables.md">ADR 0003</a> stands:
+row-level security stays on with no policies, and Flask is the only way into
+the app tables. Only Flask&#39;s way in changes: it connects as the database owner
+role, which bypasses RLS, instead of using the secret API key.</p>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="considered-options" class="svelte-1sgezia">Considered options</h2></summary> <!----><ul>
+<li><strong>Keep the REST API and add SQL functions (<code>rpc</code>) for multi-row writes:</strong>
+transactions only where someone remembered to write a function, and the
+<code>supabase</code> library stays.</li>
+<li><strong>An ORM or query builder:</strong> not allowed in this course project.</li>
+<li><strong>One transaction per repository method:</strong> writes that cross repositories
+would need extra methods or a unit-of-work object.</li>
+</ul>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="consequences" class="svelte-1sgezia">Consequences</h2></summary> <!----><ul>
+<li>Keep application operations in Flask. Do not add database functions exposed
+as RPCs for application logic. Migrations can still define schemas, constraints
+and triggers that enforce data integrity.</li>
+<li>Repositories use the database dependency injected by the application.
+Opening a connection inside a method would put its writes outside the
+request&#39;s transaction.</li>
+<li>One transaction does not stop a concurrent request from committing between a
+check and the write that relies on it. Close such a race in the repository,
+in the request&#39;s transaction, instead of repeating the check or undoing a
+write after a failure. A conditional <code>UPDATE</code> or <code>DELETE ... WHERE</code> the
+checked state still holds is enough only when both requests write that same
+row. When they write different tables, for example a Pick insert and a
+Resolution or an Outcome replacement on its Bet, both must lock the same row
+first (<code>SELECT ... FOR UPDATE</code> or <code>FOR SHARE</code> on the Bet) so one waits for
+the other.</li>
+<li><code>DATABASE_URL</code> holds the database password. Like the secret key before it,
+it lives only in server environments (Render, local <code>backend/.env</code>), never in
+the frontend or in git.</li>
+<li>Supavisor&#39;s transaction mode forbids server-side prepared statements, so
+connections set <code>prepare_threshold=None</code>.</li>
+<li>A request holds a pooled connection for its whole duration; keep requests
+short and never call outside services inside one.</li>
+<li>A later move to Cloudflare has two paths. Python Workers serve Flask through
+their built-in WSGI server and list <code>psycopg</code> as a tested driver through
+Hyperdrive, both since September 2026
+(<a href="https://developers.cloudflare.com/changelog/post/2026-09-02-python-workers-web-framework-support/">WSGI</a>,
+<a href="https://developers.cloudflare.com/hyperdrive/examples/python-workers/">Hyperdrive</a>);
+which Psycopg mode loads under Pyodide is unconfirmed. Cloudflare Containers
+(GA, Workers Paid plan) run the current Docker image unchanged.</li>
+<li>The frontend still uses <code>@supabase/supabase-js</code> for sign-up and sessions;
+this decision does not touch Supabase Auth.</li>
+</ul>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0012-flask-reaches-postgres-directly.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/adr/0012-flask-reaches-postgres-directly.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0012-flask-reaches-postgres-directly.md",doc:{title:"Flask reaches Postgres directly, with plain SQL",summary:null,intro:"\u003Cp>The backend talks to the Supabase-hosted Postgres over a direct connection\nwith Psycopg, through Supavisor in transaction mode (\u003Ccode>DATABASE_URL\u003C/code>, port\n6543), instead of through Supabase&#39;s REST API with the Python \u003Ccode>supabase\u003C/code>\nlibrary. Queries are plain parameterized SQL; there is no ORM. Each HTTP\nrequest runs in one transaction that Flask commits when the response is under\n400 and rolls back otherwise. We chose this to get transactions, so writes that\nspan several rows or repositories (a Bet and its Outcomes, removing a Member\nand their Picks) are all-or-nothing instead of cleaned up by deletion, and to\ndrop the \u003Ccode>supabase\u003C/code> library, which pulls in \u003Ccode>httpx\u003C/code>, \u003Ccode>gotrue\u003C/code>, \u003Ccode>postgrest\u003C/code>,\n\u003Ccode>realtime\u003C/code> and \u003Ccode>storage3\u003C/code> and keeps the backend off lighter hosts.\u003C/p>\n\u003Cp>The rule of \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0003-flask-is-the-only-door-to-app-tables.md\">ADR 0003\u003C/a> stands:\nrow-level security stays on with no policies, and Flask is the only way into\nthe app tables. Only Flask&#39;s way in changes: it connects as the database owner\nrole, which bypasses RLS, instead of using the secret API key.\u003C/p>\n",sections:[{title:"Considered options",id:"considered-options",html:"\u003Cul>\n\u003Cli>\u003Cstrong>Keep the REST API and add SQL functions (\u003Ccode>rpc\u003C/code>) for multi-row writes:\u003C/strong>\ntransactions only where someone remembered to write a function, and the\n\u003Ccode>supabase\u003C/code> library stays.\u003C/li>\n\u003Cli>\u003Cstrong>An ORM or query builder:\u003C/strong> not allowed in this course project.\u003C/li>\n\u003Cli>\u003Cstrong>One transaction per repository method:\u003C/strong> writes that cross repositories\nwould need extra methods or a unit-of-work object.\u003C/li>\n\u003C/ul>\n"},{title:"Consequences",id:"consequences",html:"\u003Cul>\n\u003Cli>Keep application operations in Flask. Do not add database functions exposed\nas RPCs for application logic. Migrations can still define schemas, constraints\nand triggers that enforce data integrity.\u003C/li>\n\u003Cli>Repositories use the database dependency injected by the application.\nOpening a connection inside a method would put its writes outside the\nrequest&#39;s transaction.\u003C/li>\n\u003Cli>One transaction does not stop a concurrent request from committing between a\ncheck and the write that relies on it. Close such a race in the repository,\nin the request&#39;s transaction, instead of repeating the check or undoing a\nwrite after a failure. A conditional \u003Ccode>UPDATE\u003C/code> or \u003Ccode>DELETE ... WHERE\u003C/code> the\nchecked state still holds is enough only when both requests write that same\nrow. When they write different tables, for example a Pick insert and a\nResolution or an Outcome replacement on its Bet, both must lock the same row\nfirst (\u003Ccode>SELECT ... FOR UPDATE\u003C/code> or \u003Ccode>FOR SHARE\u003C/code> on the Bet) so one waits for\nthe other.\u003C/li>\n\u003Cli>\u003Ccode>DATABASE_URL\u003C/code> holds the database password. Like the secret key before it,\nit lives only in server environments (Render, local \u003Ccode>backend/.env\u003C/code>), never in\nthe frontend or in git.\u003C/li>\n\u003Cli>Supavisor&#39;s transaction mode forbids server-side prepared statements, so\nconnections set \u003Ccode>prepare_threshold=None\u003C/code>.\u003C/li>\n\u003Cli>A request holds a pooled connection for its whole duration; keep requests\nshort and never call outside services inside one.\u003C/li>\n\u003Cli>A later move to Cloudflare has two paths. Python Workers serve Flask through\ntheir built-in WSGI server and list \u003Ccode>psycopg\u003C/code> as a tested driver through\nHyperdrive, both since September 2026\n(\u003Ca href=\"https://developers.cloudflare.com/changelog/post/2026-09-02-python-workers-web-framework-support/\">WSGI\u003C/a>,\n\u003Ca href=\"https://developers.cloudflare.com/hyperdrive/examples/python-workers/\">Hyperdrive\u003C/a>);\nwhich Psycopg mode loads under Pyodide is unconfirmed. Cloudflare Containers\n(GA, Workers Paid plan) run the current Docker image unchanged.\u003C/li>\n\u003Cli>The frontend still uses \u003Ccode>@supabase/supabase-js\u003C/code> for sign-up and sessions;\nthis decision does not touch Supabase Auth.\u003C/li>\n\u003C/ul>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

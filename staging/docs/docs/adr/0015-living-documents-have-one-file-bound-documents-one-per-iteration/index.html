@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Living documents have one file; bound documents have one per iteration: staging</title>
+		<link href="../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/adr/0015-living-documents-have-one-file-bound-documents-one-per-iteration.md</code></p> <h1 class="svelte-1sgezia">Living documents have one file; bound documents have one per iteration</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#considered-options" class="svelte-1sgezia">Considered options</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><p>From iteration 4, the documents the course grades as living lines (vision, MVP,
+testing, data model and the OpenAPI contract) each have one file under <code>docs/</code>
+that changes in place. The claim links each one through the <code>iter-N</code> tag
+permalink, which is that iteration&#39;s frozen version. Bound documents (backlog,
+retrospective, AI critique and AI log) stay in <code>docs/iterations/N/</code>. The
+iteration 0–3 copies stay on <code>main</code>, frozen, each with a banner pointing to its
+living file, because older AI-log entries link to them.</p>
+<p>We chose this because the copies repeat the same facts four or five times on
+<code>main</code>, and links to them rot: <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/README.md"><code>README.md</code></a> still pointed at
+<code>i01.d007.openapi.yaml</code> in iteration 4. One file also means the
+<code>iter-(N-1)...iter-N</code> compare shows what really changed in the MVP, which is
+the course&#39;s rule that an MVP is cut or expanded in public, never quietly
+replaced. The course slides require only <code>docs/iterations/N/CLAIM.md</code>; the
+<code>iNN.dNNN</code> file names were our own convention from the iteration 0 scaffold.</p>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="considered-options" class="svelte-1sgezia">Considered options</h2></summary> <!----><ul>
+<li><strong>Copy every document into each iteration folder</strong> (iterations 0–3): each
+copy shows up in the compare as a new file, which hides what changed, and
+each copy&#39;s links to its siblings must be fixed by hand.</li>
+</ul>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0015-living-documents-have-one-file-bound-documents-one-per-iteration.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/adr/0015-living-documents-have-one-file-bound-documents-one-per-iteration.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0015-living-documents-have-one-file-bound-documents-one-per-iteration.md",doc:{title:"Living documents have one file; bound documents have one per iteration",summary:null,intro:"\u003Cp>From iteration 4, the documents the course grades as living lines (vision, MVP,\ntesting, data model and the OpenAPI contract) each have one file under \u003Ccode>docs/\u003C/code>\nthat changes in place. The claim links each one through the \u003Ccode>iter-N\u003C/code> tag\npermalink, which is that iteration&#39;s frozen version. Bound documents (backlog,\nretrospective, AI critique and AI log) stay in \u003Ccode>docs/iterations/N/\u003C/code>. The\niteration 0–3 copies stay on \u003Ccode>main\u003C/code>, frozen, each with a banner pointing to its\nliving file, because older AI-log entries link to them.\u003C/p>\n\u003Cp>We chose this because the copies repeat the same facts four or five times on\n\u003Ccode>main\u003C/code>, and links to them rot: \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/README.md\">\u003Ccode>README.md\u003C/code>\u003C/a> still pointed at\n\u003Ccode>i01.d007.openapi.yaml\u003C/code> in iteration 4. One file also means the\n\u003Ccode>iter-(N-1)...iter-N\u003C/code> compare shows what really changed in the MVP, which is\nthe course&#39;s rule that an MVP is cut or expanded in public, never quietly\nreplaced. The course slides require only \u003Ccode>docs/iterations/N/CLAIM.md\u003C/code>; the\n\u003Ccode>iNN.dNNN\u003C/code> file names were our own convention from the iteration 0 scaffold.\u003C/p>\n",sections:[{title:"Considered options",id:"considered-options",html:"\u003Cul>\n\u003Cli>\u003Cstrong>Copy every document into each iteration folder\u003C/strong> (iterations 0–3): each\ncopy shows up in the compare as a new file, which hides what changed, and\neach copy&#39;s links to its siblings must be fixed by hand.\u003C/li>\n\u003C/ul>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

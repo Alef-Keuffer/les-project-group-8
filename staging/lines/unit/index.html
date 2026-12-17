@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/15.B27lVCyX.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/VHEE1qY1.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/DnU8PBF7.js" rel="modulepreload">
+		<!--ascnsv--><!----><title>Unit Tests: staging</title>
+		<link href="../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../_app/immutable/assets/Visual.Cz1mjmox.css" rel="stylesheet">
+		<link href="../../_app/immutable/assets/LinePage.TL7S1v9q.css" rel="stylesheet">
+		<link href="../../_app/immutable/assets/15.y90c2gmC.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../" class="svelte-1u3q4z5">Lines</a><a href="../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><p class="crumbs svelte-1d9ovse"><a href="../../" class="svelte-1d9ovse">Lines</a> / 04 · Unit Tests</p> <header class="head svelte-1d9ovse"><div><span class="label">Line 04</span> <h1 class="svelte-1d9ovse">Unit Tests</h1> <p class="muted svelte-1d9ovse">What the testing policy says is tested and what is not, next to the coverage the CI runs measured.</p></div> <section class="summary svelte-1d9ovse" aria-label="Summary"><span class="label">Summary</span> <!--[0--><ul><!--[0--><li><b>97% of 116 branches</b> in the domain services
+						run under a test.</li><!--]--> <!--[--><!--[0--><li><b>Backend</b>: 99% of lines, 97% of branches.</li><!--]--><!--[0--><li><b>Frontend</b>: 98% of lines, 92% of branches.</li><!--]--><!--]--> <li><b>3 named gaps</b>, listed below, not
+					hidden.</li></ul><!--]--><!----></section></header> <!--[0--><div class="figures svelte-1d9ovse"><!--[--><div class="figure svelte-1d9ovse"><span class="label">Domain services, branches</span> <b class="svelte-1d9ovse">97%</b> <!--[0--><!--[0--><span class="meter svelte-ogkzkz" aria-hidden="true"><i class="svelte-ogkzkz" style="width: 97%;"></i></span><!--]--><!--]--> <!--[0--><span class="muted note svelte-1d9ovse">116 branches in 5 service files</span><!--]--></div><div class="figure svelte-1d9ovse"><span class="label">Backend, branches</span> <b class="svelte-1d9ovse">97%</b> <!--[0--><!--[0--><span class="meter svelte-ogkzkz" aria-hidden="true"><i class="svelte-ogkzkz" style="width: 97%;"></i></span><!--]--><!--]--> <!--[0--><span class="muted note svelte-1d9ovse">144 branches · 99% of lines</span><!--]--></div><div class="figure svelte-1d9ovse"><span class="label">Frontend, branches</span> <b class="svelte-1d9ovse">92%</b> <!--[0--><!--[0--><span class="meter svelte-ogkzkz" aria-hidden="true"><i class="svelte-ogkzkz" style="width: 92%;"></i></span><!--]--><!--]--> <!--[0--><span class="muted note svelte-1d9ovse">98% of lines</span><!--]--></div><div class="figure svelte-1d9ovse"><span class="label">Named gaps</span> <b class="svelte-1d9ovse">3</b> <!--[-1--><!--]--> <!--[0--><span class="muted note svelte-1d9ovse">untested, as the policy and report say</span><!--]--></div><!--]--></div><!--]--> <!--[0--><div class="pair svelte-ascnsv"><section class="panel svelte-ascnsv" aria-labelledby="policy"><div class="panel-h svelte-ascnsv"><h2 id="policy" class="svelte-ascnsv">Testing policy</h2> <!--[0--><a class="pill" href="../../docs/docs/iterations/3/i03.d004-testing/#testing-policy">Open as a page</a><!--]--></div> <!--[0--><div class="doc svelte-ascnsv"><!----><p>The decisions behind this policy are in the <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/assets/iterations/3/grilling-testing-policy-and-coverage.md">grilling record</a>.</p>
+<h3 id="tested-by-layer">Tested, by layer</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Layer</th>
+<th align="left">Runs</th>
+<th align="left">What it is responsible for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">Acceptance (pytest)</td>
+<td align="left"><code>backend/tests/acceptance/</code>, every backend PR</td>
+<td align="left">Every route, service, validation rule and JSON shape, over HTTP, with in-memory repositories and real token verification (<a href="../../docs/docs/iterations/3/i03.d004-testing/#acceptance-tests">below</a>)</td>
+</tr>
+<tr>
+<td align="left">Integration (pytest)</td>
+<td align="left"><code>backend/tests/integration/</code>, every backend PR</td>
+<td align="left">Each Postgres repository method and the per-request transaction (commit under 400, rollback otherwise, all-or-nothing writes across repositories) against the local Supabase Postgres (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0012-flask-reaches-postgres-directly.md">ADR 0012</a>, <a href="../../docs/docs/iterations/3/i03.d004-testing/#repositories-and-the-request-transaction-integration">below</a>); RLS refuses the publishable key (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0003-flask-is-the-only-door-to-app-tables.md">ADR 0003</a>); the JWKS key set is fetched once, refetched once for a new <code>kid</code>, and fails clearly (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0001-verify-supabase-tokens-locally.md">ADR 0001</a>)</td>
+</tr>
+<tr>
+<td align="left">Unit (Vitest)</td>
+<td align="left"><code>frontend/src/**/*.test.ts</code> and <code>frontend/e2e/**/*.test.ts</code>, every frontend PR</td>
+<td align="left">The pure modules in <code>src/lib/*.ts</code> and <code>src/env.ts</code>, and the screenshot workflow&#39;s <code>e2e/screenshot-diff.mjs</code> (<a href="../../docs/docs/iterations/3/i03.d004-testing/#frontend-unit-tests">below</a>)</td>
+</tr>
+<tr>
+<td align="left">Component (Vitest browser mode)</td>
+<td align="left"><code>frontend/src/**/*.svelte.test.ts</code>, every frontend PR</td>
+<td align="left">Each Svelte component with a branch, rendered in Chromium: what it shows in each case, its validation messages and its user actions (<a href="../../docs/docs/iterations/3/i03.d004-testing/#component-tests">below</a>)</td>
+</tr>
+<tr>
+<td align="left">End to end (Playwright)</td>
+<td align="left"><code>frontend/e2e/</code>, PRs touching frontend, backend or <code>supabase/</code></td>
+<td align="left">The browser, SvelteKit routes and server code, Flask and a local Supabase built from every migration, together (<a href="../../docs/docs/iterations/3/i03.d004-testing/#end-to-end-tests">below</a>)</td>
+</tr>
+</tbody></table>
+<h3 id="not-tested-and-why">Not tested, and why</h3>
+<p>Each entry is an exclusion in a coverage config and names the automated layer that covers it.</p>
+<table>
+<thead>
+<tr>
+<th align="left">Excluded</th>
+<th align="left">Config</th>
+<th align="left">Covered by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>tests/*</code>, <code>.venv/*</code></td>
+<td align="left"><code>backend/.coveragerc</code></td>
+<td align="left">Not product code</td>
+</tr>
+<tr>
+<td align="left">SvelteKit routes (<code>src/routes/**</code>)</td>
+<td align="left"><code>frontend/vite.config.ts</code> (not in <code>include</code>)</td>
+<td align="left">End to end</td>
+</tr>
+<tr>
+<td align="left"><code>src/hooks.server.ts</code></td>
+<td align="left"><code>frontend/vite.config.ts</code> (not in <code>include</code>)</td>
+<td align="left">End to end: <code>session.spec.ts</code> (expired and forged sessions, login redirect)</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/server/**</code></td>
+<td align="left"><code>frontend/vite.config.ts</code> (not in <code>include</code>)</td>
+<td align="left">End to end</td>
+</tr>
+<tr>
+<td align="left"><code>src/app.d.ts</code>, <code>src/lib/types.ts</code>, <code>src/lib/index.ts</code></td>
+<td align="left"><code>frontend/vite.config.ts</code> (<code>include</code> / <code>exclude</code>)</td>
+<td align="left">Nothing to run: types and re-exports only; <code>pnpm check</code> type-checks them</td>
+</tr>
+<tr>
+<td align="left"><code>**/*.test.ts</code></td>
+<td align="left"><code>frontend/vite.config.ts</code> (<code>exclude</code>)</td>
+<td align="left">Not product code</td>
+</tr>
+</tbody></table>
+<p>Known gaps, each with an open issue: migration data preservation (<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/198">#198</a>) and the correct-pickers view on a resolved Bet, AC 23.1–23.3 (<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/208">#208</a>).</p>
+<h3 id="rules">Rules</h3>
+<ul>
+<li>A PR that changes behaviour carries its tests, or says here why not (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/pull_request_template.md">PR template</a>).</li>
+<li>A PR that ships a UI user story adds its recording to <code>frontend/e2e/stories.story.ts</code>, and a PR that adds a user-facing route adds it to <code>frontend/e2e/screens.showcase.ts</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/pull_request_template.md">PR template</a>).</li>
+<li>A new coverage exclusion is added to the table above in the same PR, naming the automated layer that covers it.</li>
+<li>A hand check is a gap with an open issue, never a reason something counts as covered.</li>
+<li>Coverage is reported, not enforced: no threshold fails a build.</li>
+</ul>
+<!----></div><!--]--></section> <section class="panel svelte-ascnsv" aria-labelledby="metrics"><div class="panel-h svelte-ascnsv"><h2 id="metrics" class="svelte-ascnsv">Metrics report</h2> <!--[0--><a class="pill" href="../../docs/docs/iterations/3/i03.d004-testing/#coverage">In the document</a><!--]--></div> <!--[0--><div class="doc svelte-ascnsv"><!----><p>Line and branch coverage per file, copied from the CI runs below. It is refreshed in the PR that prepares the <code>iter-N</code> tag; each CI run&#39;s job summary has the current numbers.</p>
+<p><strong>Backend</strong> (pytest, acceptance and integration), commit <a href="https://github.com/MESW-LES-2627/les-project-group-8/commit/07d0e1f5578366b6c5ccf489311368e7f6e4899d"><code>07d0e1f</code></a>, <a href="https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/46765305453">CI run 46765305453</a>. Domain services first; <code>__init__.py</code> files, which are empty, are left out.</p>
+<table>
+<thead>
+<tr>
+<th align="left">File</th>
+<th align="right">Statements</th>
+<th align="right">Line %</th>
+<th align="right">Branches</th>
+<th align="right">Branch %</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>pools/service.py</code></td>
+<td align="right">121</td>
+<td align="right">99%</td>
+<td align="right">54</td>
+<td align="right">98%</td>
+</tr>
+<tr>
+<td align="left"><code>picks/service.py</code></td>
+<td align="right">51</td>
+<td align="right">98%</td>
+<td align="right">14</td>
+<td align="right">93%</td>
+</tr>
+<tr>
+<td align="left"><code>resolutions/service.py</code></td>
+<td align="right">27</td>
+<td align="right">96%</td>
+<td align="right">10</td>
+<td align="right">90%</td>
+</tr>
+<tr>
+<td align="left"><code>scores/service.py</code></td>
+<td align="right">66</td>
+<td align="right">100%</td>
+<td align="right">30</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>users/service.py</code></td>
+<td align="right">29</td>
+<td align="right">97%</td>
+<td align="right">8</td>
+<td align="right">88%</td>
+</tr>
+<tr>
+<td align="left"><code>app.py</code></td>
+<td align="right">43</td>
+<td align="right">91%</td>
+<td align="right">2</td>
+<td align="right">50%</td>
+</tr>
+<tr>
+<td align="left"><code>picks/answers.py</code></td>
+<td align="right">28</td>
+<td align="right">100%</td>
+<td align="right">6</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>picks/models.py</code></td>
+<td align="right">19</td>
+<td align="right">100%</td>
+<td align="right">0</td>
+<td align="right">–</td>
+</tr>
+<tr>
+<td align="left"><code>picks/routes.py</code></td>
+<td align="right">26</td>
+<td align="right">100%</td>
+<td align="right">2</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>pools/models.py</code></td>
+<td align="right">72</td>
+<td align="right">100%</td>
+<td align="right">0</td>
+<td align="right">–</td>
+</tr>
+<tr>
+<td align="left"><code>pools/presentation.py</code></td>
+<td align="right">16</td>
+<td align="right">100%</td>
+<td align="right">4</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>pools/routes.py</code></td>
+<td align="right">24</td>
+<td align="right">100%</td>
+<td align="right">0</td>
+<td align="right">–</td>
+</tr>
+<tr>
+<td align="left"><code>pools/states.py</code></td>
+<td align="right">40</td>
+<td align="right">100%</td>
+<td align="right">0</td>
+<td align="right">–</td>
+</tr>
+<tr>
+<td align="left"><code>resolutions/routes.py</code></td>
+<td align="right">13</td>
+<td align="right">100%</td>
+<td align="right">0</td>
+<td align="right">–</td>
+</tr>
+<tr>
+<td align="left"><code>scores/models.py</code></td>
+<td align="right">19</td>
+<td align="right">100%</td>
+<td align="right">0</td>
+<td align="right">–</td>
+</tr>
+<tr>
+<td align="left"><code>scores/routes.py</code></td>
+<td align="right">14</td>
+<td align="right">100%</td>
+<td align="right">0</td>
+<td align="right">–</td>
+</tr>
+<tr>
+<td align="left"><code>shared/auth.py</code></td>
+<td align="right">55</td>
+<td align="right">100%</td>
+<td align="right">4</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>shared/errors.py</code></td>
+<td align="right">30</td>
+<td align="right">100%</td>
+<td align="right">0</td>
+<td align="right">–</td>
+</tr>
+<tr>
+<td align="left"><code>shared/validation.py</code></td>
+<td align="right">23</td>
+<td align="right">100%</td>
+<td align="right">10</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>users/models.py</code></td>
+<td align="right">5</td>
+<td align="right">100%</td>
+<td align="right">0</td>
+<td align="right">–</td>
+</tr>
+<tr>
+<td align="left"><code>users/routes.py</code></td>
+<td align="right">18</td>
+<td align="right">100%</td>
+<td align="right">0</td>
+<td align="right">–</td>
+</tr>
+<tr>
+<td align="left"><strong>Total</strong></td>
+<td align="right"><strong>739</strong></td>
+<td align="right"><strong>99%</strong></td>
+<td align="right"><strong>144</strong></td>
+<td align="right"><strong>97%</strong></td>
+</tr>
+</tbody></table>
+<p><strong>Frontend</strong> (Vitest), commit <a href="https://github.com/MESW-LES-2627/les-project-group-8/commit/07d0e1f5578366b6c5ccf489311368e7f6e4899d"><code>07d0e1f</code></a>, <a href="https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/46765305147">CI run 46765305147</a>.</p>
+<table>
+<thead>
+<tr>
+<th align="left">File</th>
+<th align="right">Line %</th>
+<th align="right">Branch %</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>e2e/screenshot-diff.mjs</code></td>
+<td align="right">93%</td>
+<td align="right">88%</td>
+</tr>
+<tr>
+<td align="left"><code>src/env.ts</code></td>
+<td align="right">100%</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/account.ts</code></td>
+<td align="right">0%</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/form.ts</code></td>
+<td align="right">100%</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/format.ts</code></td>
+<td align="right">100%</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/pool.ts</code></td>
+<td align="right">100%</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/redirect.ts</code></td>
+<td align="right">83%</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/components/BetCard.svelte</code></td>
+<td align="right">100%</td>
+<td align="right">88%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/components/BetForm.svelte</code></td>
+<td align="right">98%</td>
+<td align="right">97%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/components/BetPicks.svelte</code></td>
+<td align="right">100%</td>
+<td align="right">96%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/components/CorrectPickers.svelte</code></td>
+<td align="right">100%</td>
+<td align="right">87%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/components/Form.svelte</code></td>
+<td align="right">100%</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/components/Leaderboard.svelte</code></td>
+<td align="right">100%</td>
+<td align="right">100%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/components/PoolCard.svelte</code></td>
+<td align="right">100%</td>
+<td align="right">75%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/components/PoolForm.svelte</code></td>
+<td align="right">96%</td>
+<td align="right">90%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/components/ResolveControl.svelte</code></td>
+<td align="right">100%</td>
+<td align="right">93%</td>
+</tr>
+<tr>
+<td align="left"><code>src/lib/components/StatusBadge.svelte</code></td>
+<td align="right">100%</td>
+<td align="right">75%</td>
+</tr>
+<tr>
+<td align="left"><strong>All files</strong></td>
+<td align="right"><strong>98%</strong></td>
+<td align="right"><strong>92%</strong></td>
+</tr>
+</tbody></table>
+<p><code>account.ts</code> (the sign-up limits) has no unit test, so it shows as a gap. <code>redirect.ts</code> misses its <code>catch</code>. A file with no branches reports 100% branch coverage.</p>
+<!----></div><!--]--></section></div><!--]--> <section class="block svelte-ascnsv" aria-labelledby="changes"><h2 id="changes" class="svelte-ascnsv">Tests with their changes</h2> <!--[0--><p class="muted svelte-ascnsv">Every change since <code>iter-3</code>, tests beside the code they cover: <a href="https://github.com/MESW-LES-2627/les-project-group-8/compare/iter-3...8a714f5bbb18b47a7f3cee50cdc48253fd444c3e">iter-3...8a714f5bbb18b47a7f3cee50cdc48253fd444c3e</a>.</p><!--]--></section><!----> <section class="block svelte-1d9ovse"><h2 class="svelte-1d9ovse">Gaps <span class="pill gap">4</span></h2> <!--[0--><ul class="gaps svelte-1d9ovse"><!--[--><li class="svelte-1d9ovse"><!--[0--><a href="https://github.com/MESW-LES-2627/les-project-group-8/issues/198"><code>#198</code></a><!--]--> <span class="muted svelte-1d9ovse">Untested: migration data preservation.</span></li><li class="svelte-1d9ovse"><!--[0--><a href="https://github.com/MESW-LES-2627/les-project-group-8/issues/208"><code>#208</code></a><!--]--> <span class="muted svelte-1d9ovse">Untested: the correct-pickers view on a resolved Bet, AC 23.1–23.3.</span></li><li class="svelte-1d9ovse"><!--[-1--><code>src/lib/account.ts</code><!--]--> <span class="muted svelte-1d9ovse">Frontend: no line covered in the metrics report.</span></li><li class="svelte-1d9ovse"><!--[0--><a href="https://github.com/MESW-LES-2627/les-project-group-8/compare/iter-3...8a714f5bbb18b47a7f3cee50cdc48253fd444c3e"><code>Tests per pull request</code></a><!--]--> <span class="muted svelte-1d9ovse">Not listed in this build; the compare shows each change with its tests.</span></li><!--]--></ul><!--]--></section> <section class="block svelte-1d9ovse"><h2 class="svelte-1d9ovse">Evidence the claim links</h2> <!--[0--><ul class="evidence svelte-1d9ovse"><!--[--><li class="svelte-1d9ovse"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d004-testing.md#testing-policy">testing policy</a></li><li class="svelte-1d9ovse"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d004-testing.md#coverage">coverage tables</a></li><li class="svelte-1d9ovse"><a href="https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/46765305453">Backend CI run 46765305453</a></li><li class="svelte-1d9ovse"><a href="https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/46765305147">Frontend CI run 46765305147</a></li><!--]--></ul><!--]--></section> <p class="source svelte-1d9ovse"><span>Read from docs/iterations/3/i03.d004-testing.md at 8a714f5bbb18b47a7f3cee50cdc48253fd444c3e.</span> <a class="pill" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/i03.d004-testing.md">Source on GitHub ↗</a></p><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 15],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{line:{n:4,key:"unit",title:"Unit Tests",claimHeading:"Unit Tests",pages:[{route:"/lines/unit",label:"Unit Tests page"}]},section:{title:"Unit Tests",id:"unit-tests",html:"\u003Cp>Open the \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d004-testing.md#testing-policy\">testing policy\u003C/a> for what each test layer covers and what is excluded (and why), and the \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d004-testing.md#coverage\">coverage tables\u003C/a> for per-file line and branch coverage. The tables come from \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/46765305453\">Backend CI run 46765305453\u003C/a> (pytest, which also serves as the acceptance suite) and \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/46765305147\">Frontend CI run 46765305147\u003C/a> (Vitest unit and component tests).\u003C/p>\n",links:[{text:"testing policy",href:"https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d004-testing.md#testing-policy"},{text:"coverage tables",href:"https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d004-testing.md#coverage"},{text:"Backend CI run 46765305453",href:"https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/46765305453"},{text:"Frontend CI run 46765305147",href:"https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/46765305147"}],views:[]},repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",claim:"docs/iterations/3/CLAIM.md",path:"docs/iterations/3/i03.d004-testing.md",page:"docs/docs/iterations/3/i03.d004-testing/",report:{policy:"\u003Cp>The decisions behind this policy are in the \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/assets/iterations/3/grilling-testing-policy-and-coverage.md\">grilling record\u003C/a>.\u003C/p>\n\u003Ch3 id=\"tested-by-layer\">Tested, by layer\u003C/h3>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth align=\"left\">Layer\u003C/th>\n\u003Cth align=\"left\">Runs\u003C/th>\n\u003Cth align=\"left\">What it is responsible for\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd align=\"left\">Acceptance (pytest)\u003C/td>\n\u003Ctd align=\"left\">\u003Ccode>backend/tests/acceptance/\u003C/code>, every backend PR\u003C/td>\n\u003Ctd align=\"left\">Every route, service, validation rule and JSON shape, over HTTP, with in-memory repositories and real token verification (\u003Ca href=\"../../docs/docs/iterations/3/i03.d004-testing/#acceptance-tests\">below\u003C/a>)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">Integration (pytest)\u003C/td>\n\u003Ctd align=\"left\">\u003Ccode>backend/tests/integration/\u003C/code>, every backend PR\u003C/td>\n\u003Ctd align=\"left\">Each Postgres repository method and the per-request transaction (commit under 400, rollback otherwise, all-or-nothing writes across repositories) against the local Supabase Postgres (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0012-flask-reaches-postgres-directly.md\">ADR 0012\u003C/a>, \u003Ca href=\"../../docs/docs/iterations/3/i03.d004-testing/#repositories-and-the-request-transaction-integration\">below\u003C/a>); RLS refuses the publishable key (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0003-flask-is-the-only-door-to-app-tables.md\">ADR 0003\u003C/a>); the JWKS key set is fetched once, refetched once for a new \u003Ccode>kid\u003C/code>, and fails clearly (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0001-verify-supabase-tokens-locally.md\">ADR 0001\u003C/a>)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">Unit (Vitest)\u003C/td>\n\u003Ctd align=\"left\">\u003Ccode>frontend/src/**/*.test.ts\u003C/code> and \u003Ccode>frontend/e2e/**/*.test.ts\u003C/code>, every frontend PR\u003C/td>\n\u003Ctd align=\"left\">The pure modules in \u003Ccode>src/lib/*.ts\u003C/code> and \u003Ccode>src/env.ts\u003C/code>, and the screenshot workflow&#39;s \u003Ccode>e2e/screenshot-diff.mjs\u003C/code> (\u003Ca href=\"../../docs/docs/iterations/3/i03.d004-testing/#frontend-unit-tests\">below\u003C/a>)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">Component (Vitest browser mode)\u003C/td>\n\u003Ctd align=\"left\">\u003Ccode>frontend/src/**/*.svelte.test.ts\u003C/code>, every frontend PR\u003C/td>\n\u003Ctd align=\"left\">Each Svelte component with a branch, rendered in Chromium: what it shows in each case, its validation messages and its user actions (\u003Ca href=\"../../docs/docs/iterations/3/i03.d004-testing/#component-tests\">below\u003C/a>)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">End to end (Playwright)\u003C/td>\n\u003Ctd align=\"left\">\u003Ccode>frontend/e2e/\u003C/code>, PRs touching frontend, backend or \u003Ccode>supabase/\u003C/code>\u003C/td>\n\u003Ctd align=\"left\">The browser, SvelteKit routes and server code, Flask and a local Supabase built from every migration, together (\u003Ca href=\"../../docs/docs/iterations/3/i03.d004-testing/#end-to-end-tests\">below\u003C/a>)\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"not-tested-and-why\">Not tested, and why\u003C/h3>\n\u003Cp>Each entry is an exclusion in a coverage config and names the automated layer that covers it.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth align=\"left\">Excluded\u003C/th>\n\u003Cth align=\"left\">Config\u003C/th>\n\u003Cth align=\"left\">Covered by\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>tests/*\u003C/code>, \u003Ccode>.venv/*\u003C/code>\u003C/td>\n\u003Ctd align=\"left\">\u003Ccode>backend/.coveragerc\u003C/code>\u003C/td>\n\u003Ctd align=\"left\">Not product code\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">SvelteKit routes (\u003Ccode>src/routes/**\u003C/code>)\u003C/td>\n\u003Ctd align=\"left\">\u003Ccode>frontend/vite.config.ts\u003C/code> (not in \u003Ccode>include\u003C/code>)\u003C/td>\n\u003Ctd align=\"left\">End to end\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/hooks.server.ts\u003C/code>\u003C/td>\n\u003Ctd align=\"left\">\u003Ccode>frontend/vite.config.ts\u003C/code> (not in \u003Ccode>include\u003C/code>)\u003C/td>\n\u003Ctd align=\"left\">End to end: \u003Ccode>session.spec.ts\u003C/code> (expired and forged sessions, login redirect)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/server/**\u003C/code>\u003C/td>\n\u003Ctd align=\"left\">\u003Ccode>frontend/vite.config.ts\u003C/code> (not in \u003Ccode>include\u003C/code>)\u003C/td>\n\u003Ctd align=\"left\">End to end\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/app.d.ts\u003C/code>, \u003Ccode>src/lib/types.ts\u003C/code>, \u003Ccode>src/lib/index.ts\u003C/code>\u003C/td>\n\u003Ctd align=\"left\">\u003Ccode>frontend/vite.config.ts\u003C/code> (\u003Ccode>include\u003C/code> / \u003Ccode>exclude\u003C/code>)\u003C/td>\n\u003Ctd align=\"left\">Nothing to run: types and re-exports only; \u003Ccode>pnpm check\u003C/code> type-checks them\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>**/*.test.ts\u003C/code>\u003C/td>\n\u003Ctd align=\"left\">\u003Ccode>frontend/vite.config.ts\u003C/code> (\u003Ccode>exclude\u003C/code>)\u003C/td>\n\u003Ctd align=\"left\">Not product code\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>Known gaps, each with an open issue: migration data preservation (\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/198\">#198\u003C/a>) and the correct-pickers view on a resolved Bet, AC 23.1–23.3 (\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/208\">#208\u003C/a>).\u003C/p>\n\u003Ch3 id=\"rules\">Rules\u003C/h3>\n\u003Cul>\n\u003Cli>A PR that changes behaviour carries its tests, or says here why not (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/pull_request_template.md\">PR template\u003C/a>).\u003C/li>\n\u003Cli>A PR that ships a UI user story adds its recording to \u003Ccode>frontend/e2e/stories.story.ts\u003C/code>, and a PR that adds a user-facing route adds it to \u003Ccode>frontend/e2e/screens.showcase.ts\u003C/code> (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/pull_request_template.md\">PR template\u003C/a>).\u003C/li>\n\u003Cli>A new coverage exclusion is added to the table above in the same PR, naming the automated layer that covers it.\u003C/li>\n\u003Cli>A hand check is a gap with an open issue, never a reason something counts as covered.\u003C/li>\n\u003Cli>Coverage is reported, not enforced: no threshold fails a build.\u003C/li>\n\u003C/ul>\n",coverage:"\u003Cp>Line and branch coverage per file, copied from the CI runs below. It is refreshed in the PR that prepares the \u003Ccode>iter-N\u003C/code> tag; each CI run&#39;s job summary has the current numbers.\u003C/p>\n\u003Cp>\u003Cstrong>Backend\u003C/strong> (pytest, acceptance and integration), commit \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/commit/07d0e1f5578366b6c5ccf489311368e7f6e4899d\">\u003Ccode>07d0e1f\u003C/code>\u003C/a>, \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/46765305453\">CI run 46765305453\u003C/a>. Domain services first; \u003Ccode>__init__.py\u003C/code> files, which are empty, are left out.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth align=\"left\">File\u003C/th>\n\u003Cth align=\"right\">Statements\u003C/th>\n\u003Cth align=\"right\">Line %\u003C/th>\n\u003Cth align=\"right\">Branches\u003C/th>\n\u003Cth align=\"right\">Branch %\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>pools/service.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">121\u003C/td>\n\u003Ctd align=\"right\">99%\u003C/td>\n\u003Ctd align=\"right\">54\u003C/td>\n\u003Ctd align=\"right\">98%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>picks/service.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">51\u003C/td>\n\u003Ctd align=\"right\">98%\u003C/td>\n\u003Ctd align=\"right\">14\u003C/td>\n\u003Ctd align=\"right\">93%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>resolutions/service.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">27\u003C/td>\n\u003Ctd align=\"right\">96%\u003C/td>\n\u003Ctd align=\"right\">10\u003C/td>\n\u003Ctd align=\"right\">90%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>scores/service.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">66\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">30\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>users/service.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">29\u003C/td>\n\u003Ctd align=\"right\">97%\u003C/td>\n\u003Ctd align=\"right\">8\u003C/td>\n\u003Ctd align=\"right\">88%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>app.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">43\u003C/td>\n\u003Ctd align=\"right\">91%\u003C/td>\n\u003Ctd align=\"right\">2\u003C/td>\n\u003Ctd align=\"right\">50%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>picks/answers.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">28\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">6\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>picks/models.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">19\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">0\u003C/td>\n\u003Ctd align=\"right\">–\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>picks/routes.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">26\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">2\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>pools/models.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">72\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">0\u003C/td>\n\u003Ctd align=\"right\">–\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>pools/presentation.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">16\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">4\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>pools/routes.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">24\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">0\u003C/td>\n\u003Ctd align=\"right\">–\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>pools/states.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">40\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">0\u003C/td>\n\u003Ctd align=\"right\">–\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>resolutions/routes.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">13\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">0\u003C/td>\n\u003Ctd align=\"right\">–\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>scores/models.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">19\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">0\u003C/td>\n\u003Ctd align=\"right\">–\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>scores/routes.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">14\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">0\u003C/td>\n\u003Ctd align=\"right\">–\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>shared/auth.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">55\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">4\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>shared/errors.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">30\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">0\u003C/td>\n\u003Ctd align=\"right\">–\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>shared/validation.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">23\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">10\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>users/models.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">5\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">0\u003C/td>\n\u003Ctd align=\"right\">–\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>users/routes.py\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">18\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">0\u003C/td>\n\u003Ctd align=\"right\">–\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Cstrong>Total\u003C/strong>\u003C/td>\n\u003Ctd align=\"right\">\u003Cstrong>739\u003C/strong>\u003C/td>\n\u003Ctd align=\"right\">\u003Cstrong>99%\u003C/strong>\u003C/td>\n\u003Ctd align=\"right\">\u003Cstrong>144\u003C/strong>\u003C/td>\n\u003Ctd align=\"right\">\u003Cstrong>97%\u003C/strong>\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>\u003Cstrong>Frontend\u003C/strong> (Vitest), commit \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/commit/07d0e1f5578366b6c5ccf489311368e7f6e4899d\">\u003Ccode>07d0e1f\u003C/code>\u003C/a>, \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/46765305147\">CI run 46765305147\u003C/a>.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth align=\"left\">File\u003C/th>\n\u003Cth align=\"right\">Line %\u003C/th>\n\u003Cth align=\"right\">Branch %\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>e2e/screenshot-diff.mjs\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">93%\u003C/td>\n\u003Ctd align=\"right\">88%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/env.ts\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/account.ts\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">0%\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/form.ts\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/format.ts\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/pool.ts\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/redirect.ts\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">83%\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/components/BetCard.svelte\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">88%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/components/BetForm.svelte\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">98%\u003C/td>\n\u003Ctd align=\"right\">97%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/components/BetPicks.svelte\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">96%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/components/CorrectPickers.svelte\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">87%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/components/Form.svelte\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/components/Leaderboard.svelte\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/components/PoolCard.svelte\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">75%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/components/PoolForm.svelte\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">96%\u003C/td>\n\u003Ctd align=\"right\">90%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/components/ResolveControl.svelte\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">93%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Ccode>src/lib/components/StatusBadge.svelte\u003C/code>\u003C/td>\n\u003Ctd align=\"right\">100%\u003C/td>\n\u003Ctd align=\"right\">75%\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd align=\"left\">\u003Cstrong>All files\u003C/strong>\u003C/td>\n\u003Ctd align=\"right\">\u003Cstrong>98%\u003C/strong>\u003C/td>\n\u003Ctd align=\"right\">\u003Cstrong>92%\u003C/strong>\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>\u003Ccode>account.ts\u003C/code> (the sign-up limits) has no unit test, so it shows as a gap. \u003Ccode>redirect.ts\u003C/code> misses its \u003Ccode>catch\u003C/code>. A file with no branches reports 100% branch coverage.\u003C/p>\n",suites:[{name:"Backend",files:[{file:"pools/service.py",line:99,branch:98,branches:54},{file:"picks/service.py",line:98,branch:93,branches:14},{file:"resolutions/service.py",line:96,branch:90,branches:10},{file:"scores/service.py",line:100,branch:100,branches:30},{file:"users/service.py",line:97,branch:88,branches:8},{file:"app.py",line:91,branch:50,branches:2},{file:"picks/answers.py",line:100,branch:100,branches:6},{file:"picks/models.py",line:100,branch:null,branches:0},{file:"picks/routes.py",line:100,branch:100,branches:2},{file:"pools/models.py",line:100,branch:null,branches:0},{file:"pools/presentation.py",line:100,branch:100,branches:4},{file:"pools/routes.py",line:100,branch:null,branches:0},{file:"pools/states.py",line:100,branch:null,branches:0},{file:"resolutions/routes.py",line:100,branch:null,branches:0},{file:"scores/models.py",line:100,branch:null,branches:0},{file:"scores/routes.py",line:100,branch:null,branches:0},{file:"shared/auth.py",line:100,branch:100,branches:4},{file:"shared/errors.py",line:100,branch:null,branches:0},{file:"shared/validation.py",line:100,branch:100,branches:10},{file:"users/models.py",line:100,branch:null,branches:0},{file:"users/routes.py",line:100,branch:null,branches:0}],total:{file:"Total",line:99,branch:97,branches:144}},{name:"Frontend",files:[{file:"e2e/screenshot-diff.mjs",line:93,branch:88,branches:null},{file:"src/env.ts",line:100,branch:100,branches:null},{file:"src/lib/account.ts",line:0,branch:100,branches:null},{file:"src/lib/form.ts",line:100,branch:100,branches:null},{file:"src/lib/format.ts",line:100,branch:100,branches:null},{file:"src/lib/pool.ts",line:100,branch:100,branches:null},{file:"src/lib/redirect.ts",line:83,branch:100,branches:null},{file:"src/lib/components/BetCard.svelte",line:100,branch:88,branches:null},{file:"src/lib/components/BetForm.svelte",line:98,branch:97,branches:null},{file:"src/lib/components/BetPicks.svelte",line:100,branch:96,branches:null},{file:"src/lib/components/CorrectPickers.svelte",line:100,branch:87,branches:null},{file:"src/lib/components/Form.svelte",line:100,branch:100,branches:null},{file:"src/lib/components/Leaderboard.svelte",line:100,branch:100,branches:null},{file:"src/lib/components/PoolCard.svelte",line:100,branch:75,branches:null},{file:"src/lib/components/PoolForm.svelte",line:96,branch:90,branches:null},{file:"src/lib/components/ResolveControl.svelte",line:100,branch:93,branches:null},{file:"src/lib/components/StatusBadge.svelte",line:100,branch:75,branches:null}],total:{file:"All files",line:98,branch:92,branches:null}}],services:{files:5,branches:116,branch:97},knownGaps:[{text:"migration data preservation",issue:198},{text:"the correct-pickers view on a resolved Bet, AC 23.1–23.3",issue:208}],untested:[{suite:"Frontend",file:"src/lib/account.ts"}]},compare:"https://github.com/MESW-LES-2627/les-project-group-8/compare/iter-3...8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",from:"iter-3"},uses:{}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../_app/immutable/nodes/10.DtTesaeR.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/VHEE1qY1.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<link href="../../_app/immutable/chunks/DnU8PBF7.js" rel="modulepreload">
+		<!--5ebivf--><!----><title>Staging/Production server: 8a714f5bbb18b47a7f3cee50cdc48253fd444c3e</title>
+		<link href="../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../_app/immutable/assets/Visual.Cz1mjmox.css" rel="stylesheet">
+		<link href="../../_app/immutable/assets/LinePage.TL7S1v9q.css" rel="stylesheet">
+		<link href="../../_app/immutable/assets/10.CS0WS-3V.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../" class="svelte-1u3q4z5">Lines</a><a href="../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><p class="crumbs svelte-1d9ovse"><a href="../../" class="svelte-1d9ovse">Lines</a> / 07 · Staging/Production server</p> <header class="head svelte-1d9ovse"><div><span class="label">Line 07</span> <h1 class="svelte-1d9ovse">Staging/Production server</h1> <p class="muted svelte-1d9ovse">Both environments, the branch each deploys from, and how a tag reaches production, read from the workflows and render.yaml at this build and from the claim's links.</p></div> <section class="summary svelte-1d9ovse" aria-label="Summary"><span class="label">Summary</span> <ul><li><b>Production</b> runs <code>main</code>, <b>staging</b> runs <code>staging</code>.</li> <li>Each push deploys the frontend by GitHub Actions and the backend by Render, once its checks
+				pass.</li> <li>A tag goes on the merge commit that promotes <code>staging</code> into <code>main</code>, so the tag is what production runs.</li></ul><!----></section></header> <!--[0--><div class="figures svelte-1d9ovse"><!--[--><div class="figure svelte-1d9ovse"><span class="label">Production</span> <b class="svelte-1d9ovse">main</b> <!--[-1--><!--]--> <!--[0--><span class="muted note svelte-1d9ovse">deploys les-frontend.les-h.workers.dev</span><!--]--></div><div class="figure svelte-1d9ovse"><span class="label">Staging</span> <b class="svelte-1d9ovse">staging</b> <!--[-1--><!--]--> <!--[0--><span class="muted note svelte-1d9ovse">deploys les-frontend-staging.les-h.workers.dev</span><!--]--></div><!--]--></div><!--]--> <section aria-labelledby="envs"><h2 id="envs" class="h svelte-5ebivf">Environments</h2> <div class="envs svelte-5ebivf"><!--[--><article class="env svelte-5ebivf" id="production"><header class="svelte-5ebivf"><span class="dot svelte-5ebivf"></span> <h3 class="svelte-5ebivf">Production</h3> <!--[0--><a class="pill ok" href="https://les-frontend.les-h.workers.dev">les-frontend.les-h.workers.dev ↗</a><!--]--></header> <dl class="svelte-5ebivf"><dt class="svelte-5ebivf">Deploys from</dt> <dd class="svelte-5ebivf"><code>main</code></dd> <dt class="svelte-5ebivf">Frontend</dt> <dd class="svelte-5ebivf"><!--[--><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/deploy.yml">Deploy frontend</a><!--]--></dd> <dt class="svelte-5ebivf">Backend</dt> <dd class="svelte-5ebivf"><!--[--><span>Render <code>les-backend</code></span><!--]--></dd> <dt class="svelte-5ebivf">Last deploy</dt> <dd class="svelte-5ebivf"><!--[-1--><span class="muted svelte-5ebivf">none in the snapshot</span><!--]--></dd> <!--[0--><dt class="svelte-5ebivf">Merging needs</dt> <dd class="svelte-5ebivf">0
+								approvals and <a href="../../lines/ci#checks">0 required checks</a></dd><!--]--></dl></article><article class="env svelte-5ebivf" id="staging"><header class="svelte-5ebivf"><span class="dot svelte-5ebivf"></span> <h3 class="svelte-5ebivf">Staging</h3> <!--[0--><a class="pill ok" href="https://les-frontend-staging.les-h.workers.dev">les-frontend-staging.les-h.workers.dev ↗</a><!--]--></header> <dl class="svelte-5ebivf"><dt class="svelte-5ebivf">Deploys from</dt> <dd class="svelte-5ebivf"><code>staging</code></dd> <dt class="svelte-5ebivf">Frontend</dt> <dd class="svelte-5ebivf"><!--[--><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/deploy-staging.yml">Deploy staging frontend</a><!--]--></dd> <dt class="svelte-5ebivf">Backend</dt> <dd class="svelte-5ebivf"><!--[--><span>Render <code>les-backend-staging</code></span><!--]--></dd> <dt class="svelte-5ebivf">Last deploy</dt> <dd class="svelte-5ebivf"><!--[-1--><span class="muted svelte-5ebivf">none in the snapshot</span><!--]--></dd> <!--[0--><dt class="svelte-5ebivf">Merging needs</dt> <dd class="svelte-5ebivf">0
+								approvals and <a href="../../lines/ci#checks">0 required checks</a></dd><!--]--></dl></article><!--]--></div> <h2 class="h svelte-5ebivf">How a tag reaches production</h2> <ol class="flow svelte-5ebivf"><li class="svelte-5ebivf"><b class="svelte-5ebivf">Pull request</b> into <code>staging</code>, merged once approved and its
+				required checks pass.</li> <li class="svelte-5ebivf"><b class="svelte-5ebivf">Staging</b> redeploys from <code>staging</code> and is checked there.</li> <li class="svelte-5ebivf"><b class="svelte-5ebivf">Promotion</b>: a pull request from <code>staging</code> into <code>main</code>, merged with a merge commit.</li> <li class="svelte-5ebivf"><b class="svelte-5ebivf">Production</b> redeploys from <code>main</code>; the <code>iter-N</code> tag marks that merge commit.</li></ol></section><!----> <section class="block svelte-1d9ovse"><h2 class="svelte-1d9ovse">Gaps <span class="pill">0</span></h2> <!--[-1--><p class="muted svelte-1d9ovse">None.</p><!--]--></section> <section class="block svelte-1d9ovse"><h2 class="svelte-1d9ovse">Evidence the claim links</h2> <!--[0--><ul class="evidence svelte-1d9ovse"><!--[--><li class="svelte-1d9ovse"><a href="https://les-frontend.les-h.workers.dev">production</a></li><li class="svelte-1d9ovse"><a href="https://les-frontend-staging.les-h.workers.dev">staging</a></li><li class="svelte-1d9ovse"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/pipeline.md#deployment">Deployment in docs/pipeline.md</a></li><li class="svelte-1d9ovse"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/render.yaml">render.yaml</a></li><!--]--></ul><!--]--></section> <p class="source svelte-1d9ovse"><span>Workflows and render.yaml at 8a714f5bbb18b47a7f3cee50cdc48253fd444c3e; runs from the snapshot taken 2026-12-17T21:45:25Z.</span> <a class="pill" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/render.yaml">render.yaml at this build ↗</a></p><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 10],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{line:{n:7,key:"environments",title:"Staging/Production server",claimHeading:"Staging/Production server",pages:[{route:"/lines/environments",label:"Staging/Production page"}]},section:{title:"Staging/Production server",id:"stagingproduction-server",html:"\u003Cp>Open \u003Ca href=\"https://les-frontend.les-h.workers.dev\">production\u003C/a> and \u003Ca href=\"https://les-frontend-staging.les-h.workers.dev\">staging\u003C/a>, and see \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/pipeline.md#deployment\">Deployment in \u003Ccode>docs/pipeline.md\u003C/code>\u003C/a> for how each branch maps to its Cloudflare Workers frontend and Render backend (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/render.yaml\">\u003Ccode>render.yaml\u003C/code>\u003C/a>, which deploys via \u003Ccode>checksPass\u003C/code> outside GitHub Actions) and how tag \u003Ccode>iter-3\u003C/code> reaches production through a promotion PR.\u003C/p>\n",links:[{text:"production",href:"https://les-frontend.les-h.workers.dev"},{text:"staging",href:"https://les-frontend-staging.les-h.workers.dev"},{text:"Deployment in docs/pipeline.md",href:"https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/pipeline.md#deployment"},{text:"render.yaml",href:"https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/render.yaml"}],views:[]},repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",claim:"docs/iterations/3/CLAIM.md",envs:[{key:"production",url:"https://les-frontend.les-h.workers.dev",branch:"main",workflows:[{file:".github/workflows/deploy.yml",name:"Deploy frontend",triggers:["push","workflow_dispatch"],branches:["main"],jobs:["deploy"]}],services:["les-backend"],run:null,rules:{approvals:0,checks:[]}},{key:"staging",url:"https://les-frontend-staging.les-h.workers.dev",branch:"staging",workflows:[{file:".github/workflows/deploy-staging.yml",name:"Deploy staging frontend",triggers:["push","workflow_dispatch"],branches:["staging"],jobs:["deploy"]}],services:["les-backend-staging"],run:null,rules:{approvals:0,checks:[]}}],snapshot:{ref:"staging",taken:"2026-12-17T21:45:25Z",errors:{board:"'PROJECT_TOKEN is not set'"}}},uses:{}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Pipeline: staging</title>
+		<link href="../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/pipeline.md</code></p> <h1 class="svelte-1sgezia">Pipeline</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#workflows" class="svelte-1sgezia">Workflows</a></li><li class="svelte-1sgezia"><a href="#extra-checks" class="svelte-1sgezia">Extra checks</a></li><li class="svelte-1sgezia"><a href="#generated-views" class="svelte-1sgezia">Generated views</a></li><li class="svelte-1sgezia"><a href="#ruleset" class="svelte-1sgezia">Ruleset</a></li><li class="svelte-1sgezia"><a href="#deployment" class="svelte-1sgezia">Deployment</a></li><li class="svelte-1sgezia"><a href="#story-status-and-mvp-progress" class="svelte-1sgezia">Story status and MVP progress</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[0--><!----><p>A change reaches <code>staging</code> or <code>main</code> only through a pull request with one approval and five passing required checks (<code>test</code>, <code>verify</code>, <code>e2e</code>, <code>lychee</code>, <code>traceability</code>), and nobody can bypass them. Each merge to <code>staging</code> deploys the staging environment; a promotion pull request takes <code>staging</code> to <code>main</code> and production, and the <code>iter-N</code> tag marks that merge commit. On each push to <code>staging</code> and each tag, <code>publish.yml</code> publishes the generated views and the site.</p>
+<p>How a change is checked and how it reaches staging and production. This is a
+living document: update it in the same PR that changes a workflow or the
+Render Blueprint, and whenever the branch rules change.</p>
+<table>
+<thead>
+<tr>
+<th>Environment</th>
+<th>Frontend (Cloudflare Workers)</th>
+<th>Backend (Render)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Production</td>
+<td><a href="https://les-frontend.les-h.workers.dev">https://les-frontend.les-h.workers.dev</a></td>
+<td><a href="https://les-backend-ocd4.onrender.com">https://les-backend-ocd4.onrender.com</a></td>
+</tr>
+<tr>
+<td>Staging</td>
+<td><a href="https://les-frontend-staging.les-h.workers.dev">https://les-frontend-staging.les-h.workers.dev</a></td>
+<td><a href="https://les-backend-staging.onrender.com">https://les-backend-staging.onrender.com</a></td>
+</tr>
+</tbody></table>
+<!----><!--]--></section> <!--[-1--><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="workflows" class="svelte-1sgezia">Workflows</h2></summary> <!----><p>Every workflow in <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/"><code>.github/workflows/</code></a>. Feature PRs
+target <code>staging</code>; <code>staging</code> is promoted to <code>main</code> by a PR (see
+<a href="#deployment">Deployment</a>).</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Trigger</th>
+<th>What it runs</th>
+<th>Blocks a merge</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/backend-ci.yml"><code>backend-ci.yml</code></a></td>
+<td>Every PR; push to <code>main</code> or <code>staging</code> changing <code>backend/</code> or the workflow; manual; called by <code>publish.yml</code></td>
+<td>pytest with line and branch coverage (<code>test</code> job)</td>
+<td>Yes: required check <code>test</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/frontend-ci.yml"><code>frontend-ci.yml</code></a></td>
+<td>Every PR; push to <code>main</code> or <code>staging</code> changing <code>frontend/</code> or the workflow; manual</td>
+<td>Type-check, Vitest with coverage, build (<code>verify</code> job)</td>
+<td>Yes: required check <code>verify</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/e2e.yml"><code>e2e.yml</code></a></td>
+<td>Every PR; manual; called by <code>publish.yml</code></td>
+<td>Playwright against a throwaway local Supabase (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md">ADR 0005</a>) (<code>e2e</code> job)</td>
+<td>Yes: required check <code>e2e</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/docs-links.yml"><code>docs-links.yml</code></a></td>
+<td>Every PR; manual</td>
+<td>lychee over every Markdown file, offline (<code>lychee</code> job)</td>
+<td>Yes: required check <code>lychee</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/traceability.yml"><code>traceability.yml</code></a></td>
+<td>Every PR; push to <code>main</code> or <code>staging</code>; manual</td>
+<td>The AC-to-test matrix in the run&#39;s summary, failing on a test that names an unknown or superseded AC (<a href="#extra-checks">Extra checks</a>) (<code>traceability</code> job)</td>
+<td>Yes: required check <code>traceability</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/publish.yml"><code>publish.yml</code></a></td>
+<td>Push to <code>staging</code>; push of an <code>iter-*</code> tag; manual on one of those refs</td>
+<td>The <a href="#generated-views">generated views</a> and the <a href="#the-site">site</a> to GitHub Pages, and for a tag the GitHub Release (<code>find</code> and <code>publish</code> jobs; calls Backend CI and E2E on a miss)</td>
+<td>No (runs after merge or tag)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/site-ci.yml"><code>site-ci.yml</code></a></td>
+<td>Every PR; push to <code>staging</code> changing <code>site/</code> or the workflow; manual</td>
+<td>Prettier, type-check, Vitest and build of the <a href="#the-site">Pages site</a> (<code>changes</code> and <code>site</code> jobs)</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/screenshots.yml"><code>screenshots.yml</code></a></td>
+<td>PR changing <code>frontend/</code>, <code>site/</code> or the workflow; manual (site only)</td>
+<td>Before and after screenshots of each changed screen and site page, in a PR comment</td>
+<td>No, by design</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/stories.yml"><code>stories.yml</code></a></td>
+<td>Push to <code>staging</code>; manual</td>
+<td>One GIF and one still (its last frame) per user story, published to the <code>screenshots</code> branch</td>
+<td>No (runs after merge)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/deploy-staging.yml"><code>deploy-staging.yml</code></a></td>
+<td>Push to <code>staging</code> changing <code>frontend/</code> or the workflow; manual</td>
+<td>Builds and deploys the staging frontend</td>
+<td>No (runs after merge)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/deploy.yml"><code>deploy.yml</code></a></td>
+<td>Push to <code>main</code> changing <code>frontend/</code> or the workflow; manual</td>
+<td>Builds and deploys the production frontend</td>
+<td>No (runs after merge)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/link-closing-issues.yml"><code>link-closing-issues.yml</code></a></td>
+<td>PR into any branch but <code>main</code> opened, edited, reopened or merged</td>
+<td>Links the issues the PR body closes, and closes them once its commits are in <code>staging</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0006-stories-close-on-merge-into-staging.md">ADR 0006</a>)</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/board-in-review.yml"><code>board-in-review.yml</code></a></td>
+<td>PR into any branch but <code>main</code> opened, edited, reopened, synchronized or ready for review; hourly; manual</td>
+<td>Requests the reviewers in <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/reviewers.txt"><code>.github/reviewers.txt</code></a> except the author, and sets <code>In review</code> on issues the PR body closes when they are still <code>To do</code> or <code>In progress</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/agents/issue-tracker.md">Issue tracker</a>)</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/close-epic.yml"><code>close-epic.yml</code></a></td>
+<td>Issue closed; called by <code>link-closing-issues.yml</code></td>
+<td>Closes an epic once all its stories are closed</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/pr-labels.yml"><code>pr-labels.yml</code></a></td>
+<td>PR into any branch opened, edited, synchronized or reopened</td>
+<td>Sets a kind label when the PR has none (failing when it still has none) and adds area labels from changed paths (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/agents/pr-labels.md">PR labels</a>) (<code>kind</code> and <code>area</code> jobs)</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/story-estimates.yml"><code>story-estimates.yml</code></a></td>
+<td>Daily at 05:17 UTC; manual (<code>dry_run</code> input); PR changing the script, its test or the workflow</td>
+<td>Runs the summing test, then sets each story&#39;s <code>Estimate</code> on the open iteration board to the sum of its Tasks (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/agents/issue-tracker.md">Issue tracker</a>); PR runs only test</td>
+<td>No</td>
+</tr>
+</tbody></table>
+<p>A PR into <code>staging</code> or <code>main</code> merges only once the five required checks pass and
+the PR is approved (see <a href="#ruleset">Ruleset</a>).</p>
+<p>Backend CI, Frontend CI, E2E, Traceability and Site CI run on every PR but filter paths inside the
+job: a small <code>changes</code> job decides, and a real job that has nothing to check
+is skipped, which GitHub reports as success. A workflow skipped by <code>paths:</code>
+would leave a required check pending forever
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0007-required-checks-filter-paths-inside-the-job.md">ADR 0007</a>).</p>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="extra-checks" class="svelte-1sgezia">Extra checks</h2></summary> <!----><p>Besides the tests, CI does the following.</p>
+<ul>
+<li><strong>Type-check.</strong> <code>pnpm check</code> (svelte-check) in
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/frontend-ci.yml"><code>frontend-ci.yml</code></a> and
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/site-ci.yml"><code>site-ci.yml</code></a>, before the tests.</li>
+<li><strong>Formatting.</strong> <code>pnpm lint</code> (<code>prettier --check</code>) in
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/site-ci.yml"><code>site-ci.yml</code></a>.</li>
+<li><strong>Coverage reports.</strong> <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/backend-ci.yml"><code>backend-ci.yml</code></a>
+and <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/frontend-ci.yml"><code>frontend-ci.yml</code></a> write a line
+and branch coverage table to the run&#39;s summary and upload the HTML report as
+an artifact (<code>backend-coverage-html</code>, <code>frontend-coverage-html</code>). Report
+only: no threshold fails the run.</li>
+<li><strong>JUnit results by key.</strong> <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/backend-ci.yml"><code>backend-ci.yml</code></a>
+uploads its JUnit XML as artifact <code>junit-&lt;key&gt;-backend</code>, and
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/e2e.yml"><code>e2e.yml</code></a> as <code>junit-&lt;key&gt;-e2e</code>, kept 90
+days. The key, from <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/test-key.sh"><code>scripts/test-key.sh</code></a>, is the
+git tree hash of what the tests depend on, so a docs-only commit keeps it.
+Both suites require every acceptance test to name the acceptance criteria it
+checks, or to say why it checks none. In the backend, each test under an
+<code>acceptance/</code> directory has the pytest marker <code>ac</code> or <code>no_ac</code> with a reason
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/tests/ac_markers.py"><code>backend/tests/ac_markers.py</code></a>), or
+collection fails. In the E2E suite, each test in a spec that imports
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/frontend/e2e/ac-tags.ts"><code>frontend/e2e/ac-tags.ts</code></a> starts its title with
+its AC ids and has one Playwright tag <code>@ac:&lt;id&gt;</code> per id, or has the
+annotation <code>{ type: 'no-ac', description: '&lt;reason&gt;' }</code>; a test with
+neither, or with both, fails. In both XMLs each id is an <code>ac</code> property of the
+test; an E2E <code>no-ac</code> reason is a <code>no-ac</code> property.</li>
+<li><strong>AC-to-test matrix.</strong> <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/traceability.yml"><code>traceability.yml</code></a>
+runs <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/traceability.py"><code>scripts/traceability.py</code></a> and writes its
+matrix (story, AC, tests, result) and its gaps to the run&#39;s summary. It reads
+the <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/README.md">story files</a>, the AC ids the tests name, and the
+<code>junit-&lt;key&gt;-backend</code> and <code>junit-&lt;key&gt;-e2e</code> artifacts of the commit&#39;s key
+when they exist. It never waits for them: a suite with no artifact yet shows
+its tests as &quot;no result yet&quot;, and a rerun picks the results up. The summary
+names the run and commit each suite&#39;s results came from. It fails when a test
+names an unknown or superseded AC, a story file misses a required field, an
+AC id cell is not a valid id, or an AC id belongs to another story or is
+listed twice. An AC with no test is a gap, not a failure; the story file&#39;s
+<code>manual:</code> field can give the reason it is checked by hand.
+Above the matrix, the summary shows each story&#39;s <a href="#story-status-and-mvp-progress">derived status</a>
+and the MVP progress, overall and per outcome, each as &quot;N of M stories&quot;.</li>
+<li><strong>Docs dead-link check.</strong> <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/docs-links.yml"><code>docs-links.yml</code></a>
+checks every local link and <code>#anchor</code> in every Markdown file. Links to the
+<code>iter-N</code> tags resolve to the checkout, so a claim&#39;s permalinks are checked
+before the tag exists.</li>
+<li><strong>Screenshot diffs.</strong> <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/screenshots.yml"><code>screenshots.yml</code></a>
+captures each screen the PR&#39;s showcase specs cover, on the base and on the
+PR, at desktop and mobile width. One PR comment, edited on each push, shows
+before, after and diff images. A visual change never fails it; only a crash
+of the showcase specs does. A PR changing <code>site/</code> also captures every site
+page (see <a href="#the-site">The site</a>) the same way, light and dark, in the same
+comment; each app&#39;s jobs skip when the PR does not change it.</li>
+<li><strong>Story GIFs.</strong> <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/stories.yml"><code>stories.yml</code></a> records
+each test in <code>frontend/e2e/*.story.ts</code> on every push to <code>staging</code> and
+rewrites the
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md">story gallery</a>
+on the <code>screenshots</code> branch: a GIF and a still, the recording&#39;s last frame,
+per story. A failed story is left out and fails the run. So does a still
+that is byte-identical to another story&#39;s: each story ends on its own
+outcome, brought into frame by the test&#39;s last steps.</li>
+</ul>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="generated-views" class="svelte-1sgezia">Generated views</h2></summary> <!----><p><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/publish.yml"><code>publish.yml</code></a> publishes the views that are
+generated, never committed (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0014-generated-views-are-published-never-committed.md">ADR 0014</a>):
+the <a href="#product-increment">Product Increment</a>, the MVP progress, the AC-to-test matrix, the story index, the epic map and
+the iteration backlog.</p>
+<table>
+<thead>
+<tr>
+<th>Ref</th>
+<th>Pages directory</th>
+<th>Release</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>staging</code>, on each push</td>
+<td><code>/staging/</code>, replaced each time</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Tag <code>iter-N</code>, when pushed</td>
+<td><code>/iter-N/</code>, frozen</td>
+<td><code>iter-N</code>, titled &quot;Iteration N&quot;</td>
+</tr>
+</tbody></table>
+<p>The site is <a href="https://mesw-les-2627.github.io/les-project-group-8/">https://mesw-les-2627.github.io/les-project-group-8/</a>. Pages
+serves the <code>gh-pages</code> branch, and each run replaces only its own directory,
+so the <code>/iter-N/</code> directories accumulate. The first run creates <code>gh-pages</code>;
+after it, an admin sets Settings &gt; Pages to deploy from the <code>gh-pages</code> branch,
+<code>/</code> (root), once. A manual run publishes the ref it runs on:
+<code>gh workflow run publish.yml --ref iter-N</code>. Any other ref fails.</p>
+<ol>
+<li><strong><code>find</code></strong> picks the directory and computes the <a href="#extra-checks">test results key</a>.
+For each suite it looks for a <code>junit-&lt;key&gt;-&lt;suite&gt;</code> artifact whose
+uploading job passed (<code>test</code> for backend, <code>e2e</code> for E2E), with
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/junit-artifacts.sh"><code>scripts/junit-artifacts.sh</code></a> <code>--passed</code>:
+a failed job uploads its XML too, so its results are not reused. Results
+reused from a PR run name their commit &quot;PR head <code>&lt;sha&gt;</code>&quot;.</li>
+<li><strong><code>backend</code></strong> and <strong><code>e2e</code></strong> run only for a suite with no such artifact:
+they call <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/backend-ci.yml"><code>backend-ci.yml</code></a> and
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/e2e.yml"><code>e2e.yml</code></a>, which have a <code>workflow_call</code>
+trigger for this. Reusing a passed run avoids a flaky E2E rerun at tag
+time, which would leave no Release and dead claim links (grilling Q21).</li>
+<li><strong><code>publish</code></strong> runs <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/traceability.py"><code>scripts/traceability.py</code></a>
+with <code>--json</code> on the reused results, or on the results the called suites
+uploaded in this run, even if they failed. It fails, publishing nothing,
+when the generator reports errors. Then
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/product_increment.py"><code>scripts/product_increment.py</code></a> writes the
+<a href="#product-increment">Product Increment</a>, and
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/iteration_backlog.py"><code>scripts/iteration_backlog.py</code></a> reads the
+board through <code>PROJECT_TOKEN</code>: on tag <code>iter-N</code>, the board &quot;Group 8 —
+Iteration N&quot;; on <code>staging</code>, a manual run (<code>workflow_dispatch</code>) or a tag
+with no iteration folder, the open board. With no <code>PROJECT_TOKEN</code>, or when
+the board read fails, there is no backlog: the read warns, and the other
+views still publish. Then
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/publish_views.py"><code>scripts/publish_views.py</code></a> writes the
+directory and the job pushes it to <code>gh-pages</code>. On a tag, it creates the
+Release, or replaces the body and assets of an existing one that this
+workflow wrote. It fails rather than replace a Release whose body does not
+start with &quot;Generated from&quot;, such as the hand-written <code>iter-1</code> to <code>iter-3</code>
+ones. A tag with no <code>docs/iterations/N/</code> folder, such as a test tag
+<code>iter-99</code>, gets a draft Release: not public, and never Latest.</li>
+</ol>
+<p>Each directory holds:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>views.md</code></td>
+<td>The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite&#39;s results run and commit, then the Product Increment, the matrix with each story&#39;s status (the MVP progress instead when there is no Product Increment), the story index and the epic map, then <code>backlog.md</code>.</td>
+</tr>
+<tr>
+<td><code>traceability.json</code></td>
+<td>The <a href="#the-json-output">JSON output</a>. Also a Release asset.</td>
+</tr>
+<tr>
+<td><code>badge.svg</code></td>
+<td>MVP progress, &quot;N of M stories&quot; or &quot;not available&quot;. Also a Release asset. The claim embeds it from Pages (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/evaluation.md#rules-that-cap-scores">evaluation</a>).</td>
+</tr>
+<tr>
+<td><code>increment.md</code></td>
+<td>The <a href="#product-increment">Product Increment</a>: the MVP progress block, then &quot;Delivered in <code>&lt;ref&gt;</code>&quot;.</td>
+</tr>
+<tr>
+<td><code>increment.json</code></td>
+<td>The same as JSON: <code>ref</code>, <code>progress</code> (as in <a href="#the-json-output">the JSON output</a>), <code>board</code> (<code>title</code>, <code>url</code>), <code>gallery</code>, <code>gifs</code> (<code>sha</code>, <code>ids</code>, <code>stills</code>: the <code>screenshots</code> commit read, the story ids with a GIF there and those with a still, or <code>null</code>) and <code>delivered[]</code>, each with <code>id</code>, <code>title</code>, <code>issue</code>, <code>outcome</code>, <code>status</code>, <code>route</code>, <code>gif</code> and <code>debt[]</code> (<code>number</code>, <code>title</code>); <code>delivered</code> is <code>null</code> when the board could not be read. Also a Release asset.</td>
+</tr>
+<tr>
+<td><code>backlog.md</code>, <code>backlog.json</code></td>
+<td>The iteration backlog (grilling Q27): one row per story on the board, with its epic (the parent issue), board Estimate, assignees, open blocked-by issues and outcome (from its story file); then a technical-work table of the Tasks and Bugs with no parent story, with their type, Estimate, assignees and open blockers (grilling Q25b). Also Release assets.</td>
+</tr>
+<tr>
+<td><code>iterations.json</code></td>
+<td>The data of the site&#39;s <a href="#the-site">iteration panel</a>, from <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/iteration_panel.py"><code>scripts/iteration_panel.py</code></a>.</td>
+</tr>
+<tr>
+<td><code>index.html</code></td>
+<td>The <a href="#the-site">site</a>&#39;s front page; its <code>_app/</code> and <code>__data.json</code> sit next to it.</td>
+</tr>
+</tbody></table>
+<p>The <code>gh-pages</code> root holds <code>versions.json</code>, the list of published directories
+the version switcher reads, and an <code>index.html</code> that redirects to <code>/staging/</code>.
+The publish job rewrites both on each run.</p>
+<h3 id="product-increment">Product Increment</h3>
+<p><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/product_increment.py"><code>scripts/product_increment.py</code></a> generates the
+Product Increment (grilling Q3, Q28). It opens with a short block, the MVP
+progress overall and per outcome as &quot;N of M stories&quot;. Under a <code>&lt;details&gt;</code>
+&quot;See more&quot; comes the &quot;Delivered in <code>&lt;ref&gt;</code>&quot; table, one row per story issue on
+the iteration&#39;s board: for tag <code>iter-N</code> the &quot;Group 8 — Iteration N&quot; board,
+otherwise the open one with the highest number. A story whose derived status
+is <code>Obsolete</code> was dropped, so it has no row even while its issue stays on the
+board. Each row has:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>From</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Story</td>
+<td>The story file at the ref and its issue.</td>
+</tr>
+<tr>
+<td>Outcome, Status</td>
+<td>The story file&#39;s <code>outcome</code> and the <a href="#story-status-and-mvp-progress">derived status</a>.</td>
+</tr>
+<tr>
+<td>Where to see it</td>
+<td>The story file&#39;s <code>route</code>.</td>
+</tr>
+<tr>
+<td>GIF</td>
+<td>The <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md">story gallery</a>, by story id, pinned to the <code>screenshots</code> commit it was read at.</td>
+</tr>
+<tr>
+<td>Known debt</td>
+<td>The story issue&#39;s open sub-issues labelled <code>debt</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/agents/issue-tracker.md#known-debt">when to use it</a>).</td>
+</tr>
+</tbody></table>
+<p>It reads the board, the sub-issues and the gallery through <code>gh</code> with
+<code>PROJECT_TOKEN</code>. Without the token, or when GitHub cannot be read, the table
+says it is not available; the block still shows. Status is derived against the
+open board, so a tag republished after its board closed shows its still-open
+stories as <code>Later</code>.</p>
+<p>Only the review verdict is hand-written: one of &quot;accept&quot;, &quot;accept with debt&quot; or
+&quot;a different product&quot; (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/evaluation.md#6-product-increment-bound">evaluation</a>),
+with its reason, in the &quot;Product Increment&quot; section of
+<code>docs/iterations/N/CLAIM.md</code>. That section embeds the badge, which quotes the
+overall figure, and links it to the Release&#39;s &quot;Product Increment&quot; heading,
+<code>https://github.com/MESW-LES-2627/les-project-group-8/releases/tag/iter-N#product-increment</code>,
+where the block and the generated table render. It repeats nothing the table
+holds.</p>
+<h3 id="github-snapshot">GitHub snapshot</h3>
+<p>The publish job writes <code>snapshot.json</code> next to the other views
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/github_snapshot.py"><code>scripts/github_snapshot.py</code></a>, <a class="chip" href="../../../docs/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract/">ADR 0017</a>), so
+the site shows GitHub&#39;s state without sending the reader there. Its window
+runs from the previous tag&#39;s commit (<code>iter-(N-1)</code> on tag <code>iter-N</code>, the last
+tag on <code>staging</code>) to the published commit. It holds: <code>pulls</code> and <code>issues</code>
+created or closed in the window (each pull request with its approvers other
+than the author), <code>board</code> (the iteration&#39;s board items with Status, Estimate
+and assignees), <code>runs</code> (Actions runs on <code>staging</code> and <code>main</code> created in the
+window), <code>compare</code> (the previous tag to this commit, with its commits) and
+<code>rules</code> (the rules in force on <code>main</code> and <code>staging</code>). Everything is read with
+<code>github.token</code>, the board alone with <code>PROJECT_TOKEN</code>. A part that cannot be
+read is <code>null</code>, its reason in <code>errors</code>; a snapshot that fails altogether is
+missing. Either shows on the site as a gap. A tag&#39;s snapshot is taken at its
+first publish; a rerun copies it back from <code>gh-pages</code>, so it never changes.
+The format is typed in <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/snapshot.ts"><code>site/src/lib/snapshot.ts</code></a>
+(<code>version: 1</code>); read it through <code>view('snapshot.json')</code>.</p>
+<h3 id="the-site">The site</h3>
+<p><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/"><code>site/</code></a> is a SvelteKit app with <code>@sveltejs/adapter-static</code>, the
+claim&#39;s visual layer (grilling Q10, Q13). The publish job builds it into each
+directory after the views, so its front page and the views come from the same
+ref.</p>
+<ul>
+<li><p><strong>Look.</strong> The site wears the product&#39;s look: its fonts and colour tokens
+come from <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/frontend/src/tokens.css"><code>frontend/src/tokens.css</code></a>, which
+<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/frontend/src/app.css"><code>frontend/src/app.css</code></a> imports too, so the two cannot drift; a unit test
+(<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/tokens.test.ts"><code>site/src/lib/tokens.test.ts</code></a>) fails on a colour written in the site
+itself. The tokens are dark on <code>:root</code> and light on <code>html.light</code>; a script
+in <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/app.html"><code>site/src/app.html</code></a> sets <code>light</code> from <code>prefers-color-scheme</code>, so the site
+follows the reader&#39;s system. Every page renders inside the shell:
+<code>SiteHeader.svelte</code> (logo, version switcher, page links) and <code>site.css</code>
+(base styles, <code>.wrap</code> page width, <code>.label</code> mono label), both in
+<code>site/src/lib/</code>.</p>
+</li>
+<li><p><strong>Front page.</strong> First a hero
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/Hero.svelte"><code>Hero.svelte</code></a>): the core user journey as
+one recording, the story <code>JOURNEY</code> in
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/hero.ts"><code>hero.ts</code></a> (<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md">US31</a>, which walks the
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/mvp.md#core-user-journey-mvp-path">MVP path</a> on camera), with the story
+gallery&#39;s playback rules; MVP progress from <code>traceability.json</code>&#39;s
+<code>progress</code>, the badge&#39;s own data; and the production and staging links,
+read from the claim&#39;s lines that start with &quot;Production&quot; and &quot;Staging&quot;.
+A missing one shows as a gap. Then a ledger of the grading sheet&#39;s lines (<a class="chip" href="../../../docs/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract/">ADR 0017</a>): the ten
+lines of <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/evaluation.md#the-ten-lines">evaluation</a> in sheet order, plus
+Product Delivery when the claim has that section (the Finale). The lines
+are <code>LINES</code> in <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/lines.ts"><code>site/src/lib/lines.ts</code></a>, each
+with the claim heading that holds its evidence and the site pages that
+drill into it; a unit test fails when they stop matching the sheet. The
+claim is <code>docs/iterations/N/CLAIM.md</code> on tag <code>iter-N</code>, the highest N&#39;s on
+<code>staging</code>. Each closed row shows a sentence, a figure and a small visual
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/glance.ts"><code>glance.ts</code></a>): from <code>traceability.json</code> for
+Product Vision (MVP outcomes), User Stories (stories Done) and Acceptance
+Tests (criteria of Done stories with a test), from the iteration&#39;s
+<code>ai-log/</code> for AI critique, and otherwise the claim section&#39;s first sentence
+and its links. A row opens in place (a native <code>&lt;details&gt;</code>, so by keyboard
+too) to its claim section, so the evidence links are the claim&#39;s own, never
+typed in the site. Each relative link becomes a permalink to the tag, or on
+<code>staging</code> to the commit; images point at the raw file. A claim section with
+a generated view ends in a &quot;See the generated view&quot; block that expands into
+it: User Stories into the story index and the epic map, Acceptance Tests
+into the matrix, Product Increment into the Product Increment (the MVP
+progress when there is none); the mapping is <code>VIEWS_FOR</code> in
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/claim.ts"><code>site/src/lib/claim.ts</code></a>. A line with no claim
+section shows as a gap; a claim section with no line is listed under the
+ledger. No score or band is shown. The claim&#39;s headings and its &quot;Start
+here&quot; link to the site come from the
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/templates/claim.md">claim template</a>. The page links <code>views.md</code>,
+<code>traceability.json</code>, <code>increment.md</code> and <code>backlog.md</code> when they were
+generated.</p>
+</li>
+<li><p><strong>Line pages.</strong> A line&#39;s page is <code>lines/&lt;key&gt;/</code>, built on one template,
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/LinePage.svelte"><code>LinePage.svelte</code></a> (grilling decision 22):
+crumbs, the line&#39;s number and title, a summary box, figures, the line&#39;s main
+visual, its gaps (each said plainly, as a <code>.pill.gap</code> count), the links of
+the line&#39;s claim section (so they match the claim, never typed in the site),
+and a &quot;generated from&quot; bar. Its loader calls <code>lineClaim(key)</code> in
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/line.server.ts"><code>line.server.ts</code></a> for the line and its
+claim section. To add one: create <code>site/src/routes/lines/&lt;key&gt;/</code> with a
+<code>+page.server.ts</code> returning <code>lineClaim('&lt;key&gt;')</code> plus the line&#39;s data, and a
+<code>+page.svelte</code> that fills <code>LinePage</code>; then point the line&#39;s <code>pages</code> in
+<code>LINES</code> at <code>/lines/&lt;key&gt;</code>, which links it from the home row, and replace the
+old page it supersedes with a redirect.</p>
+</li>
+<li><p><strong>Acceptance Tests</strong> (<code>lines/acceptance/</code>). From <code>traceability.json</code>
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/traceability.ts"><code>coverage</code></a>): the share of live ACs of
+Done stories with a test (the home row&#39;s figure), the distinct tests passed,
+and a heat grid of stories coloured by the share of their live ACs with a
+test. A cell opens its story below, where each AC shows its tests as a count
+per suite that expands to the test ids, each linking its source file at the
+tag or commit and its suite&#39;s run; an AC with no test shows its <code>manual:</code>
+reason, if any, and a gap. The live ACs of Done stories with no test are
+the page&#39;s gaps. <code>traceability/</code>, the old explorer (grilling Q12), now
+redirects here.</p>
+</li>
+<li><p><strong>Repository health</strong> (<code>lines/repository/</code>). From the
+<a href="#github-snapshot">GitHub snapshot</a> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/snapshot.ts"><code>health</code></a>):
+the pull requests merged in the window, how many someone other than the
+author approved, their authors, and the issues closed; then a bar per day of
+merges, each opening that day&#39;s pull requests below with author, base,
+dates and approvers, and a secondary &quot;GitHub ↗&quot; link. Merged pull requests
+with no approval, a part the snapshot could not read, or no snapshot at all
+are the page&#39;s gaps.</p>
+</li>
+<li><p><strong>Staging/Production server</strong> (<code>lines/environments/</code>). Production and
+staging, each with its URL from the claim&#39;s links (as the home hero reads
+them), the branch it deploys from (<code>main</code> and <code>staging</code>), the deploy
+workflows a push to that branch runs (a job named <code>deploy</code>), the Render
+services in <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/render.yaml"><code>render.yaml</code></a> on that branch, its latest
+deploy run and the approvals and required checks a merge into it needs, both
+from the <a href="#github-snapshot">GitHub snapshot</a>; then the four steps by which a
+tag reaches production (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/pipeline.ts"><code>pipeline.ts</code></a>). A
+missing URL, deploy workflow or Render service, a red latest deploy, or no
+snapshot are the page&#39;s gaps.</p>
+</li>
+<li><p><strong>CI/CD</strong> (<code>lines/ci/</code>). Every workflow in <code>.github/workflows/</code> at the build,
+with its triggers and, from the snapshot, its runs on <code>staging</code> and <code>main</code>
+(a strip of the latest twelve that opens into the list); the required
+status checks of the snapshot&#39;s branch rules, each with the pull-request
+workflow whose job it is; and the share of runs that passed. A required
+check no workflow runs, a workflow whose latest run failed, or no snapshot
+are the page&#39;s gaps. Neither page calls GitHub at build time.</p>
+</li>
+<li><p><strong>User Stories</strong> (<code>lines/stories/</code>). The stories in this increment: the
+issues on the <a href="#github-snapshot">GitHub snapshot</a>&#39;s board titled
+<code>USn: title</code> (a story&#39;s Tasks and the epics are left out), each with its
+assignees and <code>Estimate</code> from the board, its MVP <code>outcome</code> from
+<code>traceability.json</code>, and its live ACs linking the Acceptance Tests page
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/stories.ts"><code>stories.ts</code></a>). Stories closed as not planned
+are counted, not listed. Then the velocity per iteration from
+<code>iterations.json</code>: done of committed, in points from iteration 3 and in
+items before, each unit scaled on its own because they do not compare;
+iteration 0, with no board, shows as &quot;no board&quot;. Iterations 0 to the one
+before last link their claims on their tags; no <code>/iter-1/</code> to <code>/iter-3/</code> is
+built (grilling decision 20). A story missing an assignee, an estimate, an
+outcome or ACs, a missing board or snapshot, or no <code>iterations.json</code> are the
+page&#39;s gaps. The Iterations page links here and keeps each iteration&#39;s
+detail.</p>
+</li>
+<li><p><strong>Product Vision</strong> (<code>lines/vision/</code>). From the vision and MVP documents
+the claim&#39;s Product Vision section links, read at the tag
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/vision.ts"><code>vision.ts</code></a>): the vision board&#39;s fields (the
+<code>###</code> blocks of <code>## Product Vision Board</code>, without the template&#39;s prompts),
+its <code>## Non-goals</code>, and the list under the MVP&#39;s <code>## MVP Outcomes</code>, each
+linking its rendered document. A board field of the
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/templates/product-vision-board.md">template</a> that is missing, a missing
+non-goals section, or an unlinked document is a gap. Then the ADR index:
+every <code>docs/adr/</code> file at the tag with its title and status, from its
+frontmatter <code>status:</code>, else a <code>&gt; Superseded by ADR N</code> or <code>&gt; Partly superseded by ADR N</code> banner, else accepted; a superseded ADR links the one
+that superseded it.</p>
+</li>
+<li><p><strong>Unit Tests</strong> (<code>lines/unit/</code>). From the first Markdown file the claim&#39;s
+Unit Tests section links, the testing document
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/unit.ts"><code>testingReport</code></a>): its <code>## Testing policy</code> and its
+<code>### Coverage</code> metrics report, rendered side by side, with figures from the
+coverage tables (branch coverage of the domain services, weighted by
+branches, and of each suite). Its gaps are the policy&#39;s &quot;Known gaps&quot; line,
+one per issue, and every file the report shows at 0% of lines. Tests per
+pull request are a stated gap until a snapshot lists them; the page links
+the compare from the previous tag instead.</p>
+</li>
+<li><p><strong>Product Increment</strong> (<code>lines/increment/</code>). The MVP progress, the stories
+delivered, how many have a recording and the known debt, as figures; then
+the MVP burn-up; then one card per row of <code>increment.json</code>&#39;s <code>delivered</code>
+(so a dropped story is not there), with its status, outcome, issue, route,
+known debt and recording. A delivered story without a recording is a gap.
+<code>progress/</code> and <code>gallery/</code> now redirect here.</p>
+</li>
+<li><p><strong>AI critique</strong> (<code>lines/ai/</code>). The group&#39;s disclosure, the
+<code>iNN.d010-ai-critique.md</code> the claim&#39;s AI critique section links: its
+summary, and its &quot;Key human decision&quot; and &quot;A concrete miss&quot; sections in
+full, each linking its section of the rendered disclosure. Below, the
+AI-log timeline: every raw entry of the claim&#39;s iteration
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/ai-log.md"><code>docs/ai-log.md</code></a>), oldest first by file name, each opening as
+a rendered page and tagged when it records a human decision or a miss
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/ailog.ts"><code>ailog.ts</code></a>). Gaps: no disclosure, no summary,
+a missing section, or a miss that links no commit or pull request. No score
+is shown.</p>
+</li>
+<li><p><strong>MVP burn-up</strong> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/Burnup.svelte"><code>Burnup.svelte</code></a>). It plots, per tag, the stories Done and the
+stories in scope, the denominator, so a drop reads as scope growth (grilling
+Q25, Q25b). Its headline is this ref&#39;s MVP progress, &quot;N of M stories&quot;.
+Iterations 0 to 3 are points only, parsed from the <code>### USn: title — Status</code>
+headings of each tag&#39;s <code>i0N.d003-user-stories.md</code>, with the same scope rule:
+those documents predate <code>outcome</code>, so each story&#39;s <code>outcome</code> comes from
+today&#39;s <code>docs/stories/USn.md</code> by id, and <code>stretch</code>, a GitHub label, is not
+applied; a tag without such headings, like <code>iter-0</code>, is skipped. The site
+and publish workflows fetch the <code>iter-*</code> tags for this. From <code>iter-4</code> on,
+each point is that directory&#39;s <code>traceability.json</code>, read at view time from
+<code>versions.json</code> like the switcher; each tag is fetched on its own, and one
+that fails reads &quot;not available&quot; while the others still plot. A tag&#39;s row
+reads like the headline. Each point links its tag&#39;s <code>CLAIM.md</code>. The parser is
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/burnup.ts"><code>site/src/lib/burnup.ts</code></a>; the frozen points come
+from <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/burnup.server.ts"><code>burnup.server.ts</code></a>.</p>
+</li>
+<li><p><strong>Iterations page</strong> (<code>iterations/</code>). Per iteration, each in its own
+section (grilling Q25b, views 2 and 3): done of planned, the items added
+mid-iteration apart, each split into value (stories), enabling (issue type
+Task outside a story), bugs (issue type Bug) and unclassified (any other
+issue that is no story or epic); the items dropped; the carry-over; and a
+flow chart of what was closed per day, by <code>closedAt</code>. From iteration 3 on
+the figures are points, the board&#39;s <code>Estimate</code>, so iteration 3 and 4 points
+are different scales and no figure compares iterations; each cell says how
+many items have no <code>Estimate</code>. Iterations 1 and 2 (boards <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/22">#22</a> and <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/24">#24</a>) had
+no Estimates, so their panel counts items.</p>
+<ul>
+<li><strong>Start date.</strong> An iteration&#39;s start is the line <code>Start: YYYY-MM-DD</code> in
+its backlog doc, <code>docs/iterations/N/iNN.d008-iteration-backlog.md</code>,
+written by hand at planning: the last day of planning. An item is
+planned when it was on the board (project-item <code>createdAt</code>) by the end
+of that day, UTC; later items are added mid-iteration. A backlog doc
+without the line shows no planned/added split, never a guessed one.</li>
+<li><strong>End.</strong> An iteration ends when its board is closed. An item is done
+when closed as completed before that. An item closed as not planned or
+duplicate before that stays in its group, is never done, and is listed
+as dropped; one closed later carries over, like an open one.</li>
+<li><strong>Flow.</strong> It runs from the board&#39;s creation day (or an earlier day a
+counted item was closed) to the board&#39;s close, or today while open, so
+its total equals done.</li>
+</ul>
+<p>A Task under a story is never counted on its own. On tag <code>iter-N</code> the page
+shows iterations 1 to N, with the start dates of that tag&#39;s backlog docs.
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/iteration_panel.py"><code>scripts/iteration_panel.py</code></a> reads the
+boards through <code>PROJECT_TOKEN</code>; when it cannot, it warns and the page says
+the panel is not available.</p>
+</li>
+<li><p><strong>Documents</strong> (<code>docs/&lt;repo path without .md&gt;/</code>, <a class="chip" href="../../../docs/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract/">ADR 0017</a>). Every Markdown
+file the claim links, relative or as a <code>blob</code> link at any ref, every ADR in
+<code>docs/adr/</code>, and every raw AI-log entry of the claim&#39;s iteration, gets a page
+built from the checkout being published: the tag, or on <code>staging</code> the
+commit. A frontmatter block (an ADR&#39;s <code>status:</code>) is left out. The page opens with the document&#39;s <code>## Summary</code>
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">format</a>), or a gap when it
+has none; every other <code>##</code> section starts collapsed, and a link to a
+section or a heading inside one opens it. A contents list follows the
+reader on a wide screen and sits above the document on a phone. Tables
+sort by any column, fenced code is highlighted at build time
+(highlight.js), relative links become permalinks as on the front page, and
+one &quot;source on <code>ref</code>&quot; link leads to the file on GitHub. House components
+replace plain Markdown: story ids (<code>US12</code>), issue and PR numbers (<code>#179</code>),
+retrospective items (<code>I3-DD2</code>), ADR references (<code>ADR 0003</code>) and repo paths
+in code become chips that open the referenced document&#39;s page in the site
+when it has one, else the file at the ref (issues and PRs open on GitHub);
+GitHub alerts (<code>&gt; [!NOTE]</code>) render as styled boxes; a table cell or
+paragraph holding only a list of more than three test ids collapses to its
+count; and an SVG diagram, shown as an image or linked from a paragraph,
+appears inline and opens full screen to zoom. The renderer is
+<code>renderDocument</code> in <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/document.ts"><code>site/src/lib/document.ts</code></a>,
+the one Markdown-to-page pipeline; <code>claimDocuments</code> lists the documents and
+<code>documentRoute</code> gives a document&#39;s page.</p>
+</li>
+<li><p><strong>API reference</strong> (<code>api/&lt;repo path without .yaml&gt;/</code>, <a class="chip" href="../../../docs/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract/">ADR 0017</a>). Every
+OpenAPI file (<code>*openapi*.yaml</code>) the claim links gets a page built from the
+same checkout: the API&#39;s title, version, description and servers, then each
+endpoint with its method, path, parameters, request body and responses,
+every <code>$ref</code> resolved into nested fields, and the same &quot;source on <code>ref</code>&quot;
+link. It is parsed at build time (the <code>yaml</code> package) and laid out in the
+site&#39;s tokens, not a third-party viewer.
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/openapi.ts"><code>site/src/lib/openapi.ts</code></a> has
+<code>apiReference</code>, <code>claimApis</code> and <code>apiRoute</code>.</p>
+</li>
+<li><p><strong>Version switcher.</strong> It lists <code>/staging/</code> and each <code>/iter-N/</code> from <code>iter-4</code>
+on (grilling Q23), read from <code>versions.json</code> at view time, so a frozen
+directory still lists later tags.</p>
+</li>
+<li><p><strong>Sprint Retrospective</strong> (<code>lines/retrospective/</code>, grilling Q12). The
+retrospective chain: every <code>I&lt;N&gt;-DD&lt;k&gt;</code> action in a retrospective&#39;s &quot;Do
+differently&quot; table, and every previous action its &quot;What went well&quot; table
+rates (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/templates/retrospective.md">format</a>), grouped by iteration, with its
+Problem, Evidence and Owner, its outcome linked to that row&#39;s table in
+iteration N+1, and its change: the <code>iter-N...iter-(N+1)</code> compare, up to this
+build&#39;s commit while N+1 is the latest retrospective&#39;s iteration. A field the
+retrospective does not record (iteration 3 wrote its actions as bullets)
+shows as &quot;not recorded&quot; and is a gap, as are the previous iteration&#39;s
+unrated actions and a latest retrospective with no <code>**Next action:**</code>. The
+summary names the latest real next action. A carried-forward action links
+back to its old id. <code>retrospectives/</code>, the old chain, redirects here. The
+parser is <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/retro.ts"><code>site/src/lib/retro.ts</code></a>.</p>
+</li>
+<li><p><strong>Story recordings</strong> (grilling Q12). Each delivered story&#39;s recording from
+the <code>screenshots</code> branch the <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/stories.yml">Stories workflow</a>
+writes, as <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/product_increment.py"><code>scripts/product_increment.py</code></a> read it into <code>increment.json</code>&#39;s
+<code>gifs</code>. A card shows the recording&#39;s still, its last frame, and plays the GIF on hover, on
+tap and while in view; under <code>prefers-reduced-motion</code> only a click plays it
+(<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/StoryRecording.svelte"><code>StoryRecording.svelte</code></a>, which
+every page showing a recording uses). A recording from a gallery without
+stills shows a play button instead. A story without a GIF is listed with
+none; when the gallery could not be read, no recordings show.</p>
+</li>
+<li><p><strong>Link check.</strong> lychee checks the built directory before the push, offline:
+the site&#39;s own files and anchors, and the repo&#39;s <code>blob</code>, <code>raw</code> and <code>tree</code>
+links remapped to the checkout being published. Those are the claim&#39;s
+permalinks to the tag or commit, the views&#39; links to <code>staging</code> or <code>iter-N</code>,
+and the claim&#39;s own absolute <code>iter-N</code> links, which
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/docs-links.yml">Docs links</a> remaps the same way. A
+dead link fails the run and nothing is published. It leaves unchecked:</p>
+<ul>
+<li>issue, pull request, Actions run, compare and board URLs, and other
+external links;</li>
+<li>repo links pinned to another commit;</li>
+<li>the version switcher&#39;s links and the burn-up&#39;s points from <code>iter-4</code> on,
+which the browser builds from <code>versions.json</code>;</li>
+<li>links inside raw HTML in the claim, which the site does not rewrite.</li>
+</ul>
+</li>
+</ul>
+<p>Build it locally from <code>site/</code> with <code>pnpm install</code> and <code>pnpm build</code>. Without
+the <code>SITE_*</code> variables the publish job sets, it renders this checkout&#39;s latest
+claim with no generated views. A new page is one folder under
+<code>site/src/routes/</code>: the root layout adds the version switcher and the page
+styles, and <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/env.ts"><code>site/src/lib/env.ts</code></a> reads the
+<code>SITE_*</code> variables.</p>
+<p><code>pnpm screenshots</code> builds the site from the views pinned in <code>site/e2e/views/</code>
+(copies of <code>staging</code>&#39;s) and captures every page in <code>build/</code> at desktop and
+mobile width, light and dark (<code>prefers-color-scheme</code> emulation), into
+<code>site/showcase/</code>. It emulates reduced motion, so recordings stay on their
+stills, and serves every still from <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/e2e/views/still.png"><code>site/e2e/views/still.png</code></a>, so captures
+need no network. <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/screenshots.yml"><code>screenshots.yml</code></a>
+runs it on the base and the PR. A new route is captured with no edit; an
+interactive state, such as an expanded section, needs its own capture in
+<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/e2e/screens.showcase.ts"><code>site/e2e/screens.showcase.ts</code></a>. Refresh the pinned views when a page needs
+fields they lack.</p>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="ruleset" class="svelte-1sgezia">Ruleset</h2></summary> <!----><p>The <a href="https://github.com/MESW-LES-2627/les-project-group-8/rules/28493042"><code>staging and main</code> ruleset</a>
+targets <code>staging</code> and <code>main</code>. A change reaches a targeted branch only through a
+pull request that has:</p>
+<ul>
+<li>at least 1 approval from someone other than the PR&#39;s author;</li>
+<li>the required checks <code>test</code> (Backend CI), <code>verify</code> (Frontend CI), <code>e2e</code>
+(E2E), <code>lychee</code> (Docs links) and <code>traceability</code> (Traceability) passing,
+each from GitHub Actions.</li>
+</ul>
+<p>The bypass list is empty, so admins follow the same rules. Nobody can push
+to a targeted branch directly. GitHub reports a job skipped by its <code>changes</code>
+filter as success, so a docs-only PR merges once approved. All three merge
+methods are allowed. The promotion from <code>staging</code> to <code>main</code> uses a merge
+commit. The PR branch does not have to be up to date with its base.</p>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="deployment" class="svelte-1sgezia">Deployment</h2></summary> <!----><table>
+<thead>
+<tr>
+<th>Branch or tag</th>
+<th>Frontend</th>
+<th>Backend</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PR branch</td>
+<td>Not deployed. E2E runs the app in CI.</td>
+<td>Not deployed</td>
+</tr>
+<tr>
+<td><code>staging</code></td>
+<td>Worker <code>les-frontend-staging</code>, by <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/deploy-staging.yml"><code>deploy-staging.yml</code></a></td>
+<td>Render <code>les-backend-staging</code>, by <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/render.yaml"><code>render.yaml</code></a></td>
+</tr>
+<tr>
+<td><code>main</code></td>
+<td>Worker <code>les-frontend</code>, by <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/deploy.yml"><code>deploy.yml</code></a></td>
+<td>Render <code>les-backend</code>, by <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/render.yaml"><code>render.yaml</code></a></td>
+</tr>
+<tr>
+<td><code>iter-N</code> tag</td>
+<td>Tags the promotion&#39;s merge commit on <code>main</code>, which production runs</td>
+<td>Same</td>
+</tr>
+</tbody></table>
+<p><strong>Frontend.</strong> Both workflows build the SvelteKit app and run <code>wrangler deploy</code>
+(staging with <code>--env staging</code>), using the <code>CLOUDFLARE_API_TOKEN</code> and
+<code>CLOUDFLARE_ACCOUNT_ID</code> secrets. They run only when the push changes
+<code>frontend/</code> or the workflow; a manual run deploys anyway. Each environment&#39;s
+settings are in <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/frontend/wrangler.jsonc"><code>frontend/wrangler.jsonc</code></a>.</p>
+<p><strong>Backend.</strong> The backend is not deployed by a GitHub Action. Render reads the
+Blueprint in <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/render.yaml"><code>render.yaml</code></a>: one web service per branch, each
+with <code>autoDeployTrigger: checksPass</code>. On a push that changes <code>backend/</code> (the
+<code>rootDir</code>), Render waits until the commit&#39;s GitHub checks pass, Backend CI
+included, then builds and starts the new version. If a check fails, Render
+keeps the previous version. Render shows its deploys in its own dashboard, not
+in the Actions tab.</p>
+<p><strong>How a tag reaches production.</strong></p>
+<ol>
+<li>Feature PRs merge into <code>staging</code>. Staging redeploys and is checked there.</li>
+<li>A PR from <code>staging</code> into <code>main</code> promotes it, merged with a merge commit.</li>
+<li>The push to <code>main</code> runs <code>deploy.yml</code> if <code>frontend/</code> changed, and Backend CI
+if <code>backend/</code> changed, after which Render deploys <code>les-backend</code>.</li>
+<li>Tag <code>iter-N</code> goes on that merge commit on <code>main</code>, so the tag is what
+production runs. No manual script deploys anything.</li>
+</ol>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="story-status-and-mvp-progress" class="svelte-1sgezia">Story status and MVP progress</h2></summary> <!----><p><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/traceability.py"><code>scripts/traceability.py</code></a> derives each story&#39;s
+status; nobody types it (grilling Q15, Q26). With <code>--github</code>, it reads the
+story issues and the current iteration&#39;s project (the open &quot;Group 8 —
+Iteration&quot; project with the highest number) through <code>gh</code>, with the
+<code>PROJECT_TOKEN</code> secret in CI (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/agents/issue-tracker.md#board-access-from-workflows-project_token">board access</a>).
+Without that token, a story with an issue shows <code>Unknown</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Story</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Issue closed as completed</td>
+<td><code>Done</code></td>
+</tr>
+<tr>
+<td>Issue closed as not planned (or as a duplicate)</td>
+<td><code>Obsolete</code></td>
+</tr>
+<tr>
+<td>Issue open, labelled <code>stretch</code></td>
+<td><code>Later</code></td>
+</tr>
+<tr>
+<td>Issue open, not on the current iteration&#39;s project, or <code>Not Planned</code> there</td>
+<td><code>Later</code></td>
+</tr>
+<tr>
+<td>Issue open, <code>To do</code> on the current iteration&#39;s project</td>
+<td><code>Next</code></td>
+</tr>
+<tr>
+<td>Issue open, <code>In progress</code>, <code>In review</code> or <code>Done</code> on it</td>
+<td><code>In progress</code></td>
+</tr>
+<tr>
+<td>No <code>issue:</code> in the story file</td>
+<td>its frozen <code>status:</code></td>
+</tr>
+</tbody></table>
+<p>MVP progress is the stories <code>Done</code> out of the stories that have an <code>outcome</code>
+and are not <code>Obsolete</code>, <code>Later</code> or labelled <code>stretch</code> (grilling Q2, Q25), per
+outcome and overall. Each figure is written &quot;N of M stories&quot;, never a bare
+percentage. While a story it would count is <code>Unknown</code>, the figure is not
+available: the summary says how many stories&#39; issue states could not be read
+rather than show a deflated count. An <code>Obsolete</code> story&#39;s ACs are not gaps.</p>
+<h3 id="the-json-output">The JSON output</h3>
+<p><code>--json &lt;file&gt;</code> writes what the publish job and the site read:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>stories[]</code></td>
+<td>One per <code>docs/stories/USn.md</code>, in id order.</td>
+</tr>
+<tr>
+<td><code>stories[].id</code>, <code>.title</code></td>
+<td><code>US58</code>, <code>Confirm my email</code>.</td>
+</tr>
+<tr>
+<td><code>stories[].frontmatter</code></td>
+<td>The story file&#39;s frontmatter as strings (<code>outcome</code>, <code>epic</code>, <code>issue</code>, <code>route</code>, <code>amends</code>, a legacy <code>status</code>), without <code>manual</code>.</td>
+</tr>
+<tr>
+<td><code>stories[].status</code></td>
+<td>The derived status: <code>Done</code>, <code>Obsolete</code>, <code>Later</code>, <code>Next</code>, <code>In progress</code> or <code>Unknown</code>.</td>
+</tr>
+<tr>
+<td><code>stories[].stretch</code></td>
+<td><code>true</code> when the story&#39;s issue is labelled <code>stretch</code>.</td>
+</tr>
+<tr>
+<td><code>stories[].acs[]</code></td>
+<td><code>id</code>, <code>superseded</code>, <code>live</code> (counted in the matrix), <code>manual</code> (the reason, or <code>null</code>) and <code>tests[]</code>, each with <code>suite</code> (<code>backend</code> or <code>e2e</code>), <code>name</code>, <code>result</code> (<code>passed</code>, <code>failed</code>, <code>skipped</code> or <code>no result yet</code>) and <code>file</code>, the test&#39;s repo path: from the source for a scanned test, from the JUnit classname for one with a result (pytest runs in <code>backend/</code>, Playwright&#39;s <code>testDir</code> is <code>e2e</code>).</td>
+</tr>
+<tr>
+<td><code>progress.available</code></td>
+<td><code>false</code> when a story in scope is <code>Unknown</code>: then <code>done</code> undercounts, so show no figure.</td>
+</tr>
+<tr>
+<td><code>progress.overall</code></td>
+<td><code>{&quot;done&quot;: N, &quot;total&quot;: M, &quot;unknown&quot;: U}</code> for the MVP; <code>U</code> is the stories in scope that are <code>Unknown</code>.</td>
+</tr>
+<tr>
+<td><code>progress.outcomes</code></td>
+<td>The same per outcome: <code>{&quot;O1&quot;: {&quot;done&quot;: N, &quot;total&quot;: M, &quot;unknown&quot;: U}, …}</code>, for the outcomes with a story in scope; an outcome with <code>U</code> above 0 has no figure.</td>
+</tr>
+<tr>
+<td><code>gaps[]</code></td>
+<td>Each live AC with no test: <code>story</code>, <code>ac</code>, <code>manual</code>.</td>
+</tr>
+<tr>
+<td><code>errors[]</code></td>
+<td>The messages that fail the check.</td>
+</tr>
+<tr>
+<td><code>junit</code></td>
+<td>Per suite with results: the <code>key</code>, <code>run_id</code>, <code>head_sha</code> and <code>event</code> (<code>pull_request</code>, <code>push</code>, or empty when not given) they came from.</td>
+</tr>
+</tbody></table>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/pipeline.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/pipeline.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/pipeline.md",doc:{title:"Pipeline",summary:"\u003Cp>A change reaches \u003Ccode>staging\u003C/code> or \u003Ccode>main\u003C/code> only through a pull request with one approval and five passing required checks (\u003Ccode>test\u003C/code>, \u003Ccode>verify\u003C/code>, \u003Ccode>e2e\u003C/code>, \u003Ccode>lychee\u003C/code>, \u003Ccode>traceability\u003C/code>), and nobody can bypass them. Each merge to \u003Ccode>staging\u003C/code> deploys the staging environment; a promotion pull request takes \u003Ccode>staging\u003C/code> to \u003Ccode>main\u003C/code> and production, and the \u003Ccode>iter-N\u003C/code> tag marks that merge commit. On each push to \u003Ccode>staging\u003C/code> and each tag, \u003Ccode>publish.yml\u003C/code> publishes the generated views and the site.\u003C/p>\n\u003Cp>How a change is checked and how it reaches staging and production. This is a\nliving document: update it in the same PR that changes a workflow or the\nRender Blueprint, and whenever the branch rules change.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>Environment\u003C/th>\n\u003Cth>Frontend (Cloudflare Workers)\u003C/th>\n\u003Cth>Backend (Render)\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>Production\u003C/td>\n\u003Ctd>\u003Ca href=\"https://les-frontend.les-h.workers.dev\">https://les-frontend.les-h.workers.dev\u003C/a>\u003C/td>\n\u003Ctd>\u003Ca href=\"https://les-backend-ocd4.onrender.com\">https://les-backend-ocd4.onrender.com\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>Staging\u003C/td>\n\u003Ctd>\u003Ca href=\"https://les-frontend-staging.les-h.workers.dev\">https://les-frontend-staging.les-h.workers.dev\u003C/a>\u003C/td>\n\u003Ctd>\u003Ca href=\"https://les-backend-staging.onrender.com\">https://les-backend-staging.onrender.com\u003C/a>\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n",intro:"",sections:[{title:"Workflows",id:"workflows",html:"\u003Cp>Every workflow in \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/\">\u003Ccode>.github/workflows/\u003C/code>\u003C/a>. Feature PRs\ntarget \u003Ccode>staging\u003C/code>; \u003Ccode>staging\u003C/code> is promoted to \u003Ccode>main\u003C/code> by a PR (see\n\u003Ca href=\"#deployment\">Deployment\u003C/a>).\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>File\u003C/th>\n\u003Cth>Trigger\u003C/th>\n\u003Cth>What it runs\u003C/th>\n\u003Cth>Blocks a merge\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/backend-ci.yml\">\u003Ccode>backend-ci.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Every PR; push to \u003Ccode>main\u003C/code> or \u003Ccode>staging\u003C/code> changing \u003Ccode>backend/\u003C/code> or the workflow; manual; called by \u003Ccode>publish.yml\u003C/code>\u003C/td>\n\u003Ctd>pytest with line and branch coverage (\u003Ccode>test\u003C/code> job)\u003C/td>\n\u003Ctd>Yes: required check \u003Ccode>test\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/frontend-ci.yml\">\u003Ccode>frontend-ci.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Every PR; push to \u003Ccode>main\u003C/code> or \u003Ccode>staging\u003C/code> changing \u003Ccode>frontend/\u003C/code> or the workflow; manual\u003C/td>\n\u003Ctd>Type-check, Vitest with coverage, build (\u003Ccode>verify\u003C/code> job)\u003C/td>\n\u003Ctd>Yes: required check \u003Ccode>verify\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/e2e.yml\">\u003Ccode>e2e.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Every PR; manual; called by \u003Ccode>publish.yml\u003C/code>\u003C/td>\n\u003Ctd>Playwright against a throwaway local Supabase (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md\">ADR 0005\u003C/a>) (\u003Ccode>e2e\u003C/code> job)\u003C/td>\n\u003Ctd>Yes: required check \u003Ccode>e2e\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/docs-links.yml\">\u003Ccode>docs-links.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Every PR; manual\u003C/td>\n\u003Ctd>lychee over every Markdown file, offline (\u003Ccode>lychee\u003C/code> job)\u003C/td>\n\u003Ctd>Yes: required check \u003Ccode>lychee\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/traceability.yml\">\u003Ccode>traceability.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Every PR; push to \u003Ccode>main\u003C/code> or \u003Ccode>staging\u003C/code>; manual\u003C/td>\n\u003Ctd>The AC-to-test matrix in the run&#39;s summary, failing on a test that names an unknown or superseded AC (\u003Ca href=\"#extra-checks\">Extra checks\u003C/a>) (\u003Ccode>traceability\u003C/code> job)\u003C/td>\n\u003Ctd>Yes: required check \u003Ccode>traceability\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/publish.yml\">\u003Ccode>publish.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Push to \u003Ccode>staging\u003C/code>; push of an \u003Ccode>iter-*\u003C/code> tag; manual on one of those refs\u003C/td>\n\u003Ctd>The \u003Ca href=\"#generated-views\">generated views\u003C/a> and the \u003Ca href=\"#the-site\">site\u003C/a> to GitHub Pages, and for a tag the GitHub Release (\u003Ccode>find\u003C/code> and \u003Ccode>publish\u003C/code> jobs; calls Backend CI and E2E on a miss)\u003C/td>\n\u003Ctd>No (runs after merge or tag)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/site-ci.yml\">\u003Ccode>site-ci.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Every PR; push to \u003Ccode>staging\u003C/code> changing \u003Ccode>site/\u003C/code> or the workflow; manual\u003C/td>\n\u003Ctd>Prettier, type-check, Vitest and build of the \u003Ca href=\"#the-site\">Pages site\u003C/a> (\u003Ccode>changes\u003C/code> and \u003Ccode>site\u003C/code> jobs)\u003C/td>\n\u003Ctd>No\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/screenshots.yml\">\u003Ccode>screenshots.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>PR changing \u003Ccode>frontend/\u003C/code>, \u003Ccode>site/\u003C/code> or the workflow; manual (site only)\u003C/td>\n\u003Ctd>Before and after screenshots of each changed screen and site page, in a PR comment\u003C/td>\n\u003Ctd>No, by design\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/stories.yml\">\u003Ccode>stories.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Push to \u003Ccode>staging\u003C/code>; manual\u003C/td>\n\u003Ctd>One GIF and one still (its last frame) per user story, published to the \u003Ccode>screenshots\u003C/code> branch\u003C/td>\n\u003Ctd>No (runs after merge)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/deploy-staging.yml\">\u003Ccode>deploy-staging.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Push to \u003Ccode>staging\u003C/code> changing \u003Ccode>frontend/\u003C/code> or the workflow; manual\u003C/td>\n\u003Ctd>Builds and deploys the staging frontend\u003C/td>\n\u003Ctd>No (runs after merge)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/deploy.yml\">\u003Ccode>deploy.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Push to \u003Ccode>main\u003C/code> changing \u003Ccode>frontend/\u003C/code> or the workflow; manual\u003C/td>\n\u003Ctd>Builds and deploys the production frontend\u003C/td>\n\u003Ctd>No (runs after merge)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/link-closing-issues.yml\">\u003Ccode>link-closing-issues.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>PR into any branch but \u003Ccode>main\u003C/code> opened, edited, reopened or merged\u003C/td>\n\u003Ctd>Links the issues the PR body closes, and closes them once its commits are in \u003Ccode>staging\u003C/code> (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0006-stories-close-on-merge-into-staging.md\">ADR 0006\u003C/a>)\u003C/td>\n\u003Ctd>No\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/board-in-review.yml\">\u003Ccode>board-in-review.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>PR into any branch but \u003Ccode>main\u003C/code> opened, edited, reopened, synchronized or ready for review; hourly; manual\u003C/td>\n\u003Ctd>Requests the reviewers in \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/reviewers.txt\">\u003Ccode>.github/reviewers.txt\u003C/code>\u003C/a> except the author, and sets \u003Ccode>In review\u003C/code> on issues the PR body closes when they are still \u003Ccode>To do\u003C/code> or \u003Ccode>In progress\u003C/code> (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/agents/issue-tracker.md\">Issue tracker\u003C/a>)\u003C/td>\n\u003Ctd>No\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/close-epic.yml\">\u003Ccode>close-epic.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Issue closed; called by \u003Ccode>link-closing-issues.yml\u003C/code>\u003C/td>\n\u003Ctd>Closes an epic once all its stories are closed\u003C/td>\n\u003Ctd>No\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/pr-labels.yml\">\u003Ccode>pr-labels.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>PR into any branch opened, edited, synchronized or reopened\u003C/td>\n\u003Ctd>Sets a kind label when the PR has none (failing when it still has none) and adds area labels from changed paths (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/agents/pr-labels.md\">PR labels\u003C/a>) (\u003Ccode>kind\u003C/code> and \u003Ccode>area\u003C/code> jobs)\u003C/td>\n\u003Ctd>No\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/story-estimates.yml\">\u003Ccode>story-estimates.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Daily at 05:17 UTC; manual (\u003Ccode>dry_run\u003C/code> input); PR changing the script, its test or the workflow\u003C/td>\n\u003Ctd>Runs the summing test, then sets each story&#39;s \u003Ccode>Estimate\u003C/code> on the open iteration board to the sum of its Tasks (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/agents/issue-tracker.md\">Issue tracker\u003C/a>); PR runs only test\u003C/td>\n\u003Ctd>No\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>A PR into \u003Ccode>staging\u003C/code> or \u003Ccode>main\u003C/code> merges only once the five required checks pass and\nthe PR is approved (see \u003Ca href=\"#ruleset\">Ruleset\u003C/a>).\u003C/p>\n\u003Cp>Backend CI, Frontend CI, E2E, Traceability and Site CI run on every PR but filter paths inside the\njob: a small \u003Ccode>changes\u003C/code> job decides, and a real job that has nothing to check\nis skipped, which GitHub reports as success. A workflow skipped by \u003Ccode>paths:\u003C/code>\nwould leave a required check pending forever\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0007-required-checks-filter-paths-inside-the-job.md\">ADR 0007\u003C/a>).\u003C/p>\n"},{title:"Extra checks",id:"extra-checks",html:"\u003Cp>Besides the tests, CI does the following.\u003C/p>\n\u003Cul>\n\u003Cli>\u003Cstrong>Type-check.\u003C/strong> \u003Ccode>pnpm check\u003C/code> (svelte-check) in\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/frontend-ci.yml\">\u003Ccode>frontend-ci.yml\u003C/code>\u003C/a> and\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/site-ci.yml\">\u003Ccode>site-ci.yml\u003C/code>\u003C/a>, before the tests.\u003C/li>\n\u003Cli>\u003Cstrong>Formatting.\u003C/strong> \u003Ccode>pnpm lint\u003C/code> (\u003Ccode>prettier --check\u003C/code>) in\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/site-ci.yml\">\u003Ccode>site-ci.yml\u003C/code>\u003C/a>.\u003C/li>\n\u003Cli>\u003Cstrong>Coverage reports.\u003C/strong> \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/backend-ci.yml\">\u003Ccode>backend-ci.yml\u003C/code>\u003C/a>\nand \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/frontend-ci.yml\">\u003Ccode>frontend-ci.yml\u003C/code>\u003C/a> write a line\nand branch coverage table to the run&#39;s summary and upload the HTML report as\nan artifact (\u003Ccode>backend-coverage-html\u003C/code>, \u003Ccode>frontend-coverage-html\u003C/code>). Report\nonly: no threshold fails the run.\u003C/li>\n\u003Cli>\u003Cstrong>JUnit results by key.\u003C/strong> \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/backend-ci.yml\">\u003Ccode>backend-ci.yml\u003C/code>\u003C/a>\nuploads its JUnit XML as artifact \u003Ccode>junit-&lt;key&gt;-backend\u003C/code>, and\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/e2e.yml\">\u003Ccode>e2e.yml\u003C/code>\u003C/a> as \u003Ccode>junit-&lt;key&gt;-e2e\u003C/code>, kept 90\ndays. The key, from \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/test-key.sh\">\u003Ccode>scripts/test-key.sh\u003C/code>\u003C/a>, is the\ngit tree hash of what the tests depend on, so a docs-only commit keeps it.\nBoth suites require every acceptance test to name the acceptance criteria it\nchecks, or to say why it checks none. In the backend, each test under an\n\u003Ccode>acceptance/\u003C/code> directory has the pytest marker \u003Ccode>ac\u003C/code> or \u003Ccode>no_ac\u003C/code> with a reason\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/tests/ac_markers.py\">\u003Ccode>backend/tests/ac_markers.py\u003C/code>\u003C/a>), or\ncollection fails. In the E2E suite, each test in a spec that imports\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/frontend/e2e/ac-tags.ts\">\u003Ccode>frontend/e2e/ac-tags.ts\u003C/code>\u003C/a> starts its title with\nits AC ids and has one Playwright tag \u003Ccode>@ac:&lt;id&gt;\u003C/code> per id, or has the\nannotation \u003Ccode>{ type: 'no-ac', description: '&lt;reason&gt;' }\u003C/code>; a test with\nneither, or with both, fails. In both XMLs each id is an \u003Ccode>ac\u003C/code> property of the\ntest; an E2E \u003Ccode>no-ac\u003C/code> reason is a \u003Ccode>no-ac\u003C/code> property.\u003C/li>\n\u003Cli>\u003Cstrong>AC-to-test matrix.\u003C/strong> \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/traceability.yml\">\u003Ccode>traceability.yml\u003C/code>\u003C/a>\nruns \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/traceability.py\">\u003Ccode>scripts/traceability.py\u003C/code>\u003C/a> and writes its\nmatrix (story, AC, tests, result) and its gaps to the run&#39;s summary. It reads\nthe \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/README.md\">story files\u003C/a>, the AC ids the tests name, and the\n\u003Ccode>junit-&lt;key&gt;-backend\u003C/code> and \u003Ccode>junit-&lt;key&gt;-e2e\u003C/code> artifacts of the commit&#39;s key\nwhen they exist. It never waits for them: a suite with no artifact yet shows\nits tests as &quot;no result yet&quot;, and a rerun picks the results up. The summary\nnames the run and commit each suite&#39;s results came from. It fails when a test\nnames an unknown or superseded AC, a story file misses a required field, an\nAC id cell is not a valid id, or an AC id belongs to another story or is\nlisted twice. An AC with no test is a gap, not a failure; the story file&#39;s\n\u003Ccode>manual:\u003C/code> field can give the reason it is checked by hand.\nAbove the matrix, the summary shows each story&#39;s \u003Ca href=\"#story-status-and-mvp-progress\">derived status\u003C/a>\nand the MVP progress, overall and per outcome, each as &quot;N of M stories&quot;.\u003C/li>\n\u003Cli>\u003Cstrong>Docs dead-link check.\u003C/strong> \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/docs-links.yml\">\u003Ccode>docs-links.yml\u003C/code>\u003C/a>\nchecks every local link and \u003Ccode>#anchor\u003C/code> in every Markdown file. Links to the\n\u003Ccode>iter-N\u003C/code> tags resolve to the checkout, so a claim&#39;s permalinks are checked\nbefore the tag exists.\u003C/li>\n\u003Cli>\u003Cstrong>Screenshot diffs.\u003C/strong> \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/screenshots.yml\">\u003Ccode>screenshots.yml\u003C/code>\u003C/a>\ncaptures each screen the PR&#39;s showcase specs cover, on the base and on the\nPR, at desktop and mobile width. One PR comment, edited on each push, shows\nbefore, after and diff images. A visual change never fails it; only a crash\nof the showcase specs does. A PR changing \u003Ccode>site/\u003C/code> also captures every site\npage (see \u003Ca href=\"#the-site\">The site\u003C/a>) the same way, light and dark, in the same\ncomment; each app&#39;s jobs skip when the PR does not change it.\u003C/li>\n\u003Cli>\u003Cstrong>Story GIFs.\u003C/strong> \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/stories.yml\">\u003Ccode>stories.yml\u003C/code>\u003C/a> records\neach test in \u003Ccode>frontend/e2e/*.story.ts\u003C/code> on every push to \u003Ccode>staging\u003C/code> and\nrewrites the\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md\">story gallery\u003C/a>\non the \u003Ccode>screenshots\u003C/code> branch: a GIF and a still, the recording&#39;s last frame,\nper story. A failed story is left out and fails the run. So does a still\nthat is byte-identical to another story&#39;s: each story ends on its own\noutcome, brought into frame by the test&#39;s last steps.\u003C/li>\n\u003C/ul>\n"},{title:"Generated views",id:"generated-views",html:"\u003Cp>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/publish.yml\">\u003Ccode>publish.yml\u003C/code>\u003C/a> publishes the views that are\ngenerated, never committed (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0014-generated-views-are-published-never-committed.md\">ADR 0014\u003C/a>):\nthe \u003Ca href=\"#product-increment\">Product Increment\u003C/a>, the MVP progress, the AC-to-test matrix, the story index, the epic map and\nthe iteration backlog.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>Ref\u003C/th>\n\u003Cth>Pages directory\u003C/th>\n\u003Cth>Release\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>\u003Ccode>staging\u003C/code>, on each push\u003C/td>\n\u003Ctd>\u003Ccode>/staging/\u003C/code>, replaced each time\u003C/td>\n\u003Ctd>None\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>Tag \u003Ccode>iter-N\u003C/code>, when pushed\u003C/td>\n\u003Ctd>\u003Ccode>/iter-N/\u003C/code>, frozen\u003C/td>\n\u003Ctd>\u003Ccode>iter-N\u003C/code>, titled &quot;Iteration N&quot;\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>The site is \u003Ca href=\"https://mesw-les-2627.github.io/les-project-group-8/\">https://mesw-les-2627.github.io/les-project-group-8/\u003C/a>. Pages\nserves the \u003Ccode>gh-pages\u003C/code> branch, and each run replaces only its own directory,\nso the \u003Ccode>/iter-N/\u003C/code> directories accumulate. The first run creates \u003Ccode>gh-pages\u003C/code>;\nafter it, an admin sets Settings &gt; Pages to deploy from the \u003Ccode>gh-pages\u003C/code> branch,\n\u003Ccode>/\u003C/code> (root), once. A manual run publishes the ref it runs on:\n\u003Ccode>gh workflow run publish.yml --ref iter-N\u003C/code>. Any other ref fails.\u003C/p>\n\u003Col>\n\u003Cli>\u003Cstrong>\u003Ccode>find\u003C/code>\u003C/strong> picks the directory and computes the \u003Ca href=\"#extra-checks\">test results key\u003C/a>.\nFor each suite it looks for a \u003Ccode>junit-&lt;key&gt;-&lt;suite&gt;\u003C/code> artifact whose\nuploading job passed (\u003Ccode>test\u003C/code> for backend, \u003Ccode>e2e\u003C/code> for E2E), with\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/junit-artifacts.sh\">\u003Ccode>scripts/junit-artifacts.sh\u003C/code>\u003C/a> \u003Ccode>--passed\u003C/code>:\na failed job uploads its XML too, so its results are not reused. Results\nreused from a PR run name their commit &quot;PR head \u003Ccode>&lt;sha&gt;\u003C/code>&quot;.\u003C/li>\n\u003Cli>\u003Cstrong>\u003Ccode>backend\u003C/code>\u003C/strong> and \u003Cstrong>\u003Ccode>e2e\u003C/code>\u003C/strong> run only for a suite with no such artifact:\nthey call \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/backend-ci.yml\">\u003Ccode>backend-ci.yml\u003C/code>\u003C/a> and\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/e2e.yml\">\u003Ccode>e2e.yml\u003C/code>\u003C/a>, which have a \u003Ccode>workflow_call\u003C/code>\ntrigger for this. Reusing a passed run avoids a flaky E2E rerun at tag\ntime, which would leave no Release and dead claim links (grilling Q21).\u003C/li>\n\u003Cli>\u003Cstrong>\u003Ccode>publish\u003C/code>\u003C/strong> runs \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/traceability.py\">\u003Ccode>scripts/traceability.py\u003C/code>\u003C/a>\nwith \u003Ccode>--json\u003C/code> on the reused results, or on the results the called suites\nuploaded in this run, even if they failed. It fails, publishing nothing,\nwhen the generator reports errors. Then\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/product_increment.py\">\u003Ccode>scripts/product_increment.py\u003C/code>\u003C/a> writes the\n\u003Ca href=\"#product-increment\">Product Increment\u003C/a>, and\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/iteration_backlog.py\">\u003Ccode>scripts/iteration_backlog.py\u003C/code>\u003C/a> reads the\nboard through \u003Ccode>PROJECT_TOKEN\u003C/code>: on tag \u003Ccode>iter-N\u003C/code>, the board &quot;Group 8 —\nIteration N&quot;; on \u003Ccode>staging\u003C/code>, a manual run (\u003Ccode>workflow_dispatch\u003C/code>) or a tag\nwith no iteration folder, the open board. With no \u003Ccode>PROJECT_TOKEN\u003C/code>, or when\nthe board read fails, there is no backlog: the read warns, and the other\nviews still publish. Then\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/publish_views.py\">\u003Ccode>scripts/publish_views.py\u003C/code>\u003C/a> writes the\ndirectory and the job pushes it to \u003Ccode>gh-pages\u003C/code>. On a tag, it creates the\nRelease, or replaces the body and assets of an existing one that this\nworkflow wrote. It fails rather than replace a Release whose body does not\nstart with &quot;Generated from&quot;, such as the hand-written \u003Ccode>iter-1\u003C/code> to \u003Ccode>iter-3\u003C/code>\nones. A tag with no \u003Ccode>docs/iterations/N/\u003C/code> folder, such as a test tag\n\u003Ccode>iter-99\u003C/code>, gets a draft Release: not public, and never Latest.\u003C/li>\n\u003C/ol>\n\u003Cp>Each directory holds:\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>File\u003C/th>\n\u003Cth>Content\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>\u003Ccode>views.md\u003C/code>\u003C/td>\n\u003Ctd>The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite&#39;s results run and commit, then the Product Increment, the matrix with each story&#39;s status (the MVP progress instead when there is no Product Increment), the story index and the epic map, then \u003Ccode>backlog.md\u003C/code>.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>traceability.json\u003C/code>\u003C/td>\n\u003Ctd>The \u003Ca href=\"#the-json-output\">JSON output\u003C/a>. Also a Release asset.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>badge.svg\u003C/code>\u003C/td>\n\u003Ctd>MVP progress, &quot;N of M stories&quot; or &quot;not available&quot;. Also a Release asset. The claim embeds it from Pages (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/evaluation.md#rules-that-cap-scores\">evaluation\u003C/a>).\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>increment.md\u003C/code>\u003C/td>\n\u003Ctd>The \u003Ca href=\"#product-increment\">Product Increment\u003C/a>: the MVP progress block, then &quot;Delivered in \u003Ccode>&lt;ref&gt;\u003C/code>&quot;.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>increment.json\u003C/code>\u003C/td>\n\u003Ctd>The same as JSON: \u003Ccode>ref\u003C/code>, \u003Ccode>progress\u003C/code> (as in \u003Ca href=\"#the-json-output\">the JSON output\u003C/a>), \u003Ccode>board\u003C/code> (\u003Ccode>title\u003C/code>, \u003Ccode>url\u003C/code>), \u003Ccode>gallery\u003C/code>, \u003Ccode>gifs\u003C/code> (\u003Ccode>sha\u003C/code>, \u003Ccode>ids\u003C/code>, \u003Ccode>stills\u003C/code>: the \u003Ccode>screenshots\u003C/code> commit read, the story ids with a GIF there and those with a still, or \u003Ccode>null\u003C/code>) and \u003Ccode>delivered[]\u003C/code>, each with \u003Ccode>id\u003C/code>, \u003Ccode>title\u003C/code>, \u003Ccode>issue\u003C/code>, \u003Ccode>outcome\u003C/code>, \u003Ccode>status\u003C/code>, \u003Ccode>route\u003C/code>, \u003Ccode>gif\u003C/code> and \u003Ccode>debt[]\u003C/code> (\u003Ccode>number\u003C/code>, \u003Ccode>title\u003C/code>); \u003Ccode>delivered\u003C/code> is \u003Ccode>null\u003C/code> when the board could not be read. Also a Release asset.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>backlog.md\u003C/code>, \u003Ccode>backlog.json\u003C/code>\u003C/td>\n\u003Ctd>The iteration backlog (grilling Q27): one row per story on the board, with its epic (the parent issue), board Estimate, assignees, open blocked-by issues and outcome (from its story file); then a technical-work table of the Tasks and Bugs with no parent story, with their type, Estimate, assignees and open blockers (grilling Q25b). Also Release assets.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>iterations.json\u003C/code>\u003C/td>\n\u003Ctd>The data of the site&#39;s \u003Ca href=\"#the-site\">iteration panel\u003C/a>, from \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/iteration_panel.py\">\u003Ccode>scripts/iteration_panel.py\u003C/code>\u003C/a>.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>index.html\u003C/code>\u003C/td>\n\u003Ctd>The \u003Ca href=\"#the-site\">site\u003C/a>&#39;s front page; its \u003Ccode>_app/\u003C/code> and \u003Ccode>__data.json\u003C/code> sit next to it.\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>The \u003Ccode>gh-pages\u003C/code> root holds \u003Ccode>versions.json\u003C/code>, the list of published directories\nthe version switcher reads, and an \u003Ccode>index.html\u003C/code> that redirects to \u003Ccode>/staging/\u003C/code>.\nThe publish job rewrites both on each run.\u003C/p>\n\u003Ch3 id=\"product-increment\">Product Increment\u003C/h3>\n\u003Cp>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/product_increment.py\">\u003Ccode>scripts/product_increment.py\u003C/code>\u003C/a> generates the\nProduct Increment (grilling Q3, Q28). It opens with a short block, the MVP\nprogress overall and per outcome as &quot;N of M stories&quot;. Under a \u003Ccode>&lt;details&gt;\u003C/code>\n&quot;See more&quot; comes the &quot;Delivered in \u003Ccode>&lt;ref&gt;\u003C/code>&quot; table, one row per story issue on\nthe iteration&#39;s board: for tag \u003Ccode>iter-N\u003C/code> the &quot;Group 8 — Iteration N&quot; board,\notherwise the open one with the highest number. A story whose derived status\nis \u003Ccode>Obsolete\u003C/code> was dropped, so it has no row even while its issue stays on the\nboard. Each row has:\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>Column\u003C/th>\n\u003Cth>From\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>Story\u003C/td>\n\u003Ctd>The story file at the ref and its issue.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>Outcome, Status\u003C/td>\n\u003Ctd>The story file&#39;s \u003Ccode>outcome\u003C/code> and the \u003Ca href=\"#story-status-and-mvp-progress\">derived status\u003C/a>.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>Where to see it\u003C/td>\n\u003Ctd>The story file&#39;s \u003Ccode>route\u003C/code>.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>GIF\u003C/td>\n\u003Ctd>The \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md\">story gallery\u003C/a>, by story id, pinned to the \u003Ccode>screenshots\u003C/code> commit it was read at.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>Known debt\u003C/td>\n\u003Ctd>The story issue&#39;s open sub-issues labelled \u003Ccode>debt\u003C/code> (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/agents/issue-tracker.md#known-debt\">when to use it\u003C/a>).\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>It reads the board, the sub-issues and the gallery through \u003Ccode>gh\u003C/code> with\n\u003Ccode>PROJECT_TOKEN\u003C/code>. Without the token, or when GitHub cannot be read, the table\nsays it is not available; the block still shows. Status is derived against the\nopen board, so a tag republished after its board closed shows its still-open\nstories as \u003Ccode>Later\u003C/code>.\u003C/p>\n\u003Cp>Only the review verdict is hand-written: one of &quot;accept&quot;, &quot;accept with debt&quot; or\n&quot;a different product&quot; (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/evaluation.md#6-product-increment-bound\">evaluation\u003C/a>),\nwith its reason, in the &quot;Product Increment&quot; section of\n\u003Ccode>docs/iterations/N/CLAIM.md\u003C/code>. That section embeds the badge, which quotes the\noverall figure, and links it to the Release&#39;s &quot;Product Increment&quot; heading,\n\u003Ccode>https://github.com/MESW-LES-2627/les-project-group-8/releases/tag/iter-N#product-increment\u003C/code>,\nwhere the block and the generated table render. It repeats nothing the table\nholds.\u003C/p>\n\u003Ch3 id=\"github-snapshot\">GitHub snapshot\u003C/h3>\n\u003Cp>The publish job writes \u003Ccode>snapshot.json\u003C/code> next to the other views\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/github_snapshot.py\">\u003Ccode>scripts/github_snapshot.py\u003C/code>\u003C/a>, \u003Ca class=\"chip\" href=\"../../../docs/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract/\">ADR 0017\u003C/a>), so\nthe site shows GitHub&#39;s state without sending the reader there. Its window\nruns from the previous tag&#39;s commit (\u003Ccode>iter-(N-1)\u003C/code> on tag \u003Ccode>iter-N\u003C/code>, the last\ntag on \u003Ccode>staging\u003C/code>) to the published commit. It holds: \u003Ccode>pulls\u003C/code> and \u003Ccode>issues\u003C/code>\ncreated or closed in the window (each pull request with its approvers other\nthan the author), \u003Ccode>board\u003C/code> (the iteration&#39;s board items with Status, Estimate\nand assignees), \u003Ccode>runs\u003C/code> (Actions runs on \u003Ccode>staging\u003C/code> and \u003Ccode>main\u003C/code> created in the\nwindow), \u003Ccode>compare\u003C/code> (the previous tag to this commit, with its commits) and\n\u003Ccode>rules\u003C/code> (the rules in force on \u003Ccode>main\u003C/code> and \u003Ccode>staging\u003C/code>). Everything is read with\n\u003Ccode>github.token\u003C/code>, the board alone with \u003Ccode>PROJECT_TOKEN\u003C/code>. A part that cannot be\nread is \u003Ccode>null\u003C/code>, its reason in \u003Ccode>errors\u003C/code>; a snapshot that fails altogether is\nmissing. Either shows on the site as a gap. A tag&#39;s snapshot is taken at its\nfirst publish; a rerun copies it back from \u003Ccode>gh-pages\u003C/code>, so it never changes.\nThe format is typed in \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/snapshot.ts\">\u003Ccode>site/src/lib/snapshot.ts\u003C/code>\u003C/a>\n(\u003Ccode>version: 1\u003C/code>); read it through \u003Ccode>view('snapshot.json')\u003C/code>.\u003C/p>\n\u003Ch3 id=\"the-site\">The site\u003C/h3>\n\u003Cp>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/\">\u003Ccode>site/\u003C/code>\u003C/a> is a SvelteKit app with \u003Ccode>@sveltejs/adapter-static\u003C/code>, the\nclaim&#39;s visual layer (grilling Q10, Q13). The publish job builds it into each\ndirectory after the views, so its front page and the views come from the same\nref.\u003C/p>\n\u003Cul>\n\u003Cli>\u003Cp>\u003Cstrong>Look.\u003C/strong> The site wears the product&#39;s look: its fonts and colour tokens\ncome from \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/frontend/src/tokens.css\">\u003Ccode>frontend/src/tokens.css\u003C/code>\u003C/a>, which\n\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/frontend/src/app.css\">\u003Ccode>frontend/src/app.css\u003C/code>\u003C/a> imports too, so the two cannot drift; a unit test\n(\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/tokens.test.ts\">\u003Ccode>site/src/lib/tokens.test.ts\u003C/code>\u003C/a>) fails on a colour written in the site\nitself. The tokens are dark on \u003Ccode>:root\u003C/code> and light on \u003Ccode>html.light\u003C/code>; a script\nin \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/app.html\">\u003Ccode>site/src/app.html\u003C/code>\u003C/a> sets \u003Ccode>light\u003C/code> from \u003Ccode>prefers-color-scheme\u003C/code>, so the site\nfollows the reader&#39;s system. Every page renders inside the shell:\n\u003Ccode>SiteHeader.svelte\u003C/code> (logo, version switcher, page links) and \u003Ccode>site.css\u003C/code>\n(base styles, \u003Ccode>.wrap\u003C/code> page width, \u003Ccode>.label\u003C/code> mono label), both in\n\u003Ccode>site/src/lib/\u003C/code>.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Front page.\u003C/strong> First a hero\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/Hero.svelte\">\u003Ccode>Hero.svelte\u003C/code>\u003C/a>): the core user journey as\none recording, the story \u003Ccode>JOURNEY\u003C/code> in\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/hero.ts\">\u003Ccode>hero.ts\u003C/code>\u003C/a> (\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md\">US31\u003C/a>, which walks the\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/mvp.md#core-user-journey-mvp-path\">MVP path\u003C/a> on camera), with the story\ngallery&#39;s playback rules; MVP progress from \u003Ccode>traceability.json\u003C/code>&#39;s\n\u003Ccode>progress\u003C/code>, the badge&#39;s own data; and the production and staging links,\nread from the claim&#39;s lines that start with &quot;Production&quot; and &quot;Staging&quot;.\nA missing one shows as a gap. Then a ledger of the grading sheet&#39;s lines (\u003Ca class=\"chip\" href=\"../../../docs/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract/\">ADR 0017\u003C/a>): the ten\nlines of \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/evaluation.md#the-ten-lines\">evaluation\u003C/a> in sheet order, plus\nProduct Delivery when the claim has that section (the Finale). The lines\nare \u003Ccode>LINES\u003C/code> in \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/lines.ts\">\u003Ccode>site/src/lib/lines.ts\u003C/code>\u003C/a>, each\nwith the claim heading that holds its evidence and the site pages that\ndrill into it; a unit test fails when they stop matching the sheet. The\nclaim is \u003Ccode>docs/iterations/N/CLAIM.md\u003C/code> on tag \u003Ccode>iter-N\u003C/code>, the highest N&#39;s on\n\u003Ccode>staging\u003C/code>. Each closed row shows a sentence, a figure and a small visual\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/glance.ts\">\u003Ccode>glance.ts\u003C/code>\u003C/a>): from \u003Ccode>traceability.json\u003C/code> for\nProduct Vision (MVP outcomes), User Stories (stories Done) and Acceptance\nTests (criteria of Done stories with a test), from the iteration&#39;s\n\u003Ccode>ai-log/\u003C/code> for AI critique, and otherwise the claim section&#39;s first sentence\nand its links. A row opens in place (a native \u003Ccode>&lt;details&gt;\u003C/code>, so by keyboard\ntoo) to its claim section, so the evidence links are the claim&#39;s own, never\ntyped in the site. Each relative link becomes a permalink to the tag, or on\n\u003Ccode>staging\u003C/code> to the commit; images point at the raw file. A claim section with\na generated view ends in a &quot;See the generated view&quot; block that expands into\nit: User Stories into the story index and the epic map, Acceptance Tests\ninto the matrix, Product Increment into the Product Increment (the MVP\nprogress when there is none); the mapping is \u003Ccode>VIEWS_FOR\u003C/code> in\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/claim.ts\">\u003Ccode>site/src/lib/claim.ts\u003C/code>\u003C/a>. A line with no claim\nsection shows as a gap; a claim section with no line is listed under the\nledger. No score or band is shown. The claim&#39;s headings and its &quot;Start\nhere&quot; link to the site come from the\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/templates/claim.md\">claim template\u003C/a>. The page links \u003Ccode>views.md\u003C/code>,\n\u003Ccode>traceability.json\u003C/code>, \u003Ccode>increment.md\u003C/code> and \u003Ccode>backlog.md\u003C/code> when they were\ngenerated.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Line pages.\u003C/strong> A line&#39;s page is \u003Ccode>lines/&lt;key&gt;/\u003C/code>, built on one template,\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/LinePage.svelte\">\u003Ccode>LinePage.svelte\u003C/code>\u003C/a> (grilling decision 22):\ncrumbs, the line&#39;s number and title, a summary box, figures, the line&#39;s main\nvisual, its gaps (each said plainly, as a \u003Ccode>.pill.gap\u003C/code> count), the links of\nthe line&#39;s claim section (so they match the claim, never typed in the site),\nand a &quot;generated from&quot; bar. Its loader calls \u003Ccode>lineClaim(key)\u003C/code> in\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/line.server.ts\">\u003Ccode>line.server.ts\u003C/code>\u003C/a> for the line and its\nclaim section. To add one: create \u003Ccode>site/src/routes/lines/&lt;key&gt;/\u003C/code> with a\n\u003Ccode>+page.server.ts\u003C/code> returning \u003Ccode>lineClaim('&lt;key&gt;')\u003C/code> plus the line&#39;s data, and a\n\u003Ccode>+page.svelte\u003C/code> that fills \u003Ccode>LinePage\u003C/code>; then point the line&#39;s \u003Ccode>pages\u003C/code> in\n\u003Ccode>LINES\u003C/code> at \u003Ccode>/lines/&lt;key&gt;\u003C/code>, which links it from the home row, and replace the\nold page it supersedes with a redirect.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Acceptance Tests\u003C/strong> (\u003Ccode>lines/acceptance/\u003C/code>). From \u003Ccode>traceability.json\u003C/code>\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/traceability.ts\">\u003Ccode>coverage\u003C/code>\u003C/a>): the share of live ACs of\nDone stories with a test (the home row&#39;s figure), the distinct tests passed,\nand a heat grid of stories coloured by the share of their live ACs with a\ntest. A cell opens its story below, where each AC shows its tests as a count\nper suite that expands to the test ids, each linking its source file at the\ntag or commit and its suite&#39;s run; an AC with no test shows its \u003Ccode>manual:\u003C/code>\nreason, if any, and a gap. The live ACs of Done stories with no test are\nthe page&#39;s gaps. \u003Ccode>traceability/\u003C/code>, the old explorer (grilling Q12), now\nredirects here.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Repository health\u003C/strong> (\u003Ccode>lines/repository/\u003C/code>). From the\n\u003Ca href=\"#github-snapshot\">GitHub snapshot\u003C/a> (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/snapshot.ts\">\u003Ccode>health\u003C/code>\u003C/a>):\nthe pull requests merged in the window, how many someone other than the\nauthor approved, their authors, and the issues closed; then a bar per day of\nmerges, each opening that day&#39;s pull requests below with author, base,\ndates and approvers, and a secondary &quot;GitHub ↗&quot; link. Merged pull requests\nwith no approval, a part the snapshot could not read, or no snapshot at all\nare the page&#39;s gaps.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Staging/Production server\u003C/strong> (\u003Ccode>lines/environments/\u003C/code>). Production and\nstaging, each with its URL from the claim&#39;s links (as the home hero reads\nthem), the branch it deploys from (\u003Ccode>main\u003C/code> and \u003Ccode>staging\u003C/code>), the deploy\nworkflows a push to that branch runs (a job named \u003Ccode>deploy\u003C/code>), the Render\nservices in \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/render.yaml\">\u003Ccode>render.yaml\u003C/code>\u003C/a> on that branch, its latest\ndeploy run and the approvals and required checks a merge into it needs, both\nfrom the \u003Ca href=\"#github-snapshot\">GitHub snapshot\u003C/a>; then the four steps by which a\ntag reaches production (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/pipeline.ts\">\u003Ccode>pipeline.ts\u003C/code>\u003C/a>). A\nmissing URL, deploy workflow or Render service, a red latest deploy, or no\nsnapshot are the page&#39;s gaps.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>CI/CD\u003C/strong> (\u003Ccode>lines/ci/\u003C/code>). Every workflow in \u003Ccode>.github/workflows/\u003C/code> at the build,\nwith its triggers and, from the snapshot, its runs on \u003Ccode>staging\u003C/code> and \u003Ccode>main\u003C/code>\n(a strip of the latest twelve that opens into the list); the required\nstatus checks of the snapshot&#39;s branch rules, each with the pull-request\nworkflow whose job it is; and the share of runs that passed. A required\ncheck no workflow runs, a workflow whose latest run failed, or no snapshot\nare the page&#39;s gaps. Neither page calls GitHub at build time.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>User Stories\u003C/strong> (\u003Ccode>lines/stories/\u003C/code>). The stories in this increment: the\nissues on the \u003Ca href=\"#github-snapshot\">GitHub snapshot\u003C/a>&#39;s board titled\n\u003Ccode>USn: title\u003C/code> (a story&#39;s Tasks and the epics are left out), each with its\nassignees and \u003Ccode>Estimate\u003C/code> from the board, its MVP \u003Ccode>outcome\u003C/code> from\n\u003Ccode>traceability.json\u003C/code>, and its live ACs linking the Acceptance Tests page\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/stories.ts\">\u003Ccode>stories.ts\u003C/code>\u003C/a>). Stories closed as not planned\nare counted, not listed. Then the velocity per iteration from\n\u003Ccode>iterations.json\u003C/code>: done of committed, in points from iteration 3 and in\nitems before, each unit scaled on its own because they do not compare;\niteration 0, with no board, shows as &quot;no board&quot;. Iterations 0 to the one\nbefore last link their claims on their tags; no \u003Ccode>/iter-1/\u003C/code> to \u003Ccode>/iter-3/\u003C/code> is\nbuilt (grilling decision 20). A story missing an assignee, an estimate, an\noutcome or ACs, a missing board or snapshot, or no \u003Ccode>iterations.json\u003C/code> are the\npage&#39;s gaps. The Iterations page links here and keeps each iteration&#39;s\ndetail.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Product Vision\u003C/strong> (\u003Ccode>lines/vision/\u003C/code>). From the vision and MVP documents\nthe claim&#39;s Product Vision section links, read at the tag\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/vision.ts\">\u003Ccode>vision.ts\u003C/code>\u003C/a>): the vision board&#39;s fields (the\n\u003Ccode>###\u003C/code> blocks of \u003Ccode>## Product Vision Board\u003C/code>, without the template&#39;s prompts),\nits \u003Ccode>## Non-goals\u003C/code>, and the list under the MVP&#39;s \u003Ccode>## MVP Outcomes\u003C/code>, each\nlinking its rendered document. A board field of the\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/templates/product-vision-board.md\">template\u003C/a> that is missing, a missing\nnon-goals section, or an unlinked document is a gap. Then the ADR index:\nevery \u003Ccode>docs/adr/\u003C/code> file at the tag with its title and status, from its\nfrontmatter \u003Ccode>status:\u003C/code>, else a \u003Ccode>&gt; Superseded by ADR N\u003C/code> or \u003Ccode>&gt; Partly superseded by ADR N\u003C/code> banner, else accepted; a superseded ADR links the one\nthat superseded it.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Unit Tests\u003C/strong> (\u003Ccode>lines/unit/\u003C/code>). From the first Markdown file the claim&#39;s\nUnit Tests section links, the testing document\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/unit.ts\">\u003Ccode>testingReport\u003C/code>\u003C/a>): its \u003Ccode>## Testing policy\u003C/code> and its\n\u003Ccode>### Coverage\u003C/code> metrics report, rendered side by side, with figures from the\ncoverage tables (branch coverage of the domain services, weighted by\nbranches, and of each suite). Its gaps are the policy&#39;s &quot;Known gaps&quot; line,\none per issue, and every file the report shows at 0% of lines. Tests per\npull request are a stated gap until a snapshot lists them; the page links\nthe compare from the previous tag instead.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Product Increment\u003C/strong> (\u003Ccode>lines/increment/\u003C/code>). The MVP progress, the stories\ndelivered, how many have a recording and the known debt, as figures; then\nthe MVP burn-up; then one card per row of \u003Ccode>increment.json\u003C/code>&#39;s \u003Ccode>delivered\u003C/code>\n(so a dropped story is not there), with its status, outcome, issue, route,\nknown debt and recording. A delivered story without a recording is a gap.\n\u003Ccode>progress/\u003C/code> and \u003Ccode>gallery/\u003C/code> now redirect here.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>AI critique\u003C/strong> (\u003Ccode>lines/ai/\u003C/code>). The group&#39;s disclosure, the\n\u003Ccode>iNN.d010-ai-critique.md\u003C/code> the claim&#39;s AI critique section links: its\nsummary, and its &quot;Key human decision&quot; and &quot;A concrete miss&quot; sections in\nfull, each linking its section of the rendered disclosure. Below, the\nAI-log timeline: every raw entry of the claim&#39;s iteration\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/ai-log.md\">\u003Ccode>docs/ai-log.md\u003C/code>\u003C/a>), oldest first by file name, each opening as\na rendered page and tagged when it records a human decision or a miss\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/ailog.ts\">\u003Ccode>ailog.ts\u003C/code>\u003C/a>). Gaps: no disclosure, no summary,\na missing section, or a miss that links no commit or pull request. No score\nis shown.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>MVP burn-up\u003C/strong> (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/Burnup.svelte\">\u003Ccode>Burnup.svelte\u003C/code>\u003C/a>). It plots, per tag, the stories Done and the\nstories in scope, the denominator, so a drop reads as scope growth (grilling\nQ25, Q25b). Its headline is this ref&#39;s MVP progress, &quot;N of M stories&quot;.\nIterations 0 to 3 are points only, parsed from the \u003Ccode>### USn: title — Status\u003C/code>\nheadings of each tag&#39;s \u003Ccode>i0N.d003-user-stories.md\u003C/code>, with the same scope rule:\nthose documents predate \u003Ccode>outcome\u003C/code>, so each story&#39;s \u003Ccode>outcome\u003C/code> comes from\ntoday&#39;s \u003Ccode>docs/stories/USn.md\u003C/code> by id, and \u003Ccode>stretch\u003C/code>, a GitHub label, is not\napplied; a tag without such headings, like \u003Ccode>iter-0\u003C/code>, is skipped. The site\nand publish workflows fetch the \u003Ccode>iter-*\u003C/code> tags for this. From \u003Ccode>iter-4\u003C/code> on,\neach point is that directory&#39;s \u003Ccode>traceability.json\u003C/code>, read at view time from\n\u003Ccode>versions.json\u003C/code> like the switcher; each tag is fetched on its own, and one\nthat fails reads &quot;not available&quot; while the others still plot. A tag&#39;s row\nreads like the headline. Each point links its tag&#39;s \u003Ccode>CLAIM.md\u003C/code>. The parser is\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/burnup.ts\">\u003Ccode>site/src/lib/burnup.ts\u003C/code>\u003C/a>; the frozen points come\nfrom \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/burnup.server.ts\">\u003Ccode>burnup.server.ts\u003C/code>\u003C/a>.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Iterations page\u003C/strong> (\u003Ccode>iterations/\u003C/code>). Per iteration, each in its own\nsection (grilling Q25b, views 2 and 3): done of planned, the items added\nmid-iteration apart, each split into value (stories), enabling (issue type\nTask outside a story), bugs (issue type Bug) and unclassified (any other\nissue that is no story or epic); the items dropped; the carry-over; and a\nflow chart of what was closed per day, by \u003Ccode>closedAt\u003C/code>. From iteration 3 on\nthe figures are points, the board&#39;s \u003Ccode>Estimate\u003C/code>, so iteration 3 and 4 points\nare different scales and no figure compares iterations; each cell says how\nmany items have no \u003Ccode>Estimate\u003C/code>. Iterations 1 and 2 (boards \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/22\">#22\u003C/a> and \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/24\">#24\u003C/a>) had\nno Estimates, so their panel counts items.\u003C/p>\n\u003Cul>\n\u003Cli>\u003Cstrong>Start date.\u003C/strong> An iteration&#39;s start is the line \u003Ccode>Start: YYYY-MM-DD\u003C/code> in\nits backlog doc, \u003Ccode>docs/iterations/N/iNN.d008-iteration-backlog.md\u003C/code>,\nwritten by hand at planning: the last day of planning. An item is\nplanned when it was on the board (project-item \u003Ccode>createdAt\u003C/code>) by the end\nof that day, UTC; later items are added mid-iteration. A backlog doc\nwithout the line shows no planned/added split, never a guessed one.\u003C/li>\n\u003Cli>\u003Cstrong>End.\u003C/strong> An iteration ends when its board is closed. An item is done\nwhen closed as completed before that. An item closed as not planned or\nduplicate before that stays in its group, is never done, and is listed\nas dropped; one closed later carries over, like an open one.\u003C/li>\n\u003Cli>\u003Cstrong>Flow.\u003C/strong> It runs from the board&#39;s creation day (or an earlier day a\ncounted item was closed) to the board&#39;s close, or today while open, so\nits total equals done.\u003C/li>\n\u003C/ul>\n\u003Cp>A Task under a story is never counted on its own. On tag \u003Ccode>iter-N\u003C/code> the page\nshows iterations 1 to N, with the start dates of that tag&#39;s backlog docs.\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/iteration_panel.py\">\u003Ccode>scripts/iteration_panel.py\u003C/code>\u003C/a> reads the\nboards through \u003Ccode>PROJECT_TOKEN\u003C/code>; when it cannot, it warns and the page says\nthe panel is not available.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Documents\u003C/strong> (\u003Ccode>docs/&lt;repo path without .md&gt;/\u003C/code>, \u003Ca class=\"chip\" href=\"../../../docs/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract/\">ADR 0017\u003C/a>). Every Markdown\nfile the claim links, relative or as a \u003Ccode>blob\u003C/code> link at any ref, every ADR in\n\u003Ccode>docs/adr/\u003C/code>, and every raw AI-log entry of the claim&#39;s iteration, gets a page\nbuilt from the checkout being published: the tag, or on \u003Ccode>staging\u003C/code> the\ncommit. A frontmatter block (an ADR&#39;s \u003Ccode>status:\u003C/code>) is left out. The page opens with the document&#39;s \u003Ccode>## Summary\u003C/code>\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary\">format\u003C/a>), or a gap when it\nhas none; every other \u003Ccode>##\u003C/code> section starts collapsed, and a link to a\nsection or a heading inside one opens it. A contents list follows the\nreader on a wide screen and sits above the document on a phone. Tables\nsort by any column, fenced code is highlighted at build time\n(highlight.js), relative links become permalinks as on the front page, and\none &quot;source on \u003Ccode>ref\u003C/code>&quot; link leads to the file on GitHub. House components\nreplace plain Markdown: story ids (\u003Ccode>US12\u003C/code>), issue and PR numbers (\u003Ccode>#179\u003C/code>),\nretrospective items (\u003Ccode>I3-DD2\u003C/code>), ADR references (\u003Ccode>ADR 0003\u003C/code>) and repo paths\nin code become chips that open the referenced document&#39;s page in the site\nwhen it has one, else the file at the ref (issues and PRs open on GitHub);\nGitHub alerts (\u003Ccode>&gt; [!NOTE]\u003C/code>) render as styled boxes; a table cell or\nparagraph holding only a list of more than three test ids collapses to its\ncount; and an SVG diagram, shown as an image or linked from a paragraph,\nappears inline and opens full screen to zoom. The renderer is\n\u003Ccode>renderDocument\u003C/code> in \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/document.ts\">\u003Ccode>site/src/lib/document.ts\u003C/code>\u003C/a>,\nthe one Markdown-to-page pipeline; \u003Ccode>claimDocuments\u003C/code> lists the documents and\n\u003Ccode>documentRoute\u003C/code> gives a document&#39;s page.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>API reference\u003C/strong> (\u003Ccode>api/&lt;repo path without .yaml&gt;/\u003C/code>, \u003Ca class=\"chip\" href=\"../../../docs/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract/\">ADR 0017\u003C/a>). Every\nOpenAPI file (\u003Ccode>*openapi*.yaml\u003C/code>) the claim links gets a page built from the\nsame checkout: the API&#39;s title, version, description and servers, then each\nendpoint with its method, path, parameters, request body and responses,\nevery \u003Ccode>$ref\u003C/code> resolved into nested fields, and the same &quot;source on \u003Ccode>ref\u003C/code>&quot;\nlink. It is parsed at build time (the \u003Ccode>yaml\u003C/code> package) and laid out in the\nsite&#39;s tokens, not a third-party viewer.\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/openapi.ts\">\u003Ccode>site/src/lib/openapi.ts\u003C/code>\u003C/a> has\n\u003Ccode>apiReference\u003C/code>, \u003Ccode>claimApis\u003C/code> and \u003Ccode>apiRoute\u003C/code>.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Version switcher.\u003C/strong> It lists \u003Ccode>/staging/\u003C/code> and each \u003Ccode>/iter-N/\u003C/code> from \u003Ccode>iter-4\u003C/code>\non (grilling Q23), read from \u003Ccode>versions.json\u003C/code> at view time, so a frozen\ndirectory still lists later tags.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Sprint Retrospective\u003C/strong> (\u003Ccode>lines/retrospective/\u003C/code>, grilling Q12). The\nretrospective chain: every \u003Ccode>I&lt;N&gt;-DD&lt;k&gt;\u003C/code> action in a retrospective&#39;s &quot;Do\ndifferently&quot; table, and every previous action its &quot;What went well&quot; table\nrates (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/templates/retrospective.md\">format\u003C/a>), grouped by iteration, with its\nProblem, Evidence and Owner, its outcome linked to that row&#39;s table in\niteration N+1, and its change: the \u003Ccode>iter-N...iter-(N+1)\u003C/code> compare, up to this\nbuild&#39;s commit while N+1 is the latest retrospective&#39;s iteration. A field the\nretrospective does not record (iteration 3 wrote its actions as bullets)\nshows as &quot;not recorded&quot; and is a gap, as are the previous iteration&#39;s\nunrated actions and a latest retrospective with no \u003Ccode>**Next action:**\u003C/code>. The\nsummary names the latest real next action. A carried-forward action links\nback to its old id. \u003Ccode>retrospectives/\u003C/code>, the old chain, redirects here. The\nparser is \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/retro.ts\">\u003Ccode>site/src/lib/retro.ts\u003C/code>\u003C/a>.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Story recordings\u003C/strong> (grilling Q12). Each delivered story&#39;s recording from\nthe \u003Ccode>screenshots\u003C/code> branch the \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/stories.yml\">Stories workflow\u003C/a>\nwrites, as \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/product_increment.py\">\u003Ccode>scripts/product_increment.py\u003C/code>\u003C/a> read it into \u003Ccode>increment.json\u003C/code>&#39;s\n\u003Ccode>gifs\u003C/code>. A card shows the recording&#39;s still, its last frame, and plays the GIF on hover, on\ntap and while in view; under \u003Ccode>prefers-reduced-motion\u003C/code> only a click plays it\n(\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/StoryRecording.svelte\">\u003Ccode>StoryRecording.svelte\u003C/code>\u003C/a>, which\nevery page showing a recording uses). A recording from a gallery without\nstills shows a play button instead. A story without a GIF is listed with\nnone; when the gallery could not be read, no recordings show.\u003C/p>\n\u003C/li>\n\u003Cli>\u003Cp>\u003Cstrong>Link check.\u003C/strong> lychee checks the built directory before the push, offline:\nthe site&#39;s own files and anchors, and the repo&#39;s \u003Ccode>blob\u003C/code>, \u003Ccode>raw\u003C/code> and \u003Ccode>tree\u003C/code>\nlinks remapped to the checkout being published. Those are the claim&#39;s\npermalinks to the tag or commit, the views&#39; links to \u003Ccode>staging\u003C/code> or \u003Ccode>iter-N\u003C/code>,\nand the claim&#39;s own absolute \u003Ccode>iter-N\u003C/code> links, which\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/docs-links.yml\">Docs links\u003C/a> remaps the same way. A\ndead link fails the run and nothing is published. It leaves unchecked:\u003C/p>\n\u003Cul>\n\u003Cli>issue, pull request, Actions run, compare and board URLs, and other\nexternal links;\u003C/li>\n\u003Cli>repo links pinned to another commit;\u003C/li>\n\u003Cli>the version switcher&#39;s links and the burn-up&#39;s points from \u003Ccode>iter-4\u003C/code> on,\nwhich the browser builds from \u003Ccode>versions.json\u003C/code>;\u003C/li>\n\u003Cli>links inside raw HTML in the claim, which the site does not rewrite.\u003C/li>\n\u003C/ul>\n\u003C/li>\n\u003C/ul>\n\u003Cp>Build it locally from \u003Ccode>site/\u003C/code> with \u003Ccode>pnpm install\u003C/code> and \u003Ccode>pnpm build\u003C/code>. Without\nthe \u003Ccode>SITE_*\u003C/code> variables the publish job sets, it renders this checkout&#39;s latest\nclaim with no generated views. A new page is one folder under\n\u003Ccode>site/src/routes/\u003C/code>: the root layout adds the version switcher and the page\nstyles, and \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/src/lib/env.ts\">\u003Ccode>site/src/lib/env.ts\u003C/code>\u003C/a> reads the\n\u003Ccode>SITE_*\u003C/code> variables.\u003C/p>\n\u003Cp>\u003Ccode>pnpm screenshots\u003C/code> builds the site from the views pinned in \u003Ccode>site/e2e/views/\u003C/code>\n(copies of \u003Ccode>staging\u003C/code>&#39;s) and captures every page in \u003Ccode>build/\u003C/code> at desktop and\nmobile width, light and dark (\u003Ccode>prefers-color-scheme\u003C/code> emulation), into\n\u003Ccode>site/showcase/\u003C/code>. It emulates reduced motion, so recordings stay on their\nstills, and serves every still from \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/e2e/views/still.png\">\u003Ccode>site/e2e/views/still.png\u003C/code>\u003C/a>, so captures\nneed no network. \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/screenshots.yml\">\u003Ccode>screenshots.yml\u003C/code>\u003C/a>\nruns it on the base and the PR. A new route is captured with no edit; an\ninteractive state, such as an expanded section, needs its own capture in\n\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/site/e2e/screens.showcase.ts\">\u003Ccode>site/e2e/screens.showcase.ts\u003C/code>\u003C/a>. Refresh the pinned views when a page needs\nfields they lack.\u003C/p>\n"},{title:"Ruleset",id:"ruleset",html:"\u003Cp>The \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/rules/28493042\">\u003Ccode>staging and main\u003C/code> ruleset\u003C/a>\ntargets \u003Ccode>staging\u003C/code> and \u003Ccode>main\u003C/code>. A change reaches a targeted branch only through a\npull request that has:\u003C/p>\n\u003Cul>\n\u003Cli>at least 1 approval from someone other than the PR&#39;s author;\u003C/li>\n\u003Cli>the required checks \u003Ccode>test\u003C/code> (Backend CI), \u003Ccode>verify\u003C/code> (Frontend CI), \u003Ccode>e2e\u003C/code>\n(E2E), \u003Ccode>lychee\u003C/code> (Docs links) and \u003Ccode>traceability\u003C/code> (Traceability) passing,\neach from GitHub Actions.\u003C/li>\n\u003C/ul>\n\u003Cp>The bypass list is empty, so admins follow the same rules. Nobody can push\nto a targeted branch directly. GitHub reports a job skipped by its \u003Ccode>changes\u003C/code>\nfilter as success, so a docs-only PR merges once approved. All three merge\nmethods are allowed. The promotion from \u003Ccode>staging\u003C/code> to \u003Ccode>main\u003C/code> uses a merge\ncommit. The PR branch does not have to be up to date with its base.\u003C/p>\n"},{title:"Deployment",id:"deployment",html:"\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>Branch or tag\u003C/th>\n\u003Cth>Frontend\u003C/th>\n\u003Cth>Backend\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>PR branch\u003C/td>\n\u003Ctd>Not deployed. E2E runs the app in CI.\u003C/td>\n\u003Ctd>Not deployed\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>staging\u003C/code>\u003C/td>\n\u003Ctd>Worker \u003Ccode>les-frontend-staging\u003C/code>, by \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/deploy-staging.yml\">\u003Ccode>deploy-staging.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Render \u003Ccode>les-backend-staging\u003C/code>, by \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/render.yaml\">\u003Ccode>render.yaml\u003C/code>\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>main\u003C/code>\u003C/td>\n\u003Ctd>Worker \u003Ccode>les-frontend\u003C/code>, by \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/deploy.yml\">\u003Ccode>deploy.yml\u003C/code>\u003C/a>\u003C/td>\n\u003Ctd>Render \u003Ccode>les-backend\u003C/code>, by \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/render.yaml\">\u003Ccode>render.yaml\u003C/code>\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>iter-N\u003C/code> tag\u003C/td>\n\u003Ctd>Tags the promotion&#39;s merge commit on \u003Ccode>main\u003C/code>, which production runs\u003C/td>\n\u003Ctd>Same\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>\u003Cstrong>Frontend.\u003C/strong> Both workflows build the SvelteKit app and run \u003Ccode>wrangler deploy\u003C/code>\n(staging with \u003Ccode>--env staging\u003C/code>), using the \u003Ccode>CLOUDFLARE_API_TOKEN\u003C/code> and\n\u003Ccode>CLOUDFLARE_ACCOUNT_ID\u003C/code> secrets. They run only when the push changes\n\u003Ccode>frontend/\u003C/code> or the workflow; a manual run deploys anyway. Each environment&#39;s\nsettings are in \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/frontend/wrangler.jsonc\">\u003Ccode>frontend/wrangler.jsonc\u003C/code>\u003C/a>.\u003C/p>\n\u003Cp>\u003Cstrong>Backend.\u003C/strong> The backend is not deployed by a GitHub Action. Render reads the\nBlueprint in \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/render.yaml\">\u003Ccode>render.yaml\u003C/code>\u003C/a>: one web service per branch, each\nwith \u003Ccode>autoDeployTrigger: checksPass\u003C/code>. On a push that changes \u003Ccode>backend/\u003C/code> (the\n\u003Ccode>rootDir\u003C/code>), Render waits until the commit&#39;s GitHub checks pass, Backend CI\nincluded, then builds and starts the new version. If a check fails, Render\nkeeps the previous version. Render shows its deploys in its own dashboard, not\nin the Actions tab.\u003C/p>\n\u003Cp>\u003Cstrong>How a tag reaches production.\u003C/strong>\u003C/p>\n\u003Col>\n\u003Cli>Feature PRs merge into \u003Ccode>staging\u003C/code>. Staging redeploys and is checked there.\u003C/li>\n\u003Cli>A PR from \u003Ccode>staging\u003C/code> into \u003Ccode>main\u003C/code> promotes it, merged with a merge commit.\u003C/li>\n\u003Cli>The push to \u003Ccode>main\u003C/code> runs \u003Ccode>deploy.yml\u003C/code> if \u003Ccode>frontend/\u003C/code> changed, and Backend CI\nif \u003Ccode>backend/\u003C/code> changed, after which Render deploys \u003Ccode>les-backend\u003C/code>.\u003C/li>\n\u003Cli>Tag \u003Ccode>iter-N\u003C/code> goes on that merge commit on \u003Ccode>main\u003C/code>, so the tag is what\nproduction runs. No manual script deploys anything.\u003C/li>\n\u003C/ol>\n"},{title:"Story status and MVP progress",id:"story-status-and-mvp-progress",html:"\u003Cp>\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/scripts/traceability.py\">\u003Ccode>scripts/traceability.py\u003C/code>\u003C/a> derives each story&#39;s\nstatus; nobody types it (grilling Q15, Q26). With \u003Ccode>--github\u003C/code>, it reads the\nstory issues and the current iteration&#39;s project (the open &quot;Group 8 —\nIteration&quot; project with the highest number) through \u003Ccode>gh\u003C/code>, with the\n\u003Ccode>PROJECT_TOKEN\u003C/code> secret in CI (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/agents/issue-tracker.md#board-access-from-workflows-project_token\">board access\u003C/a>).\nWithout that token, a story with an issue shows \u003Ccode>Unknown\u003C/code>.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>Story\u003C/th>\n\u003Cth>Status\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>Issue closed as completed\u003C/td>\n\u003Ctd>\u003Ccode>Done\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>Issue closed as not planned (or as a duplicate)\u003C/td>\n\u003Ctd>\u003Ccode>Obsolete\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>Issue open, labelled \u003Ccode>stretch\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>Later\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>Issue open, not on the current iteration&#39;s project, or \u003Ccode>Not Planned\u003C/code> there\u003C/td>\n\u003Ctd>\u003Ccode>Later\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>Issue open, \u003Ccode>To do\u003C/code> on the current iteration&#39;s project\u003C/td>\n\u003Ctd>\u003Ccode>Next\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>Issue open, \u003Ccode>In progress\u003C/code>, \u003Ccode>In review\u003C/code> or \u003Ccode>Done\u003C/code> on it\u003C/td>\n\u003Ctd>\u003Ccode>In progress\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>No \u003Ccode>issue:\u003C/code> in the story file\u003C/td>\n\u003Ctd>its frozen \u003Ccode>status:\u003C/code>\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>MVP progress is the stories \u003Ccode>Done\u003C/code> out of the stories that have an \u003Ccode>outcome\u003C/code>\nand are not \u003Ccode>Obsolete\u003C/code>, \u003Ccode>Later\u003C/code> or labelled \u003Ccode>stretch\u003C/code> (grilling Q2, Q25), per\noutcome and overall. Each figure is written &quot;N of M stories&quot;, never a bare\npercentage. While a story it would count is \u003Ccode>Unknown\u003C/code>, the figure is not\navailable: the summary says how many stories&#39; issue states could not be read\nrather than show a deflated count. An \u003Ccode>Obsolete\u003C/code> story&#39;s ACs are not gaps.\u003C/p>\n\u003Ch3 id=\"the-json-output\">The JSON output\u003C/h3>\n\u003Cp>\u003Ccode>--json &lt;file&gt;\u003C/code> writes what the publish job and the site read:\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>Field\u003C/th>\n\u003Cth>Value\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>\u003Ccode>stories[]\u003C/code>\u003C/td>\n\u003Ctd>One per \u003Ccode>docs/stories/USn.md\u003C/code>, in id order.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>stories[].id\u003C/code>, \u003Ccode>.title\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>US58\u003C/code>, \u003Ccode>Confirm my email\u003C/code>.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>stories[].frontmatter\u003C/code>\u003C/td>\n\u003Ctd>The story file&#39;s frontmatter as strings (\u003Ccode>outcome\u003C/code>, \u003Ccode>epic\u003C/code>, \u003Ccode>issue\u003C/code>, \u003Ccode>route\u003C/code>, \u003Ccode>amends\u003C/code>, a legacy \u003Ccode>status\u003C/code>), without \u003Ccode>manual\u003C/code>.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>stories[].status\u003C/code>\u003C/td>\n\u003Ctd>The derived status: \u003Ccode>Done\u003C/code>, \u003Ccode>Obsolete\u003C/code>, \u003Ccode>Later\u003C/code>, \u003Ccode>Next\u003C/code>, \u003Ccode>In progress\u003C/code> or \u003Ccode>Unknown\u003C/code>.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>stories[].stretch\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>true\u003C/code> when the story&#39;s issue is labelled \u003Ccode>stretch\u003C/code>.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>stories[].acs[]\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>id\u003C/code>, \u003Ccode>superseded\u003C/code>, \u003Ccode>live\u003C/code> (counted in the matrix), \u003Ccode>manual\u003C/code> (the reason, or \u003Ccode>null\u003C/code>) and \u003Ccode>tests[]\u003C/code>, each with \u003Ccode>suite\u003C/code> (\u003Ccode>backend\u003C/code> or \u003Ccode>e2e\u003C/code>), \u003Ccode>name\u003C/code>, \u003Ccode>result\u003C/code> (\u003Ccode>passed\u003C/code>, \u003Ccode>failed\u003C/code>, \u003Ccode>skipped\u003C/code> or \u003Ccode>no result yet\u003C/code>) and \u003Ccode>file\u003C/code>, the test&#39;s repo path: from the source for a scanned test, from the JUnit classname for one with a result (pytest runs in \u003Ccode>backend/\u003C/code>, Playwright&#39;s \u003Ccode>testDir\u003C/code> is \u003Ccode>e2e\u003C/code>).\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>progress.available\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>false\u003C/code> when a story in scope is \u003Ccode>Unknown\u003C/code>: then \u003Ccode>done\u003C/code> undercounts, so show no figure.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>progress.overall\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>{&quot;done&quot;: N, &quot;total&quot;: M, &quot;unknown&quot;: U}\u003C/code> for the MVP; \u003Ccode>U\u003C/code> is the stories in scope that are \u003Ccode>Unknown\u003C/code>.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>progress.outcomes\u003C/code>\u003C/td>\n\u003Ctd>The same per outcome: \u003Ccode>{&quot;O1&quot;: {&quot;done&quot;: N, &quot;total&quot;: M, &quot;unknown&quot;: U}, …}\u003C/code>, for the outcomes with a story in scope; an outcome with \u003Ccode>U\u003C/code> above 0 has no figure.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>gaps[]\u003C/code>\u003C/td>\n\u003Ctd>Each live AC with no test: \u003Ccode>story\u003C/code>, \u003Ccode>ac\u003C/code>, \u003Ccode>manual\u003C/code>.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>errors[]\u003C/code>\u003C/td>\n\u003Ctd>The messages that fail the check.\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>junit\u003C/code>\u003C/td>\n\u003Ctd>Per suite with results: the \u003Ccode>key\u003C/code>, \u003Ccode>run_id\u003C/code>, \u003Ccode>head_sha\u003C/code> and \u003Ccode>event\u003C/code> (\u003Ccode>pull_request\u003C/code>, \u003Ccode>push\u003C/code>, or empty when not given) they came from.\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

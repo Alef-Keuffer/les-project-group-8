@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Decide the testing policy and coverage report: staging</title>
+		<link href="../../../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/iterations/3/ai-log/2026-11-25-1028Z-testing-policy-grilling.md</code></p> <h1 class="svelte-1sgezia">Decide the testing policy and coverage report</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#tickets" class="svelte-1sgezia">Tickets</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><ul>
+<li><strong>Who:</strong> Alef Keuffer.</li>
+<li><strong>Tools:</strong> Claude Code (Claude Opus 5.5), <code>grill-with-docs</code> skill (<code>grilling</code> + <code>domain-modeling</code>).</li>
+<li><strong>Outcome:</strong> The <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/assets/iterations/3/grilling-testing-policy-and-coverage.md">grilling record</a> for closing the Unit Tests gap; issues <a href="https://github.com/MESW-LES-2627/les-project-group-8/issues/195">#195</a>–<a href="https://github.com/MESW-LES-2627/les-project-group-8/issues/198">#198</a> filed to decide later; <a href="https://github.com/MESW-LES-2627/les-project-group-8/issues/179">#179</a>–<a href="https://github.com/MESW-LES-2627/les-project-group-8/issues/182">#182</a> assigned.</li>
+<li><strong>Delegated:</strong> Read the rubric, CI workflows and <code>i03.d004-testing.md</code>; asked the questions with recommended answers; filed the issues and wrote the record.</li>
+<li><strong>What we decided ourselves, and why:</strong> Coverage measures what each layer is responsible for, instead of the AI&#39;s &quot;measure everything&quot;, with exclusions matching the policy so the number isn&#39;t circular. Hand checks don&#39;t count as coverage: the JWKS caching gets an automated test, and migration data preservation becomes an issue. Codecov, mutation testing and branch protection are deferred to issues.</li>
+<li><strong>Where it was wrong:</strong> The handoff said there was no testing policy; d004 already named several untested parts, just without a rule. The AI also first proposed leaving the JWKS methods as known misses &quot;checked by hand&quot;, which Alef rejected (Q13–Q14 in the record).</li>
+<li><strong>How we checked:</strong> Checked the record&#39;s links and the issue numbers after filing.</li>
+</ul>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="tickets" class="svelte-1sgezia">Tickets</h2></summary> <!----><ul>
+<li><strong>Outcome:</strong> Tickets <a href="https://github.com/MESW-LES-2627/les-project-group-8/issues/200">#200</a>–<a href="https://github.com/MESW-LES-2627/les-project-group-8/issues/203">#203</a>, with <code>/to-tickets</code>.</li>
+<li><strong>Delegated:</strong> Split the record into four tickets, file them with points, parents and native blocking edges.</li>
+<li><strong>What we decided ourselves, and why:</strong> Alef asked to relate the tickets to the existing coverage Tasks: backend tickets became sub-issues of <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/185">#185</a>, frontend of <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/186">#186</a>. Alef set the granularity and asked for points.</li>
+<li><strong>Where it was wrong:</strong> Nothing found. Alef&#39;s &quot;<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/187">#187</a>&quot; was a slip for <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/186">#186</a>; the AI checked <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/187">#187</a>&#39;s body before linking anything.</li>
+</ul>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/ai-log/2026-11-25-1028Z-testing-policy-grilling.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/iterations/3/ai-log/2026-11-25-1028Z-testing-policy-grilling.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/ai-log/2026-11-25-1028Z-testing-policy-grilling.md",doc:{title:"Decide the testing policy and coverage report",summary:null,intro:"\u003Cul>\n\u003Cli>\u003Cstrong>Who:\u003C/strong> Alef Keuffer.\u003C/li>\n\u003Cli>\u003Cstrong>Tools:\u003C/strong> Claude Code (Claude Opus 5.5), \u003Ccode>grill-with-docs\u003C/code> skill (\u003Ccode>grilling\u003C/code> + \u003Ccode>domain-modeling\u003C/code>).\u003C/li>\n\u003Cli>\u003Cstrong>Outcome:\u003C/strong> The \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/assets/iterations/3/grilling-testing-policy-and-coverage.md\">grilling record\u003C/a> for closing the Unit Tests gap; issues \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/195\">#195\u003C/a>–\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/198\">#198\u003C/a> filed to decide later; \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/179\">#179\u003C/a>–\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/182\">#182\u003C/a> assigned.\u003C/li>\n\u003Cli>\u003Cstrong>Delegated:\u003C/strong> Read the rubric, CI workflows and \u003Ccode>i03.d004-testing.md\u003C/code>; asked the questions with recommended answers; filed the issues and wrote the record.\u003C/li>\n\u003Cli>\u003Cstrong>What we decided ourselves, and why:\u003C/strong> Coverage measures what each layer is responsible for, instead of the AI&#39;s &quot;measure everything&quot;, with exclusions matching the policy so the number isn&#39;t circular. Hand checks don&#39;t count as coverage: the JWKS caching gets an automated test, and migration data preservation becomes an issue. Codecov, mutation testing and branch protection are deferred to issues.\u003C/li>\n\u003Cli>\u003Cstrong>Where it was wrong:\u003C/strong> The handoff said there was no testing policy; d004 already named several untested parts, just without a rule. The AI also first proposed leaving the JWKS methods as known misses &quot;checked by hand&quot;, which Alef rejected (Q13–Q14 in the record).\u003C/li>\n\u003Cli>\u003Cstrong>How we checked:\u003C/strong> Checked the record&#39;s links and the issue numbers after filing.\u003C/li>\n\u003C/ul>\n",sections:[{title:"Tickets",id:"tickets",html:"\u003Cul>\n\u003Cli>\u003Cstrong>Outcome:\u003C/strong> Tickets \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/200\">#200\u003C/a>–\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/203\">#203\u003C/a>, with \u003Ccode>/to-tickets\u003C/code>.\u003C/li>\n\u003Cli>\u003Cstrong>Delegated:\u003C/strong> Split the record into four tickets, file them with points, parents and native blocking edges.\u003C/li>\n\u003Cli>\u003Cstrong>What we decided ourselves, and why:\u003C/strong> Alef asked to relate the tickets to the existing coverage Tasks: backend tickets became sub-issues of \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/185\">#185\u003C/a>, frontend of \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/186\">#186\u003C/a>. Alef set the granularity and asked for points.\u003C/li>\n\u003Cli>\u003Cstrong>Where it was wrong:\u003C/strong> Nothing found. Alef&#39;s &quot;\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/187\">#187\u003C/a>&quot; was a slip for \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/186\">#186\u003C/a>; the AI checked \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/187\">#187\u003C/a>&#39;s body before linking anything.\u003C/li>\n\u003C/ul>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

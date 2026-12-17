@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Data models: staging</title>
+		<link href="../../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/iterations/3/i03.d006-data-model.md</code></p> <h1 class="svelte-1sgezia">Data models</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#pools-and-bets-issue-29" class="svelte-1sgezia">Pools and Bets (issue #29)</a></li><li class="svelte-1sgezia"><a href="#open-ended-bets-issues-179-and-180" class="svelte-1sgezia">Open-ended Bets (issues #179 and #180)</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><blockquote>
+<p><strong>Frozen.</strong> This is the iteration 3 copy, kept so older links still open. The living data model is <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/data-model.md"><code>docs/data-model.md</code></a>.</p>
+</blockquote>
+<ul>
+<li>See <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/001_init.sql"><code>001_init.sql</code></a>,
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/002_create_pool_fn.sql"><code>002_create_pool_fn.sql</code></a>
+(an unused alternative),
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/003_enable_rls.sql"><code>003_enable_rls.sql</code></a>,
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/003a_create_user_on_signup.sql"><code>003a_create_user_on_signup.sql</code></a>,
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/003b_remove_guest_user.sql"><code>003b_remove_guest_user.sql</code></a>,
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/004_multiple_choice.sql"><code>004_multiple_choice.sql</code></a>,
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/20261104210948_pool_contains_bets.sql"><code>20261104210948_pool_contains_bets.sql</code></a>,
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/20261125120000_open_ended_bets.sql"><code>20261125120000_open_ended_bets.sql</code></a>
+and <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/20261201141000_resolve_open_ended_bets.sql"><code>20261201141000_resolve_open_ended_bets.sql</code></a>.</li>
+<li><a href="https://supabase.com/dashboard/project/xtaralttpdpluhkffryk">Supabase Project (if you have permissions)</a></li>
+</ul>
+<p>The SQL migrations are the reference for tables and constraints. The service
+sets <code>decider_id = creator_id</code>; this is not a database default.</p>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="pools-and-bets-issue-29" class="svelte-1sgezia">Pools and Bets (issue #29)</h2></summary> <!----><p>See <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0004-pools-contain-bets.md">ADR 0004</a> for the design decisions.</p>
+<ul>
+<li><code>pools</code> holds the name, description, creator, decider, creation date and shared
+deadline. A new Pool has no Bets; only its creator can add them before the deadline.</li>
+<li><code>bets.pool_id</code> links each Bet to its Pool. <code>bets</code> holds the statement,
+presentation (<code>radio</code> by default, or <code>dropdown</code>) and optional winning Outcome.</li>
+<li><code>outcomes.bet_id</code> links each option to its Bet.</li>
+<li><code>outcomes.position</code> stores the authored order, starting at 0. The repository
+sorts by it so clients receive options in the order the organizer entered them.</li>
+<li>A Bet has between 2 and 10 options. Uniqueness and non-empty labels are
+enforced by <code>pools/service.py</code>; the frontend mirrors the same rules.</li>
+<li><code>picks</code> stores one answer per <code>(bet_id, user_id)</code>. A second submission
+replaces the row (<code>UNIQUE (bet_id, user_id)</code>), so changing a Pick never
+duplicates it. The participant is the logged-in User from the access token; the
+API refuses a <code>user_id</code> in the body. The service refuses picks once the deadline
+has passed or that Bet already has a winner.</li>
+<li>Composite foreign keys ensure a Pick and a winning Outcome refer to an
+Outcome of the same Bet. Deleting a Pool cascades to its Bets, Outcomes and Picks.</li>
+</ul>
+<p>Row-level security is enabled without policies on <code>users</code>, <code>pools</code>, <code>bets</code>,
+<code>outcomes</code> and <code>picks</code> by migrations 003 and <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/29">#29</a>. Flask connects with the secret
+key, which bypasses RLS (<a class="chip" href="../../../../../docs/docs/adr/0003-flask-is-the-only-door-to-app-tables/">ADR 0003</a>); the frontend never accesses these tables directly.</p>
+<p>The <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/29">#29</a> migration creates one Bet per existing Pool, reusing the old Pool ID.
+It preserves Pool URLs, Outcome/Pick IDs, option order, presentation and winners.
+Applied to the shared database and verified on staging on 2026-11-05.
+No Round table is introduced.</p>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="open-ended-bets-issues-179-and-180" class="svelte-1sgezia">Open-ended Bets (issues #179 and #180)</h2></summary> <!----><ul>
+<li><code>20261125120000_open_ended_bets.sql</code> (<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/179">#179</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US28.md">US28</a>) adds <code>bets.answer_type</code>
+(<code>'choice'</code> by default, or <code>'text'</code>), keeping <code>presentation</code> a choice-only
+concern. On <code>picks</code>, <code>outcome_id</code> becomes nullable and <code>answer_text</code> is added,
+with check constraints ensuring each Pick stores either an <code>outcome_id</code> or an
+<code>answer_text</code> (never both) and that <code>answer_text</code> is 1–500 characters with no
+leading or trailing whitespace.</li>
+<li><code>20261201141000_resolve_open_ended_bets.sql</code> (<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/180">#180</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US33.md">US33</a>) adds
+<code>bets.text_judgements</code> (<code>JSONB</code>) and a stored generated column <code>bets.resolved</code>
+(<code>winning_outcome_id IS NOT NULL OR text_judgements IS NOT NULL</code>), with a
+check constraint ensuring choice Bets keep <code>text_judgements</code> null and text
+Bets keep <code>winning_outcome_id</code> null with <code>text_judgements</code> either null or a
+JSON object.</li>
+</ul>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/i03.d006-data-model.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/iterations/3/i03.d006-data-model.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/i03.d006-data-model.md",doc:{title:"Data models",summary:null,intro:"\u003Cblockquote>\n\u003Cp>\u003Cstrong>Frozen.\u003C/strong> This is the iteration 3 copy, kept so older links still open. The living data model is \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/data-model.md\">\u003Ccode>docs/data-model.md\u003C/code>\u003C/a>.\u003C/p>\n\u003C/blockquote>\n\u003Cul>\n\u003Cli>See \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/001_init.sql\">\u003Ccode>001_init.sql\u003C/code>\u003C/a>,\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/002_create_pool_fn.sql\">\u003Ccode>002_create_pool_fn.sql\u003C/code>\u003C/a>\n(an unused alternative),\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/003_enable_rls.sql\">\u003Ccode>003_enable_rls.sql\u003C/code>\u003C/a>,\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/003a_create_user_on_signup.sql\">\u003Ccode>003a_create_user_on_signup.sql\u003C/code>\u003C/a>,\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/003b_remove_guest_user.sql\">\u003Ccode>003b_remove_guest_user.sql\u003C/code>\u003C/a>,\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/004_multiple_choice.sql\">\u003Ccode>004_multiple_choice.sql\u003C/code>\u003C/a>,\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/20261104210948_pool_contains_bets.sql\">\u003Ccode>20261104210948_pool_contains_bets.sql\u003C/code>\u003C/a>,\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/20261125120000_open_ended_bets.sql\">\u003Ccode>20261125120000_open_ended_bets.sql\u003C/code>\u003C/a>\nand \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/migrations/20261201141000_resolve_open_ended_bets.sql\">\u003Ccode>20261201141000_resolve_open_ended_bets.sql\u003C/code>\u003C/a>.\u003C/li>\n\u003Cli>\u003Ca href=\"https://supabase.com/dashboard/project/xtaralttpdpluhkffryk\">Supabase Project (if you have permissions)\u003C/a>\u003C/li>\n\u003C/ul>\n\u003Cp>The SQL migrations are the reference for tables and constraints. The service\nsets \u003Ccode>decider_id = creator_id\u003C/code>; this is not a database default.\u003C/p>\n",sections:[{title:"Pools and Bets (issue #29)",id:"pools-and-bets-issue-29",html:"\u003Cp>See \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0004-pools-contain-bets.md\">ADR 0004\u003C/a> for the design decisions.\u003C/p>\n\u003Cul>\n\u003Cli>\u003Ccode>pools\u003C/code> holds the name, description, creator, decider, creation date and shared\ndeadline. A new Pool has no Bets; only its creator can add them before the deadline.\u003C/li>\n\u003Cli>\u003Ccode>bets.pool_id\u003C/code> links each Bet to its Pool. \u003Ccode>bets\u003C/code> holds the statement,\npresentation (\u003Ccode>radio\u003C/code> by default, or \u003Ccode>dropdown\u003C/code>) and optional winning Outcome.\u003C/li>\n\u003Cli>\u003Ccode>outcomes.bet_id\u003C/code> links each option to its Bet.\u003C/li>\n\u003Cli>\u003Ccode>outcomes.position\u003C/code> stores the authored order, starting at 0. The repository\nsorts by it so clients receive options in the order the organizer entered them.\u003C/li>\n\u003Cli>A Bet has between 2 and 10 options. Uniqueness and non-empty labels are\nenforced by \u003Ccode>pools/service.py\u003C/code>; the frontend mirrors the same rules.\u003C/li>\n\u003Cli>\u003Ccode>picks\u003C/code> stores one answer per \u003Ccode>(bet_id, user_id)\u003C/code>. A second submission\nreplaces the row (\u003Ccode>UNIQUE (bet_id, user_id)\u003C/code>), so changing a Pick never\nduplicates it. The participant is the logged-in User from the access token; the\nAPI refuses a \u003Ccode>user_id\u003C/code> in the body. The service refuses picks once the deadline\nhas passed or that Bet already has a winner.\u003C/li>\n\u003Cli>Composite foreign keys ensure a Pick and a winning Outcome refer to an\nOutcome of the same Bet. Deleting a Pool cascades to its Bets, Outcomes and Picks.\u003C/li>\n\u003C/ul>\n\u003Cp>Row-level security is enabled without policies on \u003Ccode>users\u003C/code>, \u003Ccode>pools\u003C/code>, \u003Ccode>bets\u003C/code>,\n\u003Ccode>outcomes\u003C/code> and \u003Ccode>picks\u003C/code> by migrations 003 and \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/29\">#29\u003C/a>. Flask connects with the secret\nkey, which bypasses RLS (\u003Ca class=\"chip\" href=\"../../../../../docs/docs/adr/0003-flask-is-the-only-door-to-app-tables/\">ADR 0003\u003C/a>); the frontend never accesses these tables directly.\u003C/p>\n\u003Cp>The \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/29\">#29\u003C/a> migration creates one Bet per existing Pool, reusing the old Pool ID.\nIt preserves Pool URLs, Outcome/Pick IDs, option order, presentation and winners.\nApplied to the shared database and verified on staging on 2026-11-05.\nNo Round table is introduced.\u003C/p>\n"},{title:"Open-ended Bets (issues #179 and #180)",id:"open-ended-bets-issues-179-and-180",html:"\u003Cul>\n\u003Cli>\u003Ccode>20261125120000_open_ended_bets.sql\u003C/code> (\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/179\">#179\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US28.md\">US28\u003C/a>) adds \u003Ccode>bets.answer_type\u003C/code>\n(\u003Ccode>'choice'\u003C/code> by default, or \u003Ccode>'text'\u003C/code>), keeping \u003Ccode>presentation\u003C/code> a choice-only\nconcern. On \u003Ccode>picks\u003C/code>, \u003Ccode>outcome_id\u003C/code> becomes nullable and \u003Ccode>answer_text\u003C/code> is added,\nwith check constraints ensuring each Pick stores either an \u003Ccode>outcome_id\u003C/code> or an\n\u003Ccode>answer_text\u003C/code> (never both) and that \u003Ccode>answer_text\u003C/code> is 1–500 characters with no\nleading or trailing whitespace.\u003C/li>\n\u003Cli>\u003Ccode>20261201141000_resolve_open_ended_bets.sql\u003C/code> (\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/180\">#180\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US33.md\">US33\u003C/a>) adds\n\u003Ccode>bets.text_judgements\u003C/code> (\u003Ccode>JSONB\u003C/code>) and a stored generated column \u003Ccode>bets.resolved\u003C/code>\n(\u003Ccode>winning_outcome_id IS NOT NULL OR text_judgements IS NOT NULL\u003C/code>), with a\ncheck constraint ensuring choice Bets keep \u003Ccode>text_judgements\u003C/code> null and text\nBets keep \u003Ccode>winning_outcome_id\u003C/code> null with \u003Ccode>text_judgements\u003C/code> either null or a\nJSON object.\u003C/li>\n\u003C/ul>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

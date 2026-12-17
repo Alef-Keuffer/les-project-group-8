@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Required checks filter paths inside the job, not with `paths:`: staging</title>
+		<link href="../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/adr/0007-required-checks-filter-paths-inside-the-job.md</code></p> <h1 class="svelte-1sgezia">Required checks filter paths inside the job, not with `paths:`</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#considered-options" class="svelte-1sgezia">Considered options</a></li><li class="svelte-1sgezia"><a href="#consequences" class="svelte-1sgezia">Consequences</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><blockquote>
+<p>Updated: <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/traceability.yml"><code>traceability.yml</code></a>
+(the AC-to-test matrix, <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0014-generated-views-are-published-never-committed.md">ADR 0014</a>)
+is a fourth filtered workflow, and its <code>traceability</code> check is required too.
+The decision is unchanged.</p>
+</blockquote>
+<p>We want a red build to stop a merge, so a ruleset on <code>staging</code> and <code>main</code>
+requires the checks from <code>backend-ci.yml</code>, <code>frontend-ci.yml</code>, <code>e2e.yml</code> and
+<code>docs-links.yml</code>. We also keep CI from running backend, frontend or e2e work on
+PRs that don&#39;t touch those areas. A workflow skipped by <code>paths:</code> leaves its
+required checks &quot;Pending&quot; and blocks the PR forever, while a job skipped by
+<code>if:</code> reports success. So each of the three filtered workflows runs on every PR,
+starts with a small <code>changes</code> job (<code>dorny/paths-filter</code>, no checkout on
+<code>pull_request</code>), and its real jobs carry <code>needs: changes</code> and an <code>if:</code> on its
+output. Don&#39;t move the filter back to <code>paths:</code>: every unrelated PR would block.</p>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="considered-options" class="svelte-1sgezia">Considered options</h2></summary> <!----><ul>
+<li><strong>Drop the filters and run everything on every PR:</strong> simplest, but runs e2e
+on docs-only PRs. Rejected to keep CI efficient.</li>
+<li><strong>Filter as the first step of each existing job, with <code>if:</code> on every later
+step:</strong> about 2–3 s instead of about 5–15 s on a relevant PR, but every step
+needs its own <code>if:</code>, which a new step can easily miss.</li>
+<li><strong>A stub workflow with <code>paths-ignore:</code> and the same job name:</strong> no extra
+latency, but a PR touching both areas reports two checks with one name, and
+the stub&#39;s success can sit next to the real failure.</li>
+<li><strong>No enforcement, &quot;red is a stop&quot; as a team rule:</strong> free, but not enforced.</li>
+</ul>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="consequences" class="svelte-1sgezia">Consequences</h2></summary> <!----><ul>
+<li>A relevant PR waits for the <code>changes</code> job before its real jobs start, about
+5–15 s, mostly runner start-up. An unrelated PR runs only that job.</li>
+<li>The ruleset can require these checks only once the job-level filters are on
+the branch it protects: first <code>staging</code>, then <code>main</code> after the next promotion.</li>
+</ul>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0007-required-checks-filter-paths-inside-the-job.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/adr/0007-required-checks-filter-paths-inside-the-job.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0007-required-checks-filter-paths-inside-the-job.md",doc:{title:"Required checks filter paths inside the job, not with `paths:`",summary:null,intro:"\u003Cblockquote>\n\u003Cp>Updated: \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/.github/workflows/traceability.yml\">\u003Ccode>traceability.yml\u003C/code>\u003C/a>\n(the AC-to-test matrix, \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0014-generated-views-are-published-never-committed.md\">ADR 0014\u003C/a>)\nis a fourth filtered workflow, and its \u003Ccode>traceability\u003C/code> check is required too.\nThe decision is unchanged.\u003C/p>\n\u003C/blockquote>\n\u003Cp>We want a red build to stop a merge, so a ruleset on \u003Ccode>staging\u003C/code> and \u003Ccode>main\u003C/code>\nrequires the checks from \u003Ccode>backend-ci.yml\u003C/code>, \u003Ccode>frontend-ci.yml\u003C/code>, \u003Ccode>e2e.yml\u003C/code> and\n\u003Ccode>docs-links.yml\u003C/code>. We also keep CI from running backend, frontend or e2e work on\nPRs that don&#39;t touch those areas. A workflow skipped by \u003Ccode>paths:\u003C/code> leaves its\nrequired checks &quot;Pending&quot; and blocks the PR forever, while a job skipped by\n\u003Ccode>if:\u003C/code> reports success. So each of the three filtered workflows runs on every PR,\nstarts with a small \u003Ccode>changes\u003C/code> job (\u003Ccode>dorny/paths-filter\u003C/code>, no checkout on\n\u003Ccode>pull_request\u003C/code>), and its real jobs carry \u003Ccode>needs: changes\u003C/code> and an \u003Ccode>if:\u003C/code> on its\noutput. Don&#39;t move the filter back to \u003Ccode>paths:\u003C/code>: every unrelated PR would block.\u003C/p>\n",sections:[{title:"Considered options",id:"considered-options",html:"\u003Cul>\n\u003Cli>\u003Cstrong>Drop the filters and run everything on every PR:\u003C/strong> simplest, but runs e2e\non docs-only PRs. Rejected to keep CI efficient.\u003C/li>\n\u003Cli>\u003Cstrong>Filter as the first step of each existing job, with \u003Ccode>if:\u003C/code> on every later\nstep:\u003C/strong> about 2–3 s instead of about 5–15 s on a relevant PR, but every step\nneeds its own \u003Ccode>if:\u003C/code>, which a new step can easily miss.\u003C/li>\n\u003Cli>\u003Cstrong>A stub workflow with \u003Ccode>paths-ignore:\u003C/code> and the same job name:\u003C/strong> no extra\nlatency, but a PR touching both areas reports two checks with one name, and\nthe stub&#39;s success can sit next to the real failure.\u003C/li>\n\u003Cli>\u003Cstrong>No enforcement, &quot;red is a stop&quot; as a team rule:\u003C/strong> free, but not enforced.\u003C/li>\n\u003C/ul>\n"},{title:"Consequences",id:"consequences",html:"\u003Cul>\n\u003Cli>A relevant PR waits for the \u003Ccode>changes\u003C/code> job before its real jobs start, about\n5–15 s, mostly runner start-up. An unrelated PR runs only that job.\u003C/li>\n\u003Cli>The ruleset can require these checks only once the job-level filters are on\nthe branch it protects: first \u003Ccode>staging\u003C/code>, then \u003Ccode>main\u003C/code> after the next promotion.\u003C/li>\n\u003C/ul>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

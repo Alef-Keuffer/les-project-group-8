@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Sign-up confirms the email address, sent through a team Gmail account: staging</title>
+		<link href="../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/adr/0010-confirm-email-through-a-team-gmail-account.md</code></p> <h1 class="svelte-1sgezia">Sign-up confirms the email address, sent through a team Gmail account</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#considered-options" class="svelte-1sgezia">Considered options</a></li><li class="svelte-1sgezia"><a href="#consequences" class="svelte-1sgezia">Consequences</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><p>&quot;Confirm email&quot; is turned on, so a person who signs up must open the link
+emailed to them before they can log in, and a forgotten password is replaced
+through an emailed link. Supabase&#39;s built-in mailer only delivers to the
+Supabase organization&#39;s team, at about 2 emails per hour, so Supabase Auth
+sends through a custom SMTP sender: the team&#39;s Gmail account
+<code>feup.les.group.8@gmail.com</code>, with an app password. This supersedes
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0002-no-email-confirmation-for-the-demo.md">ADR 0002</a>.</p>
+<p>The emails link to our own <code>/auth/confirm</code> route with a <code>token_hash</code>, which
+calls <code>verifyOtp</code>, rather than relying on the PKCE code exchange that
+<code>@supabase/ssr</code> defaults to. A PKCE link only works in the browser that asked
+for it, so signing up on a laptop and opening the email on a phone would fail.</p>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="considered-options" class="svelte-1sgezia">Considered options</h2></summary> <!----><ul>
+<li><strong>Buy a domain and send through Resend (or Brevo):</strong> a sender on our own
+domain and better deliverability, but it costs money, needs DNS records, and
+adds an account to look after for a course project.</li>
+<li><strong>Gmail SMTP with an app password (chosen):</strong> free and no DNS, but tied to
+one Google account, capped at about 500 emails a day, and Google may throttle
+or block it.</li>
+<li><strong>Keep confirmation off (<a class="chip" href="../../../../docs/docs/adr/0002-no-email-confirmation-for-the-demo/">ADR 0002</a>):</strong> no email at all, which also leaves no
+password reset.</li>
+</ul>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="consequences" class="svelte-1sgezia">Consequences</h2></summary> <!----><ul>
+<li>The app password lives only in the Supabase dashboard, never in the repo.
+Setting it up needs 2-step verification on the team account, and the steps
+are documented so anyone in the team can redo them.</li>
+<li>One Supabase project serves production, staging and local development, so
+each email link returns to the frontend that sent the request
+(<code>{{ .RedirectTo }}</code>), all three origins are on the redirect allowlist, and
+the Site URL, the fallback, is the production frontend. Flipping the
+dashboard switch changes every environment at once; production may run
+briefly with the switch on before its sign-up code catches up.</li>
+<li>Accounts made before the switch stay confirmed, including any made with an
+address nobody owns.</li>
+<li>Sign-up and &quot;forgot password&quot; answer the same way whether or not an Account
+exists for the address, so neither reveals who uses the app.</li>
+<li>Local <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/supabase/config.toml"><code>supabase/config.toml</code></a> mirrors the hosted settings, as
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md">ADR 0005</a> requires, with
+confirmation on, the same 30-per-hour email limit and Mailpit catching the
+emails. Tests that aren&#39;t about accounts create confirmed Accounts through
+the admin API; only the sign-up, confirmation and reset tests open real
+emails in Mailpit.</li>
+<li>If Gmail stops delivering, moving to a domain and a transactional provider
+changes only the dashboard&#39;s SMTP settings, not the code.</li>
+</ul>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0010-confirm-email-through-a-team-gmail-account.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/adr/0010-confirm-email-through-a-team-gmail-account.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0010-confirm-email-through-a-team-gmail-account.md",doc:{title:"Sign-up confirms the email address, sent through a team Gmail account",summary:null,intro:"\u003Cp>&quot;Confirm email&quot; is turned on, so a person who signs up must open the link\nemailed to them before they can log in, and a forgotten password is replaced\nthrough an emailed link. Supabase&#39;s built-in mailer only delivers to the\nSupabase organization&#39;s team, at about 2 emails per hour, so Supabase Auth\nsends through a custom SMTP sender: the team&#39;s Gmail account\n\u003Ccode>feup.les.group.8@gmail.com\u003C/code>, with an app password. This supersedes\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0002-no-email-confirmation-for-the-demo.md\">ADR 0002\u003C/a>.\u003C/p>\n\u003Cp>The emails link to our own \u003Ccode>/auth/confirm\u003C/code> route with a \u003Ccode>token_hash\u003C/code>, which\ncalls \u003Ccode>verifyOtp\u003C/code>, rather than relying on the PKCE code exchange that\n\u003Ccode>@supabase/ssr\u003C/code> defaults to. A PKCE link only works in the browser that asked\nfor it, so signing up on a laptop and opening the email on a phone would fail.\u003C/p>\n",sections:[{title:"Considered options",id:"considered-options",html:"\u003Cul>\n\u003Cli>\u003Cstrong>Buy a domain and send through Resend (or Brevo):\u003C/strong> a sender on our own\ndomain and better deliverability, but it costs money, needs DNS records, and\nadds an account to look after for a course project.\u003C/li>\n\u003Cli>\u003Cstrong>Gmail SMTP with an app password (chosen):\u003C/strong> free and no DNS, but tied to\none Google account, capped at about 500 emails a day, and Google may throttle\nor block it.\u003C/li>\n\u003Cli>\u003Cstrong>Keep confirmation off (\u003Ca class=\"chip\" href=\"../../../../docs/docs/adr/0002-no-email-confirmation-for-the-demo/\">ADR 0002\u003C/a>):\u003C/strong> no email at all, which also leaves no\npassword reset.\u003C/li>\n\u003C/ul>\n"},{title:"Consequences",id:"consequences",html:"\u003Cul>\n\u003Cli>The app password lives only in the Supabase dashboard, never in the repo.\nSetting it up needs 2-step verification on the team account, and the steps\nare documented so anyone in the team can redo them.\u003C/li>\n\u003Cli>One Supabase project serves production, staging and local development, so\neach email link returns to the frontend that sent the request\n(\u003Ccode>{{ .RedirectTo }}\u003C/code>), all three origins are on the redirect allowlist, and\nthe Site URL, the fallback, is the production frontend. Flipping the\ndashboard switch changes every environment at once; production may run\nbriefly with the switch on before its sign-up code catches up.\u003C/li>\n\u003Cli>Accounts made before the switch stay confirmed, including any made with an\naddress nobody owns.\u003C/li>\n\u003Cli>Sign-up and &quot;forgot password&quot; answer the same way whether or not an Account\nexists for the address, so neither reveals who uses the app.\u003C/li>\n\u003Cli>Local \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/supabase/config.toml\">\u003Ccode>supabase/config.toml\u003C/code>\u003C/a> mirrors the hosted settings, as\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md\">ADR 0005\u003C/a> requires, with\nconfirmation on, the same 30-per-hour email limit and Mailpit catching the\nemails. Tests that aren&#39;t about accounts create confirmed Accounts through\nthe admin API; only the sign-up, confirmation and reset tests open real\nemails in Mailpit.\u003C/li>\n\u003Cli>If Gmail stops delivering, moving to a domain and a transactional provider\nchanges only the dashboard&#39;s SMTP settings, not the code.\u003C/li>\n\u003C/ul>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

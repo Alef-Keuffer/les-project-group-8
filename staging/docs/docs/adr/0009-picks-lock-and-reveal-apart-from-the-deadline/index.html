@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Picks lock and reveal apart from the deadline: staging</title>
+		<link href="../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md</code></p> <h1 class="svelte-1sgezia">Picks lock and reveal apart from the deadline</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#considered-options" class="svelte-1sgezia">Considered options</a></li><li class="svelte-1sgezia"><a href="#consequences" class="svelte-1sgezia">Consequences</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><p>A Pool, and each of its Bets, has three moments instead of one deadline. Picks
+freeze at the <strong>Pick lock</strong>, the Bet closes and can be resolved at its
+<strong>deadline</strong>, and its Picks and results go public at the <strong>Reveal</strong>, which the
+Pool&#39;s Pick visibility sets: always, at the Bet&#39;s deadline (the default), at
+the Pool&#39;s deadline, or at a set time. A Bet&#39;s own lock and deadline are
+optional and no later than the Pool&#39;s; its effective time is the earlier of its
+own and the Pool&#39;s, so the Pool&#39;s &quot;now&quot; buttons act on every Bet. We chose this
+so a Creator can freeze Picks at kickoff and still keep them blind, run Bets
+that close on different days, and save the results for one dramatic reveal.
+This supersedes <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0004-pools-contain-bets.md">ADR 0004</a>&#39;s &quot;The Pool&#39;s deadline
+closes Picks for all its Bets.&quot;</p>
+<p>Closing early, locking early and revealing early all set the moment to now; no
+separate flag records them, so the planned time is lost. Moments only move
+forward in effect: a closed Bet never reopens, and a revealed Bet never hides
+again, because its Picks have been seen.</p>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="considered-options" class="svelte-1sgezia">Considered options</h2></summary> <!----><ul>
+<li><strong>One deadline plus close-early:</strong> one moment to reason about, but Picks
+either stay changeable until kickoff or go public at kickoff.</li>
+<li><strong>Pool-level times only:</strong> fewer fields, but a Pool of matches on different
+days must close them all at once.</li>
+<li><strong>A <code>closed_at</code> flag beside the deadline:</strong> keeps the planned deadline, but
+every time check becomes two.</li>
+</ul>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="consequences" class="svelte-1sgezia">Consequences</h2></summary> <!----><ul>
+<li>States are worked out from times, never stored: a Bet is open, locked, closed
+and then revealed; a Pool is open, locked, closed or resolved.</li>
+<li>Until a Bet is revealed, its Resolution counts in no Record or Leaderboard,
+since a result such as &quot;Brazil wins&quot; plus &quot;alef: 1 win&quot; would give away alef&#39;s
+Pick. The Decider still sees a closed Bet&#39;s Picks, to resolve it.</li>
+<li>The Leaderboard appears once any Bet is closed, not at the Pool&#39;s deadline.</li>
+<li>The existing <code>LOCKED</code> status, which meant &quot;past the deadline&quot;, becomes
+<code>CLOSED</code>; <code>LOCKED</code> now means past the Pick lock.</li>
+</ul>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md",doc:{title:"Picks lock and reveal apart from the deadline",summary:null,intro:"\u003Cp>A Pool, and each of its Bets, has three moments instead of one deadline. Picks\nfreeze at the \u003Cstrong>Pick lock\u003C/strong>, the Bet closes and can be resolved at its\n\u003Cstrong>deadline\u003C/strong>, and its Picks and results go public at the \u003Cstrong>Reveal\u003C/strong>, which the\nPool&#39;s Pick visibility sets: always, at the Bet&#39;s deadline (the default), at\nthe Pool&#39;s deadline, or at a set time. A Bet&#39;s own lock and deadline are\noptional and no later than the Pool&#39;s; its effective time is the earlier of its\nown and the Pool&#39;s, so the Pool&#39;s &quot;now&quot; buttons act on every Bet. We chose this\nso a Creator can freeze Picks at kickoff and still keep them blind, run Bets\nthat close on different days, and save the results for one dramatic reveal.\nThis supersedes \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0004-pools-contain-bets.md\">ADR 0004\u003C/a>&#39;s &quot;The Pool&#39;s deadline\ncloses Picks for all its Bets.&quot;\u003C/p>\n\u003Cp>Closing early, locking early and revealing early all set the moment to now; no\nseparate flag records them, so the planned time is lost. Moments only move\nforward in effect: a closed Bet never reopens, and a revealed Bet never hides\nagain, because its Picks have been seen.\u003C/p>\n",sections:[{title:"Considered options",id:"considered-options",html:"\u003Cul>\n\u003Cli>\u003Cstrong>One deadline plus close-early:\u003C/strong> one moment to reason about, but Picks\neither stay changeable until kickoff or go public at kickoff.\u003C/li>\n\u003Cli>\u003Cstrong>Pool-level times only:\u003C/strong> fewer fields, but a Pool of matches on different\ndays must close them all at once.\u003C/li>\n\u003Cli>\u003Cstrong>A \u003Ccode>closed_at\u003C/code> flag beside the deadline:\u003C/strong> keeps the planned deadline, but\nevery time check becomes two.\u003C/li>\n\u003C/ul>\n"},{title:"Consequences",id:"consequences",html:"\u003Cul>\n\u003Cli>States are worked out from times, never stored: a Bet is open, locked, closed\nand then revealed; a Pool is open, locked, closed or resolved.\u003C/li>\n\u003Cli>Until a Bet is revealed, its Resolution counts in no Record or Leaderboard,\nsince a result such as &quot;Brazil wins&quot; plus &quot;alef: 1 win&quot; would give away alef&#39;s\nPick. The Decider still sees a closed Bet&#39;s Picks, to resolve it.\u003C/li>\n\u003Cli>The Leaderboard appears once any Bet is closed, not at the Pool&#39;s deadline.\u003C/li>\n\u003Cli>The existing \u003Ccode>LOCKED\u003C/code> status, which meant &quot;past the deadline&quot;, becomes\n\u003Ccode>CLOSED\u003C/code>; \u003Ccode>LOCKED\u003C/code> now means past the Pick lock.\u003C/li>\n\u003C/ul>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

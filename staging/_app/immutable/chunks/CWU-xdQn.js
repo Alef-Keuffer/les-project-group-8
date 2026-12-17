@@ -1,0 +1,1 @@
+function e(e){let t=decodeURIComponent(e.slice(1)),n=t&&document.getElementById(t);if(n){for(let e=n.closest(`details`);e;e=e.parentElement?.closest(`details`)??null)e.open=!0;n.scrollIntoView()}}export{e as t};

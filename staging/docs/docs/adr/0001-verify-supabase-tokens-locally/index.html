@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Verify Supabase access tokens locally in Flask: staging</title>
+		<link href="../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/adr/0001-verify-supabase-tokens-locally.md</code></p> <h1 class="svelte-1sgezia">Verify Supabase access tokens locally in Flask</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#considered-options" class="svelte-1sgezia">Considered Options</a></li><li class="svelte-1sgezia"><a href="#consequences" class="svelte-1sgezia">Consequences</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><p>The SvelteKit server forwards the logged-in Account&#39;s Supabase access token to Flask as <code>Authorization: Bearer &lt;token&gt;</code>. Flask verifies it itself instead of asking Supabase on every request: it fetches the project&#39;s public signing key once from <code>&lt;SUPABASE_URL&gt;/auth/v1/.well-known/jwks.json</code> (ES256), caches it, and with PyJWT checks the signature, that <code>exp</code> has not passed, and that <code>aud</code> is <code>authenticated</code>. If all three pass, the token&#39;s <code>sub</code> is the trusted id of the User; otherwise Flask answers 401.</p>
+<p>Think of the token as a stamped ID card: Supabase stamps it with a private key only it holds, and the public key lets Flask check the stamp without phoning the issuer. That keeps every request free of an extra Render → Supabase round trip and keeps Flask working if Supabase Auth is briefly unreachable.</p>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="considered-options" class="svelte-1sgezia">Considered Options</h2></summary> <!----><ul>
+<li><strong>Ask Supabase each time</strong> (<code>auth.get_user(token)</code>): always reflects the live state of the Account, but adds a network call and a dependency on Supabase Auth to every authenticated request.</li>
+<li><strong>Legacy HS256 shared secret</strong>: the project has already moved to asymmetric signing keys, and sharing the secret would let Flask mint tokens, not just check them.</li>
+</ul>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="consequences" class="svelte-1sgezia">Consequences</h2></summary> <!----><ul>
+<li>Banning or deleting an Account does not cut off tokens it already holds; they stay valid until they expire (1 hour by default). Acceptable for a class demo; revisit if instant revocation matters.</li>
+<li>When Supabase rotates its signing key, Flask must refetch the key set on an unknown <code>kid</code> instead of only at startup.</li>
+</ul>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0001-verify-supabase-tokens-locally.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/adr/0001-verify-supabase-tokens-locally.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0001-verify-supabase-tokens-locally.md",doc:{title:"Verify Supabase access tokens locally in Flask",summary:null,intro:"\u003Cp>The SvelteKit server forwards the logged-in Account&#39;s Supabase access token to Flask as \u003Ccode>Authorization: Bearer &lt;token&gt;\u003C/code>. Flask verifies it itself instead of asking Supabase on every request: it fetches the project&#39;s public signing key once from \u003Ccode>&lt;SUPABASE_URL&gt;/auth/v1/.well-known/jwks.json\u003C/code> (ES256), caches it, and with PyJWT checks the signature, that \u003Ccode>exp\u003C/code> has not passed, and that \u003Ccode>aud\u003C/code> is \u003Ccode>authenticated\u003C/code>. If all three pass, the token&#39;s \u003Ccode>sub\u003C/code> is the trusted id of the User; otherwise Flask answers 401.\u003C/p>\n\u003Cp>Think of the token as a stamped ID card: Supabase stamps it with a private key only it holds, and the public key lets Flask check the stamp without phoning the issuer. That keeps every request free of an extra Render → Supabase round trip and keeps Flask working if Supabase Auth is briefly unreachable.\u003C/p>\n",sections:[{title:"Considered Options",id:"considered-options",html:"\u003Cul>\n\u003Cli>\u003Cstrong>Ask Supabase each time\u003C/strong> (\u003Ccode>auth.get_user(token)\u003C/code>): always reflects the live state of the Account, but adds a network call and a dependency on Supabase Auth to every authenticated request.\u003C/li>\n\u003Cli>\u003Cstrong>Legacy HS256 shared secret\u003C/strong>: the project has already moved to asymmetric signing keys, and sharing the secret would let Flask mint tokens, not just check them.\u003C/li>\n\u003C/ul>\n"},{title:"Consequences",id:"consequences",html:"\u003Cul>\n\u003Cli>Banning or deleting an Account does not cut off tokens it already holds; they stay valid until they expire (1 hour by default). Acceptable for a class demo; revisit if instant revocation matters.\u003C/li>\n\u003Cli>When Supabase rotates its signing key, Flask must refetch the key set on an unknown \u003Ccode>kid\u003C/code> instead of only at startup.\u003C/li>\n\u003C/ul>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

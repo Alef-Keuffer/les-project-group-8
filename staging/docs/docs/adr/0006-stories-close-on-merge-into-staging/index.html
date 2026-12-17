@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Stories close when their PR merges into staging: staging</title>
+		<link href="../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/adr/0006-stories-close-on-merge-into-staging.md</code></p> <h1 class="svelte-1sgezia">Stories close when their PR merges into staging</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#considered-options" class="svelte-1sgezia">Considered options</a></li><li class="svelte-1sgezia"><a href="#consequences" class="svelte-1sgezia">Consequences</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><p>Our feature PRs target <code>staging</code>, but GitHub reads <code>Closes #N</code> only on PRs into
+the default branch, <code>main</code>. So a story&#39;s PR never showed in the issue&#39;s
+Development panel, and stories were closed by hand-typed <code>Closes</code> lines in the
+promotion PR. We now close a story when its PR merges into <code>staging</code>: a workflow
+links each PR to the issues its body closes (<code>Closes/Fixes/Resolves #N</code>) through
+the GraphQL mutation <code>addCloseIssueReferences</code>, and closes them when the PR
+merges into <code>staging</code>. A story in <code>Done</code> therefore means merged into <code>staging</code>,
+not live on <code>main</code>.</p>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="considered-options" class="svelte-1sgezia">Considered options</h2></summary> <!----><ul>
+<li><strong>Make <code>staging</code> the default branch:</strong> GitHub would link and close on its own,
+but the repo&#39;s home branch would no longer be the released code.</li>
+<li><strong>Create branches from the issue (<code>gh issue develop</code>):</strong> the branch shows in
+the panel, but a PR opened from it into <code>staging</code>, plain or through
+<code>gh stack link</code>, did not replace it there (tested on <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/123">#123</a>), and it does not
+fit <code>gh stack add</code>, which creates the branch itself.</li>
+<li><strong>Link by hand in the issue sidebar:</strong> works, but cannot be scripted and gets
+forgotten.</li>
+</ul>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="consequences" class="svelte-1sgezia">Consequences</h2></summary> <!----><ul>
+<li><code>addCloseIssueReferences</code> is missing from GitHub&#39;s public GraphQL reference.
+If it changes or disappears, the panel stays empty, but the merge still closes
+the issue from the PR body.</li>
+<li>Issues closed with <code>GITHUB_TOKEN</code> do not start other workflows, so
+<code>close-epic.yml</code> is called from the new workflow (<code>workflow_call</code>) instead of
+relying on its <code>issues: closed</code> trigger.</li>
+<li>A stack member merged into its parent branch closes its issues once its merge
+commit is in <code>staging</code>: when the bottom PR merges, the workflow walks down the
+PRs merged into each branch, and each member&#39;s own merge checks again, since a
+whole-stack merge marks members merged just after the bottom PR. A PR whose
+commits never reach <code>staging</code> closes nothing.
+This needs merge commits: if a branch reaches <code>staging</code> by squash or rebase,
+the members merged into it are not found and are closed by hand.</li>
+<li>Stories merged into <code>staging</code> before this change are closed by the next
+promotion PR, with one <code>Closes #n</code> each, one last time.</li>
+</ul>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0006-stories-close-on-merge-into-staging.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/adr/0006-stories-close-on-merge-into-staging.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0006-stories-close-on-merge-into-staging.md",doc:{title:"Stories close when their PR merges into staging",summary:null,intro:"\u003Cp>Our feature PRs target \u003Ccode>staging\u003C/code>, but GitHub reads \u003Ccode>Closes #N\u003C/code> only on PRs into\nthe default branch, \u003Ccode>main\u003C/code>. So a story&#39;s PR never showed in the issue&#39;s\nDevelopment panel, and stories were closed by hand-typed \u003Ccode>Closes\u003C/code> lines in the\npromotion PR. We now close a story when its PR merges into \u003Ccode>staging\u003C/code>: a workflow\nlinks each PR to the issues its body closes (\u003Ccode>Closes/Fixes/Resolves #N\u003C/code>) through\nthe GraphQL mutation \u003Ccode>addCloseIssueReferences\u003C/code>, and closes them when the PR\nmerges into \u003Ccode>staging\u003C/code>. A story in \u003Ccode>Done\u003C/code> therefore means merged into \u003Ccode>staging\u003C/code>,\nnot live on \u003Ccode>main\u003C/code>.\u003C/p>\n",sections:[{title:"Considered options",id:"considered-options",html:"\u003Cul>\n\u003Cli>\u003Cstrong>Make \u003Ccode>staging\u003C/code> the default branch:\u003C/strong> GitHub would link and close on its own,\nbut the repo&#39;s home branch would no longer be the released code.\u003C/li>\n\u003Cli>\u003Cstrong>Create branches from the issue (\u003Ccode>gh issue develop\u003C/code>):\u003C/strong> the branch shows in\nthe panel, but a PR opened from it into \u003Ccode>staging\u003C/code>, plain or through\n\u003Ccode>gh stack link\u003C/code>, did not replace it there (tested on \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/123\">#123\u003C/a>), and it does not\nfit \u003Ccode>gh stack add\u003C/code>, which creates the branch itself.\u003C/li>\n\u003Cli>\u003Cstrong>Link by hand in the issue sidebar:\u003C/strong> works, but cannot be scripted and gets\nforgotten.\u003C/li>\n\u003C/ul>\n"},{title:"Consequences",id:"consequences",html:"\u003Cul>\n\u003Cli>\u003Ccode>addCloseIssueReferences\u003C/code> is missing from GitHub&#39;s public GraphQL reference.\nIf it changes or disappears, the panel stays empty, but the merge still closes\nthe issue from the PR body.\u003C/li>\n\u003Cli>Issues closed with \u003Ccode>GITHUB_TOKEN\u003C/code> do not start other workflows, so\n\u003Ccode>close-epic.yml\u003C/code> is called from the new workflow (\u003Ccode>workflow_call\u003C/code>) instead of\nrelying on its \u003Ccode>issues: closed\u003C/code> trigger.\u003C/li>\n\u003Cli>A stack member merged into its parent branch closes its issues once its merge\ncommit is in \u003Ccode>staging\u003C/code>: when the bottom PR merges, the workflow walks down the\nPRs merged into each branch, and each member&#39;s own merge checks again, since a\nwhole-stack merge marks members merged just after the bottom PR. A PR whose\ncommits never reach \u003Ccode>staging\u003C/code> closes nothing.\nThis needs merge commits: if a branch reaches \u003Ccode>staging\u003C/code> by squash or rebase,\nthe members merged into it are not found and are closed by hand.\u003C/li>\n\u003Cli>Stories merged into \u003Ccode>staging\u003C/code> before this change are closed by the next\npromotion PR, with one \u003Ccode>Closes #n\u003C/code> each, one last time.\u003C/li>\n\u003C/ul>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

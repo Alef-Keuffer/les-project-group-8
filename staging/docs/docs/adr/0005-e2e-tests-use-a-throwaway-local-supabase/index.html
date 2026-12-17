@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>End-to-end tests run against a throwaway local Supabase: staging</title>
+		<link href="../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md</code></p> <h1 class="svelte-1sgezia">End-to-end tests run against a throwaway local Supabase</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#considered-options" class="svelte-1sgezia">Considered options</a></li><li class="svelte-1sgezia"><a href="#consequences" class="svelte-1sgezia">Consequences</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><p>For <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/33">#33</a>, the Playwright tests sign up Accounts and create Pools, Bets and Picks,
+so they need a Supabase that is not production. They run against a local
+Supabase started with the Supabase CLI (<code>supabase start</code>, in Docker), locally
+and in CI. The stack is created for a run and thrown away after it, so no test
+data ever reaches the shared project and nothing needs cleaning up.</p>
+<p>The migrations stay in <code>backend/migrations/</code>. After <code>supabase start</code>, the e2e
+setup applies every file there in sorted order with <code>psql</code>. The CLI&#39;s own
+migration runner is not used: it skips <code>003a_…</code> and <code>003b_…</code>, whose names don&#39;t
+match its <code>&lt;digits&gt;_name.sql</code> pattern, and adopting it would change how
+production is migrated (by hand, in the SQL editor).</p>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="considered-options" class="svelte-1sgezia">Considered options</h2></summary> <!----><ul>
+<li><strong>A second hosted Supabase project for tests:</strong> not possible on the free tier,
+which the project already uses up.</li>
+<li><strong>The shared project, with a cleanup step:</strong> rejected in <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/28">#28</a>. Test Accounts
+would land in production, and a crashed run would leave its data there.</li>
+<li><strong>A test schema in the shared project:</strong> keeps Pools, Bets and Picks apart,
+but a project has one Auth, so test Accounts would still be created in
+production&#39;s <code>auth.users</code>, and the sign-up trigger would write their Users to
+<code>public.users</code>. It also needs a schema setting in Flask and the schema exposed
+in the API settings. Left as a follow-up issue to reconsider.</li>
+</ul>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="consequences" class="svelte-1sgezia">Consequences</h2></summary> <!----><ul>
+<li>Running the e2e tests needs Docker and the Supabase CLI.</li>
+<li>The local stack must sign tokens with ES256 signing keys, so Flask&#39;s JWKS
+check (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0001-verify-supabase-tokens-locally.md">ADR 0001</a>) and the frontend&#39;s
+<code>getClaims</code> behave as in production.</li>
+<li>Auth settings that production sets in the dashboard, such as email
+confirmation being off (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0002-no-email-confirmation-for-the-demo.md">ADR 0002</a>),
+must also be set in <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/supabase/config.toml"><code>supabase/config.toml</code></a>.</li>
+<li>A migration that fails on an empty database fails the e2e run, which also
+checks that the migrations still apply from scratch.</li>
+</ul>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md",doc:{title:"End-to-end tests run against a throwaway local Supabase",summary:null,intro:"\u003Cp>For \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/33\">#33\u003C/a>, the Playwright tests sign up Accounts and create Pools, Bets and Picks,\nso they need a Supabase that is not production. They run against a local\nSupabase started with the Supabase CLI (\u003Ccode>supabase start\u003C/code>, in Docker), locally\nand in CI. The stack is created for a run and thrown away after it, so no test\ndata ever reaches the shared project and nothing needs cleaning up.\u003C/p>\n\u003Cp>The migrations stay in \u003Ccode>backend/migrations/\u003C/code>. After \u003Ccode>supabase start\u003C/code>, the e2e\nsetup applies every file there in sorted order with \u003Ccode>psql\u003C/code>. The CLI&#39;s own\nmigration runner is not used: it skips \u003Ccode>003a_…\u003C/code> and \u003Ccode>003b_…\u003C/code>, whose names don&#39;t\nmatch its \u003Ccode>&lt;digits&gt;_name.sql\u003C/code> pattern, and adopting it would change how\nproduction is migrated (by hand, in the SQL editor).\u003C/p>\n",sections:[{title:"Considered options",id:"considered-options",html:"\u003Cul>\n\u003Cli>\u003Cstrong>A second hosted Supabase project for tests:\u003C/strong> not possible on the free tier,\nwhich the project already uses up.\u003C/li>\n\u003Cli>\u003Cstrong>The shared project, with a cleanup step:\u003C/strong> rejected in \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/28\">#28\u003C/a>. Test Accounts\nwould land in production, and a crashed run would leave its data there.\u003C/li>\n\u003Cli>\u003Cstrong>A test schema in the shared project:\u003C/strong> keeps Pools, Bets and Picks apart,\nbut a project has one Auth, so test Accounts would still be created in\nproduction&#39;s \u003Ccode>auth.users\u003C/code>, and the sign-up trigger would write their Users to\n\u003Ccode>public.users\u003C/code>. It also needs a schema setting in Flask and the schema exposed\nin the API settings. Left as a follow-up issue to reconsider.\u003C/li>\n\u003C/ul>\n"},{title:"Consequences",id:"consequences",html:"\u003Cul>\n\u003Cli>Running the e2e tests needs Docker and the Supabase CLI.\u003C/li>\n\u003Cli>The local stack must sign tokens with ES256 signing keys, so Flask&#39;s JWKS\ncheck (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0001-verify-supabase-tokens-locally.md\">ADR 0001\u003C/a>) and the frontend&#39;s\n\u003Ccode>getClaims\u003C/code> behave as in production.\u003C/li>\n\u003Cli>Auth settings that production sets in the dashboard, such as email\nconfirmation being off (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0002-no-email-confirmation-for-the-demo.md\">ADR 0002\u003C/a>),\nmust also be set in \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/supabase/config.toml\">\u003Ccode>supabase/config.toml\u003C/code>\u003C/a>.\u003C/li>\n\u003Cli>A migration that fails on an empty database fails the e2e run, which also\nchecks that the migrations still apply from scratch.\u003C/li>\n\u003C/ul>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>The site is the reading surface, the claim is the contract: staging</title>
+		<link href="../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract.md</code></p> <h1 class="svelte-1sgezia">The site is the reading surface, the claim is the contract</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#considered-options" class="svelte-1sgezia">Considered options</a></li><li class="svelte-1sgezia"><a href="#consequences" class="svelte-1sgezia">Consequences</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><p>The GitHub Pages site built from each tag is where a grader reads our work.
+Its home page walks the ten lines of the staff&#39;s grading sheet in sheet order,
+and every deliverable the claim links is rendered as a styled site page from
+the tag. Issues, pull requests, the board, CI runs and the compare are
+snapshotted from the GitHub API by <code>publish.yml</code> and frozen with the tag. Each
+page keeps one small permalink to its source for verification. <code>CLAIM.md</code>
+stays complete, with every permalink the course rules require, and opens with
+a &quot;Start here&quot; link to the site. The site takes each line&#39;s links from the
+matching claim section, so the two never disagree on evidence.</p>
+<p>We chose this because the staff grade from the claim, but a grader reading a
+Markdown table of links, or bouncing between GitHub tabs, is not invited to
+look further. The site is where the evidence is made easy to see, and the
+claim is what keeps us inside the rules: evidence counts only when it is
+reachable from the claim, and a dead link caps its line at 4.</p>
+<p>Every deliverable opens with an executive summary. The AI agent that writes or
+updates the deliverable writes it, a human reviews it in the pull request, and
+it is committed to the tag. Summaries are never generated at build time,
+because those would be unreviewed claims about our evidence that are not on
+the tag. The site carries no self-score: no score, band or &quot;meets 8–10&quot; label.
+Known gaps are stated plainly.</p>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="considered-options" class="svelte-1sgezia">Considered options</h2></summary> <!----><ul>
+<li><strong>The front page renders <code>CLAIM.md</code> itself</strong> (Q10 of
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/assets/iterations/4/grilling-link-maxxing.md"><code>grilling-link-maxxing.md</code></a>).
+The claim and the site could not drift, but the site repeated what GitHub
+already shows, in worse form, and every link left the site.</li>
+<li><strong>The site replaces the claim:</strong> it breaks the rule that the staff open
+<code>CLAIM.md</code> on the tag and follow only its permalinks.</li>
+<li><strong>Summaries generated by a model in <code>publish.yml</code>:</strong> the output varies from
+run to run, needs an API key in CI, and no one reviews it.</li>
+<li><strong>Rebuilding <code>/iter-1/</code> to <code>/iter-3/</code> from the old tags:</strong> those tags have
+no summaries and no snapshot data, so the pages would render half-empty.
+Those iterations stay as burn-up and velocity points that link to their
+claims.</li>
+</ul>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="consequences" class="svelte-1sgezia">Consequences</h2></summary> <!----><ul>
+<li>Every deliverable document needs a summary before its tag, and the
+instructions agents follow for deliverables must say so.</li>
+<li><code>publish.yml</code> needs read access to issues, pull requests, the board and
+Actions. It already uses <code>PROJECT_TOKEN</code> for the board.</li>
+<li>A rendered page that looks worse than its GitHub original defeats the
+purpose. Site pages are part of the PR screenshot diff, in desktop and
+mobile, light and dark.</li>
+</ul>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract.md",doc:{title:"The site is the reading surface, the claim is the contract",summary:null,intro:"\u003Cp>The GitHub Pages site built from each tag is where a grader reads our work.\nIts home page walks the ten lines of the staff&#39;s grading sheet in sheet order,\nand every deliverable the claim links is rendered as a styled site page from\nthe tag. Issues, pull requests, the board, CI runs and the compare are\nsnapshotted from the GitHub API by \u003Ccode>publish.yml\u003C/code> and frozen with the tag. Each\npage keeps one small permalink to its source for verification. \u003Ccode>CLAIM.md\u003C/code>\nstays complete, with every permalink the course rules require, and opens with\na &quot;Start here&quot; link to the site. The site takes each line&#39;s links from the\nmatching claim section, so the two never disagree on evidence.\u003C/p>\n\u003Cp>We chose this because the staff grade from the claim, but a grader reading a\nMarkdown table of links, or bouncing between GitHub tabs, is not invited to\nlook further. The site is where the evidence is made easy to see, and the\nclaim is what keeps us inside the rules: evidence counts only when it is\nreachable from the claim, and a dead link caps its line at 4.\u003C/p>\n\u003Cp>Every deliverable opens with an executive summary. The AI agent that writes or\nupdates the deliverable writes it, a human reviews it in the pull request, and\nit is committed to the tag. Summaries are never generated at build time,\nbecause those would be unreviewed claims about our evidence that are not on\nthe tag. The site carries no self-score: no score, band or &quot;meets 8–10&quot; label.\nKnown gaps are stated plainly.\u003C/p>\n",sections:[{title:"Considered options",id:"considered-options",html:"\u003Cul>\n\u003Cli>\u003Cstrong>The front page renders \u003Ccode>CLAIM.md\u003C/code> itself\u003C/strong> (Q10 of\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/assets/iterations/4/grilling-link-maxxing.md\">\u003Ccode>grilling-link-maxxing.md\u003C/code>\u003C/a>).\nThe claim and the site could not drift, but the site repeated what GitHub\nalready shows, in worse form, and every link left the site.\u003C/li>\n\u003Cli>\u003Cstrong>The site replaces the claim:\u003C/strong> it breaks the rule that the staff open\n\u003Ccode>CLAIM.md\u003C/code> on the tag and follow only its permalinks.\u003C/li>\n\u003Cli>\u003Cstrong>Summaries generated by a model in \u003Ccode>publish.yml\u003C/code>:\u003C/strong> the output varies from\nrun to run, needs an API key in CI, and no one reviews it.\u003C/li>\n\u003Cli>\u003Cstrong>Rebuilding \u003Ccode>/iter-1/\u003C/code> to \u003Ccode>/iter-3/\u003C/code> from the old tags:\u003C/strong> those tags have\nno summaries and no snapshot data, so the pages would render half-empty.\nThose iterations stay as burn-up and velocity points that link to their\nclaims.\u003C/li>\n\u003C/ul>\n"},{title:"Consequences",id:"consequences",html:"\u003Cul>\n\u003Cli>Every deliverable document needs a summary before its tag, and the\ninstructions agents follow for deliverables must say so.\u003C/li>\n\u003Cli>\u003Ccode>publish.yml\u003C/code> needs read access to issues, pull requests, the board and\nActions. It already uses \u003Ccode>PROJECT_TOKEN\u003C/code> for the board.\u003C/li>\n\u003Cli>A rendered page that looks worse than its GitHub original defeats the\npurpose. Site pages are part of the PR screenshot diff, in desktop and\nmobile, light and dark.\u003C/li>\n\u003C/ul>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

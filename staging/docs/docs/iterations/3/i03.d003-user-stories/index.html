@@ -1,0 +1,1709 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>User Stories and Epics: staging</title>
+		<link href="../../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/iterations/3/i03.d003-user-stories.md</code></p> <h1 class="svelte-1sgezia">User Stories and Epics</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#epic-map" class="svelte-1sgezia">Epic map</a></li><li class="svelte-1sgezia"><a href="#story-index" class="svelte-1sgezia">Story index</a></li><li class="svelte-1sgezia"><a href="#proposed-api-surface" class="svelte-1sgezia">Proposed API surface</a></li><li class="svelte-1sgezia"><a href="#e1-identity--access" class="svelte-1sgezia">E1. Identity &amp; access</a></li><li class="svelte-1sgezia"><a href="#e2-create-a-pool" class="svelte-1sgezia">E2. Create a pool</a></li><li class="svelte-1sgezia"><a href="#e3-view-pools" class="svelte-1sgezia">E3. View pools</a></li><li class="svelte-1sgezia"><a href="#e4-pick-an-outcome" class="svelte-1sgezia">E4. Pick an outcome</a></li><li class="svelte-1sgezia"><a href="#e5-resolve-a-bet" class="svelte-1sgezia">E5. Resolve a Bet</a></li><li class="svelte-1sgezia"><a href="#e6-track-scores" class="svelte-1sgezia">E6. Track scores</a></li><li class="svelte-1sgezia"><a href="#e7-pool-structure-bet-types-and-rounds" class="svelte-1sgezia">E7. Pool structure, Bet types and rounds</a></li><li class="svelte-1sgezia"><a href="#open-decisions" class="svelte-1sgezia">Open decisions</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><aside class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Frozen: this is the iteration 3 copy, kept as it was. Each story now lives in its own file in <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/README.md"><code>docs/stories/</code></a>, which holds its current acceptance criteria.</p>
+</aside>
+<p>This is the backlog for the MVP described in
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/i03.d002-mvp.md">i03.d002-mvp.md</a>, written after Iteration 0. It covers the
+whole MVP journey, not just the next increment.</p>
+<p>Each acceptance criterion (AC) is written as Given / When / Then and is intended
+to map to one acceptance test, following
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/i03.d011-acceptance-tests.md">i03.d011-acceptance-tests.md</a>.</p>
+<p><strong>Status:</strong></p>
+<ul>
+<li><strong>Done</strong> — every AC is implemented and covered by acceptance tests, and the
+story&#39;s <em>so that</em> can be demonstrated to a user in the deployed app, and covers DoD.</li>
+<li><strong>Next</strong> — candidate for the next increment.</li>
+<li><strong>Later</strong> — agreed scope, not yet scheduled.</li>
+</ul>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="epic-map" class="svelte-1sgezia">Epic map</h2></summary> <!----><p>An epic is a large story; a theme is a collection of related stories. The seven
+epics below are the themes of this backlog.</p>
+<table>
+<thead>
+<tr>
+<th>Epic</th>
+<th>Outcome for the user</th>
+<th>Stories</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>E1. Identity &amp; access</td>
+<td>I have my own Account and the app shows who I am</td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US1.md">US1</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US4.md">US4</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US5.md">US5</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US30.md">US30</a></td>
+</tr>
+<tr>
+<td>E2. Create a pool</td>
+<td>I can turn a Bet into a pool my friends can answer</td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US2.md">US2</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US6.md">US6</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US7.md">US7</a></td>
+</tr>
+<tr>
+<td>E3. View pools</td>
+<td>I can find a pool and understand what it is asking</td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US3.md">US3</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US8.md">US8</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US9.md">US9</a></td>
+</tr>
+<tr>
+<td>E4. Pick an outcome</td>
+<td>I can commit to a prediction before the deadline</td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US10.md">US10</a>–<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US13.md">US13</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US15.md">US15</a>–<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US16.md">US16</a></td>
+</tr>
+<tr>
+<td>E5. Resolve a Bet</td>
+<td>The decider can settle which outcome actually happened</td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US17.md">US17</a>–<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US20.md">US20</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US33.md">US33</a></td>
+</tr>
+<tr>
+<td>E6. Track scores</td>
+<td>I can see who has been right and how often</td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md">US22</a>–<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US24.md">US24</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md">US31</a>–<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US32.md">US32</a></td>
+</tr>
+<tr>
+<td>E7. Pool structure, Bet types and rounds</td>
+<td>I can group related Bets of different types and rounds in one pool</td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US25.md">US25</a>–<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US29.md">US29</a></td>
+</tr>
+</tbody></table>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="story-index" class="svelte-1sgezia">Story index</h2></summary> <!----><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Story</th>
+<th>Epic</th>
+<th>ACs</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US1.md">US1</a></td>
+<td>Create an account</td>
+<td>E1</td>
+<td>6</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US2.md">US2</a></td>
+<td>Create a two-option pool</td>
+<td>E2</td>
+<td>11</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US3.md">US3</a></td>
+<td>See the pools</td>
+<td>E3</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US4.md">US4</a></td>
+<td>Enter as the guest user</td>
+<td>E1</td>
+<td>3</td>
+<td>Obsolete</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US5.md">US5</a></td>
+<td>See who I am</td>
+<td>E1</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US6.md">US6</a></td>
+<td>Set a deadline in my local time</td>
+<td>E2</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US7.md">US7</a></td>
+<td>Share a pool link</td>
+<td>E2</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US8.md">US8</a></td>
+<td>Open a single pool</td>
+<td>E3</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US9.md">US9</a></td>
+<td>See a pool&#39;s status on its page</td>
+<td>E3</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US10.md">US10</a></td>
+<td>Pick an outcome</td>
+<td>E4</td>
+<td>5</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US11.md">US11</a></td>
+<td>Change my pick before the deadline</td>
+<td>E4</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US12.md">US12</a></td>
+<td>See my own pick</td>
+<td>E4</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US13.md">US13</a></td>
+<td>Be refused a pick after the deadline</td>
+<td>E4</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US14.md">US14</a></td>
+<td>Be refused an outcome from another Bet</td>
+<td>E4</td>
+<td>0</td>
+<td>Obsolete</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US15.md">US15</a></td>
+<td>See everyone&#39;s picks after the deadline</td>
+<td>E4</td>
+<td>4</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US16.md">US16</a></td>
+<td>Not see others&#39; picks before the deadline</td>
+<td>E4</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US17.md">US17</a></td>
+<td>Resolve a Bet by choosing the winner</td>
+<td>E5</td>
+<td>5</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US18.md">US18</a></td>
+<td>Resolve only as the decider</td>
+<td>E5</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US19.md">US19</a></td>
+<td>Resolve only after the deadline</td>
+<td>E5</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US20.md">US20</a></td>
+<td>Resolve a Bet only once</td>
+<td>E5</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US21.md">US21</a></td>
+<td>Be refused a winner that is not an outcome</td>
+<td>E5</td>
+<td>0</td>
+<td>Obsolete</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md">US22</a></td>
+<td>See my wins and losses</td>
+<td>E6</td>
+<td>5</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US23.md">US23</a></td>
+<td>See the correct pickers on a resolved Bet</td>
+<td>E6</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US24.md">US24</a></td>
+<td>See another user&#39;s record in a pool</td>
+<td>E6</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US25.md">US25</a></td>
+<td>Create a pool as a group of Bets</td>
+<td>E7</td>
+<td>4</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US26.md">US26</a></td>
+<td>Create a multiple-choice Bet with n options</td>
+<td>E7</td>
+<td>4</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US27.md">US27</a></td>
+<td>Display multiple choice as a dropdown</td>
+<td>E7</td>
+<td>3</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US28.md">US28</a></td>
+<td>Create and answer an open-ended Bet</td>
+<td>E7</td>
+<td>10</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US29.md">US29</a></td>
+<td>Organize multiple rounds in a pool</td>
+<td>E7</td>
+<td>4</td>
+<td>Later</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US30.md">US30</a></td>
+<td>Rename my User</td>
+<td>E1</td>
+<td>6</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md">US31</a></td>
+<td>See a pool&#39;s leaderboard</td>
+<td>E6</td>
+<td>5</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US32.md">US32</a></td>
+<td>See a record over several pools</td>
+<td>E6</td>
+<td>7</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US33.md">US33</a></td>
+<td>Resolve an open-ended Bet</td>
+<td>E5</td>
+<td>8</td>
+<td>Done</td>
+</tr>
+</tbody></table>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="proposed-api-surface" class="svelte-1sgezia">Proposed API surface</h2></summary> <!----><p>The stories imply the endpoints below. They are proposals to negotiate, not a
+frozen contract; the ACs describe observable behavior and take precedence over
+any particular path.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Stories</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET</code></td>
+<td><code>/api/me</code></td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US5.md">US5</a> (done: <code>{id, name}</code> of the logged-in User)</td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><code>/api/me</code></td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US30.md">US30</a> (done; renames only the logged-in User)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/pools</code></td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US2.md">US2</a> (done; requires login, the logged-in User is the creator)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/pools</code></td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US3.md">US3</a> (done)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/pools/{pool_id}</code></td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US8.md">US8</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US9.md">US9</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/pools/{pool_id}/bets/{bet_id}/picks</code></td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US10.md">US10</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US11.md">US11</a> (create or replace)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/pools/{pool_id}/picks</code></td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US12.md">US12</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US15.md">US15</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US16.md">US16</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US23.md">US23</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/pools/{pool_id}/bets/{bet_id}/resolve</code></td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US17.md">US17</a>–<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US20.md">US20</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/pools/{pool_id}/leaderboard</code></td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md">US22</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US24.md">US24</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md">US31</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/users/{user_id}/record</code></td>
+<td><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US32.md">US32</a> (done; <code>?pool=&lt;id&gt;</code> repeated, each Pool counted once)</td>
+</tr>
+</tbody></table>
+<hr>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="e1-identity--access" class="svelte-1sgezia">E1. Identity &amp; access</h2></summary> <!----><h3 id="us1-create-an-account--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US1.md">US1</a>: Create an account — Done</h3>
+<p>Registration does not require email confirmation.</p>
+<p><strong>As</strong> a person new to the app, <strong>I want</strong> to sign up with my email, a password and a display name, <strong>so that</strong> I have my own Account and the pools I create are shown as mine.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1.1</td>
+<td>I am on the sign-up page</td>
+<td>I sign up with a valid email, a password and the name &quot; Ana &quot;</td>
+<td>I am logged in and the header shows &quot;Ana&quot;</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>I just signed up</td>
+<td>the database is checked</td>
+<td>a User exists with my Account&#39;s id and the trimmed name</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>a blank name</td>
+<td>I sign up</td>
+<td>I see &quot;Name cannot be empty.&quot; and no Account or User is created</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>a name longer than 80 characters</td>
+<td>I sign up</td>
+<td>I see &quot;Name must be at most 80 characters.&quot; and no Account or User is created</td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>a password under 6 characters</td>
+<td>I sign up</td>
+<td>I see &quot;Password must be at least 6 characters.&quot; and no Account or User is created</td>
+</tr>
+<tr>
+<td>1.6</td>
+<td>an email that already has an Account</td>
+<td>I sign up</td>
+<td>I see &quot;An account with this email already exists.&quot; and nothing is created</td>
+</tr>
+</tbody></table>
+<h3 id="us4-enter-as-the-guest-user--obsolete"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US4.md">US4</a>: Enter as the guest user — Obsolete</h3>
+<p><strong>As</strong> a visitor, <strong>I want</strong> to use the app as the seeded guest user, <strong>so that</strong>
+I can create and see pools without signing up.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>4.1</td>
+<td>no account or login</td>
+<td>I open the app</td>
+<td>I act as the seeded Guest User</td>
+</tr>
+<tr>
+<td>4.2</td>
+<td>I am acting as the guest</td>
+<td>I create a pool</td>
+<td>the guest is stored as creator and decider</td>
+</tr>
+<tr>
+<td>4.3</td>
+<td>I am acting as the guest</td>
+<td>I browse the pools</td>
+<td>no sign-up or login is required</td>
+</tr>
+</tbody></table>
+<h3 id="us5-see-who-i-am--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US5.md">US5</a>: See who I am — Done</h3>
+<p><strong>As</strong> a user, <strong>I want</strong> to see which identity the app is using, <strong>so that</strong> I
+know whose pools and picks I am looking at.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>5.1</td>
+<td>the app has an active identity</td>
+<td>I open any page</td>
+<td>my name is shown in the layout</td>
+</tr>
+<tr>
+<td>5.2</td>
+<td>the app has an active identity</td>
+<td>I reload the page</td>
+<td>the same identity is still active</td>
+</tr>
+<tr>
+<td>5.3</td>
+<td>no identity can be resolved</td>
+<td>I open any page</td>
+<td>I am treated as a logged-out visitor</td>
+</tr>
+</tbody></table>
+<h3 id="us30-rename-my-user--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US30.md">US30</a>: Rename my User — Done</h3>
+<p><strong>As</strong> a User, <strong>I want</strong> to change my display name, <strong>so that</strong> friends can
+recognize me by the name I choose without losing my existing participation.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>30.1</td>
+<td>I am signed in</td>
+<td>I save <code>Ana</code> as my name</td>
+<td>the saved name is <code>Ana</code>, and the header shows it after reload</td>
+</tr>
+<tr>
+<td>30.2</td>
+<td>I am signed in with a saved name</td>
+<td>I submit a name of 1 or 80 characters after trimming</td>
+<td>the name is accepted</td>
+</tr>
+<tr>
+<td>30.3</td>
+<td>I am signed in with a saved name</td>
+<td>I submit whitespace only or 81 characters after trimming</td>
+<td>I see a validation error and the previous name remains unchanged after reload</td>
+</tr>
+<tr>
+<td>30.4</td>
+<td>I have renamed myself</td>
+<td>another visitor reloads a Pool where I am creator or have a visible Pick or Record</td>
+<td>each existing name display identifies me by my new name</td>
+</tr>
+<tr>
+<td>30.5</td>
+<td>I have Pools, Picks and a Record</td>
+<td>I rename myself</td>
+<td>my User identity, credentials, ownership, Picks and win/loss totals are unchanged</td>
+</tr>
+<tr>
+<td>30.6</td>
+<td>I am signed out, or signed in as a different User</td>
+<td>I attempt to change this User&#39;s name</td>
+<td>the change is refused and that User&#39;s name is unchanged</td>
+</tr>
+</tbody></table>
+<hr>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="e2-create-a-pool" class="svelte-1sgezia">E2. Create a pool</h2></summary> <!----><h3 id="us2-create-a-two-option-pool---done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US2.md">US2</a>: Create a two-option pool - Done</h3>
+<p><strong>As</strong> a user, <strong>I want</strong> to create a pool with a title, a statement, a deadline and exactly two outcomes, <strong>so that</strong> my friends can predict what will happen.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2.1</td>
+<td>I am logged in and have valid pool data</td>
+<td>I create a pool</td>
+<td>the pool is saved as <code>OPEN</code>, with me as creator and decider, no winner, and my two outcomes</td>
+</tr>
+<tr>
+<td>2.2</td>
+<td>a deadline with a timezone offset</td>
+<td>I create a pool</td>
+<td>the deadline is stored and returned in UTC</td>
+</tr>
+<tr>
+<td>2.3</td>
+<td>a request that still sends a <code>creator_id</code></td>
+<td>I create a pool</td>
+<td>I get a 400 error and no pool is created</td>
+</tr>
+<tr>
+<td>2.4</td>
+<td>fewer or more than two outcomes, an empty one, or two equal ones</td>
+<td>I create a pool</td>
+<td>I get a 400 error and no pool is created</td>
+</tr>
+<tr>
+<td>2.5</td>
+<td>a deadline that is not in the future</td>
+<td>I create a pool</td>
+<td>I get a 400 error and no pool is created</td>
+</tr>
+<tr>
+<td>2.6</td>
+<td>a deadline that is not a valid ISO-8601 timestamp</td>
+<td>I create a pool</td>
+<td>I get a 400 error and no pool is created</td>
+</tr>
+<tr>
+<td>2.7</td>
+<td>an empty name or statement, or one that is too long (120 / 500)</td>
+<td>I create a pool</td>
+<td>I get a 400 error and no pool is created</td>
+</tr>
+<tr>
+<td>2.8</td>
+<td>a request body that is not JSON</td>
+<td>I create a pool</td>
+<td>I get a 400 error</td>
+</tr>
+<tr>
+<td>2.9</td>
+<td>I am not logged in, or my token is invalid</td>
+<td>I create a pool</td>
+<td>I get a 401 error and no pool is created</td>
+</tr>
+<tr>
+<td>2.10</td>
+<td>Ana and Bruno are both logged in</td>
+<td>each creates a pool</td>
+<td>each pool has its own creator as creator and decider</td>
+</tr>
+<tr>
+<td>2.11</td>
+<td>I am a logged-out visitor</td>
+<td>I open the create-pool page</td>
+<td>I am sent to log in and brought back to it afterwards</td>
+</tr>
+</tbody></table>
+<h3 id="us6-set-a-deadline-in-my-local-time--done-iteration-0"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US6.md">US6</a>: Set a deadline in my local time — Done (Iteration 0)</h3>
+<p><strong>As</strong> a user, <strong>I want</strong> to enter the deadline in my own timezone, <strong>so that</strong> I
+do not have to convert it myself.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>6.1</td>
+<td>I enter a local deadline with a UTC offset</td>
+<td>I save the pool</td>
+<td>the deadline is stored in UTC</td>
+</tr>
+<tr>
+<td>6.2</td>
+<td>a pool has a deadline</td>
+<td>I view it</td>
+<td>the deadline is shown in my local time</td>
+</tr>
+<tr>
+<td>6.3</td>
+<td>I enter a local deadline in the past</td>
+<td>I save the pool</td>
+<td>I get a 400 error and no pool is created</td>
+</tr>
+</tbody></table>
+<h3 id="us7-share-a-pool-link--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US7.md">US7</a>: Share a pool link — Done</h3>
+<p><strong>As</strong> a creator, <strong>I want</strong> a link to a single pool, <strong>so that</strong> I can send it to
+the friends I want to predict.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>7.1</td>
+<td>a pool exists</td>
+<td>I copy its link</td>
+<td>the link points to that pool, not to the list</td>
+</tr>
+<tr>
+<td>7.2</td>
+<td>a friend opens a pool link</td>
+<td>the page loads</td>
+<td>they see the pool without signing up</td>
+</tr>
+<tr>
+<td>7.3</td>
+<td>a link contains an unknown pool id</td>
+<td>it is opened</td>
+<td>the app returns a 404 page</td>
+</tr>
+</tbody></table>
+<hr>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="e3-view-pools" class="svelte-1sgezia">E3. View pools</h2></summary> <!----><h3 id="us3-see-the-pools--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US3.md">US3</a>: See the pools — Done</h3>
+<p><strong>As</strong> a user, <strong>I want</strong> to see all pools with their current status, newest first, <strong>so that</strong> I know which ones are still open.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>3.1</td>
+<td>no pools exist</td>
+<td>I list the pools</td>
+<td>I get an empty list</td>
+</tr>
+<tr>
+<td>3.2</td>
+<td>two pools created one after the other</td>
+<td>I list the pools</td>
+<td>the newest one comes first</td>
+</tr>
+<tr>
+<td>3.3</td>
+<td>a pool whose deadline has passed and has no winner</td>
+<td>I list the pools</td>
+<td>its status is <code>LOCKED</code></td>
+</tr>
+</tbody></table>
+<h3 id="us8-open-a-single-pool--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US8.md">US8</a>: Open a single pool — Done</h3>
+<p><strong>As</strong> a user, <strong>I want</strong> to open one pool and read its details, <strong>so that</strong> I can
+decide how to predict.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>8.1</td>
+<td>an existing pool</td>
+<td>I open it</td>
+<td>I see its title, statement, deadline, creator, outcomes and status</td>
+</tr>
+<tr>
+<td>8.2</td>
+<td>an existing pool</td>
+<td>I open it</td>
+<td>its outcomes appear in the order they were created</td>
+</tr>
+<tr>
+<td>8.3</td>
+<td>an unknown pool id</td>
+<td>I open it</td>
+<td>I get a 404 response</td>
+</tr>
+</tbody></table>
+<h3 id="us9-see-a-pools-status-on-its-page--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US9.md">US9</a>: See a pool&#39;s status on its page — Done</h3>
+<p><strong>As</strong> a user, <strong>I want</strong> the pool page to show whether it is open, locked or
+resolved, <strong>so that</strong> I know whether I can still pick.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>9.1</td>
+<td>the deadline is in the future and no winner is set</td>
+<td>I open the pool</td>
+<td>its status is <code>OPEN</code></td>
+</tr>
+<tr>
+<td>9.2</td>
+<td>the deadline has passed and no winner is set</td>
+<td>I open the pool</td>
+<td>its status is <code>LOCKED</code></td>
+</tr>
+<tr>
+<td>9.3</td>
+<td>a Bet in the pool has a winner</td>
+<td>I open the pool</td>
+<td>that Bet is shown as <code>RESOLVED</code></td>
+</tr>
+</tbody></table>
+<hr>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="e4-pick-an-outcome" class="svelte-1sgezia">E4. Pick an outcome</h2></summary> <!----><h3 id="us10-pick-an-outcome--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US10.md">US10</a>: Pick an outcome — Done</h3>
+<p>The pick is saved for the logged-in User. A <code>user_id</code> in the body is refused, so
+a client cannot impersonate another User.</p>
+<p><strong>As</strong> a participant, <strong>I want</strong> to choose one outcome before the deadline, <strong>so
+that</strong> I can compete with my friends.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>10.1</td>
+<td>a Bet in an open Pool, an existing User and one of that Bet&#39;s Outcomes</td>
+<td>I pick that Outcome</td>
+<td>the Pick is saved with the Bet, User, Outcome and time</td>
+</tr>
+<tr>
+<td>10.2</td>
+<td>I have just picked</td>
+<td>the pool page reloads</td>
+<td>my pick is shown</td>
+</tr>
+<tr>
+<td>10.3</td>
+<td>an unknown pool, or no logged-in User</td>
+<td>I pick an outcome</td>
+<td>I get 400 for an unknown pool or 401/403 for no User, and no pick is created</td>
+</tr>
+<tr>
+<td>10.4</td>
+<td>an unknown or malformed Outcome id</td>
+<td>I pick it</td>
+<td>I get a 400 error and no Pick is created or changed</td>
+</tr>
+<tr>
+<td>10.5</td>
+<td>an Outcome from another Bet, including one in the same Pool</td>
+<td>I pick it for the selected Bet</td>
+<td>I get a 400 error and no Pick is created or changed</td>
+</tr>
+</tbody></table>
+<h3 id="us11-change-my-pick-before-the-deadline--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US11.md">US11</a>: Change my pick before the deadline — Done</h3>
+<p><strong>As</strong> a participant, <strong>I want</strong> to change my pick before the deadline, <strong>so
+that</strong> I can correct a mistake or a change of mind.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>11.1</td>
+<td>I have already picked one outcome</td>
+<td>I pick the other outcome before the deadline</td>
+<td>my pick is replaced, not duplicated</td>
+</tr>
+<tr>
+<td>11.2</td>
+<td>I have changed my pick</td>
+<td>I open the pool</td>
+<td>only my latest outcome is shown</td>
+</tr>
+<tr>
+<td>11.3</td>
+<td>I have picked</td>
+<td>I pick again</td>
+<td>I still have exactly one pick for that pool</td>
+</tr>
+</tbody></table>
+<h3 id="us12-see-my-own-pick--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US12.md">US12</a>: See my own pick — Done</h3>
+<p>The saved pick is read for the logged-in User, the same identity that submits it.</p>
+<p><strong>As</strong> a participant, <strong>I want</strong> to see which outcome I picked, <strong>so that</strong> I can
+confirm it or change it.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>12.1</td>
+<td>I have picked an outcome</td>
+<td>I open the pool</td>
+<td>my outcome is highlighted</td>
+</tr>
+<tr>
+<td>12.2</td>
+<td>the pool is open and I have not picked</td>
+<td>I open the pool</td>
+<td>the pick action is offered</td>
+</tr>
+<tr>
+<td>12.3</td>
+<td>the pool is locked and I have picked</td>
+<td>I open the pool</td>
+<td>my pick is still visible</td>
+</tr>
+</tbody></table>
+<h3 id="us13-be-refused-a-pick-after-the-deadline--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US13.md">US13</a>: Be refused a pick after the deadline — Done</h3>
+<p><strong>As</strong> a participant, <strong>I want</strong> the app to refuse late picks, <strong>so that</strong> nobody
+gains an advantage from hindsight.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>13.1</td>
+<td>the deadline has passed</td>
+<td>I try to pick an outcome</td>
+<td>I get a 400 error and no pick is created</td>
+</tr>
+<tr>
+<td>13.2</td>
+<td>the deadline has passed and I already picked</td>
+<td>I try to change my pick</td>
+<td>I get a 400 error and my pick is unchanged</td>
+</tr>
+<tr>
+<td>13.3</td>
+<td>the deadline is exactly now</td>
+<td>I try to pick an outcome</td>
+<td>the pick is refused</td>
+</tr>
+</tbody></table>
+<h3 id="us14-be-refused-an-outcome-from-another-bet--obsolete"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US14.md">US14</a>: Be refused an outcome from another Bet — Obsolete</h3>
+<p>Criteria incorporated into <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US10.md">US10</a>.</p>
+<h3 id="us15-see-everyones-picks-after-the-deadline--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US15.md">US15</a>: See everyone&#39;s picks after the deadline — Done</h3>
+<p><strong>As</strong> a participant, <strong>I want</strong> to see what everyone picked once picking closes,
+<strong>so that</strong> we can compare predictions while we wait for the outcome.</p>
+<p>Implemented in <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/75">#75</a>. Backend acceptance tests cover visibility at the deadline
+and empty lists. Visual validation of winner markers and deployment are pending.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>15.1</td>
+<td>the deadline has passed</td>
+<td>I open the pool</td>
+<td>I see each participant&#39;s name and outcome</td>
+</tr>
+<tr>
+<td>15.2</td>
+<td>the deadline has passed and nobody picked</td>
+<td>I open the pool</td>
+<td>the pick list is empty</td>
+</tr>
+<tr>
+<td>15.3</td>
+<td>the Bet is resolved</td>
+<td>I open the pool</td>
+<td>the winning outcome is marked</td>
+</tr>
+<tr>
+<td>15.4</td>
+<td>the deadline has passed</td>
+<td>I request the pool</td>
+<td>the response contains all picks, not just mine</td>
+</tr>
+</tbody></table>
+<h3 id="us16-not-see-others-picks-before-the-deadline--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US16.md">US16</a>: Not see others&#39; picks before the deadline — Done</h3>
+<p><strong>As</strong> a participant, <strong>I want</strong> everyone&#39;s picks to stay hidden until the
+deadline, <strong>so that</strong> nobody copies a friend&#39;s prediction.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>16.1</td>
+<td>the deadline is in the future</td>
+<td>I open the pool</td>
+<td>other participants&#39; outcomes are not shown</td>
+</tr>
+<tr>
+<td>16.2</td>
+<td>the deadline is in the future and I have picked</td>
+<td>I open the pool</td>
+<td>my own outcome is still shown</td>
+</tr>
+<tr>
+<td>16.3</td>
+<td>the deadline is in the future</td>
+<td>I request the pool</td>
+<td>the response does not contain other users&#39; outcome ids</td>
+</tr>
+</tbody></table>
+<hr>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="e5-resolve-a-bet" class="svelte-1sgezia">E5. Resolve a Bet</h2></summary> <!----><h3 id="us17-resolve-a-bet-by-choosing-the-winner--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US17.md">US17</a>: Resolve a Bet by choosing the winner — Done</h3>
+<p><strong>As</strong> a decider, <strong>I want</strong> to mark the winning outcome when the event is over,
+<strong>so that</strong> everyone can see who was right.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>17.1</td>
+<td>a Bet with no winner whose Pool deadline has passed</td>
+<td>I resolve it with one of its Outcomes</td>
+<td>the winner is stored and the Bet becomes <code>RESOLVED</code></td>
+</tr>
+<tr>
+<td>17.2</td>
+<td>a Bet I just resolved</td>
+<td>I open its Pool</td>
+<td>the Bet&#39;s winning Outcome is shown</td>
+</tr>
+<tr>
+<td>17.3</td>
+<td>a Bet I just resolved</td>
+<td>I list the Pools</td>
+<td>that Bet&#39;s result is included in its Pool</td>
+</tr>
+<tr>
+<td>17.4</td>
+<td>an Outcome from another Bet, including one in the same Pool</td>
+<td>I resolve the selected Bet with it</td>
+<td>I get a 400 error and the result is unchanged</td>
+</tr>
+<tr>
+<td>17.5</td>
+<td>a missing, unknown or malformed winning Outcome id</td>
+<td>I resolve the Bet</td>
+<td>I get a 400 error and the result is unchanged</td>
+</tr>
+</tbody></table>
+<h3 id="us18-resolve-only-as-the-decider--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US18.md">US18</a>: Resolve only as the decider — Done</h3>
+<p><strong>As</strong> a decider, <strong>I want</strong> only me to settle the pool&#39;s Bets, <strong>so that</strong> participants
+cannot decide the result in their own favor.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>18.1</td>
+<td>a Bet in a pool where someone else is the decider</td>
+<td>I try to resolve it</td>
+<td>I get a 403 error and the Bet is unchanged</td>
+</tr>
+<tr>
+<td>18.2</td>
+<td>a Bet in a pool where I am the decider</td>
+<td>I resolve it</td>
+<td>the resolution is accepted</td>
+</tr>
+<tr>
+<td>18.3</td>
+<td>an unknown pool or Bet id, or a Bet from another pool</td>
+<td>I try to resolve it</td>
+<td>I get a 404 response</td>
+</tr>
+<tr>
+<td>18.4</td>
+<td>I am not logged in</td>
+<td>I try to resolve a Bet</td>
+<td>I get a 401 error and the Bet is unchanged</td>
+</tr>
+</tbody></table>
+<h3 id="us19-resolve-only-after-the-deadline--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US19.md">US19</a>: Resolve only after the deadline — Done</h3>
+<p><strong>As</strong> a decider, <strong>I want</strong> to be unable to resolve early, <strong>so that</strong> the result
+cannot be announced before predictions are locked.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>19.1</td>
+<td>the deadline is in the future</td>
+<td>I try to resolve a Bet</td>
+<td>I get a 400 error and the Bet is unchanged</td>
+</tr>
+<tr>
+<td>19.2</td>
+<td>the deadline has passed</td>
+<td>I resolve a Bet</td>
+<td>the resolution is accepted</td>
+</tr>
+<tr>
+<td>19.3</td>
+<td>the deadline is exactly now</td>
+<td>I resolve a Bet</td>
+<td>the resolution is accepted</td>
+</tr>
+</tbody></table>
+<h3 id="us20-resolve-a-bet-only-once--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US20.md">US20</a>: Resolve a Bet only once — Done</h3>
+<p><strong>As</strong> a decider, <strong>I want</strong> a result to be final, <strong>so that</strong> Records cannot be
+rewritten after the fact.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>20.1</td>
+<td>a Bet that is already resolved</td>
+<td>I try to resolve it again</td>
+<td>I get a 409 error</td>
+</tr>
+<tr>
+<td>20.2</td>
+<td>a Bet that is already resolved</td>
+<td>I try to resolve it again</td>
+<td>the original winner is unchanged</td>
+</tr>
+<tr>
+<td>20.3</td>
+<td>a Bet that is already resolved</td>
+<td>I open its pool</td>
+<td>the Bet is still <code>RESOLVED</code></td>
+</tr>
+</tbody></table>
+<h3 id="us21-be-refused-a-winner-that-is-not-an-outcome--obsolete"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US21.md">US21</a>: Be refused a winner that is not an outcome — Obsolete</h3>
+<p>Criteria incorporated into <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US17.md">US17</a>.</p>
+<hr>
+<h3 id="us33-resolve-an-open-ended-bet--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US33.md">US33</a>: Resolve an open-ended Bet — Done</h3>
+<p><strong>As</strong> the Pool&#39;s decider, <strong>I want</strong> to record which free-text predictions were
+correct, <strong>so that</strong> participants can settle the result and see it in their Records.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>33.1</td>
+<td>the deadline has been reached and an unresolved open-ended Bet has Ana&#39;s and Bruno&#39;s answers</td>
+<td>the decider classifies both and confirms</td>
+<td>the Bet becomes RESOLVED and signed-in Users see each answer&#39;s correct/incorrect judgement after reload</td>
+</tr>
+<tr>
+<td>33.2</td>
+<td>a closed Bet has two equivalent correct answers and one incorrect answer</td>
+<td>the decider marks the first two correct and the third incorrect, then confirms</td>
+<td>both correct participants gain one win and the other gains one loss in their per-Pool Records</td>
+</tr>
+<tr>
+<td>33.3</td>
+<td>a closed Bet has answers and none is correct</td>
+<td>the decider marks all incorrect and confirms</td>
+<td>every answering User gains one loss, nobody gains a win, and Users without an answer gain neither</td>
+</tr>
+<tr>
+<td>33.4</td>
+<td>one or more submitted answers have not been classified</td>
+<td>the decider attempts to confirm</td>
+<td>confirmation is refused; the Bet stays unresolved and Records are unchanged</td>
+</tr>
+<tr>
+<td>33.5</td>
+<td>the deadline is still in the future</td>
+<td>the decider attempts to resolve</td>
+<td>resolution is refused and the Bet and Records are unchanged</td>
+</tr>
+<tr>
+<td>33.6</td>
+<td>the deadline has been reached</td>
+<td>a signed-out visitor or a signed-in non-decider attempts to resolve</td>
+<td>resolution is refused and the Bet and Records are unchanged</td>
+</tr>
+<tr>
+<td>33.7</td>
+<td>an open-ended Bet is already resolved</td>
+<td>the decider attempts another Resolution with different judgements</td>
+<td>the attempt is refused; the published results and Records stay unchanged</td>
+</tr>
+<tr>
+<td>33.8</td>
+<td>a closed open-ended Bet has no answers</td>
+<td>the decider confirms its Resolution</td>
+<td>it becomes RESOLVED with no correct pickers and no changes to anyone&#39;s Record</td>
+</tr>
+</tbody></table>
+<p>As for choice Bets (<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US15.md">US15</a>), seeing everyone&#39;s answers and judgements requires
+login. An empty Bet can be resolved with an empty set of judgements and leaves
+Records unchanged. Acceptance tests are in <code>test_us33_resolve_open_ended.py</code>.</p>
+<hr>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="e6-track-scores" class="svelte-1sgezia">E6. Track scores</h2></summary> <!----><h3 id="us22-see-my-wins-and-losses--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md">US22</a>: See my wins and losses — Done</h3>
+<p><strong>As</strong> a participant, <strong>I want</strong> to see my own record in a pool, <strong>so that</strong> I
+know how often I have been right.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>22.1</td>
+<td>I picked the winning outcome of resolved Bets in the pool</td>
+<td>I open the pool</td>
+<td>those Bets count as wins in my record</td>
+</tr>
+<tr>
+<td>22.2</td>
+<td>I picked a losing outcome of resolved Bets in the pool</td>
+<td>I open the pool</td>
+<td>those Bets count as losses in my record</td>
+</tr>
+<tr>
+<td>22.3</td>
+<td>I picked on Bets without a winner</td>
+<td>I open the pool</td>
+<td>they are not counted</td>
+</tr>
+<tr>
+<td>22.4</td>
+<td>I have picks in the pool, none on a resolved Bet</td>
+<td>I open the pool</td>
+<td>my record there is 0 wins and 0 losses</td>
+</tr>
+<tr>
+<td>22.5</td>
+<td>I have no picks in the pool</td>
+<td>I open the pool</td>
+<td>I am not on its leaderboard</td>
+</tr>
+</tbody></table>
+<h3 id="us23-see-the-correct-pickers-on-a-resolved-bet--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US23.md">US23</a>: See the correct pickers on a resolved Bet — Done</h3>
+<p><strong>As</strong> a participant, <strong>I want</strong> to see who picked the winning outcome, <strong>so
+that</strong> we can settle the bragging rights.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>23.1</td>
+<td>a resolved Bet</td>
+<td>I open its pool</td>
+<td>the winning outcome is shown</td>
+</tr>
+<tr>
+<td>23.2</td>
+<td>a resolved Bet</td>
+<td>I open its pool</td>
+<td>users who picked the winner are listed</td>
+</tr>
+<tr>
+<td>23.3</td>
+<td>a resolved Bet with no picks</td>
+<td>I open its pool</td>
+<td>the list of correct pickers is empty</td>
+</tr>
+</tbody></table>
+<h3 id="us24-see-another-users-record-in-a-pool--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US24.md">US24</a>: See another user&#39;s record in a pool — Done</h3>
+<p><strong>As</strong> a participant, <strong>I want</strong> to see a friend&#39;s record in a pool, <strong>so that</strong>
+I can compare our predictions.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>24.1</td>
+<td>a friend has picks on resolved Bets in the pool</td>
+<td>I open the pool</td>
+<td>I see their wins and losses</td>
+</tr>
+<tr>
+<td>24.2</td>
+<td>a friend has picks in the pool, none on a resolved Bet</td>
+<td>I open the pool</td>
+<td>their record there is 0 wins and 0 losses</td>
+</tr>
+<tr>
+<td>24.3</td>
+<td>a friend has no picks in the pool</td>
+<td>I open the pool</td>
+<td>they are not on its leaderboard</td>
+</tr>
+</tbody></table>
+<p>A friend is any other User. <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md">US22</a>&#39;s leaderboard already lists every User with a
+Pick in the pool, so <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US24.md">US24</a> adds only acceptance tests
+(<code>test_us24_other_users_record.py</code>); they pin the losses tiebreak of <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md">US31</a>.</p>
+<h3 id="us31-see-a-pools-leaderboard--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md">US31</a>: See a pool&#39;s leaderboard — Done</h3>
+<p><strong>As</strong> a participant, <strong>I want</strong> to see everyone&#39;s records in a pool ranked,
+<strong>so that</strong> we know who has been right most often.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>31.1</td>
+<td>users with different wins</td>
+<td>I open the pool</td>
+<td>the most wins come first</td>
+</tr>
+<tr>
+<td>31.2</td>
+<td>two users with equal wins</td>
+<td>I open the pool</td>
+<td>the one with fewer losses comes first</td>
+</tr>
+<tr>
+<td>31.3</td>
+<td>two users with equal wins and losses</td>
+<td>I open the pool</td>
+<td>they share a rank (1, 2, 2, 4)</td>
+</tr>
+<tr>
+<td>31.4</td>
+<td>a pool with no picks</td>
+<td>I open the pool</td>
+<td>the leaderboard is empty</td>
+</tr>
+<tr>
+<td>31.5</td>
+<td>an unknown pool id</td>
+<td>I request its leaderboard</td>
+<td>I get a 404 response</td>
+</tr>
+<tr>
+<td>31.6</td>
+<td>an open pool with picks</td>
+<td>I request its leaderboard, or open the pool</td>
+<td>I get an empty list, and the pool shows no leaderboard</td>
+</tr>
+</tbody></table>
+<p><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md">US22</a>&#39;s leaderboard already ranks by most wins, then fewest losses, with
+competition ranks, so <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md">US31</a> adds only acceptance tests
+(<code>test_us31_leaderboard.py</code>). Tied Users are listed by user id; that order
+isn&#39;t meaningful.</p>
+<h3 id="us32-see-a-record-over-several-pools--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US32.md">US32</a>: See a record over several pools — Done</h3>
+<p><strong>As</strong> a participant, <strong>I want</strong> to view a User&#39;s combined Record for Pools I
+select, <strong>so that</strong> I can compare their predictions across those competitions.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>32.1</td>
+<td>Ana has 2 wins/1 loss in closed Pool A, 1 win/2 losses in closed Pool B and 7 wins in unselected Pool C</td>
+<td>I select Ana and Pools A and B</td>
+<td>I see 3 wins/3 losses and the selected Pool names; C contributes nothing</td>
+</tr>
+<tr>
+<td>32.2</td>
+<td>a selected Pool has one winning Pick, one losing Pick, two unresolved Picks and a resolved Bet the selected User did not answer</td>
+<td>I view that User&#39;s Record</td>
+<td>it contains 1 win/1 loss only</td>
+</tr>
+<tr>
+<td>32.3</td>
+<td>the selected User has no resolved Picks in the selected Pools</td>
+<td>I view the combined Record</td>
+<td>I see 0 wins/0 losses</td>
+</tr>
+<tr>
+<td>32.4</td>
+<td>the same Pool appears twice in a selection request</td>
+<td>I view the combined Record</td>
+<td>its wins and losses are counted once</td>
+</tr>
+<tr>
+<td>32.5</td>
+<td>I view Ana&#39;s combined Record for A and B, where A is 2/1 and B is 1/2</td>
+<td>I remove B</td>
+<td>the selection shows A only and the Record is 2/1</td>
+</tr>
+<tr>
+<td>32.6</td>
+<td>no Pools are selected</td>
+<td>I open the combined-Record view</td>
+<td>I am prompted to select a Pool and no aggregate is presented as an all-Pool Record</td>
+</tr>
+<tr>
+<td>32.7</td>
+<td>a requested Pool is unknown, not viewable, or still before its deadline</td>
+<td>I attempt to include it</td>
+<td>the selection is rejected with an explanation and no Record including that Pool is disclosed</td>
+</tr>
+</tbody></table>
+<hr>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="e7-pool-structure-bet-types-and-rounds" class="svelte-1sgezia">E7. Pool structure, Bet types and rounds</h2></summary> <!----><p>These stories describe Pools containing related Bets, following the
+<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/docs/diagrams/1/DomainModel.puml">vision domain model</a>. Each Bet has its own
+statement, options and participant Picks. <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US29.md">US29</a> describes named rounds within
+a Pool.</p>
+<h3 id="us25-create-a-pool-as-a-group-of-bets--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US25.md">US25</a>: Create a pool as a group of Bets — Done</h3>
+<p><strong>As</strong> an organizer, <strong>I want</strong> a Pool with its own name, description and shared
+deadline containing related Bets, <strong>so that</strong> friends can follow one event or
+competition in a single place.</p>
+<p>Only the creator can add Bets, strictly before the Pool deadline.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>25.1</td>
+<td>valid Pool details</td>
+<td>I create the Pool</td>
+<td>it has its own ID, name, optional description, creator, creation date and shared deadline, with no Bets</td>
+</tr>
+<tr>
+<td>25.2</td>
+<td>my open Pool</td>
+<td>I add two Bets separately</td>
+<td>both belong to the same Pool and retain their own statements and ordered options</td>
+</tr>
+<tr>
+<td>25.3</td>
+<td>a Pool containing several Bets</td>
+<td>I open its page</td>
+<td>I see the Pool information and its Bets separately; my Picks remain independent per Bet after reload</td>
+</tr>
+<tr>
+<td>25.4</td>
+<td>existing Pools with statements, options, Picks and results</td>
+<td>I access them as Pools containing Bets</td>
+<td>their information and associations remain accessible</td>
+</tr>
+</tbody></table>
+<h3 id="us26-create-a-multiple-choice-bet-with-n-options--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US26.md">US26</a>: Create a multiple-choice Bet with n options — Done</h3>
+<p><strong>As</strong> an organizer, <strong>I want</strong> to provide two or more possible answers to a
+Bet, <strong>so that</strong> predictions are not limited to binary choices.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>26.1</td>
+<td>a Bet with two distinct non-empty options</td>
+<td>I save it</td>
+<td>the binary Bet is stored and displayed correctly</td>
+</tr>
+<tr>
+<td>26.2</td>
+<td>a Bet with more than two distinct non-empty options</td>
+<td>I save it</td>
+<td>all its options are stored and displayed in the authored order</td>
+</tr>
+<tr>
+<td>26.3</td>
+<td>fewer than two options, blank labels or duplicate labels</td>
+<td>I save the Bet</td>
+<td>validation rejects it without partial data</td>
+</tr>
+<tr>
+<td>26.4</td>
+<td>an open multiple-choice Bet</td>
+<td>I submit a prediction</td>
+<td>exactly one option belonging to that Bet is saved as my answer</td>
+</tr>
+</tbody></table>
+<h3 id="us27-display-multiple-choice-as-a-dropdown--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US27.md">US27</a>: Display multiple choice as a dropdown — Done</h3>
+<p><strong>As</strong> an organizer, <strong>I want</strong> to choose radio buttons or a dropdown for a
+multiple-choice Bet, <strong>so that</strong> its options have a suitable presentation.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>27.1</td>
+<td>a multiple-choice Bet</td>
+<td>I choose radio or dropdown presentation and save</td>
+<td>that presentation is preserved after reload</td>
+</tr>
+<tr>
+<td>27.2</td>
+<td>a Bet configured as a dropdown</td>
+<td>a participant opens it</td>
+<td>the same ordered options appear in a labelled dropdown with no answer assumed</td>
+</tr>
+<tr>
+<td>27.3</td>
+<td>either presentation</td>
+<td>a participant submits an answer</td>
+<td>the same single-choice, identity and deadline rules apply</td>
+</tr>
+</tbody></table>
+<h3 id="us28-create-and-answer-an-open-ended-bet--done"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US28.md">US28</a>: Create and answer an open-ended Bet — Done</h3>
+<p><strong>As</strong> an organizer, <strong>I want</strong> to collect my friends&#39; predictions as free text,
+<strong>so that</strong> we can compare predictions without enumerating possible answers.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>28.1</td>
+<td>I am the creator of an open Pool</td>
+<td>I add a valid open-ended prompt without options</td>
+<td>the question is saved, remains after reload and offers a text answer rather than an option list</td>
+</tr>
+<tr>
+<td>28.2</td>
+<td>an open Pool exists</td>
+<td>a non-creator attempts to add an open-ended prompt</td>
+<td>creation is refused and no Bet is added</td>
+</tr>
+<tr>
+<td>28.3</td>
+<td>I am signed in and an open-ended Bet is open</td>
+<td>I submit <code>Ana</code></td>
+<td>my saved answer is <code>Ana</code> and I can see it after reload</td>
+</tr>
+<tr>
+<td>28.4</td>
+<td>an open-ended Bet is open</td>
+<td>I submit answers of 1 and 500 code points after trimming, in separate examples</td>
+<td>each is accepted and preserved as plain text</td>
+</tr>
+<tr>
+<td>28.5</td>
+<td>I have a saved answer on an open Bet</td>
+<td>I submit whitespace only or 501 code points after trimming</td>
+<td>I see a validation error and my saved answer remains unchanged</td>
+</tr>
+<tr>
+<td>28.6</td>
+<td>I have a saved answer and the deadline is in the future</td>
+<td>I submit another valid answer</td>
+<td>only my current answer is replaced; other Users&#39; answers are unchanged</td>
+</tr>
+<tr>
+<td>28.7</td>
+<td>the clock is exactly at or after the Pool deadline, in separate examples</td>
+<td>I attempt to add an open-ended Bet, submit an answer or replace an answer</td>
+<td>the action is refused without changing existing questions or answers</td>
+</tr>
+<tr>
+<td>28.8</td>
+<td>Ana and Bruno have answers before the deadline</td>
+<td>Ana views or requests the Bet&#39;s answers</td>
+<td>Ana can see her own answer but Bruno&#39;s answer is not disclosed</td>
+</tr>
+<tr>
+<td>28.9</td>
+<td>Ana and Bruno have answers and the clock reaches the deadline</td>
+<td>a signed-in User views the Bet</td>
+<td>both names and their latest answers are visible; a Bet with no answers shows an empty state</td>
+</tr>
+<tr>
+<td>28.10</td>
+<td>I am signed out, or signed in as Bruno</td>
+<td>I attempt to save an answer as Ana</td>
+<td>the action is refused and Ana&#39;s answer is unchanged</td>
+</tr>
+</tbody></table>
+<p>A Bet now has an answer type, <code>choice</code> or <code>text</code>; text Bets have no options
+and their Picks store trimmed text. As for choice Bets (<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US15.md">US15</a>), seeing
+everyone&#39;s answers after the deadline requires login. Answer validation uses
+the Strategy pattern (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/design/5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type">design.md §5.1</a>).
+Acceptance tests: <code>test_us28_open_ended.py</code>.</p>
+<h3 id="us29-organize-multiple-rounds-in-a-pool--later"><a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US29.md">US29</a>: Organize multiple rounds in a pool — Later</h3>
+<p><strong>As</strong> an organizer, <strong>I want</strong> several named rounds within the same pool,
+<strong>so that</strong> recurring events stay in one competition.</p>
+<table>
+<thead>
+<tr>
+<th>AC</th>
+<th>Given</th>
+<th>When</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>29.1</td>
+<td>an existing pool</td>
+<td>I add a round with its own deadline and Bets</td>
+<td>it is stored in order within that pool</td>
+</tr>
+<tr>
+<td>29.2</td>
+<td>a pool with several rounds</td>
+<td>participants open it</td>
+<td>they can distinguish each round&#39;s Bets, deadline and results</td>
+</tr>
+<tr>
+<td>29.3</td>
+<td>one round is closed and another is open</td>
+<td>a participant submits predictions</td>
+<td>only the open round accepts them</td>
+</tr>
+<tr>
+<td>29.4</td>
+<td>earlier rounds already have predictions</td>
+<td>I add another round</td>
+<td>earlier predictions and results remain unchanged</td>
+</tr>
+</tbody></table>
+<hr>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="open-decisions" class="svelte-1sgezia">Open decisions</h2></summary> <!----><p>The following product rules and open questions guide the acceptance criteria.</p>
+<ol>
+<li><strong>Blind picks (<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US16.md">US16</a>).</strong> Should other participants&#39; picks be hidden until the
+  deadline, or public immediately? Hiding is assumed for fairness.</li>
+<li><strong>Changing picks (<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US11.md">US11</a>).</strong> A participant can replace an earlier choice before
+  the deadline.</li>
+<li><strong>Deadline boundaries.</strong> Picks are allowed strictly before the deadline;
+  resolution is allowed at or after it (<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US13.md">US13</a>.3, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US19.md">US19</a>.3).</li>
+<li><strong>Who resolves (<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US18.md">US18</a>).</strong> The Pool&#39;s decider is the only person who can choose
+  the winning Outcome. Creating a Pool makes its creator the decider.</li>
+<li><strong>No pick on a resolved Bet (<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md">US22</a>).</strong> Counts as neither a win nor a loss; a
+  User with no Pick in a Pool is not on its Leaderboard.</li>
+<li><strong>Guest participation.</strong> Creating pools, making Picks and resolving require
+  a logged-in User; public browsing remains available.</li>
+</ol>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/i03.d003-user-stories.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/iterations/3/i03.d003-user-stories.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/i03.d003-user-stories.md",doc:{title:"User Stories and Epics",summary:null,intro:"\u003Caside class=\"admonition note\">\n\u003Cp class=\"admonition-title\">Note\u003C/p>\n\u003Cp>Frozen: this is the iteration 3 copy, kept as it was. Each story now lives in its own file in \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/README.md\">\u003Ccode>docs/stories/\u003C/code>\u003C/a>, which holds its current acceptance criteria.\u003C/p>\n\u003C/aside>\n\u003Cp>This is the backlog for the MVP described in\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/i03.d002-mvp.md\">i03.d002-mvp.md\u003C/a>, written after Iteration 0. It covers the\nwhole MVP journey, not just the next increment.\u003C/p>\n\u003Cp>Each acceptance criterion (AC) is written as Given / When / Then and is intended\nto map to one acceptance test, following\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/i03.d011-acceptance-tests.md\">i03.d011-acceptance-tests.md\u003C/a>.\u003C/p>\n\u003Cp>\u003Cstrong>Status:\u003C/strong>\u003C/p>\n\u003Cul>\n\u003Cli>\u003Cstrong>Done\u003C/strong> — every AC is implemented and covered by acceptance tests, and the\nstory&#39;s \u003Cem>so that\u003C/em> can be demonstrated to a user in the deployed app, and covers DoD.\u003C/li>\n\u003Cli>\u003Cstrong>Next\u003C/strong> — candidate for the next increment.\u003C/li>\n\u003Cli>\u003Cstrong>Later\u003C/strong> — agreed scope, not yet scheduled.\u003C/li>\n\u003C/ul>\n",sections:[{title:"Epic map",id:"epic-map",html:"\u003Cp>An epic is a large story; a theme is a collection of related stories. The seven\nepics below are the themes of this backlog.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>Epic\u003C/th>\n\u003Cth>Outcome for the user\u003C/th>\n\u003Cth>Stories\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>E1. Identity &amp; access\u003C/td>\n\u003Ctd>I have my own Account and the app shows who I am\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US1.md\">US1\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US4.md\">US4\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US5.md\">US5\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US30.md\">US30\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>E2. Create a pool\u003C/td>\n\u003Ctd>I can turn a Bet into a pool my friends can answer\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US2.md\">US2\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US6.md\">US6\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US7.md\">US7\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>E3. View pools\u003C/td>\n\u003Ctd>I can find a pool and understand what it is asking\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US3.md\">US3\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US8.md\">US8\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US9.md\">US9\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>E4. Pick an outcome\u003C/td>\n\u003Ctd>I can commit to a prediction before the deadline\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US10.md\">US10\u003C/a>–\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US13.md\">US13\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US15.md\">US15\u003C/a>–\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US16.md\">US16\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>E5. Resolve a Bet\u003C/td>\n\u003Ctd>The decider can settle which outcome actually happened\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US17.md\">US17\u003C/a>–\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US20.md\">US20\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US33.md\">US33\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>E6. Track scores\u003C/td>\n\u003Ctd>I can see who has been right and how often\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md\">US22\u003C/a>–\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US24.md\">US24\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md\">US31\u003C/a>–\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US32.md\">US32\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>E7. Pool structure, Bet types and rounds\u003C/td>\n\u003Ctd>I can group related Bets of different types and rounds in one pool\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US25.md\">US25\u003C/a>–\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US29.md\">US29\u003C/a>\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n"},{title:"Story index",id:"story-index",html:"\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>ID\u003C/th>\n\u003Cth>Story\u003C/th>\n\u003Cth>Epic\u003C/th>\n\u003Cth>ACs\u003C/th>\n\u003Cth>Status\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US1.md\">US1\u003C/a>\u003C/td>\n\u003Ctd>Create an account\u003C/td>\n\u003Ctd>E1\u003C/td>\n\u003Ctd>6\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US2.md\">US2\u003C/a>\u003C/td>\n\u003Ctd>Create a two-option pool\u003C/td>\n\u003Ctd>E2\u003C/td>\n\u003Ctd>11\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US3.md\">US3\u003C/a>\u003C/td>\n\u003Ctd>See the pools\u003C/td>\n\u003Ctd>E3\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US4.md\">US4\u003C/a>\u003C/td>\n\u003Ctd>Enter as the guest user\u003C/td>\n\u003Ctd>E1\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Obsolete\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US5.md\">US5\u003C/a>\u003C/td>\n\u003Ctd>See who I am\u003C/td>\n\u003Ctd>E1\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US6.md\">US6\u003C/a>\u003C/td>\n\u003Ctd>Set a deadline in my local time\u003C/td>\n\u003Ctd>E2\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US7.md\">US7\u003C/a>\u003C/td>\n\u003Ctd>Share a pool link\u003C/td>\n\u003Ctd>E2\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US8.md\">US8\u003C/a>\u003C/td>\n\u003Ctd>Open a single pool\u003C/td>\n\u003Ctd>E3\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US9.md\">US9\u003C/a>\u003C/td>\n\u003Ctd>See a pool&#39;s status on its page\u003C/td>\n\u003Ctd>E3\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US10.md\">US10\u003C/a>\u003C/td>\n\u003Ctd>Pick an outcome\u003C/td>\n\u003Ctd>E4\u003C/td>\n\u003Ctd>5\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US11.md\">US11\u003C/a>\u003C/td>\n\u003Ctd>Change my pick before the deadline\u003C/td>\n\u003Ctd>E4\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US12.md\">US12\u003C/a>\u003C/td>\n\u003Ctd>See my own pick\u003C/td>\n\u003Ctd>E4\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US13.md\">US13\u003C/a>\u003C/td>\n\u003Ctd>Be refused a pick after the deadline\u003C/td>\n\u003Ctd>E4\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US14.md\">US14\u003C/a>\u003C/td>\n\u003Ctd>Be refused an outcome from another Bet\u003C/td>\n\u003Ctd>E4\u003C/td>\n\u003Ctd>0\u003C/td>\n\u003Ctd>Obsolete\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US15.md\">US15\u003C/a>\u003C/td>\n\u003Ctd>See everyone&#39;s picks after the deadline\u003C/td>\n\u003Ctd>E4\u003C/td>\n\u003Ctd>4\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US16.md\">US16\u003C/a>\u003C/td>\n\u003Ctd>Not see others&#39; picks before the deadline\u003C/td>\n\u003Ctd>E4\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US17.md\">US17\u003C/a>\u003C/td>\n\u003Ctd>Resolve a Bet by choosing the winner\u003C/td>\n\u003Ctd>E5\u003C/td>\n\u003Ctd>5\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US18.md\">US18\u003C/a>\u003C/td>\n\u003Ctd>Resolve only as the decider\u003C/td>\n\u003Ctd>E5\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US19.md\">US19\u003C/a>\u003C/td>\n\u003Ctd>Resolve only after the deadline\u003C/td>\n\u003Ctd>E5\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US20.md\">US20\u003C/a>\u003C/td>\n\u003Ctd>Resolve a Bet only once\u003C/td>\n\u003Ctd>E5\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US21.md\">US21\u003C/a>\u003C/td>\n\u003Ctd>Be refused a winner that is not an outcome\u003C/td>\n\u003Ctd>E5\u003C/td>\n\u003Ctd>0\u003C/td>\n\u003Ctd>Obsolete\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md\">US22\u003C/a>\u003C/td>\n\u003Ctd>See my wins and losses\u003C/td>\n\u003Ctd>E6\u003C/td>\n\u003Ctd>5\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US23.md\">US23\u003C/a>\u003C/td>\n\u003Ctd>See the correct pickers on a resolved Bet\u003C/td>\n\u003Ctd>E6\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US24.md\">US24\u003C/a>\u003C/td>\n\u003Ctd>See another user&#39;s record in a pool\u003C/td>\n\u003Ctd>E6\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US25.md\">US25\u003C/a>\u003C/td>\n\u003Ctd>Create a pool as a group of Bets\u003C/td>\n\u003Ctd>E7\u003C/td>\n\u003Ctd>4\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US26.md\">US26\u003C/a>\u003C/td>\n\u003Ctd>Create a multiple-choice Bet with n options\u003C/td>\n\u003Ctd>E7\u003C/td>\n\u003Ctd>4\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US27.md\">US27\u003C/a>\u003C/td>\n\u003Ctd>Display multiple choice as a dropdown\u003C/td>\n\u003Ctd>E7\u003C/td>\n\u003Ctd>3\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US28.md\">US28\u003C/a>\u003C/td>\n\u003Ctd>Create and answer an open-ended Bet\u003C/td>\n\u003Ctd>E7\u003C/td>\n\u003Ctd>10\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US29.md\">US29\u003C/a>\u003C/td>\n\u003Ctd>Organize multiple rounds in a pool\u003C/td>\n\u003Ctd>E7\u003C/td>\n\u003Ctd>4\u003C/td>\n\u003Ctd>Later\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US30.md\">US30\u003C/a>\u003C/td>\n\u003Ctd>Rename my User\u003C/td>\n\u003Ctd>E1\u003C/td>\n\u003Ctd>6\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md\">US31\u003C/a>\u003C/td>\n\u003Ctd>See a pool&#39;s leaderboard\u003C/td>\n\u003Ctd>E6\u003C/td>\n\u003Ctd>5\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US32.md\">US32\u003C/a>\u003C/td>\n\u003Ctd>See a record over several pools\u003C/td>\n\u003Ctd>E6\u003C/td>\n\u003Ctd>7\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US33.md\">US33\u003C/a>\u003C/td>\n\u003Ctd>Resolve an open-ended Bet\u003C/td>\n\u003Ctd>E5\u003C/td>\n\u003Ctd>8\u003C/td>\n\u003Ctd>Done\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n"},{title:"Proposed API surface",id:"proposed-api-surface",html:"\u003Cp>The stories imply the endpoints below. They are proposals to negotiate, not a\nfrozen contract; the ACs describe observable behavior and take precedence over\nany particular path.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>Method\u003C/th>\n\u003Cth>Path\u003C/th>\n\u003Cth>Stories\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>\u003Ccode>GET\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>/api/me\u003C/code>\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US5.md\">US5\u003C/a> (done: \u003Ccode>{id, name}\u003C/code> of the logged-in User)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>PATCH\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>/api/me\u003C/code>\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US30.md\">US30\u003C/a> (done; renames only the logged-in User)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>POST\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>/api/pools\u003C/code>\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US2.md\">US2\u003C/a> (done; requires login, the logged-in User is the creator)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>GET\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>/api/pools\u003C/code>\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US3.md\">US3\u003C/a> (done)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>GET\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>/api/pools/{pool_id}\u003C/code>\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US8.md\">US8\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US9.md\">US9\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>POST\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>/api/pools/{pool_id}/bets/{bet_id}/picks\u003C/code>\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US10.md\">US10\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US11.md\">US11\u003C/a> (create or replace)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>GET\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>/api/pools/{pool_id}/picks\u003C/code>\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US12.md\">US12\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US15.md\">US15\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US16.md\">US16\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US23.md\">US23\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>POST\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>/api/pools/{pool_id}/bets/{bet_id}/resolve\u003C/code>\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US17.md\">US17\u003C/a>–\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US20.md\">US20\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>GET\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>/api/pools/{pool_id}/leaderboard\u003C/code>\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md\">US22\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US24.md\">US24\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md\">US31\u003C/a>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>\u003Ccode>GET\u003C/code>\u003C/td>\n\u003Ctd>\u003Ccode>/api/users/{user_id}/record\u003C/code>\u003C/td>\n\u003Ctd>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US32.md\">US32\u003C/a> (done; \u003Ccode>?pool=&lt;id&gt;\u003C/code> repeated, each Pool counted once)\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Chr>\n"},{title:"E1. Identity & access",id:"e1-identity--access",html:"\u003Ch3 id=\"us1-create-an-account--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US1.md\">US1\u003C/a>: Create an account — Done\u003C/h3>\n\u003Cp>Registration does not require email confirmation.\u003C/p>\n\u003Cp>\u003Cstrong>As\u003C/strong> a person new to the app, \u003Cstrong>I want\u003C/strong> to sign up with my email, a password and a display name, \u003Cstrong>so that\u003C/strong> I have my own Account and the pools I create are shown as mine.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>1.1\u003C/td>\n\u003Ctd>I am on the sign-up page\u003C/td>\n\u003Ctd>I sign up with a valid email, a password and the name &quot; Ana &quot;\u003C/td>\n\u003Ctd>I am logged in and the header shows &quot;Ana&quot;\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>1.2\u003C/td>\n\u003Ctd>I just signed up\u003C/td>\n\u003Ctd>the database is checked\u003C/td>\n\u003Ctd>a User exists with my Account&#39;s id and the trimmed name\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>1.3\u003C/td>\n\u003Ctd>a blank name\u003C/td>\n\u003Ctd>I sign up\u003C/td>\n\u003Ctd>I see &quot;Name cannot be empty.&quot; and no Account or User is created\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>1.4\u003C/td>\n\u003Ctd>a name longer than 80 characters\u003C/td>\n\u003Ctd>I sign up\u003C/td>\n\u003Ctd>I see &quot;Name must be at most 80 characters.&quot; and no Account or User is created\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>1.5\u003C/td>\n\u003Ctd>a password under 6 characters\u003C/td>\n\u003Ctd>I sign up\u003C/td>\n\u003Ctd>I see &quot;Password must be at least 6 characters.&quot; and no Account or User is created\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>1.6\u003C/td>\n\u003Ctd>an email that already has an Account\u003C/td>\n\u003Ctd>I sign up\u003C/td>\n\u003Ctd>I see &quot;An account with this email already exists.&quot; and nothing is created\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us4-enter-as-the-guest-user--obsolete\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US4.md\">US4\u003C/a>: Enter as the guest user — Obsolete\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a visitor, \u003Cstrong>I want\u003C/strong> to use the app as the seeded guest user, \u003Cstrong>so that\u003C/strong>\nI can create and see pools without signing up.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>4.1\u003C/td>\n\u003Ctd>no account or login\u003C/td>\n\u003Ctd>I open the app\u003C/td>\n\u003Ctd>I act as the seeded Guest User\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>4.2\u003C/td>\n\u003Ctd>I am acting as the guest\u003C/td>\n\u003Ctd>I create a pool\u003C/td>\n\u003Ctd>the guest is stored as creator and decider\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>4.3\u003C/td>\n\u003Ctd>I am acting as the guest\u003C/td>\n\u003Ctd>I browse the pools\u003C/td>\n\u003Ctd>no sign-up or login is required\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us5-see-who-i-am--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US5.md\">US5\u003C/a>: See who I am — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a user, \u003Cstrong>I want\u003C/strong> to see which identity the app is using, \u003Cstrong>so that\u003C/strong> I\nknow whose pools and picks I am looking at.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>5.1\u003C/td>\n\u003Ctd>the app has an active identity\u003C/td>\n\u003Ctd>I open any page\u003C/td>\n\u003Ctd>my name is shown in the layout\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>5.2\u003C/td>\n\u003Ctd>the app has an active identity\u003C/td>\n\u003Ctd>I reload the page\u003C/td>\n\u003Ctd>the same identity is still active\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>5.3\u003C/td>\n\u003Ctd>no identity can be resolved\u003C/td>\n\u003Ctd>I open any page\u003C/td>\n\u003Ctd>I am treated as a logged-out visitor\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us30-rename-my-user--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US30.md\">US30\u003C/a>: Rename my User — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a User, \u003Cstrong>I want\u003C/strong> to change my display name, \u003Cstrong>so that\u003C/strong> friends can\nrecognize me by the name I choose without losing my existing participation.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>30.1\u003C/td>\n\u003Ctd>I am signed in\u003C/td>\n\u003Ctd>I save \u003Ccode>Ana\u003C/code> as my name\u003C/td>\n\u003Ctd>the saved name is \u003Ccode>Ana\u003C/code>, and the header shows it after reload\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>30.2\u003C/td>\n\u003Ctd>I am signed in with a saved name\u003C/td>\n\u003Ctd>I submit a name of 1 or 80 characters after trimming\u003C/td>\n\u003Ctd>the name is accepted\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>30.3\u003C/td>\n\u003Ctd>I am signed in with a saved name\u003C/td>\n\u003Ctd>I submit whitespace only or 81 characters after trimming\u003C/td>\n\u003Ctd>I see a validation error and the previous name remains unchanged after reload\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>30.4\u003C/td>\n\u003Ctd>I have renamed myself\u003C/td>\n\u003Ctd>another visitor reloads a Pool where I am creator or have a visible Pick or Record\u003C/td>\n\u003Ctd>each existing name display identifies me by my new name\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>30.5\u003C/td>\n\u003Ctd>I have Pools, Picks and a Record\u003C/td>\n\u003Ctd>I rename myself\u003C/td>\n\u003Ctd>my User identity, credentials, ownership, Picks and win/loss totals are unchanged\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>30.6\u003C/td>\n\u003Ctd>I am signed out, or signed in as a different User\u003C/td>\n\u003Ctd>I attempt to change this User&#39;s name\u003C/td>\n\u003Ctd>the change is refused and that User&#39;s name is unchanged\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Chr>\n"},{title:"E2. Create a pool",id:"e2-create-a-pool",html:"\u003Ch3 id=\"us2-create-a-two-option-pool---done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US2.md\">US2\u003C/a>: Create a two-option pool - Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a user, \u003Cstrong>I want\u003C/strong> to create a pool with a title, a statement, a deadline and exactly two outcomes, \u003Cstrong>so that\u003C/strong> my friends can predict what will happen.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>2.1\u003C/td>\n\u003Ctd>I am logged in and have valid pool data\u003C/td>\n\u003Ctd>I create a pool\u003C/td>\n\u003Ctd>the pool is saved as \u003Ccode>OPEN\u003C/code>, with me as creator and decider, no winner, and my two outcomes\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>2.2\u003C/td>\n\u003Ctd>a deadline with a timezone offset\u003C/td>\n\u003Ctd>I create a pool\u003C/td>\n\u003Ctd>the deadline is stored and returned in UTC\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>2.3\u003C/td>\n\u003Ctd>a request that still sends a \u003Ccode>creator_id\u003C/code>\u003C/td>\n\u003Ctd>I create a pool\u003C/td>\n\u003Ctd>I get a 400 error and no pool is created\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>2.4\u003C/td>\n\u003Ctd>fewer or more than two outcomes, an empty one, or two equal ones\u003C/td>\n\u003Ctd>I create a pool\u003C/td>\n\u003Ctd>I get a 400 error and no pool is created\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>2.5\u003C/td>\n\u003Ctd>a deadline that is not in the future\u003C/td>\n\u003Ctd>I create a pool\u003C/td>\n\u003Ctd>I get a 400 error and no pool is created\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>2.6\u003C/td>\n\u003Ctd>a deadline that is not a valid ISO-8601 timestamp\u003C/td>\n\u003Ctd>I create a pool\u003C/td>\n\u003Ctd>I get a 400 error and no pool is created\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>2.7\u003C/td>\n\u003Ctd>an empty name or statement, or one that is too long (120 / 500)\u003C/td>\n\u003Ctd>I create a pool\u003C/td>\n\u003Ctd>I get a 400 error and no pool is created\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>2.8\u003C/td>\n\u003Ctd>a request body that is not JSON\u003C/td>\n\u003Ctd>I create a pool\u003C/td>\n\u003Ctd>I get a 400 error\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>2.9\u003C/td>\n\u003Ctd>I am not logged in, or my token is invalid\u003C/td>\n\u003Ctd>I create a pool\u003C/td>\n\u003Ctd>I get a 401 error and no pool is created\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>2.10\u003C/td>\n\u003Ctd>Ana and Bruno are both logged in\u003C/td>\n\u003Ctd>each creates a pool\u003C/td>\n\u003Ctd>each pool has its own creator as creator and decider\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>2.11\u003C/td>\n\u003Ctd>I am a logged-out visitor\u003C/td>\n\u003Ctd>I open the create-pool page\u003C/td>\n\u003Ctd>I am sent to log in and brought back to it afterwards\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us6-set-a-deadline-in-my-local-time--done-iteration-0\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US6.md\">US6\u003C/a>: Set a deadline in my local time — Done (Iteration 0)\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a user, \u003Cstrong>I want\u003C/strong> to enter the deadline in my own timezone, \u003Cstrong>so that\u003C/strong> I\ndo not have to convert it myself.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>6.1\u003C/td>\n\u003Ctd>I enter a local deadline with a UTC offset\u003C/td>\n\u003Ctd>I save the pool\u003C/td>\n\u003Ctd>the deadline is stored in UTC\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>6.2\u003C/td>\n\u003Ctd>a pool has a deadline\u003C/td>\n\u003Ctd>I view it\u003C/td>\n\u003Ctd>the deadline is shown in my local time\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>6.3\u003C/td>\n\u003Ctd>I enter a local deadline in the past\u003C/td>\n\u003Ctd>I save the pool\u003C/td>\n\u003Ctd>I get a 400 error and no pool is created\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us7-share-a-pool-link--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US7.md\">US7\u003C/a>: Share a pool link — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a creator, \u003Cstrong>I want\u003C/strong> a link to a single pool, \u003Cstrong>so that\u003C/strong> I can send it to\nthe friends I want to predict.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>7.1\u003C/td>\n\u003Ctd>a pool exists\u003C/td>\n\u003Ctd>I copy its link\u003C/td>\n\u003Ctd>the link points to that pool, not to the list\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>7.2\u003C/td>\n\u003Ctd>a friend opens a pool link\u003C/td>\n\u003Ctd>the page loads\u003C/td>\n\u003Ctd>they see the pool without signing up\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>7.3\u003C/td>\n\u003Ctd>a link contains an unknown pool id\u003C/td>\n\u003Ctd>it is opened\u003C/td>\n\u003Ctd>the app returns a 404 page\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Chr>\n"},{title:"E3. View pools",id:"e3-view-pools",html:"\u003Ch3 id=\"us3-see-the-pools--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US3.md\">US3\u003C/a>: See the pools — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a user, \u003Cstrong>I want\u003C/strong> to see all pools with their current status, newest first, \u003Cstrong>so that\u003C/strong> I know which ones are still open.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>3.1\u003C/td>\n\u003Ctd>no pools exist\u003C/td>\n\u003Ctd>I list the pools\u003C/td>\n\u003Ctd>I get an empty list\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>3.2\u003C/td>\n\u003Ctd>two pools created one after the other\u003C/td>\n\u003Ctd>I list the pools\u003C/td>\n\u003Ctd>the newest one comes first\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>3.3\u003C/td>\n\u003Ctd>a pool whose deadline has passed and has no winner\u003C/td>\n\u003Ctd>I list the pools\u003C/td>\n\u003Ctd>its status is \u003Ccode>LOCKED\u003C/code>\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us8-open-a-single-pool--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US8.md\">US8\u003C/a>: Open a single pool — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a user, \u003Cstrong>I want\u003C/strong> to open one pool and read its details, \u003Cstrong>so that\u003C/strong> I can\ndecide how to predict.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>8.1\u003C/td>\n\u003Ctd>an existing pool\u003C/td>\n\u003Ctd>I open it\u003C/td>\n\u003Ctd>I see its title, statement, deadline, creator, outcomes and status\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>8.2\u003C/td>\n\u003Ctd>an existing pool\u003C/td>\n\u003Ctd>I open it\u003C/td>\n\u003Ctd>its outcomes appear in the order they were created\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>8.3\u003C/td>\n\u003Ctd>an unknown pool id\u003C/td>\n\u003Ctd>I open it\u003C/td>\n\u003Ctd>I get a 404 response\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us9-see-a-pools-status-on-its-page--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US9.md\">US9\u003C/a>: See a pool&#39;s status on its page — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a user, \u003Cstrong>I want\u003C/strong> the pool page to show whether it is open, locked or\nresolved, \u003Cstrong>so that\u003C/strong> I know whether I can still pick.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>9.1\u003C/td>\n\u003Ctd>the deadline is in the future and no winner is set\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>its status is \u003Ccode>OPEN\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>9.2\u003C/td>\n\u003Ctd>the deadline has passed and no winner is set\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>its status is \u003Ccode>LOCKED\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>9.3\u003C/td>\n\u003Ctd>a Bet in the pool has a winner\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>that Bet is shown as \u003Ccode>RESOLVED\u003C/code>\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Chr>\n"},{title:"E4. Pick an outcome",id:"e4-pick-an-outcome",html:"\u003Ch3 id=\"us10-pick-an-outcome--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US10.md\">US10\u003C/a>: Pick an outcome — Done\u003C/h3>\n\u003Cp>The pick is saved for the logged-in User. A \u003Ccode>user_id\u003C/code> in the body is refused, so\na client cannot impersonate another User.\u003C/p>\n\u003Cp>\u003Cstrong>As\u003C/strong> a participant, \u003Cstrong>I want\u003C/strong> to choose one outcome before the deadline, \u003Cstrong>so\nthat\u003C/strong> I can compete with my friends.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>10.1\u003C/td>\n\u003Ctd>a Bet in an open Pool, an existing User and one of that Bet&#39;s Outcomes\u003C/td>\n\u003Ctd>I pick that Outcome\u003C/td>\n\u003Ctd>the Pick is saved with the Bet, User, Outcome and time\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>10.2\u003C/td>\n\u003Ctd>I have just picked\u003C/td>\n\u003Ctd>the pool page reloads\u003C/td>\n\u003Ctd>my pick is shown\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>10.3\u003C/td>\n\u003Ctd>an unknown pool, or no logged-in User\u003C/td>\n\u003Ctd>I pick an outcome\u003C/td>\n\u003Ctd>I get 400 for an unknown pool or 401/403 for no User, and no pick is created\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>10.4\u003C/td>\n\u003Ctd>an unknown or malformed Outcome id\u003C/td>\n\u003Ctd>I pick it\u003C/td>\n\u003Ctd>I get a 400 error and no Pick is created or changed\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>10.5\u003C/td>\n\u003Ctd>an Outcome from another Bet, including one in the same Pool\u003C/td>\n\u003Ctd>I pick it for the selected Bet\u003C/td>\n\u003Ctd>I get a 400 error and no Pick is created or changed\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us11-change-my-pick-before-the-deadline--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US11.md\">US11\u003C/a>: Change my pick before the deadline — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a participant, \u003Cstrong>I want\u003C/strong> to change my pick before the deadline, \u003Cstrong>so\nthat\u003C/strong> I can correct a mistake or a change of mind.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>11.1\u003C/td>\n\u003Ctd>I have already picked one outcome\u003C/td>\n\u003Ctd>I pick the other outcome before the deadline\u003C/td>\n\u003Ctd>my pick is replaced, not duplicated\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>11.2\u003C/td>\n\u003Ctd>I have changed my pick\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>only my latest outcome is shown\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>11.3\u003C/td>\n\u003Ctd>I have picked\u003C/td>\n\u003Ctd>I pick again\u003C/td>\n\u003Ctd>I still have exactly one pick for that pool\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us12-see-my-own-pick--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US12.md\">US12\u003C/a>: See my own pick — Done\u003C/h3>\n\u003Cp>The saved pick is read for the logged-in User, the same identity that submits it.\u003C/p>\n\u003Cp>\u003Cstrong>As\u003C/strong> a participant, \u003Cstrong>I want\u003C/strong> to see which outcome I picked, \u003Cstrong>so that\u003C/strong> I can\nconfirm it or change it.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>12.1\u003C/td>\n\u003Ctd>I have picked an outcome\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>my outcome is highlighted\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>12.2\u003C/td>\n\u003Ctd>the pool is open and I have not picked\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>the pick action is offered\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>12.3\u003C/td>\n\u003Ctd>the pool is locked and I have picked\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>my pick is still visible\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us13-be-refused-a-pick-after-the-deadline--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US13.md\">US13\u003C/a>: Be refused a pick after the deadline — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a participant, \u003Cstrong>I want\u003C/strong> the app to refuse late picks, \u003Cstrong>so that\u003C/strong> nobody\ngains an advantage from hindsight.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>13.1\u003C/td>\n\u003Ctd>the deadline has passed\u003C/td>\n\u003Ctd>I try to pick an outcome\u003C/td>\n\u003Ctd>I get a 400 error and no pick is created\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>13.2\u003C/td>\n\u003Ctd>the deadline has passed and I already picked\u003C/td>\n\u003Ctd>I try to change my pick\u003C/td>\n\u003Ctd>I get a 400 error and my pick is unchanged\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>13.3\u003C/td>\n\u003Ctd>the deadline is exactly now\u003C/td>\n\u003Ctd>I try to pick an outcome\u003C/td>\n\u003Ctd>the pick is refused\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us14-be-refused-an-outcome-from-another-bet--obsolete\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US14.md\">US14\u003C/a>: Be refused an outcome from another Bet — Obsolete\u003C/h3>\n\u003Cp>Criteria incorporated into \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US10.md\">US10\u003C/a>.\u003C/p>\n\u003Ch3 id=\"us15-see-everyones-picks-after-the-deadline--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US15.md\">US15\u003C/a>: See everyone&#39;s picks after the deadline — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a participant, \u003Cstrong>I want\u003C/strong> to see what everyone picked once picking closes,\n\u003Cstrong>so that\u003C/strong> we can compare predictions while we wait for the outcome.\u003C/p>\n\u003Cp>Implemented in \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/75\">#75\u003C/a>. Backend acceptance tests cover visibility at the deadline\nand empty lists. Visual validation of winner markers and deployment are pending.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>15.1\u003C/td>\n\u003Ctd>the deadline has passed\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>I see each participant&#39;s name and outcome\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>15.2\u003C/td>\n\u003Ctd>the deadline has passed and nobody picked\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>the pick list is empty\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>15.3\u003C/td>\n\u003Ctd>the Bet is resolved\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>the winning outcome is marked\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>15.4\u003C/td>\n\u003Ctd>the deadline has passed\u003C/td>\n\u003Ctd>I request the pool\u003C/td>\n\u003Ctd>the response contains all picks, not just mine\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us16-not-see-others-picks-before-the-deadline--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US16.md\">US16\u003C/a>: Not see others&#39; picks before the deadline — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a participant, \u003Cstrong>I want\u003C/strong> everyone&#39;s picks to stay hidden until the\ndeadline, \u003Cstrong>so that\u003C/strong> nobody copies a friend&#39;s prediction.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>16.1\u003C/td>\n\u003Ctd>the deadline is in the future\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>other participants&#39; outcomes are not shown\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>16.2\u003C/td>\n\u003Ctd>the deadline is in the future and I have picked\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>my own outcome is still shown\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>16.3\u003C/td>\n\u003Ctd>the deadline is in the future\u003C/td>\n\u003Ctd>I request the pool\u003C/td>\n\u003Ctd>the response does not contain other users&#39; outcome ids\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Chr>\n"},{title:"E5. Resolve a Bet",id:"e5-resolve-a-bet",html:"\u003Ch3 id=\"us17-resolve-a-bet-by-choosing-the-winner--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US17.md\">US17\u003C/a>: Resolve a Bet by choosing the winner — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a decider, \u003Cstrong>I want\u003C/strong> to mark the winning outcome when the event is over,\n\u003Cstrong>so that\u003C/strong> everyone can see who was right.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>17.1\u003C/td>\n\u003Ctd>a Bet with no winner whose Pool deadline has passed\u003C/td>\n\u003Ctd>I resolve it with one of its Outcomes\u003C/td>\n\u003Ctd>the winner is stored and the Bet becomes \u003Ccode>RESOLVED\u003C/code>\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>17.2\u003C/td>\n\u003Ctd>a Bet I just resolved\u003C/td>\n\u003Ctd>I open its Pool\u003C/td>\n\u003Ctd>the Bet&#39;s winning Outcome is shown\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>17.3\u003C/td>\n\u003Ctd>a Bet I just resolved\u003C/td>\n\u003Ctd>I list the Pools\u003C/td>\n\u003Ctd>that Bet&#39;s result is included in its Pool\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>17.4\u003C/td>\n\u003Ctd>an Outcome from another Bet, including one in the same Pool\u003C/td>\n\u003Ctd>I resolve the selected Bet with it\u003C/td>\n\u003Ctd>I get a 400 error and the result is unchanged\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>17.5\u003C/td>\n\u003Ctd>a missing, unknown or malformed winning Outcome id\u003C/td>\n\u003Ctd>I resolve the Bet\u003C/td>\n\u003Ctd>I get a 400 error and the result is unchanged\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us18-resolve-only-as-the-decider--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US18.md\">US18\u003C/a>: Resolve only as the decider — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a decider, \u003Cstrong>I want\u003C/strong> only me to settle the pool&#39;s Bets, \u003Cstrong>so that\u003C/strong> participants\ncannot decide the result in their own favor.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>18.1\u003C/td>\n\u003Ctd>a Bet in a pool where someone else is the decider\u003C/td>\n\u003Ctd>I try to resolve it\u003C/td>\n\u003Ctd>I get a 403 error and the Bet is unchanged\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>18.2\u003C/td>\n\u003Ctd>a Bet in a pool where I am the decider\u003C/td>\n\u003Ctd>I resolve it\u003C/td>\n\u003Ctd>the resolution is accepted\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>18.3\u003C/td>\n\u003Ctd>an unknown pool or Bet id, or a Bet from another pool\u003C/td>\n\u003Ctd>I try to resolve it\u003C/td>\n\u003Ctd>I get a 404 response\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>18.4\u003C/td>\n\u003Ctd>I am not logged in\u003C/td>\n\u003Ctd>I try to resolve a Bet\u003C/td>\n\u003Ctd>I get a 401 error and the Bet is unchanged\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us19-resolve-only-after-the-deadline--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US19.md\">US19\u003C/a>: Resolve only after the deadline — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a decider, \u003Cstrong>I want\u003C/strong> to be unable to resolve early, \u003Cstrong>so that\u003C/strong> the result\ncannot be announced before predictions are locked.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>19.1\u003C/td>\n\u003Ctd>the deadline is in the future\u003C/td>\n\u003Ctd>I try to resolve a Bet\u003C/td>\n\u003Ctd>I get a 400 error and the Bet is unchanged\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>19.2\u003C/td>\n\u003Ctd>the deadline has passed\u003C/td>\n\u003Ctd>I resolve a Bet\u003C/td>\n\u003Ctd>the resolution is accepted\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>19.3\u003C/td>\n\u003Ctd>the deadline is exactly now\u003C/td>\n\u003Ctd>I resolve a Bet\u003C/td>\n\u003Ctd>the resolution is accepted\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us20-resolve-a-bet-only-once--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US20.md\">US20\u003C/a>: Resolve a Bet only once — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a decider, \u003Cstrong>I want\u003C/strong> a result to be final, \u003Cstrong>so that\u003C/strong> Records cannot be\nrewritten after the fact.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>20.1\u003C/td>\n\u003Ctd>a Bet that is already resolved\u003C/td>\n\u003Ctd>I try to resolve it again\u003C/td>\n\u003Ctd>I get a 409 error\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>20.2\u003C/td>\n\u003Ctd>a Bet that is already resolved\u003C/td>\n\u003Ctd>I try to resolve it again\u003C/td>\n\u003Ctd>the original winner is unchanged\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>20.3\u003C/td>\n\u003Ctd>a Bet that is already resolved\u003C/td>\n\u003Ctd>I open its pool\u003C/td>\n\u003Ctd>the Bet is still \u003Ccode>RESOLVED\u003C/code>\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us21-be-refused-a-winner-that-is-not-an-outcome--obsolete\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US21.md\">US21\u003C/a>: Be refused a winner that is not an outcome — Obsolete\u003C/h3>\n\u003Cp>Criteria incorporated into \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US17.md\">US17\u003C/a>.\u003C/p>\n\u003Chr>\n\u003Ch3 id=\"us33-resolve-an-open-ended-bet--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US33.md\">US33\u003C/a>: Resolve an open-ended Bet — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> the Pool&#39;s decider, \u003Cstrong>I want\u003C/strong> to record which free-text predictions were\ncorrect, \u003Cstrong>so that\u003C/strong> participants can settle the result and see it in their Records.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>33.1\u003C/td>\n\u003Ctd>the deadline has been reached and an unresolved open-ended Bet has Ana&#39;s and Bruno&#39;s answers\u003C/td>\n\u003Ctd>the decider classifies both and confirms\u003C/td>\n\u003Ctd>the Bet becomes RESOLVED and signed-in Users see each answer&#39;s correct/incorrect judgement after reload\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>33.2\u003C/td>\n\u003Ctd>a closed Bet has two equivalent correct answers and one incorrect answer\u003C/td>\n\u003Ctd>the decider marks the first two correct and the third incorrect, then confirms\u003C/td>\n\u003Ctd>both correct participants gain one win and the other gains one loss in their per-Pool Records\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>33.3\u003C/td>\n\u003Ctd>a closed Bet has answers and none is correct\u003C/td>\n\u003Ctd>the decider marks all incorrect and confirms\u003C/td>\n\u003Ctd>every answering User gains one loss, nobody gains a win, and Users without an answer gain neither\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>33.4\u003C/td>\n\u003Ctd>one or more submitted answers have not been classified\u003C/td>\n\u003Ctd>the decider attempts to confirm\u003C/td>\n\u003Ctd>confirmation is refused; the Bet stays unresolved and Records are unchanged\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>33.5\u003C/td>\n\u003Ctd>the deadline is still in the future\u003C/td>\n\u003Ctd>the decider attempts to resolve\u003C/td>\n\u003Ctd>resolution is refused and the Bet and Records are unchanged\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>33.6\u003C/td>\n\u003Ctd>the deadline has been reached\u003C/td>\n\u003Ctd>a signed-out visitor or a signed-in non-decider attempts to resolve\u003C/td>\n\u003Ctd>resolution is refused and the Bet and Records are unchanged\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>33.7\u003C/td>\n\u003Ctd>an open-ended Bet is already resolved\u003C/td>\n\u003Ctd>the decider attempts another Resolution with different judgements\u003C/td>\n\u003Ctd>the attempt is refused; the published results and Records stay unchanged\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>33.8\u003C/td>\n\u003Ctd>a closed open-ended Bet has no answers\u003C/td>\n\u003Ctd>the decider confirms its Resolution\u003C/td>\n\u003Ctd>it becomes RESOLVED with no correct pickers and no changes to anyone&#39;s Record\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>As for choice Bets (\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US15.md\">US15\u003C/a>), seeing everyone&#39;s answers and judgements requires\nlogin. An empty Bet can be resolved with an empty set of judgements and leaves\nRecords unchanged. Acceptance tests are in \u003Ccode>test_us33_resolve_open_ended.py\u003C/code>.\u003C/p>\n\u003Chr>\n"},{title:"E6. Track scores",id:"e6-track-scores",html:"\u003Ch3 id=\"us22-see-my-wins-and-losses--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md\">US22\u003C/a>: See my wins and losses — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a participant, \u003Cstrong>I want\u003C/strong> to see my own record in a pool, \u003Cstrong>so that\u003C/strong> I\nknow how often I have been right.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>22.1\u003C/td>\n\u003Ctd>I picked the winning outcome of resolved Bets in the pool\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>those Bets count as wins in my record\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>22.2\u003C/td>\n\u003Ctd>I picked a losing outcome of resolved Bets in the pool\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>those Bets count as losses in my record\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>22.3\u003C/td>\n\u003Ctd>I picked on Bets without a winner\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>they are not counted\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>22.4\u003C/td>\n\u003Ctd>I have picks in the pool, none on a resolved Bet\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>my record there is 0 wins and 0 losses\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>22.5\u003C/td>\n\u003Ctd>I have no picks in the pool\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>I am not on its leaderboard\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us23-see-the-correct-pickers-on-a-resolved-bet--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US23.md\">US23\u003C/a>: See the correct pickers on a resolved Bet — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a participant, \u003Cstrong>I want\u003C/strong> to see who picked the winning outcome, \u003Cstrong>so\nthat\u003C/strong> we can settle the bragging rights.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>23.1\u003C/td>\n\u003Ctd>a resolved Bet\u003C/td>\n\u003Ctd>I open its pool\u003C/td>\n\u003Ctd>the winning outcome is shown\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>23.2\u003C/td>\n\u003Ctd>a resolved Bet\u003C/td>\n\u003Ctd>I open its pool\u003C/td>\n\u003Ctd>users who picked the winner are listed\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>23.3\u003C/td>\n\u003Ctd>a resolved Bet with no picks\u003C/td>\n\u003Ctd>I open its pool\u003C/td>\n\u003Ctd>the list of correct pickers is empty\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us24-see-another-users-record-in-a-pool--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US24.md\">US24\u003C/a>: See another user&#39;s record in a pool — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a participant, \u003Cstrong>I want\u003C/strong> to see a friend&#39;s record in a pool, \u003Cstrong>so that\u003C/strong>\nI can compare our predictions.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>24.1\u003C/td>\n\u003Ctd>a friend has picks on resolved Bets in the pool\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>I see their wins and losses\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>24.2\u003C/td>\n\u003Ctd>a friend has picks in the pool, none on a resolved Bet\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>their record there is 0 wins and 0 losses\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>24.3\u003C/td>\n\u003Ctd>a friend has no picks in the pool\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>they are not on its leaderboard\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>A friend is any other User. \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md\">US22\u003C/a>&#39;s leaderboard already lists every User with a\nPick in the pool, so \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US24.md\">US24\u003C/a> adds only acceptance tests\n(\u003Ccode>test_us24_other_users_record.py\u003C/code>); they pin the losses tiebreak of \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md\">US31\u003C/a>.\u003C/p>\n\u003Ch3 id=\"us31-see-a-pools-leaderboard--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md\">US31\u003C/a>: See a pool&#39;s leaderboard — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a participant, \u003Cstrong>I want\u003C/strong> to see everyone&#39;s records in a pool ranked,\n\u003Cstrong>so that\u003C/strong> we know who has been right most often.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>31.1\u003C/td>\n\u003Ctd>users with different wins\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>the most wins come first\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>31.2\u003C/td>\n\u003Ctd>two users with equal wins\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>the one with fewer losses comes first\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>31.3\u003C/td>\n\u003Ctd>two users with equal wins and losses\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>they share a rank (1, 2, 2, 4)\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>31.4\u003C/td>\n\u003Ctd>a pool with no picks\u003C/td>\n\u003Ctd>I open the pool\u003C/td>\n\u003Ctd>the leaderboard is empty\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>31.5\u003C/td>\n\u003Ctd>an unknown pool id\u003C/td>\n\u003Ctd>I request its leaderboard\u003C/td>\n\u003Ctd>I get a 404 response\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>31.6\u003C/td>\n\u003Ctd>an open pool with picks\u003C/td>\n\u003Ctd>I request its leaderboard, or open the pool\u003C/td>\n\u003Ctd>I get an empty list, and the pool shows no leaderboard\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md\">US22\u003C/a>&#39;s leaderboard already ranks by most wins, then fewest losses, with\ncompetition ranks, so \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md\">US31\u003C/a> adds only acceptance tests\n(\u003Ccode>test_us31_leaderboard.py\u003C/code>). Tied Users are listed by user id; that order\nisn&#39;t meaningful.\u003C/p>\n\u003Ch3 id=\"us32-see-a-record-over-several-pools--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US32.md\">US32\u003C/a>: See a record over several pools — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> a participant, \u003Cstrong>I want\u003C/strong> to view a User&#39;s combined Record for Pools I\nselect, \u003Cstrong>so that\u003C/strong> I can compare their predictions across those competitions.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>32.1\u003C/td>\n\u003Ctd>Ana has 2 wins/1 loss in closed Pool A, 1 win/2 losses in closed Pool B and 7 wins in unselected Pool C\u003C/td>\n\u003Ctd>I select Ana and Pools A and B\u003C/td>\n\u003Ctd>I see 3 wins/3 losses and the selected Pool names; C contributes nothing\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>32.2\u003C/td>\n\u003Ctd>a selected Pool has one winning Pick, one losing Pick, two unresolved Picks and a resolved Bet the selected User did not answer\u003C/td>\n\u003Ctd>I view that User&#39;s Record\u003C/td>\n\u003Ctd>it contains 1 win/1 loss only\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>32.3\u003C/td>\n\u003Ctd>the selected User has no resolved Picks in the selected Pools\u003C/td>\n\u003Ctd>I view the combined Record\u003C/td>\n\u003Ctd>I see 0 wins/0 losses\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>32.4\u003C/td>\n\u003Ctd>the same Pool appears twice in a selection request\u003C/td>\n\u003Ctd>I view the combined Record\u003C/td>\n\u003Ctd>its wins and losses are counted once\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>32.5\u003C/td>\n\u003Ctd>I view Ana&#39;s combined Record for A and B, where A is 2/1 and B is 1/2\u003C/td>\n\u003Ctd>I remove B\u003C/td>\n\u003Ctd>the selection shows A only and the Record is 2/1\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>32.6\u003C/td>\n\u003Ctd>no Pools are selected\u003C/td>\n\u003Ctd>I open the combined-Record view\u003C/td>\n\u003Ctd>I am prompted to select a Pool and no aggregate is presented as an all-Pool Record\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>32.7\u003C/td>\n\u003Ctd>a requested Pool is unknown, not viewable, or still before its deadline\u003C/td>\n\u003Ctd>I attempt to include it\u003C/td>\n\u003Ctd>the selection is rejected with an explanation and no Record including that Pool is disclosed\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Chr>\n"},{title:"E7. Pool structure, Bet types and rounds",id:"e7-pool-structure-bet-types-and-rounds",html:"\u003Cp>These stories describe Pools containing related Bets, following the\n\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/docs/diagrams/1/DomainModel.puml\">vision domain model\u003C/a>. Each Bet has its own\nstatement, options and participant Picks. \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US29.md\">US29\u003C/a> describes named rounds within\na Pool.\u003C/p>\n\u003Ch3 id=\"us25-create-a-pool-as-a-group-of-bets--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US25.md\">US25\u003C/a>: Create a pool as a group of Bets — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> an organizer, \u003Cstrong>I want\u003C/strong> a Pool with its own name, description and shared\ndeadline containing related Bets, \u003Cstrong>so that\u003C/strong> friends can follow one event or\ncompetition in a single place.\u003C/p>\n\u003Cp>Only the creator can add Bets, strictly before the Pool deadline.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>25.1\u003C/td>\n\u003Ctd>valid Pool details\u003C/td>\n\u003Ctd>I create the Pool\u003C/td>\n\u003Ctd>it has its own ID, name, optional description, creator, creation date and shared deadline, with no Bets\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>25.2\u003C/td>\n\u003Ctd>my open Pool\u003C/td>\n\u003Ctd>I add two Bets separately\u003C/td>\n\u003Ctd>both belong to the same Pool and retain their own statements and ordered options\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>25.3\u003C/td>\n\u003Ctd>a Pool containing several Bets\u003C/td>\n\u003Ctd>I open its page\u003C/td>\n\u003Ctd>I see the Pool information and its Bets separately; my Picks remain independent per Bet after reload\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>25.4\u003C/td>\n\u003Ctd>existing Pools with statements, options, Picks and results\u003C/td>\n\u003Ctd>I access them as Pools containing Bets\u003C/td>\n\u003Ctd>their information and associations remain accessible\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us26-create-a-multiple-choice-bet-with-n-options--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US26.md\">US26\u003C/a>: Create a multiple-choice Bet with n options — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> an organizer, \u003Cstrong>I want\u003C/strong> to provide two or more possible answers to a\nBet, \u003Cstrong>so that\u003C/strong> predictions are not limited to binary choices.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>26.1\u003C/td>\n\u003Ctd>a Bet with two distinct non-empty options\u003C/td>\n\u003Ctd>I save it\u003C/td>\n\u003Ctd>the binary Bet is stored and displayed correctly\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>26.2\u003C/td>\n\u003Ctd>a Bet with more than two distinct non-empty options\u003C/td>\n\u003Ctd>I save it\u003C/td>\n\u003Ctd>all its options are stored and displayed in the authored order\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>26.3\u003C/td>\n\u003Ctd>fewer than two options, blank labels or duplicate labels\u003C/td>\n\u003Ctd>I save the Bet\u003C/td>\n\u003Ctd>validation rejects it without partial data\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>26.4\u003C/td>\n\u003Ctd>an open multiple-choice Bet\u003C/td>\n\u003Ctd>I submit a prediction\u003C/td>\n\u003Ctd>exactly one option belonging to that Bet is saved as my answer\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us27-display-multiple-choice-as-a-dropdown--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US27.md\">US27\u003C/a>: Display multiple choice as a dropdown — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> an organizer, \u003Cstrong>I want\u003C/strong> to choose radio buttons or a dropdown for a\nmultiple-choice Bet, \u003Cstrong>so that\u003C/strong> its options have a suitable presentation.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>27.1\u003C/td>\n\u003Ctd>a multiple-choice Bet\u003C/td>\n\u003Ctd>I choose radio or dropdown presentation and save\u003C/td>\n\u003Ctd>that presentation is preserved after reload\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>27.2\u003C/td>\n\u003Ctd>a Bet configured as a dropdown\u003C/td>\n\u003Ctd>a participant opens it\u003C/td>\n\u003Ctd>the same ordered options appear in a labelled dropdown with no answer assumed\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>27.3\u003C/td>\n\u003Ctd>either presentation\u003C/td>\n\u003Ctd>a participant submits an answer\u003C/td>\n\u003Ctd>the same single-choice, identity and deadline rules apply\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Ch3 id=\"us28-create-and-answer-an-open-ended-bet--done\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US28.md\">US28\u003C/a>: Create and answer an open-ended Bet — Done\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> an organizer, \u003Cstrong>I want\u003C/strong> to collect my friends&#39; predictions as free text,\n\u003Cstrong>so that\u003C/strong> we can compare predictions without enumerating possible answers.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>28.1\u003C/td>\n\u003Ctd>I am the creator of an open Pool\u003C/td>\n\u003Ctd>I add a valid open-ended prompt without options\u003C/td>\n\u003Ctd>the question is saved, remains after reload and offers a text answer rather than an option list\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>28.2\u003C/td>\n\u003Ctd>an open Pool exists\u003C/td>\n\u003Ctd>a non-creator attempts to add an open-ended prompt\u003C/td>\n\u003Ctd>creation is refused and no Bet is added\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>28.3\u003C/td>\n\u003Ctd>I am signed in and an open-ended Bet is open\u003C/td>\n\u003Ctd>I submit \u003Ccode>Ana\u003C/code>\u003C/td>\n\u003Ctd>my saved answer is \u003Ccode>Ana\u003C/code> and I can see it after reload\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>28.4\u003C/td>\n\u003Ctd>an open-ended Bet is open\u003C/td>\n\u003Ctd>I submit answers of 1 and 500 code points after trimming, in separate examples\u003C/td>\n\u003Ctd>each is accepted and preserved as plain text\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>28.5\u003C/td>\n\u003Ctd>I have a saved answer on an open Bet\u003C/td>\n\u003Ctd>I submit whitespace only or 501 code points after trimming\u003C/td>\n\u003Ctd>I see a validation error and my saved answer remains unchanged\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>28.6\u003C/td>\n\u003Ctd>I have a saved answer and the deadline is in the future\u003C/td>\n\u003Ctd>I submit another valid answer\u003C/td>\n\u003Ctd>only my current answer is replaced; other Users&#39; answers are unchanged\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>28.7\u003C/td>\n\u003Ctd>the clock is exactly at or after the Pool deadline, in separate examples\u003C/td>\n\u003Ctd>I attempt to add an open-ended Bet, submit an answer or replace an answer\u003C/td>\n\u003Ctd>the action is refused without changing existing questions or answers\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>28.8\u003C/td>\n\u003Ctd>Ana and Bruno have answers before the deadline\u003C/td>\n\u003Ctd>Ana views or requests the Bet&#39;s answers\u003C/td>\n\u003Ctd>Ana can see her own answer but Bruno&#39;s answer is not disclosed\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>28.9\u003C/td>\n\u003Ctd>Ana and Bruno have answers and the clock reaches the deadline\u003C/td>\n\u003Ctd>a signed-in User views the Bet\u003C/td>\n\u003Ctd>both names and their latest answers are visible; a Bet with no answers shows an empty state\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>28.10\u003C/td>\n\u003Ctd>I am signed out, or signed in as Bruno\u003C/td>\n\u003Ctd>I attempt to save an answer as Ana\u003C/td>\n\u003Ctd>the action is refused and Ana&#39;s answer is unchanged\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Cp>A Bet now has an answer type, \u003Ccode>choice\u003C/code> or \u003Ccode>text\u003C/code>; text Bets have no options\nand their Picks store trimmed text. As for choice Bets (\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US15.md\">US15\u003C/a>), seeing\neveryone&#39;s answers after the deadline requires login. Answer validation uses\nthe Strategy pattern (\u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/design/5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type\">design.md §5.1\u003C/a>).\nAcceptance tests: \u003Ccode>test_us28_open_ended.py\u003C/code>.\u003C/p>\n\u003Ch3 id=\"us29-organize-multiple-rounds-in-a-pool--later\">\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US29.md\">US29\u003C/a>: Organize multiple rounds in a pool — Later\u003C/h3>\n\u003Cp>\u003Cstrong>As\u003C/strong> an organizer, \u003Cstrong>I want\u003C/strong> several named rounds within the same pool,\n\u003Cstrong>so that\u003C/strong> recurring events stay in one competition.\u003C/p>\n\u003Ctable>\n\u003Cthead>\n\u003Ctr>\n\u003Cth>AC\u003C/th>\n\u003Cth>Given\u003C/th>\n\u003Cth>When\u003C/th>\n\u003Cth>Then\u003C/th>\n\u003C/tr>\n\u003C/thead>\n\u003Ctbody>\u003Ctr>\n\u003Ctd>29.1\u003C/td>\n\u003Ctd>an existing pool\u003C/td>\n\u003Ctd>I add a round with its own deadline and Bets\u003C/td>\n\u003Ctd>it is stored in order within that pool\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>29.2\u003C/td>\n\u003Ctd>a pool with several rounds\u003C/td>\n\u003Ctd>participants open it\u003C/td>\n\u003Ctd>they can distinguish each round&#39;s Bets, deadline and results\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>29.3\u003C/td>\n\u003Ctd>one round is closed and another is open\u003C/td>\n\u003Ctd>a participant submits predictions\u003C/td>\n\u003Ctd>only the open round accepts them\u003C/td>\n\u003C/tr>\n\u003Ctr>\n\u003Ctd>29.4\u003C/td>\n\u003Ctd>earlier rounds already have predictions\u003C/td>\n\u003Ctd>I add another round\u003C/td>\n\u003Ctd>earlier predictions and results remain unchanged\u003C/td>\n\u003C/tr>\n\u003C/tbody>\u003C/table>\n\u003Chr>\n"},{title:"Open decisions",id:"open-decisions",html:"\u003Cp>The following product rules and open questions guide the acceptance criteria.\u003C/p>\n\u003Col>\n\u003Cli>\u003Cstrong>Blind picks (\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US16.md\">US16\u003C/a>).\u003C/strong> Should other participants&#39; picks be hidden until the\n  deadline, or public immediately? Hiding is assumed for fairness.\u003C/li>\n\u003Cli>\u003Cstrong>Changing picks (\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US11.md\">US11\u003C/a>).\u003C/strong> A participant can replace an earlier choice before\n  the deadline.\u003C/li>\n\u003Cli>\u003Cstrong>Deadline boundaries.\u003C/strong> Picks are allowed strictly before the deadline;\n  resolution is allowed at or after it (\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US13.md\">US13\u003C/a>.3, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US19.md\">US19\u003C/a>.3).\u003C/li>\n\u003Cli>\u003Cstrong>Who resolves (\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US18.md\">US18\u003C/a>).\u003C/strong> The Pool&#39;s decider is the only person who can choose\n  the winning Outcome. Creating a Pool makes its creator the decider.\u003C/li>\n\u003Cli>\u003Cstrong>No pick on a resolved Bet (\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US22.md\">US22\u003C/a>).\u003C/strong> Counts as neither a win nor a loss; a\n  User with no Pick in a Pool is not on its Leaderboard.\u003C/li>\n\u003Cli>\u003Cstrong>Guest participation.\u003C/strong> Creating pools, making Picks and resolving require\n  a logged-in User; public browsing remains available.\u003C/li>\n\u003C/ol>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

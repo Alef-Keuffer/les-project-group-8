@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Move the Pool's rules and the Leaderboard into the domain models: staging</title>
+		<link href="../../../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/iterations/3/ai-log/2026-12-03-1719Z-domain-model-refactoring.md</code></p> <h1 class="svelte-1sgezia">Move the Pool's rules and the Leaderboard into the domain models</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><ul>
+<li><strong>Who:</strong> João Cerqueira.</li>
+<li><strong>Tools:</strong> Claude Code desktop (Claude Opus 5.5), <code>gh stack</code>.</li>
+<li><strong>Outcome:</strong> Implemented the <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/design/6-code-smells.md#61-comments--the-deadline-rule-on-list_all_picks">§6.1</a> and <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/design/6-code-smells.md#62-data-class--pool-bet-and-leaderboardentry">§6.2</a> refactorings as stacked PRs <a href="https://github.com/MESW-LES-2627/les-project-group-8/pull/284">#284</a>, <a href="https://github.com/MESW-LES-2627/les-project-group-8/pull/286">#286</a>, <a href="https://github.com/MESW-LES-2627/les-project-group-8/pull/394">#394</a> and <a href="https://github.com/MESW-LES-2627/les-project-group-8/pull/395">#395</a>.</li>
+<li><strong>Delegated:</strong> Moved the answer strategy onto the Bet, the creator, decider and deadline checks into <code>Pool.add_bet</code>, <code>Pool.answer</code> and <code>Pool.resolve</code>, the deadline rule for reading every User&#39;s Picks into <code>Pool.reveal</code>, and the counting and ranking into the scores models. Kept the order of the 400/403/409 checks, updated §5.1, §6 and <code>architecture.md</code>, and explained the State pattern, the lazy callables and the <code>pick_ids_to_judge</code> truncation check when João asked.</li>
+<li><strong>What we decided ourselves, and why:</strong><ul>
+<li>João asked whether the per-field refusals in each endpoint were needed and had them replaced, in the same PR, by one allow-list, <code>accept_only</code>, used by every endpoint that reads a body.</li>
+<li>João noticed that the parsing was split: <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/286">#286</a> first moved <code>parse_new_bet</code> into <code>pools/models.py</code> for <code>Pool.add_bet</code>, while <code>parse_new_pool</code> and its helpers stayed in <code>pools/service.py</code>. He had all parsing and its helpers moved into the models, so the pool service only loads, calls the Pool and saves.</li>
+<li><code>app.py</code> injected <code>bet_to_json</code> into the resolutions blueprint as <code>serialize_bet</code>, so that it would not import <code>pools/routes.py</code>, where the serializer had lived. Once the serializer had its own module, João had the injection replaced by a direct import, which adds no cycle.</li>
+<li>He had <code>pools/presentation.py</code> renamed to <code>serializers.py</code>, since it clashed with the Bet&#39;s <code>presentation</code> field.</li>
+<li>He kept <code>resolutions/</code> as its own module, because <code>PoolService</code> cannot call <code>PickService</code> without a cycle, and had its architecture paragraph rewritten.</li>
+<li>He declined a deviation note in §6.2 for <code>Pool.add_bet</code> taking the raw payload instead of a parsed <code>NewBet</code>.</li>
+<li>He kept State with the state derived from the deadline, as the professor approved, after checking it against the GoF roles.</li>
+</ul>
+</li>
+<li><strong>Where it was wrong:</strong><ul>
+<li>Used a <code>Pool</code> as a dict key while counting Records, which fails because a <code>TextResolution</code> holds a dict. The tests caught it before the commit; <a href="https://github.com/MESW-LES-2627/les-project-group-8/pull/394">#394</a> uses a list of pairs.</li>
+<li>Left the module diagram in <code>architecture.md</code> showing <code>require_resolvable_bet()</code> and <code>validate_judgements()</code> after <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/286">#286</a> removed them. Fixed in <a href="https://github.com/MESW-LES-2627/les-project-group-8/pull/395">#395</a>.</li>
+<li>Tried to mark §6.2 as implemented in <code>design.md</code> before João asked. The edit was blocked and made only after he agreed.</li>
+</ul>
+</li>
+<li><strong>How we checked:</strong> <code>pytest</code> after every commit (222 passed, 2 skipped); the acceptance tests for <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US10.md">US10</a>–<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US20.md">US20</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US29.md">US29</a>, <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md">US31</a>–<a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US33.md">US33</a> pin the check order, the shared ranks and the Records through the HTTP API. CI on each PR.</li>
+</ul>
+<!----><!--]--> <!--[--><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/ai-log/2026-12-03-1719Z-domain-model-refactoring.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/iterations/3/ai-log/2026-12-03-1719Z-domain-model-refactoring.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/ai-log/2026-12-03-1719Z-domain-model-refactoring.md",doc:{title:"Move the Pool's rules and the Leaderboard into the domain models",summary:null,intro:"\u003Cul>\n\u003Cli>\u003Cstrong>Who:\u003C/strong> João Cerqueira.\u003C/li>\n\u003Cli>\u003Cstrong>Tools:\u003C/strong> Claude Code desktop (Claude Opus 5.5), \u003Ccode>gh stack\u003C/code>.\u003C/li>\n\u003Cli>\u003Cstrong>Outcome:\u003C/strong> Implemented the \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/design/6-code-smells.md#61-comments--the-deadline-rule-on-list_all_picks\">§6.1\u003C/a> and \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/design/6-code-smells.md#62-data-class--pool-bet-and-leaderboardentry\">§6.2\u003C/a> refactorings as stacked PRs \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/pull/284\">#284\u003C/a>, \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/pull/286\">#286\u003C/a>, \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/pull/394\">#394\u003C/a> and \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/pull/395\">#395\u003C/a>.\u003C/li>\n\u003Cli>\u003Cstrong>Delegated:\u003C/strong> Moved the answer strategy onto the Bet, the creator, decider and deadline checks into \u003Ccode>Pool.add_bet\u003C/code>, \u003Ccode>Pool.answer\u003C/code> and \u003Ccode>Pool.resolve\u003C/code>, the deadline rule for reading every User&#39;s Picks into \u003Ccode>Pool.reveal\u003C/code>, and the counting and ranking into the scores models. Kept the order of the 400/403/409 checks, updated §5.1, §6 and \u003Ccode>architecture.md\u003C/code>, and explained the State pattern, the lazy callables and the \u003Ccode>pick_ids_to_judge\u003C/code> truncation check when João asked.\u003C/li>\n\u003Cli>\u003Cstrong>What we decided ourselves, and why:\u003C/strong>\u003Cul>\n\u003Cli>João asked whether the per-field refusals in each endpoint were needed and had them replaced, in the same PR, by one allow-list, \u003Ccode>accept_only\u003C/code>, used by every endpoint that reads a body.\u003C/li>\n\u003Cli>João noticed that the parsing was split: \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/286\">#286\u003C/a> first moved \u003Ccode>parse_new_bet\u003C/code> into \u003Ccode>pools/models.py\u003C/code> for \u003Ccode>Pool.add_bet\u003C/code>, while \u003Ccode>parse_new_pool\u003C/code> and its helpers stayed in \u003Ccode>pools/service.py\u003C/code>. He had all parsing and its helpers moved into the models, so the pool service only loads, calls the Pool and saves.\u003C/li>\n\u003Cli>\u003Ccode>app.py\u003C/code> injected \u003Ccode>bet_to_json\u003C/code> into the resolutions blueprint as \u003Ccode>serialize_bet\u003C/code>, so that it would not import \u003Ccode>pools/routes.py\u003C/code>, where the serializer had lived. Once the serializer had its own module, João had the injection replaced by a direct import, which adds no cycle.\u003C/li>\n\u003Cli>He had \u003Ccode>pools/presentation.py\u003C/code> renamed to \u003Ccode>serializers.py\u003C/code>, since it clashed with the Bet&#39;s \u003Ccode>presentation\u003C/code> field.\u003C/li>\n\u003Cli>He kept \u003Ccode>resolutions/\u003C/code> as its own module, because \u003Ccode>PoolService\u003C/code> cannot call \u003Ccode>PickService\u003C/code> without a cycle, and had its architecture paragraph rewritten.\u003C/li>\n\u003Cli>He declined a deviation note in §6.2 for \u003Ccode>Pool.add_bet\u003C/code> taking the raw payload instead of a parsed \u003Ccode>NewBet\u003C/code>.\u003C/li>\n\u003Cli>He kept State with the state derived from the deadline, as the professor approved, after checking it against the GoF roles.\u003C/li>\n\u003C/ul>\n\u003C/li>\n\u003Cli>\u003Cstrong>Where it was wrong:\u003C/strong>\u003Cul>\n\u003Cli>Used a \u003Ccode>Pool\u003C/code> as a dict key while counting Records, which fails because a \u003Ccode>TextResolution\u003C/code> holds a dict. The tests caught it before the commit; \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/pull/394\">#394\u003C/a> uses a list of pairs.\u003C/li>\n\u003Cli>Left the module diagram in \u003Ccode>architecture.md\u003C/code> showing \u003Ccode>require_resolvable_bet()\u003C/code> and \u003Ccode>validate_judgements()\u003C/code> after \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/286\">#286\u003C/a> removed them. Fixed in \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/pull/395\">#395\u003C/a>.\u003C/li>\n\u003Cli>Tried to mark §6.2 as implemented in \u003Ccode>design.md\u003C/code> before João asked. The edit was blocked and made only after he agreed.\u003C/li>\n\u003C/ul>\n\u003C/li>\n\u003Cli>\u003Cstrong>How we checked:\u003C/strong> \u003Ccode>pytest\u003C/code> after every commit (222 passed, 2 skipped); the acceptance tests for \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US10.md\">US10\u003C/a>–\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US20.md\">US20\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US29.md\">US29\u003C/a>, \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US31.md\">US31\u003C/a>–\u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US33.md\">US33\u003C/a> pin the check order, the shared ranks and the Records through the HTTP API. CI on each PR.\u003C/li>\n\u003C/ul>\n",sections:[]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../../../../../../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/nodes/4.7qtaQ6Oi.js" rel="modulepreload">
+		<link href="../../../../../../_app/immutable/chunks/CWU-xdQn.js" rel="modulepreload">
+		<!--1sgezia--><!----><title>Implement State for Pools and Bets: staging</title>
+		<link href="../../../../../../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
+		<link href="../../../../../../_app/immutable/assets/4.CCzcis-t.css" rel="stylesheet">
+	</head>
+	<body>
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../../../../../../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../../../../../../" class="svelte-1u3q4z5">Lines</a><a href="../../../../../../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../../../../../../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../../../../../../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../../../../../../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><header class="head svelte-1sgezia"><p class="crumbs label svelte-1sgezia"><code>docs/iterations/3/ai-log/2026-11-29-1638Z-pool-and-bet-state.md</code></p> <h1 class="svelte-1sgezia">Implement State for Pools and Bets</h1></header> <div class="layout svelte-1sgezia"><nav class="toc svelte-1sgezia" aria-label="Contents"><p class="label">Contents</p> <ol class="svelte-1sgezia"><li class="svelte-1sgezia"><a href="#summary" class="svelte-1sgezia">Summary</a></li> <!--[--><li class="svelte-1sgezia"><a href="#follow-up-on-2026-11-30" class="svelte-1sgezia">Follow-up on 2026-11-30</a></li><li class="svelte-1sgezia"><a href="#follow-up-on-abstract-state-classes" class="svelte-1sgezia">Follow-up on abstract state classes</a></li><li class="svelte-1sgezia"><a href="#merge-conflict-resolution-on-2026-12-01" class="svelte-1sgezia">Merge conflict resolution on 2026-12-01</a></li><!--]--></ol></nav> <article class="doc svelte-1sgezia"><section class="summary svelte-1sgezia missing" aria-labelledby="summary"><h2 id="summary" class="label svelte-1sgezia">Summary</h2> <!--[-1--><p class="gap svelte-1sgezia">No summary: this document does not open with <code>## Summary</code> (<a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/writing.md#deliverables-the-executive-summary">writing guide</a>).</p><!--]--></section> <!--[0--><!----><ul>
+<li><strong>Who:</strong> denisdpt (local Git username).</li>
+<li><strong>Tools:</strong> Codex (GPT-6) and pytest 9.1.1.</li>
+<li><strong>Outcome:</strong> Added <a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/pools/states.py">state behavior for Pools and Bets</a> and delegated the deadline and Resolution rules to those states.</li>
+<li><strong>Delegated:</strong> Reviewed the existing rules, implemented state selection from the Pool deadline and winning Outcome, and wired the state methods into the Pool, Pick and Score services.</li>
+<li><strong>How we checked:</strong> 166 backend acceptance and JWKS integration tests passed. They cover the exact deadline boundary, Pick visibility, Leaderboard availability, a migrated Bet with a winner inside an open Pool, and repeated Resolution.</li>
+</ul>
+<!----><!--]--> <!--[--><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="follow-up-on-2026-11-30" class="svelte-1sgezia">Follow-up on 2026-11-30</h2></summary> <!----><ul>
+<li><strong>Outcome:</strong> Limited the branch to the State implementation.</li>
+<li><strong>Delegated:</strong> Removed the atomic Bet creation change and its SQL regression test, and restored the repository and E2E runner to their previous versions.</li>
+<li><strong>How we checked:</strong> Reran the same 166 backend tests and reviewed the branch diff against its base.</li>
+</ul>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="follow-up-on-abstract-state-classes" class="svelte-1sgezia">Follow-up on abstract state classes</h2></summary> <!----><ul>
+<li><strong>Outcome:</strong> Addressed PR <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/issues/232">#232</a> feedback by making the State base classes abstract and having the concrete states inherit from them explicitly.</li>
+<li><strong>How we checked:</strong> Verified that both base classes are abstract and that all four concrete states are instances of their corresponding base classes. The same 166 backend tests passed.</li>
+</ul>
+<!----></details><details class="svelte-1sgezia"><summary class="svelte-1sgezia"><h2 id="merge-conflict-resolution-on-2026-12-01" class="svelte-1sgezia">Merge conflict resolution on 2026-12-01</h2></summary> <!----><ul>
+<li><strong>Outcome:</strong> Integrated the combined Record from <code>staging</code> into the State branch for <a href="https://github.com/MESW-LES-2627/les-project-group-8/pull/232">PR #232</a>.</li>
+<li><strong>Delegated:</strong> Preserved the combined Record calculation, applied the existing Pool state check to Record availability, and kept the backlog anchors for <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US30.md">US30</a> and <a class="chip" href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US32.md">US32</a> from <code>staging</code>.</li>
+<li><strong>How we checked:</strong> 184 backend acceptance and JWKS integration tests passed. Checked all four local story links in the backlog against the resulting headings.</li>
+</ul>
+<!----></details><!--]--> <p class="source svelte-1sgezia"><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/ai-log/2026-11-29-1638Z-pool-and-bet-state.md">source on <code>staging</code></a></p></article></div><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_1xlbeib = {
+						base: new URL("../../../../../..", location).pathname.slice(0, -1),
+						version: "1797543944500",
+						assets: "/les-project-group-8/staging"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("../../../../../../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../../../../../../_app/immutable/entry/app.Bm0VeB3p.js");
+						kit.start(app, element, {
+							node_ids: [0, 4],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{path:"docs/iterations/3/ai-log/2026-11-29-1638Z-pool-and-bet-state.md",ref:"staging",repo:"MESW-LES-2627/les-project-group-8",target:"8a714f5bbb18b47a7f3cee50cdc48253fd444c3e",source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/iterations/3/ai-log/2026-11-29-1638Z-pool-and-bet-state.md",doc:{title:"Implement State for Pools and Bets",summary:null,intro:"\u003Cul>\n\u003Cli>\u003Cstrong>Who:\u003C/strong> denisdpt (local Git username).\u003C/li>\n\u003Cli>\u003Cstrong>Tools:\u003C/strong> Codex (GPT-6) and pytest 9.1.1.\u003C/li>\n\u003Cli>\u003Cstrong>Outcome:\u003C/strong> Added \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/backend/pools/states.py\">state behavior for Pools and Bets\u003C/a> and delegated the deadline and Resolution rules to those states.\u003C/li>\n\u003Cli>\u003Cstrong>Delegated:\u003C/strong> Reviewed the existing rules, implemented state selection from the Pool deadline and winning Outcome, and wired the state methods into the Pool, Pick and Score services.\u003C/li>\n\u003Cli>\u003Cstrong>How we checked:\u003C/strong> 166 backend acceptance and JWKS integration tests passed. They cover the exact deadline boundary, Pick visibility, Leaderboard availability, a migrated Bet with a winner inside an open Pool, and repeated Resolution.\u003C/li>\n\u003C/ul>\n",sections:[{title:"Follow-up on 2026-11-30",id:"follow-up-on-2026-11-30",html:"\u003Cul>\n\u003Cli>\u003Cstrong>Outcome:\u003C/strong> Limited the branch to the State implementation.\u003C/li>\n\u003Cli>\u003Cstrong>Delegated:\u003C/strong> Removed the atomic Bet creation change and its SQL regression test, and restored the repository and E2E runner to their previous versions.\u003C/li>\n\u003Cli>\u003Cstrong>How we checked:\u003C/strong> Reran the same 166 backend tests and reviewed the branch diff against its base.\u003C/li>\n\u003C/ul>\n"},{title:"Follow-up on abstract state classes",id:"follow-up-on-abstract-state-classes",html:"\u003Cul>\n\u003Cli>\u003Cstrong>Outcome:\u003C/strong> Addressed PR \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/issues/232\">#232\u003C/a> feedback by making the State base classes abstract and having the concrete states inherit from them explicitly.\u003C/li>\n\u003Cli>\u003Cstrong>How we checked:\u003C/strong> Verified that both base classes are abstract and that all four concrete states are instances of their corresponding base classes. The same 166 backend tests passed.\u003C/li>\n\u003C/ul>\n"},{title:"Merge conflict resolution on 2026-12-01",id:"merge-conflict-resolution-on-2026-12-01",html:"\u003Cul>\n\u003Cli>\u003Cstrong>Outcome:\u003C/strong> Integrated the combined Record from \u003Ccode>staging\u003C/code> into the State branch for \u003Ca href=\"https://github.com/MESW-LES-2627/les-project-group-8/pull/232\">PR #232\u003C/a>.\u003C/li>\n\u003Cli>\u003Cstrong>Delegated:\u003C/strong> Preserved the combined Record calculation, applied the existing Pool state check to Record availability, and kept the backlog anchors for \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US30.md\">US30\u003C/a> and \u003Ca class=\"chip\" href=\"https://github.com/MESW-LES-2627/les-project-group-8/blob/8a714f5bbb18b47a7f3cee50cdc48253fd444c3e/docs/stories/US32.md\">US32\u003C/a> from \u003Ccode>staging\u003C/code>.\u003C/li>\n\u003Cli>\u003Cstrong>How we checked:\u003C/strong> 184 backend acceptance and JWKS integration tests passed. Checked all four local story links in the backlog against the resulting headings.\u003C/li>\n\u003C/ul>\n"}]}},uses:{params:["path"]}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

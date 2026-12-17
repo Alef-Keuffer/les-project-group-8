@@ -1163,7 +1163,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -1413,7 +1413,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -1556,7 +1556,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -1613,7 +1613,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -1676,7 +1676,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -1786,7 +1786,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -1822,7 +1822,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -1903,7 +1903,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -2472,7 +2472,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -2661,7 +2661,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -2762,7 +2762,7 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[17007f31-3980-4f64-b734-765ec75ecd36]",
+              "name": "tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[8ba28a5b-fbf5-49b4-994f-5679159dfb9a]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us31_leaderboard.py"
             },
@@ -2796,7 +2796,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -2912,7 +2912,7 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[c0253f6a-a28f-4a67-8205-62cad6175903]",
+              "name": "tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[9fc94a74-7171-46f1-9a9b-c2c448def0bd]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us32_record_across_pools.py"
             },
@@ -2950,7 +2950,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -3137,7 +3137,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -3369,7 +3369,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -3609,7 +3609,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -3627,52 +3627,52 @@
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "36.2",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "36.3",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "36.4",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "36.5",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "36.6",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "36.7",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         }
       ],
-      "status": "Obsolete",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -3858,7 +3858,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -4025,7 +4025,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -4181,7 +4181,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -4327,7 +4327,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -4471,7 +4471,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -4551,7 +4551,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -4569,67 +4569,67 @@
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "43.2",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "43.3",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "43.4",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "43.5",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "43.6",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "43.7",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "43.8",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "43.9",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         }
       ],
-      "status": "Obsolete",
-      "stretch": true
+      "status": "Unknown",
+      "stretch": false
     },
     {
       "id": "US44",
@@ -4646,39 +4646,39 @@
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "44.2",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "44.3",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "44.4",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         },
         {
           "id": "44.5",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": false
+          "live": true
         }
       ],
-      "status": "Obsolete",
-      "stretch": true
+      "status": "Unknown",
+      "stretch": false
     },
     {
       "id": "US45",
@@ -4893,7 +4893,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -5190,7 +5190,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -5268,7 +5268,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -5549,7 +5549,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -5748,7 +5748,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -5899,7 +5899,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -6044,7 +6044,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -6171,7 +6171,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -6302,7 +6302,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -6423,7 +6423,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -6480,7 +6480,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -6567,8 +6567,8 @@
           "live": true
         }
       ],
-      "status": "Done",
-      "stretch": true
+      "status": "Unknown",
+      "stretch": false
     },
     {
       "id": "US57",
@@ -6695,7 +6695,7 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     },
     {
@@ -6810,47 +6810,47 @@
           "live": true
         }
       ],
-      "status": "Done",
+      "status": "Unknown",
       "stretch": false
     }
   ],
   "progress": {
-    "available": true,
+    "available": false,
     "overall": {
-      "done": 46,
-      "total": 46,
-      "unknown": 0
+      "done": 16,
+      "total": 47,
+      "unknown": 31
     },
     "outcomes": {
       "O1": {
-        "done": 5,
+        "done": 2,
         "total": 5,
-        "unknown": 0
+        "unknown": 3
       },
       "O2": {
-        "done": 14,
+        "done": 5,
         "total": 14,
-        "unknown": 0
+        "unknown": 9
       },
       "O3": {
-        "done": 7,
+        "done": 4,
         "total": 7,
-        "unknown": 0
+        "unknown": 3
       },
       "O4": {
-        "done": 7,
-        "total": 7,
-        "unknown": 0
+        "done": 5,
+        "total": 8,
+        "unknown": 3
       },
       "O5": {
-        "done": 7,
+        "done": 0,
         "total": 7,
-        "unknown": 0
+        "unknown": 7
       },
       "O6": {
-        "done": 6,
+        "done": 0,
         "total": 6,
-        "unknown": 0
+        "unknown": 6
       }
     }
   },
@@ -6961,6 +6961,111 @@
       "manual": null
     },
     {
+      "story": "US36",
+      "ac": "36.1",
+      "manual": null
+    },
+    {
+      "story": "US36",
+      "ac": "36.2",
+      "manual": null
+    },
+    {
+      "story": "US36",
+      "ac": "36.3",
+      "manual": null
+    },
+    {
+      "story": "US36",
+      "ac": "36.4",
+      "manual": null
+    },
+    {
+      "story": "US36",
+      "ac": "36.5",
+      "manual": null
+    },
+    {
+      "story": "US36",
+      "ac": "36.6",
+      "manual": null
+    },
+    {
+      "story": "US36",
+      "ac": "36.7",
+      "manual": null
+    },
+    {
+      "story": "US43",
+      "ac": "43.1",
+      "manual": null
+    },
+    {
+      "story": "US43",
+      "ac": "43.2",
+      "manual": null
+    },
+    {
+      "story": "US43",
+      "ac": "43.3",
+      "manual": null
+    },
+    {
+      "story": "US43",
+      "ac": "43.4",
+      "manual": null
+    },
+    {
+      "story": "US43",
+      "ac": "43.5",
+      "manual": null
+    },
+    {
+      "story": "US43",
+      "ac": "43.6",
+      "manual": null
+    },
+    {
+      "story": "US43",
+      "ac": "43.7",
+      "manual": null
+    },
+    {
+      "story": "US43",
+      "ac": "43.8",
+      "manual": null
+    },
+    {
+      "story": "US43",
+      "ac": "43.9",
+      "manual": null
+    },
+    {
+      "story": "US44",
+      "ac": "44.1",
+      "manual": null
+    },
+    {
+      "story": "US44",
+      "ac": "44.2",
+      "manual": null
+    },
+    {
+      "story": "US44",
+      "ac": "44.3",
+      "manual": null
+    },
+    {
+      "story": "US44",
+      "ac": "44.4",
+      "manual": null
+    },
+    {
+      "story": "US44",
+      "ac": "44.5",
+      "manual": null
+    },
+    {
       "story": "US47",
       "ac": "47.1",
       "manual": null
@@ -7009,16 +7114,16 @@
   "errors": [],
   "junit": {
     "backend": {
-      "key": "9fc5ab359070b5c4ad6fe11887bbbb20b6e8944a",
-      "run_id": "50122006322",
-      "head_sha": "f50c9c4f1aeb303ed0071891b8a6912c2a27bb37",
-      "event": "push"
+      "key": "1d44d6fd2cde4656337e963c14feb65967408b2e",
+      "run_id": "50155197348",
+      "head_sha": "76c9a517738f615fdad6eced2412b9dbd24baa8e",
+      "event": "workflow_dispatch"
     },
     "e2e": {
-      "key": "9fc5ab359070b5c4ad6fe11887bbbb20b6e8944a",
-      "run_id": "50117460737",
-      "head_sha": "63e6c6c1dd753c18b40af1e03d38f56be14e6dc8",
-      "event": "pull_request"
+      "key": "1d44d6fd2cde4656337e963c14feb65967408b2e",
+      "run_id": "50155197348",
+      "head_sha": "76c9a517738f615fdad6eced2412b9dbd24baa8e",
+      "event": "workflow_dispatch"
     }
   }
 }

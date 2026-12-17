@@ -3,40 +3,55 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<link href="../_app/immutable/entry/start.H7B5oh35.js" rel="modulepreload">
+		<!-- The product's fonts, loaded as frontend/src/app.html loads them. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+		/>
+		<script>
+			// The tokens are dark on :root and light on html.light (frontend/src/tokens.css); the site follows the system.
+			const light = matchMedia('(prefers-color-scheme: light)');
+			const theme = () => document.documentElement.classList.toggle('light', light.matches);
+			theme();
+			light.addEventListener('change', theme);
+		</script>
+		<link href="../_app/immutable/entry/start.NCihQq1v.js" rel="modulepreload">
 		<link href="../_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
 		<link href="../_app/immutable/chunks/CRzLMJPS.js" rel="modulepreload">
-		<link href="../_app/immutable/chunks/biiJESEG.js" rel="modulepreload">
-		<link href="../_app/immutable/chunks/D1xM063w.js" rel="modulepreload">
+		<link href="../_app/immutable/chunks/Blis3tN8.js" rel="modulepreload">
+		<link href="../_app/immutable/chunks/DDmtiWDk.js" rel="modulepreload">
 		<link href="../_app/immutable/chunks/DSlKxLu6.js" rel="modulepreload">
-		<link href="../_app/immutable/chunks/CySd0gcC.js" rel="modulepreload">
-		<link href="../_app/immutable/entry/app.BcJoWA8L.js" rel="modulepreload">
-		<link href="../_app/immutable/nodes/0.BeGqYjgj.js" rel="modulepreload">
-		<link href="../_app/immutable/chunks/lQThUgSQ.js" rel="modulepreload">
-		<link href="../_app/immutable/nodes/6.DjIoOd5b.js" rel="modulepreload">
-		<!--1q1gd4n--><!----><title>PoolWithFriends: retrospective chain</title>
-		<link href="../_app/immutable/assets/0.jsHyWsQn.css" rel="stylesheet">
+		<link href="../_app/immutable/chunks/D6cZAJpo.js" rel="modulepreload">
+		<link href="../_app/immutable/entry/app.Bm0VeB3p.js" rel="modulepreload">
+		<link href="../_app/immutable/nodes/0.B5SeM9RR.js" rel="modulepreload">
+		<link href="../_app/immutable/chunks/BafMecg6.js" rel="modulepreload">
+		<link href="../_app/immutable/chunks/DYI_gdmX.js" rel="modulepreload">
+		<link href="../_app/immutable/chunks/D8QlSLuK.js" rel="modulepreload">
+		<link href="../_app/immutable/nodes/18.C_MwKi3h.js" rel="modulepreload">
+		<!--1q1gd4n--><meta http-equiv="refresh" content="0; url=../lines/retrospective/"/><!----><title>Moved: Sprint Retrospective</title>
+		<link href="../_app/immutable/assets/0.D8DaqpMf.css" rel="stylesheet">
 	</head>
 	<body>
-		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header><nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page">staging</strong><!--]--></li><!--]--></ul></nav><!----> <nav aria-label="Pages"><a href="../">Claim</a> · <a href="../retrospectives/">Retrospective chain</a> · <a href="../gallery/">Story gallery</a> · <a href="../traceability/">Traceability explorer</a> · <a href="../progress/">MVP burn-up</a> · <a href="../iterations/">Iterations</a></nav></header> <!--[--><!--[-1--><!--[--><main><h1>Retrospective chain</h1> <p>Each <code>I&lt;N>-DD&lt;k></code> action from a retrospective, and its outcome in iteration
-		N+1's "What went well". An action not yet rated shows no outcome.</p> <!--[0--><table><thead><tr><th>Id</th><th>Problem</th><th>Action</th><th>Owner</th><th>Outcome</th><th>Evidence</th></tr></thead><tbody><!--[--><tr id="i3-dd1"><td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d009-retrospective.md#do-differently"><code>I3-DD1</code></a></td><td><!----><!----></td><td><!---->Assign every selected issue before the initial board screenshot is taken at planning.<!----> <!--[--><!--]--></td><td><!----><!----></td><!--[-1--><td>Not rated yet</td> <td></td><!--]--></tr><tr id="i3-dd2"><td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d009-retrospective.md#do-differently"><code>I3-DD2</code></a></td><td><!----><!----></td><td><!---->Keep the <code>staging</code> and <code>main</code> rulesets active with one approving review and all four required checks, without bypass.<!----> <!--[--><!--]--></td><td><!----><!----></td><!--[-1--><td>Not rated yet</td> <td></td><!--]--></tr><tr id="i3-dd3"><td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d009-retrospective.md#do-differently"><code>I3-DD3</code></a></td><td><!----><!----></td><td><!---->Give every planned technical task and bug a board <code>Estimate</code> during planning.<!----> <!--[--><!--]--></td><td><!----><!----></td><!--[-1--><td>Not rated yet</td> <td></td><!--]--></tr><tr id="i3-dd4"><td><a href="https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d009-retrospective.md#do-differently"><code>I3-DD4</code></a></td><td><!----><!----></td><td><!---->Move each issue to <code>In progress</code> before its first commit and flag blocked dependencies mid-week.<!----> <!--[--><!--]--></td><td><!----><!----></td><!--[-1--><td>Not rated yet</td> <td></td><!--]--></tr><!--]--></tbody></table><!--]--></main><!--]--><!--]--><!--]--><!----><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+		<div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><header class="svelte-1u3q4z5"><div class="wrap bar svelte-1u3q4z5"><a class="brand svelte-1u3q4z5" href="../"><span class="mark svelte-1u3q4z5" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" class="svelte-1u3q4z5"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="2"></rect><circle cx="10" cy="10" r="2.2" fill="currentColor"></circle><path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></span> <span>PoolWithFriends <span class="sub svelte-1u3q4z5">/ build log</span></span></a> <nav aria-label="Versions"><ul class="svelte-4i5ome"><!--[--><li><!--[0--><strong aria-current="page" class="svelte-4i5ome">staging</strong><!--]--></li><!--]--></ul></nav><!----></div> <nav class="wrap svelte-1u3q4z5" aria-label="Pages"><!--[--><a href="../" class="svelte-1u3q4z5">Lines</a><a href="../lines/retrospective" class="svelte-1u3q4z5">Sprint Retrospective</a><a href="../lines/acceptance" class="svelte-1u3q4z5">Acceptance Tests</a><a href="../lines/increment" class="svelte-1u3q4z5">Product Increment</a><a href="../iterations/" class="svelte-1u3q4z5">Iterations</a><!--]--></nav></header><!----> <div class="wrap page svelte-12qhfyh"><!--[--><!--[-1--><!--[--><p>The retrospective chain is now the <a href="../lines/retrospective/">Sprint Retrospective line page</a>.</p><!--]--><!--]--><!--]--><!----></div><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
 			
 			<script>
 				{
-					__sveltekit_oxkmxo = {
+					__sveltekit_1xlbeib = {
 						base: new URL("..", location).pathname.slice(0, -1),
-						version: "1797539206758",
+						version: "1797543944500",
 						assets: "/les-project-group-8/staging"
 					};
 
 					const element = document.currentScript.parentElement;
 
-					import("../_app/immutable/entry/start.H7B5oh35.js").then(async (kit) => {
-						kit.init(__sveltekit_oxkmxo);
-						const app = await import("../_app/immutable/entry/app.BcJoWA8L.js");
+					import("../_app/immutable/entry/start.NCihQq1v.js").then(async (kit) => {
+						kit.init(__sveltekit_1xlbeib);
+						const app = await import("../_app/immutable/entry/app.Bm0VeB3p.js");
 						kit.start(app, element, {
-							node_ids: [0, 6],
-							data: [{type:"data",data:{ref:"staging"},uses:{}},{type:"data",data:{actions:[{id:"I3-DD1",iteration:3,action:"Assign every selected issue before the initial board screenshot is taken at planning.",problem:null,owner:null,carriedFrom:[],source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d009-retrospective.md#do-differently",outcome:null},{id:"I3-DD2",iteration:3,action:"Keep the \u003Ccode>staging\u003C/code> and \u003Ccode>main\u003C/code> rulesets active with one approving review and all four required checks, without bypass.",problem:null,owner:null,carriedFrom:[],source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d009-retrospective.md#do-differently",outcome:null},{id:"I3-DD3",iteration:3,action:"Give every planned technical task and bug a board \u003Ccode>Estimate\u003C/code> during planning.",problem:null,owner:null,carriedFrom:[],source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d009-retrospective.md#do-differently",outcome:null},{id:"I3-DD4",iteration:3,action:"Move each issue to \u003Ccode>In progress\u003C/code> before its first commit and flag blocked dependencies mid-week.",problem:null,owner:null,carriedFrom:[],source:"https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d009-retrospective.md#do-differently",outcome:null}]},uses:{}}],
+							node_ids: [0, 18],
+							data: [{type:"data",data:{ref:"staging"},uses:{}},null],
 							form: null,
 							error: null
 						});
