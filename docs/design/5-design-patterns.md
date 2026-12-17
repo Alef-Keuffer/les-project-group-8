@@ -1751,7 +1751,7 @@ holds that pair. It is a value object for the same reasons as the others:
 
 [`within(other)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/schedule.py#L34-L37)
 is also an example of **Closure of Operations** (Evans, *Domain-Driven Design
-Reference*, 2015, Part III, “Closure of Operations”). Evans suggests, where
+Reference*, 2015, Part III, “Closure of Operations”, p. 24). Evans suggests, where
 it fits, an operation whose return type is the type of its arguments, so it
 adds no dependency on another concept. `within` takes a Schedule and returns
 one, with each time the earlier of the two.

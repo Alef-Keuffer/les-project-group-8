@@ -19,6 +19,6 @@
 - **How we checked:**
   - `lychee --offline --include-fragments` on the design and architecture docs: 0 errors.
   - The sub-agent reviews checked 18 permalinks line by line.
-  - The Evans page number for "Closure of Operations" was not checked, so the citation gives no page.
+  - The "Closure of Operations" citation was checked against the local copy of the *DDD Reference* (2015-03), printed page 24, and now gives that page.
 - **Notes:**
   - Once #415 merges, its SHA may differ from `86fea0e` if the branch is rebased; the links then need updating.
