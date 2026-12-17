@@ -114,3 +114,25 @@ export function ledger(sections: Section[]): { rows: Row[]; unmatched: Section[]
 	const used = new Set(rows.map((row) => row.section));
 	return { rows, unmatched: named.filter((s) => !used.has(s)) };
 }
+
+/**
+ * What each numbered line's "Look for" paragraph in docs/evaluation.md asks the staff to check, by line number, as one
+ * line of text without its label.
+ */
+export function lookFor(evaluation: string): Map<number, string> {
+	const found = new Map<number, string>();
+	let n: number | null = null;
+	for (const block of evaluation.split(/\n\s*\n/)) {
+		const heading = /^###\s+(?:(\d+)\.\s)?/.exec(block);
+		if (heading) n = heading[1] ? Number(heading[1]) : null;
+		else if (n !== null && block.startsWith('Look for: '))
+			found.set(
+				n,
+				block
+					.slice('Look for: '.length)
+					.replace(/\s*\n\s*/g, ' ')
+					.trim()
+			);
+	}
+	return found;
+}

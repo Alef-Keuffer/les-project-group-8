@@ -1,3 +1,4 @@
+import { tagClaim } from './claim.ts';
 import type { BoardItem } from './snapshot.ts';
 import type { Story } from './traceability.ts';
 
@@ -91,8 +92,7 @@ export function velocity(iterations: Iteration[], repo: string) {
 			unit: it ? (it.points ? ('points' as const) : ('items' as const)) : null,
 			done: sum((c) => (it?.points ? c.pointsDone : c.done)),
 			total: sum((c) => (it?.points ? c.points : c.items)),
-			claim:
-				n < last ? `https://github.com/${repo}/blob/iter-${n}/docs/iterations/${n}/CLAIM.md` : null
+			claim: n < last ? tagClaim(repo, n) : null
 		};
 	});
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { claimPage } from './claim.ts';
-import { LINES, ledger } from './lines.ts';
+import { LINES, ledger, lookFor } from './lines.ts';
 
 const at = { repo: 'o/r', target: 'iter-4', path: 'docs/iterations/4/CLAIM.md' };
 const claim = (...headings: string[]) =>
@@ -90,5 +90,34 @@ describe('the claim template (docs/templates/claim.md)', () => {
 			LINES.filter((l) => l.n !== null).map((l) => l.claimHeading)
 		);
 		expect(unmatched).toEqual([]);
+	});
+});
+
+describe('lookFor', () => {
+	const sheet = [
+		'## The ten lines',
+		'### 1. Product Vision (living)',
+		'- 0: No Vision linked.',
+		'Look for: the board fields, each filled in.\nAn MVP of three to five outcomes.',
+		'### 2. User Stories (living)',
+		'Look for: each story has an assignee.',
+		'### Product Delivery (Finale only)',
+		'The sheet has no rubric for this line.'
+	].join('\n\n');
+
+	it("gives each numbered line its paragraph's checks, without the label, on one line", () => {
+		expect(lookFor(sheet)).toEqual(
+			new Map([
+				[1, 'the board fields, each filled in. An MVP of three to five outcomes.'],
+				[2, 'each story has an assignee.']
+			])
+		);
+	});
+
+	it('finds a "Look for" for every numbered line of docs/evaluation.md', () => {
+		const found = lookFor(
+			readFileSync(new URL('../../../docs/evaluation.md', import.meta.url), 'utf8')
+		);
+		expect([...found.keys()]).toEqual(LINES.flatMap((l) => (l.n === null ? [] : [l.n])));
 	});
 });

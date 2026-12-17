@@ -1,6 +1,6 @@
 import { Marked } from 'marked';
 import { parse } from 'yaml';
-import { permalink, type ClaimAt } from './claim.ts';
+import { blobPath, permalink, type ClaimAt } from './claim.ts';
 
 /**
  * The API reference: the OpenAPI file the claim links, read at the tag, as a site page in the site's look instead of
@@ -160,14 +160,11 @@ export function apiReference(text: string): ApiReference {
 
 /** The repo path of every OpenAPI file (`*openapi*.yaml`) the claim links, relative or as a `blob` permalink. */
 export function claimApis(claim: string, at: ClaimAt): string[] {
-	const blob = new RegExp(
-		`^https://github\\.com/${at.repo}/blob/[^/]+/((?:[^?#]*/)?[^/?#]*openapi[^/?#]*\\.ya?ml)(?:[?#]|$)`
-	);
 	const paths = new Set<string>();
 	const marked = new Marked({ gfm: true });
 	marked.walkTokens(marked.lexer(claim), (token) => {
-		const path = token.type === 'link' && blob.exec(permalink(token.href, at))?.[1];
-		if (path) paths.add(decodeURIComponent(path));
+		const path = token.type === 'link' && blobPath(permalink(token.href, at), at.repo);
+		if (path && /(^|\/)[^/]*openapi[^/]*\.ya?ml$/.test(path)) paths.add(path);
 	});
 	return [...paths];
 }

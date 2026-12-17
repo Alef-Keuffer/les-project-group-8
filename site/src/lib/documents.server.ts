@@ -2,22 +2,14 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { aiLog, type Entry } from './ailog.ts';
-import { claimPath } from './claim.ts';
+import { claimFile } from './line.server.ts';
 import { claimDocuments } from './document.ts';
-import { ref, repo, root, target } from './env.ts';
+import { repo, root, target } from './env.ts';
 import { adrPaths } from './vision.server.ts';
-
-/** The claim this ref shows, or undefined when the checkout has none. */
-function claim(): string | undefined {
-	const claims = readdirSync(join(root, 'docs/iterations'))
-		.map((n) => `docs/iterations/${n}/CLAIM.md`)
-		.filter((p) => existsSync(join(root, p)));
-	return claimPath(claims, ref);
-}
 
 /** The raw AI-log entries of the claim's iteration (docs/ai-log.md), oldest first. */
 export function aiLogEntries(): Entry[] {
-	const path = claim();
+	const path = claimFile();
 	const dir = path && `${dirname(path)}/ai-log`;
 	if (!dir || !existsSync(join(root, dir))) return [];
 	return aiLog(
@@ -35,7 +27,7 @@ export function aiLogEntries(): Entry[] {
  * Only files that exist in the checkout (the tag, or the staging commit).
  */
 export function documents(): string[] {
-	const path = claim();
+	const path = claimFile();
 	const linked = path
 		? claimDocuments(readFileSync(join(root, path), 'utf8'), { repo, target, path })
 		: [];

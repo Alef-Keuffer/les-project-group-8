@@ -12,6 +12,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Section } from './claim.ts';
+	import { openHash } from './hash.ts';
 	import type { Line } from './lines.ts';
 	import Visual from './Visual.svelte';
 
@@ -39,16 +40,8 @@
 	} = $props();
 	const num = $derived(line.n === null ? '··' : String(line.n).padStart(2, '0'));
 
-	/** A link to an element inside collapsed `<details>` opens them, so a heat cell or a gap opens its story. */
-	// The router's state, not `hashchange`: SvelteKit follows a same-page hash link with pushState, which fires none.
-	$effect(() => {
-		const id = decodeURIComponent(page.url.hash.slice(1));
-		const target = id && document.getElementById(id);
-		if (!target) return;
-		for (let el = target.closest('details'); el; el = el.parentElement?.closest('details') ?? null)
-			el.open = true;
-		target.scrollIntoView();
-	});
+	// A link to an element inside collapsed `<details>` opens them, so a heat cell or a gap opens its story.
+	$effect(() => openHash(page.url.hash));
 </script>
 
 <p class="crumbs"><a href={resolve('/')}>Lines</a> / {num} · {line.title}</p>

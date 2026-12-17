@@ -81,6 +81,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
 					});
 			});
 
+		// The Repository health line page with its closed issues listed (#647).
+		if (routes.includes('/lines/repository/'))
+			test('/lines/repository/ with the closed issues open', async ({ page }, testInfo) => {
+				await page.goto('/lines/repository/');
+				const issues = page.locator('details#issues > summary');
+				if (!(await issues.count())) return; // no snapshot, no closed issue, or a base build without the list
+				await issues.click();
+				const mobile = testInfo.project.name === 'mobile' ? '-mobile' : '';
+				await expect
+					.soft(page)
+					.toHaveScreenshot(`site-lines-repository-issues-${colorScheme}${mobile}.png`, {
+						fullPage: true
+					});
+			});
+
 		// The CI/CD line page with one workflow opened to its runs from the snapshot (#654).
 		if (routes.includes('/lines/ci/'))
 			test('/lines/ci/ with a workflow open', async ({ page }, testInfo) => {
@@ -92,15 +107,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
 					.toHaveScreenshot(`site-lines-ci-open-${colorScheme}${mobile}.png`, { fullPage: true });
 			});
 
-		// A rendered document's sections start collapsed; a link to one opens it (#644).
+		// A rendered document's sections start collapsed; its contents link opens one in place (#644).
 		const doc = routes.find((route) => route.startsWith('/docs/'));
 		if (doc)
 			test(`${doc} with a section opened by its link`, async ({ page }, testInfo) => {
 				await page.goto(doc);
-				const section = page.locator('article details summary h2').first();
-				if (!(await section.count())) return;
-				await page.goto(`${doc}#${await section.getAttribute('id')}`);
-				await expect(page.locator('article details[open]').first()).toBeVisible();
+				const link = page.locator('nav.toc li:nth-child(2) a');
+				if (!(await link.count())) return;
+				await link.click();
 				const mobile = testInfo.project.name === 'mobile' ? '-mobile' : '';
 				await expect
 					.soft(page)

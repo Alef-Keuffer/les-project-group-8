@@ -35,6 +35,19 @@ export function permalink(href: string, at: ClaimAt, kind: 'blob' | 'raw' = 'blo
 	return `https://github.com/${at.repo}/${kind}/${at.target}${url.pathname}${url.search}${url.hash}`;
 }
 
+/** The repo path a `blob` permalink of `repo` names, at any ref, decoded; null for any other link. */
+export function blobPath(href: string, repo: string): string | null {
+	const prefix = `https://github.com/${repo}/blob/`;
+	if (!href.startsWith(prefix)) return null;
+	const path = href.slice(prefix.length).split(/[?#]/)[0].split('/').slice(1).join('/');
+	return path ? decodeURIComponent(path) : null;
+}
+
+/** The claim of iteration `n` at its tag `iter-n`. */
+export function tagClaim(repo: string, n: number): string {
+	return `https://github.com/${repo}/blob/iter-${n}/docs/iterations/${n}/CLAIM.md`;
+}
+
 /** GitHub's heading anchor: lower case, punctuation dropped, spaces to hyphens, a counter for repeats. */
 export function slugger() {
 	const seen = new Map<string, number>();

@@ -2,6 +2,7 @@
 // Row-aligned diff of two screenshots, for the Diff column of screenshots.yml's PR comment.
 // Like a text diff aligns lines, it aligns rows, vertically only: content that only moved is not red.
 // Usage: node e2e/screenshot-diff.mjs before.png after.png diff.png
+//    or: node e2e/screenshot-diff.mjs --same a.png b.png ... prints each pair with the same pixels and exits 1 when any.
 // It exits with 3 and writes nothing when the two images have the same pixels, but for antialiasing: the screen did not change.
 // It exits with 2 and writes nothing when under half the before image's rows match, or the widths differ:
 // the PR comment then shows before and after with no diff.
@@ -101,6 +102,18 @@ export function sameImage(before, after) {
 }
 
 /**
+ * Every pair of images, by name, that `sameImage` finds alike: for stories.yml, two gallery stills that look the same.
+ * @param {Map<string, Image>} images
+ * @returns {[string, string][]}
+ */
+export function samePairs(images) {
+	const named = [...images];
+	return named.flatMap(([a, image], i) =>
+		named.slice(i + 1).flatMap(([b, other]) => (sameImage(image, other) ? [[a, b]] : []))
+	);
+}
+
+/**
  * The row-aligned diff of two screenshots, or null when under half the before image's rows match or the widths differ.
  * @param {Image} before
  * @param {Image} after
@@ -147,7 +160,12 @@ export function diffImage(before, after) {
 	return { width, height: rows.length, data };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href && process.argv[2] === '--same') {
+	const files = process.argv.slice(3);
+	const pairs = samePairs(new Map(files.map((file) => [file, pngjs.PNG.sync.read(readFileSync(file))])));
+	for (const [a, b] of pairs) console.log(`${a} ${b}`);
+	process.exit(pairs.length ? 1 : 0);
+} else if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const [before, after, out] = process.argv.slice(2);
 	const [was, is] = [before, after].map((file) => pngjs.PNG.sync.read(readFileSync(file)));
 	if (sameImage(was, is)) process.exit(3);
