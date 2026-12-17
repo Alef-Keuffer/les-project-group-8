@@ -1,0 +1,5802 @@
+{
+ "version": 1,
+ "ref": "staging",
+ "repo": "MESW-LES-2627/les-project-group-8",
+ "base": "iter-3",
+ "since": "2026-12-02T10:08:57Z",
+ "until": "2026-12-17T18:06:57Z",
+ "taken": "2026-12-17T19:42:14Z",
+ "errors": {},
+ "pulls": [
+  {
+   "number": 624,
+   "title": "feat(backend): prepare the backend to deploy on Cloudflare Workers",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/624",
+   "state": "OPEN",
+   "draft": false,
+   "base": "staging",
+   "author": "PedroLunet",
+   "approvers": [],
+   "created": "2026-12-17T17:11:38Z",
+   "merged": null,
+   "closed": null
+  },
+  {
+   "number": 571,
+   "title": "fix(picks): show the result as your pick and one bar per outcome",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/571",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "PedroLunet"
+   ],
+   "created": "2026-12-17T03:56:56Z",
+   "merged": "2026-12-17T18:06:58Z",
+   "closed": "2026-12-17T18:06:58Z"
+  },
+  {
+   "number": 628,
+   "title": "docs: give the Technical work view's filter and grouping",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/628",
+   "state": "OPEN",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [],
+   "created": "2026-12-17T17:56:18Z",
+   "merged": null,
+   "closed": null
+  },
+  {
+   "number": 625,
+   "title": "docs(ai-log): say the iteration backlog lists technical work",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/625",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T17:39:05Z",
+   "merged": "2026-12-17T17:56:15Z",
+   "closed": "2026-12-17T17:56:15Z"
+  },
+  {
+   "number": 627,
+   "title": "docs: grill per-Bet lock and deadline, ADR 0016 (#413)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/627",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T17:45:40Z",
+   "merged": "2026-12-17T17:51:06Z",
+   "closed": "2026-12-17T17:51:06Z"
+  },
+  {
+   "number": 626,
+   "title": "docs(ai-log): list gh in the story-task relabelling entry (#611)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/626",
+   "state": "OPEN",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [],
+   "created": "2026-12-17T17:44:04Z",
+   "merged": null,
+   "closed": null
+  },
+  {
+   "number": 623,
+   "title": "fix(pools): drop the redundant \"At the bet's deadline\" Pick visibility",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/623",
+   "state": "CLOSED",
+   "draft": true,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [],
+   "created": "2026-12-17T17:11:28Z",
+   "merged": null,
+   "closed": "2026-12-17T17:44:40Z"
+  },
+  {
+   "number": 605,
+   "title": "docs: move US1\u2013US46 into story files",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/605",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/583-e2e-ac-tags-junit",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T15:15:50Z",
+   "merged": "2026-12-17T17:33:18Z",
+   "closed": "2026-12-17T17:33:18Z"
+  },
+  {
+   "number": 621,
+   "title": "docs: add the story-task label rule for story steps (#610)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/621",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T16:48:48Z",
+   "merged": "2026-12-17T17:34:26Z",
+   "closed": "2026-12-17T17:34:26Z"
+  },
+  {
+   "number": 620,
+   "title": "feat(site): add the iteration panel and in-iteration flow chart (#590)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/620",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/593-retro-chain-gallery",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T16:43:46Z",
+   "merged": "2026-12-17T17:33:30Z",
+   "closed": "2026-12-17T17:33:30Z"
+  },
+  {
+   "number": 619,
+   "title": "feat(site): add the retrospective chain and story gallery pages (#593)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/619",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/589-burn-up",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T16:40:09Z",
+   "merged": "2026-12-17T17:33:29Z",
+   "closed": "2026-12-17T17:33:29Z"
+  },
+  {
+   "number": 618,
+   "title": "feat(site): MVP burn-up across tags, in stories, with the scope line",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/618",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/588-traceability-explorer",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T16:37:56Z",
+   "merged": "2026-12-17T17:33:28Z",
+   "closed": "2026-12-17T17:33:28Z"
+  },
+  {
+   "number": 617,
+   "title": "feat(site): add the traceability explorer (#588)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/617",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/587-pages-site",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T16:35:55Z",
+   "merged": "2026-12-17T17:33:27Z",
+   "closed": "2026-12-17T17:33:27Z"
+  },
+  {
+   "number": 616,
+   "title": "feat(site): render the claim with permalinks, generated views and a version switcher",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/616",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/591-iteration-backlog",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T16:32:55Z",
+   "merged": "2026-12-17T17:33:26Z",
+   "closed": "2026-12-17T17:33:26Z"
+  },
+  {
+   "number": 615,
+   "title": "feat(views): generate the iteration backlog from the board",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/615",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/592-product-increment",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T16:28:04Z",
+   "merged": "2026-12-17T17:33:25Z",
+   "closed": "2026-12-17T17:33:25Z"
+  },
+  {
+   "number": 614,
+   "title": "feat(ci): generate the Product Increment block and Delivered table (#592)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/614",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/586-publish-views",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T16:25:32Z",
+   "merged": "2026-12-17T17:33:24Z",
+   "closed": "2026-12-17T17:33:24Z"
+  },
+  {
+   "number": 613,
+   "title": "feat(ci): publish generated views to Pages and the iter-N Release",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/613",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/585-derived-status",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T16:12:05Z",
+   "merged": "2026-12-17T17:33:23Z",
+   "closed": "2026-12-17T17:33:23Z"
+  },
+  {
+   "number": 609,
+   "title": "feat(ci): derive story status and MVP progress in the Traceability check",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/609",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/584-traceability-check",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T15:45:53Z",
+   "merged": "2026-12-17T17:33:22Z",
+   "closed": "2026-12-17T17:33:22Z"
+  },
+  {
+   "number": 608,
+   "title": "feat(ci): generate the AC-to-test matrix in a Traceability check",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/608",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/604-board-in-review",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T15:37:01Z",
+   "merged": "2026-12-17T17:33:21Z",
+   "closed": "2026-12-17T17:33:21Z"
+  },
+  {
+   "number": 607,
+   "title": "fix(ci): make board-in-review.yml valid and move the board with PROJECT_TOKEN (#604)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/607",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/581-migrate-stories",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T15:22:23Z",
+   "merged": "2026-12-17T17:33:19Z",
+   "closed": "2026-12-17T17:33:20Z"
+  },
+  {
+   "number": 603,
+   "title": "test(e2e): require @ac tags or a no-ac reason on every spec test (#583)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/603",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/580-story-files",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T15:05:34Z",
+   "merged": "2026-12-17T17:33:17Z",
+   "closed": "2026-12-17T17:33:17Z"
+  },
+  {
+   "number": 602,
+   "title": "docs: move US47\u2013US58 ACs into story files",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/602",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/579-ac-markers-junit",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T14:51:53Z",
+   "merged": "2026-12-17T17:33:16Z",
+   "closed": "2026-12-17T17:33:16Z"
+  },
+  {
+   "number": 601,
+   "title": "test(backend): register the ac marker and put AC ids in the JUnit XML",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/601",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/582-estimate-sum-action",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T14:48:18Z",
+   "merged": "2026-12-17T17:33:15Z",
+   "closed": "2026-12-17T17:33:15Z"
+  },
+  {
+   "number": 600,
+   "title": "feat(board): keep story Estimate equal to the sum of its Tasks",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/600",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/575-split-design-md",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T14:46:17Z",
+   "merged": "2026-12-17T17:33:14Z",
+   "closed": "2026-12-17T17:33:14Z"
+  },
+  {
+   "number": 599,
+   "title": "docs: split design.md into a summary page and one file per section",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/599",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/578-retrospective-dd-table",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T14:43:56Z",
+   "merged": "2026-12-17T17:33:13Z",
+   "closed": "2026-12-17T17:33:13Z"
+  },
+  {
+   "number": 598,
+   "title": "docs(retrospective): link problems to actions with I<N>-DD ids",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/598",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/576-living-documents",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T14:41:40Z",
+   "merged": "2026-12-17T17:33:12Z",
+   "closed": "2026-12-17T17:33:12Z"
+  },
+  {
+   "number": 597,
+   "title": "docs: make MVP, testing, data model and OpenAPI living documents",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/597",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/574-writing-guide",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T14:38:54Z",
+   "merged": "2026-12-17T17:33:11Z",
+   "closed": "2026-12-17T17:33:11Z"
+  },
+  {
+   "number": 595,
+   "title": "docs: add writing guide, summary first and detail one click away",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/595",
+   "state": "MERGED",
+   "draft": false,
+   "base": "link-maxxing/577-document-project-token",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "negarpoormehdi",
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T14:34:46Z",
+   "merged": "2026-12-17T17:33:10Z",
+   "closed": "2026-12-17T17:33:10Z"
+  },
+  {
+   "number": 594,
+   "title": "docs: document the PROJECT_TOKEN secret for board access from workflows",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/594",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T14:33:56Z",
+   "merged": "2026-12-17T17:33:09Z",
+   "closed": "2026-12-17T17:33:09Z"
+  },
+  {
+   "number": 564,
+   "title": "feat(api): specify Pick withdrawal",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/564",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "denisdpt",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T01:17:21Z",
+   "merged": "2026-12-17T16:27:07Z",
+   "closed": "2026-12-17T16:27:07Z"
+  },
+  {
+   "number": 565,
+   "title": "feat(picks): let members withdraw their own Picks",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/565",
+   "state": "MERGED",
+   "draft": false,
+   "base": "feat/us56-459-contract",
+   "author": "denisdpt",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T01:51:02Z",
+   "merged": "2026-12-17T16:27:09Z",
+   "closed": "2026-12-17T16:27:09Z"
+  },
+  {
+   "number": 567,
+   "title": "feat(pools): add Withdraw for my Picks",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/567",
+   "state": "MERGED",
+   "draft": false,
+   "base": "feat/us56-460-backend",
+   "author": "denisdpt",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T01:52:53Z",
+   "merged": "2026-12-17T16:27:10Z",
+   "closed": "2026-12-17T16:27:10Z"
+  },
+  {
+   "number": 569,
+   "title": "test(e2e): verify and record Pick withdrawal",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/569",
+   "state": "MERGED",
+   "draft": false,
+   "base": "feat/us56-461-frontend",
+   "author": "denisdpt",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T01:57:09Z",
+   "merged": "2026-12-17T16:27:11Z",
+   "closed": "2026-12-17T16:27:11Z"
+  },
+  {
+   "number": 563,
+   "title": "feat(pools): pick visibility and reveal (US48)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/563",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "PedroLunet",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T00:04:48Z",
+   "merged": "2026-12-17T15:55:18Z",
+   "closed": "2026-12-17T15:55:18Z"
+  },
+  {
+   "number": 557,
+   "title": "test(e2e): create confirmed Accounts through the admin API (#466)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/557",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer",
+    "PedroLunet",
+    "negarpoormehdi"
+   ],
+   "created": "2026-12-16T01:21:07Z",
+   "merged": "2026-12-17T15:25:46Z",
+   "closed": "2026-12-17T15:25:46Z"
+  },
+  {
+   "number": 558,
+   "title": "feat(auth): confirm the email address at sign-up (US58)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/558",
+   "state": "MERGED",
+   "draft": false,
+   "base": "joao/466-admin-accounts",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-16T01:21:09Z",
+   "merged": "2026-12-17T15:25:47Z",
+   "closed": "2026-12-17T15:25:47Z"
+  },
+  {
+   "number": 606,
+   "title": "docs: record the Technical work view grilling",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/606",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T15:19:11Z",
+   "merged": "2026-12-17T15:23:55Z",
+   "closed": "2026-12-17T15:23:55Z"
+  },
+  {
+   "number": 572,
+   "title": "docs: record link-maxxing decisions (ADRs 0013\u20130015)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/572",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-17T13:51:59Z",
+   "merged": "2026-12-17T14:04:45Z",
+   "closed": "2026-12-17T14:04:45Z"
+  },
+  {
+   "number": 570,
+   "title": "feat(pools): refine pool management and picking",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/570",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "denisdpt"
+   ],
+   "created": "2026-12-17T03:01:37Z",
+   "merged": "2026-12-17T03:22:16Z",
+   "closed": "2026-12-17T03:22:16Z"
+  },
+  {
+   "number": 568,
+   "title": "test(pools): isolate US42 story recording data",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/568",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "denisdpt"
+   ],
+   "created": "2026-12-17T01:56:57Z",
+   "merged": "2026-12-17T02:01:13Z",
+   "closed": "2026-12-17T02:01:13Z"
+  },
+  {
+   "number": 546,
+   "title": "feat(pools): lock picks before the deadline (US46)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/546",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-15T12:29:03Z",
+   "merged": "2026-12-17T00:43:08Z",
+   "closed": "2026-12-17T00:43:08Z"
+  },
+  {
+   "number": 539,
+   "title": "feat(pools): let creators delete pools with no resolved bets",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/539",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "denisdpt",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-11T10:59:39Z",
+   "merged": "2026-12-17T00:28:15Z",
+   "closed": "2026-12-17T00:28:15Z"
+  },
+  {
+   "number": 540,
+   "title": "feat(pools): search Pools by name with an optional regex mode (US40)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/540",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "PedroLunet",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-11T15:33:01Z",
+   "merged": "2026-12-17T00:21:03Z",
+   "closed": "2026-12-17T00:21:03Z"
+  },
+  {
+   "number": 544,
+   "title": "feat(pools): filter Pools by Creator (US41)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/544",
+   "state": "MERGED",
+   "draft": false,
+   "base": "pedro/348-us40-pool-search",
+   "author": "PedroLunet",
+   "approvers": [
+    "negarpoormehdi",
+    "Joaolfc0"
+   ],
+   "created": "2026-12-15T11:30:25Z",
+   "merged": "2026-12-17T00:21:04Z",
+   "closed": "2026-12-17T00:21:04Z"
+  },
+  {
+   "number": 545,
+   "title": "feat(pools): filter Pools by Member (US42)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/545",
+   "state": "MERGED",
+   "draft": false,
+   "base": "pedro/349-us41-creator-filter",
+   "author": "PedroLunet",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-15T12:24:04Z",
+   "merged": "2026-12-17T00:21:05Z",
+   "closed": "2026-12-17T00:21:05Z"
+  },
+  {
+   "number": 538,
+   "title": "feat(bets): edit a Bet before it closes with Creator-only Pick count (US50)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/538",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-10T15:59:55Z",
+   "merged": "2026-12-16T23:52:18Z",
+   "closed": "2026-12-16T23:52:18Z"
+  },
+  {
+   "number": 551,
+   "title": "docs: clarify database access during the Psycopg migration",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/551",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-15T16:38:09Z",
+   "merged": "2026-12-16T23:36:37Z",
+   "closed": "2026-12-16T23:36:37Z"
+  },
+  {
+   "number": 561,
+   "title": "fix(scripts): finish-issue.sh finds the branch's open pull request",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/561",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-16T08:58:58Z",
+   "merged": "2026-12-16T23:36:09Z",
+   "closed": "2026-12-16T23:36:09Z"
+  },
+  {
+   "number": 552,
+   "title": "refactor(backend): reach Postgres directly with Psycopg and request transactions",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/552",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-15T17:15:25Z",
+   "merged": "2026-12-16T22:37:32Z",
+   "closed": "2026-12-16T22:37:32Z"
+  },
+  {
+   "number": 556,
+   "title": "Staging",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/556",
+   "state": "MERGED",
+   "draft": false,
+   "base": "main",
+   "author": "Joaolfc0",
+   "approvers": [
+    "denisdpt"
+   ],
+   "created": "2026-12-16T00:28:08Z",
+   "merged": "2026-12-16T00:38:32Z",
+   "closed": "2026-12-16T00:38:32Z"
+  },
+  {
+   "number": 553,
+   "title": "refactor: document code smells 6.7-6.11 and refactor 6.8 and 6.9",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/553",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "denisdpt",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-15T18:44:17Z",
+   "merged": "2026-12-16T00:27:41Z",
+   "closed": "2026-12-16T00:27:42Z"
+  },
+  {
+   "number": 555,
+   "title": "refactor: address the review of code smells 6.7\u20136.11 (#553)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/555",
+   "state": "MERGED",
+   "draft": false,
+   "base": "code-smells-upd",
+   "author": "Joaolfc0",
+   "approvers": [],
+   "created": "2026-12-16T00:16:12Z",
+   "merged": "2026-12-16T00:22:24Z",
+   "closed": "2026-12-16T00:22:24Z"
+  },
+  {
+   "number": 554,
+   "title": "docs: treat the Pool's Large Class (6.7) inside the aggregate",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/554",
+   "state": "CLOSED",
+   "draft": false,
+   "base": "code-smells-upd",
+   "author": "Joaolfc0",
+   "approvers": [],
+   "created": "2026-12-15T22:31:08Z",
+   "merged": null,
+   "closed": "2026-12-15T22:35:38Z"
+  },
+  {
+   "number": 542,
+   "title": "docs(design): revisit \u00a7\u00a75.1\u20135.3, document \u00a7\u00a75.4\u20135.10 and add \u00a76.6",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/542",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "denisdpt"
+   ],
+   "created": "2026-12-15T01:21:28Z",
+   "merged": "2026-12-15T17:55:03Z",
+   "closed": "2026-12-15T17:55:03Z"
+  },
+  {
+   "number": 541,
+   "title": "docs(design): answer the professor's feedback in \u00a72.2, \u00a73, \u00a74.1 and \u00a74.2",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/541",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "denisdpt"
+   ],
+   "created": "2026-12-14T23:08:31Z",
+   "merged": "2026-12-15T17:54:30Z",
+   "closed": "2026-12-15T17:54:31Z"
+  },
+  {
+   "number": 549,
+   "title": "ci(backend): enforce repository boundaries with Import Linter",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/549",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-15T15:46:21Z",
+   "merged": "2026-12-15T16:37:28Z",
+   "closed": "2026-12-15T16:37:28Z"
+  },
+  {
+   "number": 547,
+   "title": "Promote staging to main",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/547",
+   "state": "MERGED",
+   "draft": false,
+   "base": "main",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-15T13:38:03Z",
+   "merged": "2026-12-15T14:22:17Z",
+   "closed": "2026-12-15T14:22:17Z"
+  },
+  {
+   "number": 537,
+   "title": "feat(pools): bets awaiting resolution and resolved pools (US54)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/537",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-10T15:41:34Z",
+   "merged": "2026-12-15T13:26:39Z",
+   "closed": "2026-12-15T13:26:39Z"
+  },
+  {
+   "number": 536,
+   "title": "feat(pools): warn Creator when an open Pool has no Bets (US55 #455)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/536",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-10T15:26:50Z",
+   "merged": "2026-12-15T13:11:38Z",
+   "closed": "2026-12-15T13:11:38Z"
+  },
+  {
+   "number": 535,
+   "title": "feat(resolve): confirm before resolution (US53)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/535",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-10T14:54:18Z",
+   "merged": "2026-12-15T13:02:50Z",
+   "closed": "2026-12-15T13:02:50Z"
+  },
+  {
+   "number": 280,
+   "title": "docs: update pipeline.md now that the ruleset targets main",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/280",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-02T10:42:35Z",
+   "merged": "2026-12-02T11:08:20Z",
+   "closed": "2026-12-02T11:08:20Z"
+  },
+  {
+   "number": 284,
+   "title": "refactor(pools): Bet holds its answer strategy",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/284",
+   "state": "MERGED",
+   "draft": false,
+   "base": "joao/iteration-3-design-patterns-report",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-03T19:50:45Z",
+   "merged": "2026-12-05T12:56:37Z",
+   "closed": "2026-12-05T12:56:37Z"
+  },
+  {
+   "number": 282,
+   "title": "fix(frontend): remove Cloudflare debug logging",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/282",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-03T18:36:20Z",
+   "merged": "2026-12-05T15:51:04Z",
+   "closed": "2026-12-05T15:51:05Z"
+  },
+  {
+   "number": 283,
+   "title": "docs: iteration 3 design patterns and code smells",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/283",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-03T19:50:43Z",
+   "merged": "2026-12-05T12:56:35Z",
+   "closed": "2026-12-05T12:56:36Z"
+  },
+  {
+   "number": 286,
+   "title": "refactor(pools): Pool enforces its own rules",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/286",
+   "state": "MERGED",
+   "draft": false,
+   "base": "joao/bet-answer-strategy",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-03T22:38:57Z",
+   "merged": "2026-12-05T12:56:38Z",
+   "closed": "2026-12-05T12:56:38Z"
+  },
+  {
+   "number": 287,
+   "title": "docs: scope iteration 4 and grill participation (session A)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/287",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-04T14:43:05Z",
+   "merged": "2026-12-05T12:57:03Z",
+   "closed": "2026-12-05T12:57:03Z"
+  },
+  {
+   "number": 394,
+   "title": "refactor(picks): the Pool reveals Picks after its deadline",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/394",
+   "state": "MERGED",
+   "draft": false,
+   "base": "joao/pool-domain-methods",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-05T12:46:35Z",
+   "merged": "2026-12-05T12:56:40Z",
+   "closed": "2026-12-05T12:56:40Z"
+  },
+  {
+   "number": 464,
+   "title": "docs: grill iteration 4 account lifecycle (session C)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/464",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-05T15:11:09Z",
+   "merged": "2026-12-05T15:34:29Z",
+   "closed": "2026-12-05T15:34:29Z"
+  },
+  {
+   "number": 396,
+   "title": "docs: AI log for the domain model refactoring",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/396",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-05T12:58:49Z",
+   "merged": "2026-12-05T15:52:06Z",
+   "closed": "2026-12-05T15:52:07Z"
+  },
+  {
+   "number": 406,
+   "title": "feat(pools): unlisted Pools are read only by their Members",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/406",
+   "state": "MERGED",
+   "draft": false,
+   "base": "joao/participation-requests",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-05T14:43:03Z",
+   "merged": "2026-12-05T17:30:34Z",
+   "closed": "2026-12-05T17:30:34Z"
+  },
+  {
+   "number": 398,
+   "title": "feat(pools): request to join, approve, reject, cancel and leave a Pool",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/398",
+   "state": "MERGED",
+   "draft": false,
+   "base": "joao/participation-table",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-05T14:03:43Z",
+   "merged": "2026-12-05T17:30:33Z",
+   "closed": "2026-12-05T17:30:33Z"
+  },
+  {
+   "number": 397,
+   "title": "feat(db): memberships table and listed Pools for Participation",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/397",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-05T13:48:56Z",
+   "merged": "2026-12-05T17:30:32Z",
+   "closed": "2026-12-05T17:30:32Z"
+  },
+  {
+   "number": 463,
+   "title": "feat(pools): every reader sees a Pool's Members, and the Creator removes them",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/463",
+   "state": "MERGED",
+   "draft": false,
+   "base": "joao/participation-visibility",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-05T15:06:45Z",
+   "merged": "2026-12-05T17:30:35Z",
+   "closed": "2026-12-05T17:30:35Z"
+  },
+  {
+   "number": 482,
+   "title": "docs(design): make design.md one report in the course template, with a new board, domain model and component diagram",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/482",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-07T04:35:32Z",
+   "merged": "2026-12-07T06:04:07Z",
+   "closed": "2026-12-07T06:04:07Z"
+  },
+  {
+   "number": 476,
+   "title": "feat(pools): home shows My Pools and Explore, filtered by status and role",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/476",
+   "state": "MERGED",
+   "draft": false,
+   "base": "joao/participation-manage-members",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-05T15:29:03Z",
+   "merged": "2026-12-05T17:30:36Z",
+   "closed": "2026-12-05T17:30:36Z"
+  },
+  {
+   "number": 518,
+   "title": "docs: record parent story estimates grilling",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/518",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "negarpoormehdi"
+   ],
+   "created": "2026-12-09T14:25:01Z",
+   "merged": "2026-12-09T14:26:12Z",
+   "closed": "2026-12-09T14:26:12Z"
+  },
+  {
+   "number": 516,
+   "title": "ci(screenshots): parallel diffs and a shallow screenshots fetch",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/516",
+   "state": "MERGED",
+   "draft": false,
+   "base": "ci/505-cache-playwright-browsers",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-09T09:14:01Z",
+   "merged": "2026-12-09T10:43:51Z",
+   "closed": "2026-12-09T10:43:51Z"
+  },
+  {
+   "number": 526,
+   "title": "feat(pools): add US49 edit pool contract and types",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/526",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-09T15:16:41Z",
+   "merged": "2026-12-09T15:55:59Z",
+   "closed": "2026-12-09T15:55:59Z"
+  },
+  {
+   "number": 525,
+   "title": "feat(home): filter Pools by status and role client-side from one scope load",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/525",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-09T15:04:29Z",
+   "merged": "2026-12-09T15:59:23Z",
+   "closed": "2026-12-09T15:59:23Z"
+  },
+  {
+   "number": 527,
+   "title": "feat(pools): implement US49 edit pool backend endpoints",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/527",
+   "state": "MERGED",
+   "draft": false,
+   "base": "negarpoormehdi/us49-426-contract",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-09T15:16:44Z",
+   "merged": "2026-12-09T15:56:00Z",
+   "closed": "2026-12-09T15:56:00Z"
+  },
+  {
+   "number": 528,
+   "title": "feat(pools): implement US49 edit pool frontend UI",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/528",
+   "state": "MERGED",
+   "draft": false,
+   "base": "negarpoormehdi/us49-427-backend",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-09T15:16:47Z",
+   "merged": "2026-12-09T15:56:01Z",
+   "closed": "2026-12-09T15:56:01Z"
+  },
+  {
+   "number": 529,
+   "title": "feat(pools): add US49 edit pool acceptance tests and story",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/529",
+   "state": "MERGED",
+   "draft": false,
+   "base": "negarpoormehdi/us49-428-frontend",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-09T15:16:49Z",
+   "merged": "2026-12-09T15:56:02Z",
+   "closed": "2026-12-09T15:56:02Z"
+  },
+  {
+   "number": 532,
+   "title": "docs: story Estimate is the sum of its Tasks",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/532",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "negarpoormehdi"
+   ],
+   "created": "2026-12-09T15:51:07Z",
+   "merged": "2026-12-09T15:52:10Z",
+   "closed": "2026-12-09T15:52:10Z"
+  },
+  {
+   "number": 531,
+   "title": "ci(screenshots): capture folded UI states and warn on missing visual diffs",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/531",
+   "state": "MERGED",
+   "draft": false,
+   "base": "negarpoormehdi/us49-429-acceptance",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-09T15:46:43Z",
+   "merged": "2026-12-09T15:56:03Z",
+   "closed": "2026-12-09T15:56:04Z"
+  },
+  {
+   "number": 533,
+   "title": "docs: set In progress when work starts and In review when the PR opens",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/533",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0",
+    "negarpoormehdi"
+   ],
+   "created": "2026-12-09T16:06:49Z",
+   "merged": "2026-12-10T17:48:31Z",
+   "closed": "2026-12-10T17:48:31Z"
+  },
+  {
+   "number": 534,
+   "title": "feat: let creators delete unresolved bets (US51)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/534",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "denisdpt",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-10T10:14:05Z",
+   "merged": "2026-12-11T09:46:28Z",
+   "closed": "2026-12-11T09:46:28Z"
+  },
+  {
+   "number": 499,
+   "title": "fix(frontend): restyle the Record components for the redesign's themes",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/499",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-08T15:52:53Z",
+   "merged": "2026-12-08T20:47:04Z",
+   "closed": "2026-12-08T20:47:04Z"
+  },
+  {
+   "number": 500,
+   "title": "feat(frontend): rename the product to Pooling With Friends",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/500",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-08T16:04:45Z",
+   "merged": "2026-12-08T21:51:56Z",
+   "closed": "2026-12-08T21:51:56Z"
+  },
+  {
+   "number": 494,
+   "title": "feat(auth): forgot-password and choose-new-password pages (US57)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/494",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-08T10:12:57Z",
+   "merged": "2026-12-09T13:29:57Z",
+   "closed": "2026-12-09T13:29:57Z"
+  },
+  {
+   "number": 501,
+   "title": "feat(auth): /auth/confirm, email templates and US57 acceptance tests (US57)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/501",
+   "state": "MERGED",
+   "draft": false,
+   "base": "negar/issue-469-password-reset-pages",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-08T19:53:10Z",
+   "merged": "2026-12-09T13:29:58Z",
+   "closed": "2026-12-09T13:29:58Z"
+  },
+  {
+   "number": 485,
+   "title": "docs: address design diagram review suggestions",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/485",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "denisdpt",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-07T12:34:45Z",
+   "merged": "2026-12-07T15:55:25Z",
+   "closed": "2026-12-07T15:55:25Z"
+  },
+  {
+   "number": 520,
+   "title": "docs: log parent story estimate ticketing",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/520",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "negarpoormehdi"
+   ],
+   "created": "2026-12-09T14:30:32Z",
+   "merged": "2026-12-09T15:11:41Z",
+   "closed": "2026-12-09T15:11:41Z"
+  },
+  {
+   "number": 514,
+   "title": "docs: record the Psycopg migration decision (ADR 0012)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/514",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-09T08:38:04Z",
+   "merged": "2026-12-09T10:44:32Z",
+   "closed": "2026-12-09T10:44:32Z"
+  },
+  {
+   "number": 515,
+   "title": "ci(playwright): cache Chromium per Playwright version",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/515",
+   "state": "MERGED",
+   "draft": false,
+   "base": "ci/506-parallel-screenshot-capture",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-09T09:09:00Z",
+   "merged": "2026-12-09T10:43:50Z",
+   "closed": "2026-12-09T10:43:50Z"
+  },
+  {
+   "number": 508,
+   "title": "ci(screenshots): capture base and PR in parallel, build and start Supabase once per job",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/508",
+   "state": "MERGED",
+   "draft": false,
+   "base": "ci/504-hydration-parallel-e2e",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-09T07:18:45Z",
+   "merged": "2026-12-09T10:43:49Z",
+   "closed": "2026-12-09T10:43:49Z"
+  },
+  {
+   "number": 509,
+   "title": "ci(e2e): hydration marker and parallel workers for faster e2e",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/509",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-09T07:41:57Z",
+   "merged": "2026-12-09T10:43:48Z",
+   "closed": "2026-12-09T10:43:48Z"
+  },
+  {
+   "number": 57,
+   "title": "Issue 31 psycopg and transactions when creating a pool",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/57",
+   "state": "CLOSED",
+   "draft": false,
+   "base": "staging",
+   "author": "denisdpt",
+   "approvers": [],
+   "created": "2026-11-05T17:37:37Z",
+   "merged": null,
+   "closed": "2026-12-09T08:36:58Z"
+  },
+  {
+   "number": 503,
+   "title": "fix(e2e): pin join request timestamp in showcase screenshots",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/503",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-08T20:34:20Z",
+   "merged": "2026-12-08T20:45:46Z",
+   "closed": "2026-12-08T20:45:46Z"
+  },
+  {
+   "number": 498,
+   "title": "feat(pools): Manage pool, to move the deadline or close picking now (US45)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/498",
+   "state": "MERGED",
+   "draft": false,
+   "base": "joao/us45-backend",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-08T15:36:19Z",
+   "merged": "2026-12-08T19:00:27Z",
+   "closed": "2026-12-08T19:00:27Z"
+  },
+  {
+   "number": 491,
+   "title": "feat(pools): move the deadline and close picking now (US45)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/491",
+   "state": "MERGED",
+   "draft": false,
+   "base": "joao/us45-contract",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-07T19:11:51Z",
+   "merged": "2026-12-08T19:00:26Z",
+   "closed": "2026-12-08T19:00:26Z"
+  },
+  {
+   "number": 490,
+   "title": "feat(pools): contract for moving the deadline and closing picking now (US45)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/490",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-07T18:36:19Z",
+   "merged": "2026-12-08T19:00:25Z",
+   "closed": "2026-12-08T19:00:25Z"
+  },
+  {
+   "number": 493,
+   "title": "feat(frontend): redesign UI",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/493",
+   "state": "MERGED",
+   "draft": false,
+   "base": "feat/password-visibility-toggle",
+   "author": "negarpoormehdi",
+   "approvers": [
+    "Joaolfc0",
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-08T09:43:55Z",
+   "merged": "2026-12-08T15:30:29Z",
+   "closed": "2026-12-08T15:30:29Z"
+  },
+  {
+   "number": 496,
+   "title": "feat(frontend): add password visibility toggle",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/496",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-08T10:27:37Z",
+   "merged": "2026-12-08T15:30:27Z",
+   "closed": "2026-12-08T15:30:27Z"
+  },
+  {
+   "number": 495,
+   "title": "fix(frontend): display deadlines in viewer's local time",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/495",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-08T10:27:36Z",
+   "merged": "2026-12-08T14:55:20Z",
+   "closed": "2026-12-08T14:55:20Z"
+  },
+  {
+   "number": 489,
+   "title": "feat(record): a User's Record page over the Pools they played (US34)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/489",
+   "state": "MERGED",
+   "draft": false,
+   "base": "joao/us34-backend",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-07T17:13:22Z",
+   "merged": "2026-12-08T13:34:58Z",
+   "closed": "2026-12-08T13:34:58Z"
+  },
+  {
+   "number": 487,
+   "title": "feat(scores): played Pools and Pool wins in the Record (US34)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/487",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-07T16:52:54Z",
+   "merged": "2026-12-08T13:34:57Z",
+   "closed": "2026-12-08T13:34:57Z"
+  },
+  {
+   "number": 486,
+   "title": "feat(scores): contract for played Pools and Pool wins (US34)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/486",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-07T16:36:52Z",
+   "merged": "2026-12-08T13:29:46Z",
+   "closed": "2026-12-08T13:29:46Z"
+  },
+  {
+   "number": 484,
+   "title": "Promote staging to main",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/484",
+   "state": "MERGED",
+   "draft": false,
+   "base": "main",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-07T09:33:05Z",
+   "merged": "2026-12-07T11:36:00Z",
+   "closed": "2026-12-07T11:36:00Z"
+  },
+  {
+   "number": 480,
+   "title": "docs: document Pool loader and scoring code smells",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/480",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "denisdpt",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-07T00:39:52Z",
+   "merged": "2026-12-07T05:04:46Z",
+   "closed": "2026-12-07T05:04:46Z"
+  },
+  {
+   "number": 481,
+   "title": "docs(design): write \u00a75.1\u2013\u00a75.3 design patterns, with a mutable Pool and Bet and an injected clock",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/481",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "denisdpt"
+   ],
+   "created": "2026-12-07T01:21:31Z",
+   "merged": "2026-12-07T04:54:00Z",
+   "closed": "2026-12-07T04:54:00Z"
+  },
+  {
+   "number": 479,
+   "title": "refactor(pools): the answer strategy parses a Bet's Resolution too",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/479",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Joaolfc0",
+   "approvers": [
+    "denisdpt"
+   ],
+   "created": "2026-12-06T21:09:10Z",
+   "merged": "2026-12-06T21:30:44Z",
+   "closed": "2026-12-06T21:30:44Z"
+  },
+  {
+   "number": 478,
+   "title": "ci: sweep open PRs for missed issue links",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/478",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-05T17:31:49Z",
+   "merged": "2026-12-06T21:10:32Z",
+   "closed": "2026-12-06T21:10:32Z"
+  },
+  {
+   "number": 477,
+   "title": "ci: filter paths and reserve Supabase ports in Stories workflow",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/477",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-05T15:39:03Z",
+   "merged": "2026-12-06T21:10:16Z",
+   "closed": "2026-12-06T21:10:16Z"
+  },
+  {
+   "number": 400,
+   "title": "docs: grill iteration 4 Creator Pool management (session B)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/400",
+   "state": "MERGED",
+   "draft": false,
+   "base": "staging",
+   "author": "Alef-Keuffer",
+   "approvers": [
+    "Joaolfc0"
+   ],
+   "created": "2026-12-05T14:34:14Z",
+   "merged": "2026-12-05T14:57:47Z",
+   "closed": "2026-12-05T14:57:47Z"
+  },
+  {
+   "number": 395,
+   "title": "refactor(scores): the scores models count and rank a Leaderboard",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/395",
+   "state": "MERGED",
+   "draft": false,
+   "base": "joao/pool-reveal-picks",
+   "author": "Joaolfc0",
+   "approvers": [
+    "Alef-Keuffer"
+   ],
+   "created": "2026-12-05T12:46:38Z",
+   "merged": "2026-12-05T12:56:41Z",
+   "closed": "2026-12-05T12:56:41Z"
+  },
+  {
+   "number": 279,
+   "title": "Promote staging to main (iter-3)",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/279",
+   "state": "MERGED",
+   "draft": false,
+   "base": "main",
+   "author": "Alef-Keuffer",
+   "approvers": [],
+   "created": "2026-12-02T10:08:19Z",
+   "merged": "2026-12-02T10:08:58Z",
+   "closed": "2026-12-02T10:08:58Z"
+  }
+ ],
+ "issues": [
+  {
+   "number": 413,
+   "title": "US47: Per-Bet lock and deadline",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/413",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Feature",
+   "labels": [
+    "user-story"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T14:43:49Z",
+   "closed": "2026-12-17T17:59:29Z"
+  },
+  {
+   "number": 612,
+   "title": "Make the Technical work view show only technical work, grouped by parent",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/612",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-human"
+   ],
+   "assignees": [
+    "Alef-Keuffer"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-17T15:59:24Z",
+   "closed": "2026-12-17T17:55:17Z"
+  },
+  {
+   "number": 622,
+   "title": "Remove the redundant \"At the bet's deadline\" Pick visibility",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/622",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Joaolfc0",
+   "created": "2026-12-17T17:10:05Z",
+   "closed": "2026-12-17T17:44:37Z"
+  },
+  {
+   "number": 290,
+   "title": "US34 Contract: document played Pools and Pool wins",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/290",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T14:52:40Z",
+   "closed": "2026-12-08T13:29:57Z"
+  },
+  {
+   "number": 291,
+   "title": "US34 Backend: played Pools and Pool wins in the Record",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/291",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T14:52:45Z",
+   "closed": "2026-12-08T13:35:12Z"
+  },
+  {
+   "number": 292,
+   "title": "US34 Frontend: Record page with played Pools, filters, Accuracy and Pool wins",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/292",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T14:52:49Z",
+   "closed": "2026-12-08T13:35:13Z"
+  },
+  {
+   "number": 293,
+   "title": "US34 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/293",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T14:52:53Z",
+   "closed": "2026-12-08T13:35:15Z"
+  },
+  {
+   "number": 311,
+   "title": "US35 Contract: Pool membership",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/311",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:14:24Z",
+   "closed": "2026-12-05T12:12:56Z"
+  },
+  {
+   "number": 312,
+   "title": "US35 Backend: join, leave and Member-only Picks",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/312",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:14:28Z",
+   "closed": "2026-12-05T12:12:51Z"
+  },
+  {
+   "number": 313,
+   "title": "US35 Frontend: Join, Leave and the Creator's section shell",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/313",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:14:32Z",
+   "closed": "2026-12-05T12:12:46Z"
+  },
+  {
+   "number": 314,
+   "title": "US35 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/314",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:14:36Z",
+   "closed": "2026-12-05T12:12:41Z"
+  },
+  {
+   "number": 315,
+   "title": "US36 Contract: Approval-only Pools and Join requests",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/315",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:14:40Z",
+   "closed": "2026-12-05T12:12:36Z"
+  },
+  {
+   "number": 316,
+   "title": "US36 Backend: Join requests, approve, reject and cancel",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/316",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:14:44Z",
+   "closed": "2026-12-05T12:12:31Z"
+  },
+  {
+   "number": 317,
+   "title": "US36 Frontend: approval-only checkbox and Join requests",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/317",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:14:48Z",
+   "closed": "2026-12-05T12:12:26Z"
+  },
+  {
+   "number": 318,
+   "title": "US36 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/318",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:14:52Z",
+   "closed": "2026-12-05T12:12:21Z"
+  },
+  {
+   "number": 319,
+   "title": "US37 Contract: Listed and Unlisted Pools",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/319",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:14:57Z",
+   "closed": "2026-12-05T12:12:16Z"
+  },
+  {
+   "number": 320,
+   "title": "US37 Backend: hide Unlisted Pools from non-Members",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/320",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:01Z",
+   "closed": "2026-12-05T12:12:10Z"
+  },
+  {
+   "number": 321,
+   "title": "US37 Frontend: Listed checkbox and the join page",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/321",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:05Z",
+   "closed": "2026-12-05T12:12:05Z"
+  },
+  {
+   "number": 322,
+   "title": "US37 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/322",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:10Z",
+   "closed": "2026-12-05T12:11:59Z"
+  },
+  {
+   "number": 323,
+   "title": "US38 Contract: Members list and removal",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/323",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:14Z",
+   "closed": "2026-12-05T12:11:54Z"
+  },
+  {
+   "number": 324,
+   "title": "US38 Backend: remove Members and delete former Members' Picks",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/324",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:18Z",
+   "closed": "2026-12-05T12:11:49Z"
+  },
+  {
+   "number": 325,
+   "title": "US38 Frontend: Members list, removal and the former Member tag",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/325",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:22Z",
+   "closed": "2026-12-05T12:11:44Z"
+  },
+  {
+   "number": 326,
+   "title": "US38 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/326",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:27Z",
+   "closed": "2026-12-05T12:11:39Z"
+  },
+  {
+   "number": 327,
+   "title": "US39 Contract: Pool list scope, status and role filters",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/327",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:33Z",
+   "closed": "2026-12-05T12:11:35Z"
+  },
+  {
+   "number": 328,
+   "title": "US39 Backend: filter the list of Pools",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/328",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:37Z",
+   "closed": "2026-12-05T12:11:30Z"
+  },
+  {
+   "number": 329,
+   "title": "US39 Frontend: My Pools and All Pools tabs with filters",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/329",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:41Z",
+   "closed": "2026-12-05T12:11:25Z"
+  },
+  {
+   "number": 330,
+   "title": "US39 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/330",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:45Z",
+   "closed": "2026-12-05T12:11:20Z"
+  },
+  {
+   "number": 331,
+   "title": "US40 Contract: search Pools by name",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/331",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:50Z",
+   "closed": "2026-12-05T12:11:16Z"
+  },
+  {
+   "number": 332,
+   "title": "US40 Backend: name search with regex mode",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/332",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:54Z",
+   "closed": "2026-12-05T12:11:11Z"
+  },
+  {
+   "number": 333,
+   "title": "US40 Frontend: search box and regex toggle",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/333",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:15:59Z",
+   "closed": "2026-12-05T12:11:06Z"
+  },
+  {
+   "number": 334,
+   "title": "US40 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/334",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:16:03Z",
+   "closed": "2026-12-05T12:11:02Z"
+  },
+  {
+   "number": 335,
+   "title": "US41 Contract: User search and the Creator filter",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/335",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:16:07Z",
+   "closed": "2026-12-05T12:10:57Z"
+  },
+  {
+   "number": 336,
+   "title": "US41 Backend: search Users by name and filter Pools by Creator",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/336",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:16:12Z",
+   "closed": "2026-12-05T12:10:52Z"
+  },
+  {
+   "number": 337,
+   "title": "US41 Frontend: User type-ahead and the Created by filter",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/337",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:16:17Z",
+   "closed": "2026-12-05T12:10:47Z"
+  },
+  {
+   "number": 338,
+   "title": "US41 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/338",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:16:21Z",
+   "closed": "2026-12-05T12:10:43Z"
+  },
+  {
+   "number": 339,
+   "title": "US42 Contract: the Member filter",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/339",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:16:25Z",
+   "closed": "2026-12-05T12:10:38Z"
+  },
+  {
+   "number": 340,
+   "title": "US42 Backend: filter Pools by Member",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/340",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:16:30Z",
+   "closed": "2026-12-05T12:10:33Z"
+  },
+  {
+   "number": 341,
+   "title": "US42 Frontend: the Member filter",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/341",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "duplicate",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-04T18:16:34Z",
+   "closed": "2026-12-05T12:10:29Z"
+  },
+  {
+   "number": 353,
+   "title": "US35 Contract: Pool membership",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/353",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:07:28Z",
+   "closed": "2026-12-05T17:30:43Z"
+  },
+  {
+   "number": 354,
+   "title": "US35 Backend: Join requests, leave and Member-only Picks",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/354",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:07:31Z",
+   "closed": "2026-12-05T17:30:44Z"
+  },
+  {
+   "number": 355,
+   "title": "US35 Frontend: Request to join, Leave and the Creator's section",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/355",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:07:36Z",
+   "closed": "2026-12-05T17:30:46Z"
+  },
+  {
+   "number": 356,
+   "title": "US35 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/356",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:07:39Z",
+   "closed": "2026-12-05T17:30:48Z"
+  },
+  {
+   "number": 357,
+   "title": "US36 Contract: Approval-only Pools and Join requests",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/357",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:07:43Z",
+   "closed": "2026-12-05T13:34:24Z"
+  },
+  {
+   "number": 358,
+   "title": "US36 Backend: Join requests, approve, reject and cancel",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/358",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:07:46Z",
+   "closed": "2026-12-05T13:34:27Z"
+  },
+  {
+   "number": 359,
+   "title": "US36 Frontend: approval-only checkbox and Join requests",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/359",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:07:51Z",
+   "closed": "2026-12-05T13:34:29Z"
+  },
+  {
+   "number": 360,
+   "title": "US36 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/360",
+   "state": "CLOSED",
+   "stateReason": "NOT_PLANNED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:07:54Z",
+   "closed": "2026-12-05T13:34:32Z"
+  },
+  {
+   "number": 361,
+   "title": "US37 Contract: Listed and Unlisted Pools",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/361",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:07:59Z",
+   "closed": "2026-12-05T17:30:45Z"
+  },
+  {
+   "number": 362,
+   "title": "US37 Backend: hide Unlisted Pools from non-Members",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/362",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:04Z",
+   "closed": "2026-12-05T17:30:46Z"
+  },
+  {
+   "number": 363,
+   "title": "US37 Frontend: Listed checkbox and the join page",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/363",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:07Z",
+   "closed": "2026-12-05T17:30:48Z"
+  },
+  {
+   "number": 364,
+   "title": "US37 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/364",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:11Z",
+   "closed": "2026-12-05T17:30:50Z"
+  },
+  {
+   "number": 365,
+   "title": "US38 Contract: Members list and removal",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/365",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:16Z",
+   "closed": "2026-12-05T17:30:47Z"
+  },
+  {
+   "number": 366,
+   "title": "US38 Backend: remove Members and delete former Members' Picks",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/366",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:20Z",
+   "closed": "2026-12-05T17:30:49Z"
+  },
+  {
+   "number": 367,
+   "title": "US38 Frontend: Members list, removal and the former Member tag",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/367",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:24Z",
+   "closed": "2026-12-05T17:30:51Z"
+  },
+  {
+   "number": 368,
+   "title": "US38 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/368",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:27Z",
+   "closed": "2026-12-05T17:30:52Z"
+  },
+  {
+   "number": 369,
+   "title": "US39 Contract: Pool list scope, status and role filters",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/369",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:31Z",
+   "closed": "2026-12-05T17:30:45Z"
+  },
+  {
+   "number": 370,
+   "title": "US39 Backend: filter the list of Pools",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/370",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:35Z",
+   "closed": "2026-12-05T17:30:47Z"
+  },
+  {
+   "number": 371,
+   "title": "US39 Frontend: My Pools and Explore tabs with filters",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/371",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:39Z",
+   "closed": "2026-12-05T17:30:49Z"
+  },
+  {
+   "number": 372,
+   "title": "US39 Acceptance: e2e tests and story recording",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/372",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "Joaolfc0"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:43Z",
+   "closed": "2026-12-05T17:30:50Z"
+  },
+  {
+   "number": 373,
+   "title": "US40 Contract: search Pools by name",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/373",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "PedroLunet"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:46Z",
+   "closed": "2026-12-17T00:21:19Z"
+  },
+  {
+   "number": 374,
+   "title": "US40 Backend: name search with regex mode",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/374",
+   "state": "CLOSED",
+   "stateReason": "COMPLETED",
+   "type": "Task",
+   "labels": [
+    "ready-for-agent",
+    "story-task"
+   ],
+   "assignees": [
+    "PedroLunet"
+   ],
+   "author": "Alef-Keuffer",
+   "created": "2026-12-05T12:08:50Z",
+   "closed": "2026-12-17T00:21:21Z"
+  }
+ ],
+ "board": {
+  "number": 27,
+  "title": "Group 8 \u2014 Iteration 4",
+  "url": "https://github.com/orgs/MESW-LES-2627/projects/27",
+  "items": [
+   {
+    "number": 352,
+    "title": "US44: Build a Pool query visually",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/352",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Not Planned",
+    "estimate": 12,
+    "assignees": []
+   },
+   {
+    "number": 351,
+    "title": "US43: Query Pools with a text query",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/351",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Not Planned",
+    "estimate": 15,
+    "assignees": []
+   },
+   {
+    "number": 413,
+    "title": "US47: Per-Bet lock and deadline",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/413",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "In review",
+    "estimate": 26,
+    "assignees": []
+   },
+   {
+    "number": 402,
+    "title": "US45: Change the deadline and close picking early",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/402",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 10,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 289,
+    "title": "US34: See a User's Record over the Pools they played",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/289",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 7,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 344,
+    "title": "US36: Approval-only Pools",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/344",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Not Planned",
+    "estimate": 15,
+    "assignees": []
+   },
+   {
+    "number": 288,
+    "title": "E6: Track scores (Iteration 4)",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/288",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": null,
+    "assignees": []
+   },
+   {
+    "number": 290,
+    "title": "US34 Contract: document played Pools and Pool wins",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/290",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 291,
+    "title": "US34 Backend: played Pools and Pool wins in the Record",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/291",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 292,
+    "title": "US34 Frontend: Record page with played Pools, filters, Accuracy and Pool wins",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/292",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 293,
+    "title": "US34 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/293",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 294,
+    "title": "Deadlines are shown in UTC, not the viewer's local time",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/294",
+    "type": "Bug",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 295,
+    "title": "Add an error page for 404s and other errors",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/295",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 1,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 296,
+    "title": "Footer says \"Iteration 1\" and the default title is \"LES\"",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/296",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 1,
+    "assignees": []
+   },
+   {
+    "number": 297,
+    "title": "On mobile, wrap the header and let the Leaderboard table scroll",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/297",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 2,
+    "assignees": []
+   },
+   {
+    "number": 298,
+    "title": "Tie field errors to their fields with aria-describedby",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/298",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 2,
+    "assignees": []
+   },
+   {
+    "number": 299,
+    "title": "Generate frontend types from the OpenAPI, or validate responses against it",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/299",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 3,
+    "assignees": []
+   },
+   {
+    "number": 342,
+    "title": "E8: Participation (Iteration 4)",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/342",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": null,
+    "assignees": []
+   },
+   {
+    "number": 353,
+    "title": "US35 Contract: Pool membership",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/353",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 343,
+    "title": "US35: Request to join and leave a Pool",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/343",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 11,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 345,
+    "title": "US37: Unlisted Pools",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/345",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 12,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 346,
+    "title": "US38: Manage Members",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/346",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 15,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 357,
+    "title": "US36 Contract: Approval-only Pools and Join requests",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/357",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": []
+   },
+   {
+    "number": 354,
+    "title": "US35 Backend: Join requests, leave and Member-only Picks",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/354",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 347,
+    "title": "US39: See My Pools and Explore on home",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/347",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 10,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 358,
+    "title": "US36 Backend: Join requests, approve, reject and cancel",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/358",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": []
+   },
+   {
+    "number": 355,
+    "title": "US35 Frontend: Request to join, Leave and the Creator's section",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/355",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 348,
+    "title": "US40: Search Pools by name",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/348",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 8,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 365,
+    "title": "US38 Contract: Members list and removal",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/365",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 359,
+    "title": "US36 Frontend: approval-only checkbox and Join requests",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/359",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": []
+   },
+   {
+    "number": 361,
+    "title": "US37 Contract: Listed and Unlisted Pools",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/361",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 356,
+    "title": "US35 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/356",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 349,
+    "title": "US41: Filter Pools by Creator",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/349",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 366,
+    "title": "US38 Backend: remove Members and delete former Members' Picks",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/366",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 360,
+    "title": "US36 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/360",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": []
+   },
+   {
+    "number": 362,
+    "title": "US37 Backend: hide Unlisted Pools from non-Members",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/362",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 369,
+    "title": "US39 Contract: Pool list scope, status and role filters",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/369",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 373,
+    "title": "US40 Contract: search Pools by name",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/373",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 350,
+    "title": "US42: Filter Pools by Member",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/350",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 7,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 472,
+    "title": "US58: Confirm my email",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/472",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 6,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 367,
+    "title": "US38 Frontend: Members list, removal and the former Member tag",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/367",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 363,
+    "title": "US37 Frontend: Listed checkbox and the join page",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/363",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 377,
+    "title": "US41 Contract: User search and the Creator filter",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/377",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 370,
+    "title": "US39 Backend: filter the list of Pools",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/370",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 374,
+    "title": "US40 Backend: name search with regex mode",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/374",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 368,
+    "title": "US38 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/368",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 364,
+    "title": "US37 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/364",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 378,
+    "title": "US41 Backend: search Users by name and filter Pools by Creator",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/378",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 371,
+    "title": "US39 Frontend: My Pools and Explore tabs with filters",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/371",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 375,
+    "title": "US40 Frontend: search box and regex toggle",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/375",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 381,
+    "title": "US42 Contract: the Member filter",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/381",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 379,
+    "title": "US41 Frontend: User type-ahead and the Created by filter",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/379",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 385,
+    "title": "US43 Contract: review the query grammar and document `q`",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/385",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 2,
+    "assignees": []
+   },
+   {
+    "number": 372,
+    "title": "US39 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/372",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 376,
+    "title": "US40 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/376",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 382,
+    "title": "US42 Backend: filter Pools by Member",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/382",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 380,
+    "title": "US41 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/380",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 390,
+    "title": "US44 Frontend: parse and print Pool queries",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/390",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 5,
+    "assignees": []
+   },
+   {
+    "number": 386,
+    "title": "US43 Backend: parse Pool queries",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/386",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 5,
+    "assignees": []
+   },
+   {
+    "number": 383,
+    "title": "US42 Frontend: the Member filter",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/383",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 391,
+    "title": "US44 Frontend: the visual query builder",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/391",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 5,
+    "assignees": []
+   },
+   {
+    "number": 387,
+    "title": "US43 Backend: compile Pool queries to SQL over Psycopg",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/387",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 3,
+    "assignees": []
+   },
+   {
+    "number": 384,
+    "title": "US42 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/384",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 392,
+    "title": "US44 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/392",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 2,
+    "assignees": []
+   },
+   {
+    "number": 388,
+    "title": "US43 Frontend: text query behind Advanced",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/388",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 3,
+    "assignees": []
+   },
+   {
+    "number": 389,
+    "title": "US43 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/389",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 2,
+    "assignees": []
+   },
+   {
+    "number": 393,
+    "title": "The Pool list may need pagination",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/393",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 3,
+    "assignees": []
+   },
+   {
+    "number": 401,
+    "title": "E9: Manage a Pool (Iteration 4)",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/401",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": null,
+    "assignees": []
+   },
+   {
+    "number": 403,
+    "title": "US45 Contract: the Pool's deadline and the `CLOSED` status",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/403",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 404,
+    "title": "US45 Backend: change the deadline and close picking now",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/404",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 405,
+    "title": "US45 Frontend: Edit Pool with the deadline, and Close picking now",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/405",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 407,
+    "title": "US45 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/407",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 408,
+    "title": "US46: Lock picks",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/408",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 12,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 409,
+    "title": "US46 Contract: the Pick lock and the `LOCKED` status",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/409",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 410,
+    "title": "US46 Backend: Picks, Bets and Join requests stop at the lock",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/410",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 411,
+    "title": "US46 Frontend: lock time, Lock picks now and the Locked badge",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/411",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 412,
+    "title": "US46 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/412",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 414,
+    "title": "US47 Contract: per-Bet lock and deadline",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/414",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In review",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 415,
+    "title": "US47 Backend: BetState phases and per-Bet actions from one Schedule",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/415",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In review",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 416,
+    "title": "US47 Backend: per-Bet now buttons (stretch, AC 47.6)",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/416",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In review",
+    "estimate": 2,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 417,
+    "title": "US47 Frontend: Bet times, per-Bet status and the Leaderboard at the first closed Bet",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/417",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In review",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 418,
+    "title": "US47 Acceptance: e2e tests and story recording (47.1\u201347.5, 47.7\u201347.9)",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/418",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In review",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 419,
+    "title": "US48: Pick visibility and reveal",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/419",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 10,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 420,
+    "title": "US48 Contract: Pick visibility and the reveal",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/420",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 421,
+    "title": "US48 Backend: the reveal rule and hidden Picks",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/421",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 422,
+    "title": "US48 Backend: results hidden until the reveal in Bets, Records and Leaderboards",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/422",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 423,
+    "title": "US48 Frontend: Pick visibility, Reveal now and hidden results",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/423",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 424,
+    "title": "US48 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/424",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 425,
+    "title": "US49: Edit a Pool",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/425",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 10,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 426,
+    "title": "US49 Contract: edit the Pool's details and Approve all",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/426",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 427,
+    "title": "US49 Backend: edit the Pool's details and Approve all",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/427",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 428,
+    "title": "US49 Frontend: Pool details in Edit Pool, and Approve all",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/428",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 429,
+    "title": "US49 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/429",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 430,
+    "title": "US50: Edit a Bet",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/430",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 10,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 440,
+    "title": "US52: Delete a Pool",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/440",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 7,
+    "assignees": [
+     "denisdpt"
+    ]
+   },
+   {
+    "number": 435,
+    "title": "US51: Delete a Bet",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/435",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 7,
+    "assignees": [
+     "denisdpt"
+    ]
+   },
+   {
+    "number": 431,
+    "title": "US50 Contract: edit a Bet, and its Pick count",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/431",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 432,
+    "title": "US50 Backend: edit a Bet by its state",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/432",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 433,
+    "title": "US50 Frontend: Edit Bet with the Pick count",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/433",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 434,
+    "title": "US50 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/434",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 436,
+    "title": "US51 Contract: delete a Bet",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/436",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": []
+   },
+   {
+    "number": 437,
+    "title": "US51 Backend: delete a Bet until it is resolved",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/437",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": []
+   },
+   {
+    "number": 438,
+    "title": "US51 Frontend: Delete a Bet with a confirm step",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/438",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": []
+   },
+   {
+    "number": 439,
+    "title": "US51 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/439",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": []
+   },
+   {
+    "number": 441,
+    "title": "US52 Contract: delete a Pool",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/441",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "denisdpt"
+    ]
+   },
+   {
+    "number": 442,
+    "title": "US52 Backend: delete a Pool with no resolved Bet",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/442",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "denisdpt"
+    ]
+   },
+   {
+    "number": 443,
+    "title": "US52 Frontend: Delete Pool in the Creator's section",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/443",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "denisdpt"
+    ]
+   },
+   {
+    "number": 444,
+    "title": "US52 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/444",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "denisdpt"
+    ]
+   },
+   {
+    "number": 445,
+    "title": "US53: Confirm before Resolution",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/445",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 8,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 446,
+    "title": "US53 Contract: the \"Ask before resolving a Bet\" setting",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/446",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 447,
+    "title": "US53 Backend: read and change the setting on `/me`",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/447",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 448,
+    "title": "US53 Frontend: confirm step before Resolution",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/448",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 449,
+    "title": "US53 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/449",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 450,
+    "title": "US54: Bets awaiting Resolution and Resolved Pools",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/450",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 10,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 451,
+    "title": "US54 Contract: `RESOLVED` and the awaiting count",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/451",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 452,
+    "title": "US54 Backend: Resolved Pools and the awaiting count",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/452",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 453,
+    "title": "US54 Frontend: Awaiting resolution, Needs resolution and the Resolved badge",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/453",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 454,
+    "title": "US54 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/454",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 455,
+    "title": "US55: Warn about a Pool with no Bets",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/455",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 456,
+    "title": "US55 Frontend: warning banner for a Pool with no Bets",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/456",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 457,
+    "title": "US55 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/457",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 458,
+    "title": "US56: Withdraw a Pick",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/458",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 7,
+    "assignees": [
+     "denisdpt"
+    ]
+   },
+   {
+    "number": 459,
+    "title": "US56 Contract: withdraw a Pick",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/459",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "denisdpt"
+    ]
+   },
+   {
+    "number": 460,
+    "title": "US56 Backend: withdraw a Pick while its Bet is open",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/460",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "denisdpt"
+    ]
+   },
+   {
+    "number": 461,
+    "title": "US56 Frontend: Withdraw on my Pick",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/461",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "denisdpt"
+    ]
+   },
+   {
+    "number": 462,
+    "title": "US56 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/462",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "denisdpt"
+    ]
+   },
+   {
+    "number": 465,
+    "title": "E1: Identity & access (Iteration 4)",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/465",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": null,
+    "assignees": []
+   },
+   {
+    "number": 466,
+    "title": "E2E: confirmed Accounts from the admin API",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/466",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": []
+   },
+   {
+    "number": 467,
+    "title": "US57: Reset my password",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/467",
+    "type": "Feature",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 9,
+    "assignees": [
+     "Joaolfc0",
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 468,
+    "title": "US57 Frontend: /auth/confirm route and email templates",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/468",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 469,
+    "title": "US57 Frontend: forgot-password and new-password pages",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/469",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "negarpoormehdi"
+    ]
+   },
+   {
+    "number": 470,
+    "title": "Gmail SMTP sender in Supabase",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/470",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 2,
+    "assignees": []
+   },
+   {
+    "number": 471,
+    "title": "US57 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/471",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 473,
+    "title": "US58 Frontend: check your inbox, resend and unconfirmed login",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/473",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": []
+   },
+   {
+    "number": 474,
+    "title": "US58 Acceptance: e2e tests and story recording",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/474",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": []
+   },
+   {
+    "number": 475,
+    "title": "Turn on \"Confirm email\" in the Supabase dashboard",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/475",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 1,
+    "assignees": []
+   },
+   {
+    "number": 504,
+    "title": "CI: speed up e2e with a hydration marker and parallel workers",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/504",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 505,
+    "title": "CI: cache Playwright's Chromium binary across e2e and screenshots",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/505",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 506,
+    "title": "CI: parallelize base and PR capture and avoid duplicate builds in screenshots",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/506",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 507,
+    "title": "CI: speed up screenshot diffing and shallow-fetch the screenshots branch",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/507",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 510,
+    "title": "Psycopg connection pool, request transaction, users repository and integration CI",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/510",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 511,
+    "title": "The picks repository on Psycopg",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/511",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 512,
+    "title": "The pools repository on Psycopg, with atomic multi-row writes",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/512",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 8,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 513,
+    "title": "Remove the supabase library from the backend",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/513",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 519,
+    "title": "Story Estimate = sum of its Tasks: rewrite convention and backfill iteration 4",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/519",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 548,
+    "title": "CI: Run screenshot captures with each revision\u2019s own showcase tests",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/548",
+    "type": "Bug",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": null,
+    "assignees": []
+   },
+   {
+    "number": 31,
+    "title": "Psycopg and transactions in the backend",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/31",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": null,
+    "assignees": [
+     "denisdpt"
+    ]
+   },
+   {
+    "number": 184,
+    "title": "Move infrastructure to Cloudflare",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/184",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In review",
+    "estimate": null,
+    "assignees": [
+     "PedroLunet"
+    ]
+   },
+   {
+    "number": 185,
+    "title": "Increase backend unit-test coverage",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/185",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "Not Planned",
+    "estimate": null,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 186,
+    "title": "Increase frontend unit-test coverage",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/186",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "Not Planned",
+    "estimate": null,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 195,
+    "title": "Decide: Codecov or Coveralls coverage comments on PRs",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/195",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "Not Planned",
+    "estimate": null,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 196,
+    "title": "Decide: mutation testing on the domain services",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/196",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "Not Planned",
+    "estimate": null,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 198,
+    "title": "Decide: automate migration data-preservation checks",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/198",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "Not Planned",
+    "estimate": null,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 208,
+    "title": "Decide: automate the US23 correct-pickers check",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/208",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "Not Planned",
+    "estimate": null,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 260,
+    "title": "Test US1's sign-up acceptance criteria 1.2\u20131.6",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/260",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "Not Planned",
+    "estimate": null,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 261,
+    "title": "Map US6, US7 and US9 acceptance criteria to tests",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/261",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "Not Planned",
+    "estimate": null,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 560,
+    "title": "finish-issue.sh tries to open a second pull request when the branch already has one",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/560",
+    "type": "Bug",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": []
+   },
+   {
+    "number": 573,
+    "title": "Link maxxing: one home per fact, generated views on Pages",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/573",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": null,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 574,
+    "title": "Writing guide: summary first, detail one click away",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/574",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 575,
+    "title": "Split docs/design.md into a summary page and one file per section",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/575",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 576,
+    "title": "Living documents: MVP, testing, data model and OpenAPI",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/576",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 577,
+    "title": "Store a project-access token for workflows (PROJECT_TOKEN)",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/577",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 578,
+    "title": "Retrospective template: problem-to-action table with I<N>-DD ids",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/578",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 579,
+    "title": "Backend acceptance tests name their ACs; JUnit uploaded per tree key",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/579",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 580,
+    "title": "Story files for the iteration 4 stories (US47\u2013US58)",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/580",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 581,
+    "title": "Migrate US1\u2013US46 into story files",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/581",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 582,
+    "title": "Action that keeps a story's Estimate equal to the sum of its Tasks",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/582",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 583,
+    "title": "Playwright specs name their ACs; JUnit uploaded per tree key",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/583",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 584,
+    "title": "Traceability check: AC-to-test matrix in the PR job summary",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/584",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 585,
+    "title": "Derived story status and MVP progress",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/585",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 586,
+    "title": "Publish generated views to Pages and the iter-N Release",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/586",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 587,
+    "title": "Pages site: claim front page, version switcher and link check",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/587",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 588,
+    "title": "Pages site: traceability explorer",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/588",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 589,
+    "title": "Pages site: MVP burn-up across tags",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/589",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 590,
+    "title": "Pages site: iteration panel and in-iteration flow",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/590",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 591,
+    "title": "Generated iteration backlog",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/591",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 592,
+    "title": "Generated Product Increment: MVP progress block and Delivered in iter-N",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/592",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 593,
+    "title": "Pages site: retrospective chain and story gallery",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/593",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 604,
+    "title": "board-in-review.yml never runs: invalid permission scope and github.token cannot reach the board",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/604",
+    "type": "Bug",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 2,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 610,
+    "title": "Add the story-task label for story steps",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/610",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": 1,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 611,
+    "title": "Add story-task to the existing story steps",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/611",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In review",
+    "estimate": 1,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 612,
+    "title": "Make the Technical work view show only technical work, grouped by parent",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/612",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "In progress",
+    "estimate": 1,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 622,
+    "title": "Remove the redundant \"At the bet's deadline\" Pick visibility",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/622",
+    "type": "Task",
+    "state": "CLOSED",
+    "status": "Done",
+    "estimate": null,
+    "assignees": [
+     "Joaolfc0"
+    ]
+   },
+   {
+    "number": 629,
+    "title": "US47 Backend: Schedule value object behind the Pool's phase (prefactor)",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/629",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In review",
+    "estimate": 2,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 630,
+    "title": "US47 Backend: Pick reveal, awaiting Resolution and Leaderboard per Bet",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/630",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In review",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 632,
+    "title": "US47 Frontend and acceptance: per-Bet now buttons (stretch, AC 47.6)",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/632",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In review",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 631,
+    "title": "Design report: the per-Bet phase and Schedule (ADR 0016)",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/631",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In review",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 633,
+    "title": "Vision board i04: one footnote instead of a link on each block prompt",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/633",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In review",
+    "estimate": 1,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 636,
+    "title": "Pages site redesign: the site is the reading surface",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/636",
+    "type": null,
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": null,
+    "assignees": []
+   },
+   {
+    "number": 637,
+    "title": "Site pages in the PR screenshot diff",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/637",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 638,
+    "title": "Site shell in the product's look, light and dark",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/638",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 639,
+    "title": "Home page: a ledger of the ten grading lines",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/639",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 8,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 640,
+    "title": "Story recordings show their outcome",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/640",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 641,
+    "title": "Home page hero: core journey, MVP progress, environments",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/641",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 642,
+    "title": "Acceptance Tests line page (the line-page template)",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/642",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 643,
+    "title": "Every deliverable opens with an executive summary",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/643",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 644,
+    "title": "Deliverable documents render as site pages",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/644",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 8,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 645,
+    "title": "House components in rendered Markdown",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/645",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 646,
+    "title": "OpenAPI as a browsable API reference",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/646",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 647,
+    "title": "GitHub snapshot frozen with the tag, and the Repository health page",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/647",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 8,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 648,
+    "title": "Sprint Retrospective line page",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/648",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 649,
+    "title": "Product Increment line page",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/649",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 650,
+    "title": "User Stories line page with velocity per iteration",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/650",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 5,
+    "assignees": []
+   },
+   {
+    "number": 651,
+    "title": "Product Vision line page with the ADR index",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/651",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 3,
+    "assignees": []
+   },
+   {
+    "number": 652,
+    "title": "Unit Tests line page",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/652",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 3,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 653,
+    "title": "AI critique line page with the AI-log timeline",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/653",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "In progress",
+    "estimate": 5,
+    "assignees": [
+     "Alef-Keuffer"
+    ]
+   },
+   {
+    "number": 654,
+    "title": "Staging/Production and CI/CD line pages",
+    "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/654",
+    "type": "Task",
+    "state": "OPEN",
+    "status": "To do",
+    "estimate": 5,
+    "assignees": []
+   }
+  ]
+ },
+ "runs": [
+  {
+   "id": 50119803121,
+   "workflow": "Publish views",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "3fd77314303e9e1a954a717d9f67477199b3afab",
+   "created": "2026-12-17T17:56:19Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50119803121"
+  },
+  {
+   "id": 50119802839,
+   "workflow": "Traceability",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "3fd77314303e9e1a954a717d9f67477199b3afab",
+   "created": "2026-12-17T17:56:18Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50119802839"
+  },
+  {
+   "id": 50118764277,
+   "workflow": "Traceability",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "29a0c78c3b3f52712711bc2d7872768021e2fe13",
+   "created": "2026-12-17T17:51:09Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50118764277"
+  },
+  {
+   "id": 50118764475,
+   "workflow": "Publish views",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "29a0c78c3b3f52712711bc2d7872768021e2fe13",
+   "created": "2026-12-17T17:51:09Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50118764475"
+  },
+  {
+   "id": 50115392931,
+   "workflow": "Publish views",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "93e0fa97682d62560ac1a50d9e498f7b62a0d6d0",
+   "created": "2026-12-17T17:34:29Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50115392931"
+  },
+  {
+   "id": 50115392938,
+   "workflow": "Traceability",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "93e0fa97682d62560ac1a50d9e498f7b62a0d6d0",
+   "created": "2026-12-17T17:34:29Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50115392938"
+  },
+  {
+   "id": 50115214030,
+   "workflow": "Backend CI",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "e181689380d58a48d39df137e608862163757a61",
+   "created": "2026-12-17T17:33:38Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50115214030"
+  },
+  {
+   "id": 50115213990,
+   "workflow": "Frontend CI",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "e181689380d58a48d39df137e608862163757a61",
+   "created": "2026-12-17T17:33:38Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50115213990"
+  },
+  {
+   "id": 50115214402,
+   "workflow": "Publish views",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "e181689380d58a48d39df137e608862163757a61",
+   "created": "2026-12-17T17:33:38Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50115214402"
+  },
+  {
+   "id": 50115214348,
+   "workflow": "Site CI",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "e181689380d58a48d39df137e608862163757a61",
+   "created": "2026-12-17T17:33:38Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50115214348"
+  },
+  {
+   "id": 50115214018,
+   "workflow": "Traceability",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "e181689380d58a48d39df137e608862163757a61",
+   "created": "2026-12-17T17:33:38Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50115214018"
+  },
+  {
+   "id": 50115213668,
+   "workflow": "Stories",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "e181689380d58a48d39df137e608862163757a61",
+   "created": "2026-12-17T17:33:37Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50115213668"
+  },
+  {
+   "id": 50115213309,
+   "workflow": "Deploy staging frontend",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "e181689380d58a48d39df137e608862163757a61",
+   "created": "2026-12-17T17:33:37Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50115213309"
+  },
+  {
+   "id": 50101471021,
+   "workflow": ".github/workflows/board-in-review.yml",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "failure",
+   "sha": "8474ff9603e4e4c1af01fc766b23fac83e19b309",
+   "created": "2026-12-17T16:29:16Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50101471021"
+  },
+  {
+   "id": 50101043220,
+   "workflow": "Backend CI",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "31d0d7f9f49f0b224aedc45212496873e0732e5e",
+   "created": "2026-12-17T16:27:16Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50101043220"
+  },
+  {
+   "id": 50101042410,
+   "workflow": "Frontend CI",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "31d0d7f9f49f0b224aedc45212496873e0732e5e",
+   "created": "2026-12-17T16:27:15Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50101042410"
+  },
+  {
+   "id": 50101042446,
+   "workflow": "Deploy staging frontend",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "31d0d7f9f49f0b224aedc45212496873e0732e5e",
+   "created": "2026-12-17T16:27:15Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50101042446"
+  },
+  {
+   "id": 50101042759,
+   "workflow": "Stories",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "31d0d7f9f49f0b224aedc45212496873e0732e5e",
+   "created": "2026-12-17T16:27:15Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50101042759"
+  },
+  {
+   "id": 50101038871,
+   "workflow": ".github/workflows/board-in-review.yml",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "failure",
+   "sha": "31d0d7f9f49f0b224aedc45212496873e0732e5e",
+   "created": "2026-12-17T16:27:14Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50101038871"
+  },
+  {
+   "id": 50094531170,
+   "workflow": "Backend CI",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "8474ff9603e4e4c1af01fc766b23fac83e19b309",
+   "created": "2026-12-17T15:55:22Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50094531170"
+  },
+  {
+   "id": 50094530420,
+   "workflow": "Deploy staging frontend",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "8474ff9603e4e4c1af01fc766b23fac83e19b309",
+   "created": "2026-12-17T15:55:22Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50094530420"
+  },
+  {
+   "id": 50094530642,
+   "workflow": "Frontend CI",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "8474ff9603e4e4c1af01fc766b23fac83e19b309",
+   "created": "2026-12-17T15:55:22Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50094530642"
+  },
+  {
+   "id": 50094531235,
+   "workflow": "Stories",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "8474ff9603e4e4c1af01fc766b23fac83e19b309",
+   "created": "2026-12-17T15:55:22Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50094531235"
+  },
+  {
+   "id": 50094526126,
+   "workflow": ".github/workflows/board-in-review.yml",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "failure",
+   "sha": "8474ff9603e4e4c1af01fc766b23fac83e19b309",
+   "created": "2026-12-17T15:55:21Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50094526126"
+  },
+  {
+   "id": 50088159715,
+   "workflow": "Deploy staging frontend",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "9e5390887e878c621c8fb6a2287291dc963b42bd",
+   "created": "2026-12-17T15:25:52Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50088159715"
+  },
+  {
+   "id": 50088159826,
+   "workflow": "Frontend CI",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "9e5390887e878c621c8fb6a2287291dc963b42bd",
+   "created": "2026-12-17T15:25:52Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50088159826"
+  },
+  {
+   "id": 50088159902,
+   "workflow": "Backend CI",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "9e5390887e878c621c8fb6a2287291dc963b42bd",
+   "created": "2026-12-17T15:25:52Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50088159902"
+  },
+  {
+   "id": 50088159714,
+   "workflow": "Stories",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "success",
+   "sha": "9e5390887e878c621c8fb6a2287291dc963b42bd",
+   "created": "2026-12-17T15:25:52Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50088159714"
+  },
+  {
+   "id": 50088155857,
+   "workflow": ".github/workflows/board-in-review.yml",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "failure",
+   "sha": "9e5390887e878c621c8fb6a2287291dc963b42bd",
+   "created": "2026-12-17T15:25:51Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50088155857"
+  },
+  {
+   "id": 50087746432,
+   "workflow": ".github/workflows/board-in-review.yml",
+   "branch": "staging",
+   "event": "push",
+   "status": "completed",
+   "conclusion": "failure",
+   "sha": "64b3b13a47d182eec6ded6093659b854e9438f21",
+   "created": "2026-12-17T15:23:57Z",
+   "url": "https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50087746432"
+  }
+ ],
+ "compare": {
+  "aheadBy": 594,
+  "total": 594,
+  "url": "https://github.com/MESW-LES-2627/les-project-group-8/compare/iter-3...f50c9c4f1aeb303ed0071891b8a6912c2a27bb37",
+  "base": "iter-3",
+  "head": "f50c9c4f1aeb303ed0071891b8a6912c2a27bb37",
+  "commits": [
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-02T10:42:22Z",
+    "message": "docs: update pipeline.md now that the ruleset targets main",
+    "sha": "ba444d20317685018487cf6441e009304884c5f2"
+   },
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-02T11:08:19Z",
+    "message": "Merge pull request #280 from MESW-LES-2627/t3-alef/main-ruleset-close-stale-issues",
+    "sha": "28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-02T15:31:03Z",
+    "message": "docs: assess iteration 3 design pattern instances",
+    "sha": "df5e5ec4d18881307784e2b62e961cd1b3c70215"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-02T15:59:03Z",
+    "message": "docs: clarify State diagram members",
+    "sha": "c597a305c6a48226007798163163c21f8448ca8f"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T18:34:04Z",
+    "message": "fix(frontend): remove Cloudflare debug logging",
+    "sha": "bb1ece8d0236c3b88a57242a0a4b3c95c334428c"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T19:03:36Z",
+    "message": "docs: add iteration 3 code smells and refactorings",
+    "sha": "8a6410ca1137ee42bd6f991adbfd43ff0da9cb20"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T19:10:42Z",
+    "message": "Merge staging into joao/iteration-3-design-patterns-report",
+    "sha": "cbcff3acc42bf87e441bb66127dbcf14da9210bd"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T19:12:54Z",
+    "message": "refactor(pools): Bet holds its answer strategy",
+    "sha": "0037c52a778a7dbeac2027413ddc14dd6e49aacb"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T19:49:17Z",
+    "message": "docs: describe the Bet as the Strategy's context in \u00a75.1",
+    "sha": "2be72f3f125653b683cd1b8f16079e9b31ca982c"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T21:40:56Z",
+    "message": "refactor(pools): Pool enforces its own rules",
+    "sha": "c19396f7c2e0615b50e1194b9576b63c568adafd"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T22:07:46Z",
+    "message": "refactor: refuse fields an endpoint does not read",
+    "sha": "3ffbfa0c0c3500f8940d0f69aaa43fa66e9ecd18"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T22:12:10Z",
+    "message": "refactor(pools): rename presentation.py to serializers.py",
+    "sha": "855f26fc420c52d7816f443580037f46f73f24b7"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T22:15:27Z",
+    "message": "refactor(pools): parse new Pools next to new Bets in models",
+    "sha": "eab63044bdfc18c013f0cf912519bb5f7762ae12"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T22:21:52Z",
+    "message": "docs: resolutions coordinates, the Pool holds the rules",
+    "sha": "f46bafb4cfe98c0777ebca97e597ae8a9ac4799e"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T22:26:17Z",
+    "message": "refactor(resolutions): import bet_to_json instead of injecting it",
+    "sha": "f759c6163456bb071ab6606d3095dd3221c9121b"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T22:38:02Z",
+    "message": "docs: Pool.answer is the Strategy's caller in \u00a75.1",
+    "sha": "da35e1a322785c50256e60b27e60252acb1e23dc"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-03T22:44:45Z",
+    "message": "refactor(picks): the Pool reveals Picks after its deadline",
+    "sha": "4d1524d31e288f06cdbbd2c5e8dd40ef27047590"
+   },
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-04T14:40:30Z",
+    "message": "docs: scope iteration 4 and split stories into layer Tasks",
+    "sha": "35bab4967c12b4263808d1b914ec805d113ff0fc"
+   },
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-04T16:23:24Z",
+    "message": "docs: grill iteration 4 participation and Pool visibility (session A)",
+    "sha": "b79ae9f59d602760788258d9bac8f68d28b2757a"
+   },
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-05T12:18:58Z",
+    "message": "docs: log ticketing of epic E8 from the participation grilling",
+    "sha": "783ca94a2f647705793a3781c4b0469cc07597f1"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-05T12:44:00Z",
+    "message": "refactor(scores): the scores models count and rank a Leaderboard",
+    "sha": "81cea7d828b989ebabc506389b2c8e29dce9e271"
+   },
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-05T12:56:33Z",
+    "message": "Merge pull request #395 from MESW-LES-2627/joao/leaderboard-ranking",
+    "sha": "4f110dd0af0dce4169f35154303ac4b948bfd25e"
+   },
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-05T12:57:02Z",
+    "message": "Merge pull request #287 from MESW-LES-2627/docs/iteration-gaps-planning",
+    "sha": "cd2f2ee289e59f3b6d766519328aeec4929bb607"
+   },
+   {
+    "author": "Joaolfc0",
+    "date": "2026-12-05T12:58:26Z",
+    "message": "docs: AI log for the domain model refactoring",
+    "sha": "d04ccaa08f4f5885d3220705056afd5e18559aa0"
+   },
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-05T14:33:14Z",
+    "message": "docs: grill iteration 4 Creator Pool management (session B)",
+    "sha": "63ad8ada8e908d4cf921f946e3576f76b3dfe032"
+   },
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-05T14:56:17Z",
+    "message": "docs: log ticketing of epic E9 from the Creator Pool management grilling",
+    "sha": "894093370e07c0f145b53a87ad259cf7c18e18c1"
+   },
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-05T14:57:46Z",
+    "message": "Merge pull request #400 from MESW-LES-2627/docs/grill-creator-pool-management",
+    "sha": "3d68dd474027824166f45db00c02badc22ff59f7"
+   },
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-05T15:10:29Z",
+    "message": "docs: grill iteration 4 account lifecycle (session C)",
+    "sha": "9029836493ce4ddd5c6e547b47155e0680ef3960"
+   },
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-05T15:18:41Z",
+    "message": "docs: log ticketing of epic E1 (iteration 4) from the account lifecycle grilling",
+    "sha": "0fef1769990e8ead23e4636c7e844deea2f99806"
+   },
+   {
+    "author": "Alef-Keuffer",
+    "date": "2026-12-05T15:34:28Z",
+    "message": "Merge pull request #464 from MESW-LES-2627/docs/grill-account-lifecycle",
+    "sha": "ec2a1e64016362d4cb0235faf6cee67123d45479"
+   }
+  ]
+ },
+ "rules": {
+  "staging": [
+   {
+    "parameters": {
+     "allowed_merge_methods": [
+      "merge",
+      "squash",
+      "rebase"
+     ],
+     "dismiss_stale_reviews_on_push": false,
+     "dismissal_restriction": {
+      "allowed_actors": [],
+      "enabled": false
+     },
+     "require_code_owner_review": false,
+     "require_extra_approval_for_unattributed_changes": true,
+     "require_last_push_approval": false,
+     "required_approving_review_count": 1,
+     "required_review_thread_resolution": false,
+     "required_reviewers": []
+    },
+    "type": "pull_request"
+   },
+   {
+    "parameters": {
+     "do_not_enforce_on_create": false,
+     "required_status_checks": [
+      {
+       "context": "test",
+       "integration_id": 15368
+      },
+      {
+       "context": "verify",
+       "integration_id": 15368
+      },
+      {
+       "context": "e2e",
+       "integration_id": 15368
+      },
+      {
+       "context": "lychee",
+       "integration_id": 15368
+      },
+      {
+       "context": "traceability",
+       "integration_id": 15368
+      },
+      {
+       "context": "site",
+       "integration_id": 15368
+      }
+     ],
+     "strict_required_status_checks_policy": false
+    },
+    "type": "required_status_checks"
+   }
+  ],
+  "main": [
+   {
+    "parameters": null,
+    "type": "non_fast_forward"
+   },
+   {
+    "parameters": null,
+    "type": "deletion"
+   },
+   {
+    "parameters": {
+     "allowed_merge_methods": [
+      "merge",
+      "squash",
+      "rebase"
+     ],
+     "dismiss_stale_reviews_on_push": false,
+     "dismissal_restriction": {
+      "allowed_actors": [],
+      "enabled": false
+     },
+     "require_code_owner_review": false,
+     "require_extra_approval_for_unattributed_changes": true,
+     "require_last_push_approval": false,
+     "required_approving_review_count": 1,
+     "required_review_thread_resolution": false,
+     "required_reviewers": []
+    },
+    "type": "pull_request"
+   },
+   {
+    "parameters": {
+     "do_not_enforce_on_create": false,
+     "required_status_checks": [
+      {
+       "context": "test",
+       "integration_id": 15368
+      },
+      {
+       "context": "verify",
+       "integration_id": 15368
+      },
+      {
+       "context": "e2e",
+       "integration_id": 15368
+      },
+      {
+       "context": "lychee",
+       "integration_id": 15368
+      },
+      {
+       "context": "traceability",
+       "integration_id": 15368
+      },
+      {
+       "context": "site",
+       "integration_id": 15368
+      }
+     ],
+     "strict_required_status_checks_policy": false
+    },
+    "type": "required_status_checks"
+   }
+  ]
+ }
+}

@@ -44,6 +44,7 @@ jobs:
               - "scripts/*publish_views.py"
               - "scripts/*iteration_panel.py"
               - "scripts/*board.py"
+              - "scripts/*github_snapshot.py"
               - ".github/workflows/backend-ci.yml"
               - ".github/workflows/e2e.yml"
               - ".github/workflows/traceability.yml"
@@ -65,6 +66,7 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_publish_views.py'
           python3 -m unittest discover -s scripts -p 'test_iteration_panel.py'
           python3 -m unittest discover -s scripts -p 'test_board.py'
+          python3 -m unittest discover -s scripts -p 'test_github_snapshot.py'
           scripts/junit-artifacts.test.sh
 
       # Backend CI and E2E upload `junit-<key>-<suite>` for this same tree (grilling Q21); the newest unexpired one wins.

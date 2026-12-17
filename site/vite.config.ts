@@ -13,7 +13,11 @@ export default defineConfig({
 			// check covers them.
 			prerender: {
 				handleHttpError: ({ path, message }) => {
-					if (!/\/(badge\.svg|views\.md|traceability\.json|increment\.md|backlog\.md)$/.test(path))
+					if (
+						!/\/(badge\.svg|views\.md|traceability\.json|snapshot\.json|increment\.md|backlog\.md)$/.test(
+							path
+						)
+					)
 						throw new Error(message);
 				}
 			},
