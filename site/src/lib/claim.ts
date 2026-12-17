@@ -1,4 +1,4 @@
-import { Marked, type Token, type TokensList } from 'marked';
+import { Marked, type Token, type Tokens, type TokensList } from 'marked';
 
 /** Where the claim lives: its repo, the tag or commit its permalinks point at, and its path in the repo. */
 export type ClaimAt = { repo: string; target: string; path: string };
@@ -45,10 +45,11 @@ function slugger() {
 }
 
 /** Split Markdown at its `##` headings: [the text before the first, then each heading with its body]. */
-function split(tokens: TokensList): { heading: Token | null; body: Token[] }[] {
-	const parts: { heading: Token | null; body: Token[] }[] = [{ heading: null, body: [] }];
+function split(tokens: TokensList): { heading: Tokens.Heading | null; body: Token[] }[] {
+	const parts: { heading: Tokens.Heading | null; body: Token[] }[] = [{ heading: null, body: [] }];
 	for (const token of tokens) {
-		if (token.type === 'heading' && token.depth === 2) parts.push({ heading: token, body: [] });
+		if (token.type === 'heading' && token.depth === 2)
+			parts.push({ heading: token as Tokens.Heading, body: [] });
 		else parts[parts.length - 1].body.push(token);
 	}
 	return parts;
@@ -80,13 +81,11 @@ export function claimPage(claim: string, views: string, at: ClaimAt): Section[] 
 	};
 	const viewTokens = marked.lexer(views);
 	const viewParts = new Map(
-		split(viewTokens)
-			.filter((part) => part.heading)
-			.map((part) => [(part.heading as { text: string }).text, part])
+		split(viewTokens).flatMap((part) => (part.heading ? [[part.heading.text, part] as const] : []))
 	);
 	const claimTokens = marked.lexer(claim);
 	return split(claimTokens).map(({ heading, body }) => {
-		const title = heading ? (heading as { text: string }).text : null;
+		const title = heading?.text ?? null;
 		const id = title === null ? null : slug(title);
 		const wanted = title === null ? [] : (VIEWS_FOR[title.toLowerCase()] ?? []);
 		return {
@@ -117,4 +116,9 @@ export function versions(dirs: string[]): { dir: string; label: string }[] {
 		.sort((a, b) => b - a)
 		.map((n) => ({ dir: `iter-${n}`, label: `Iteration ${n}` }));
 	return [...(dirs.includes('staging') ? [{ dir: 'staging', label: 'Staging' }] : []), ...iters];
+}
+
+/** The Pages root above this version's base path (`/repo/iter-N` to `/repo`): where versions.json and the other versions live. */
+export function siteRoot(base: string): string {
+	return base.slice(0, Math.max(0, base.lastIndexOf('/')));
 }

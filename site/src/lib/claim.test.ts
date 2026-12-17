@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claimPage, claimPath, versions } from './claim.ts';
+import { claimPage, claimPath, siteRoot, versions } from './claim.ts';
 
 const repo = 'MESW-LES-2627/les-project-group-8';
 const at = { repo, target: 'iter-4', path: 'docs/iterations/4/CLAIM.md' };
@@ -78,5 +78,12 @@ describe('versions', () => {
 			{ dir: 'iter-10', label: 'Iteration 10' },
 			{ dir: 'iter-4', label: 'Iteration 4' }
 		]);
+	});
+});
+
+describe('siteRoot', () => {
+	it('is the directory above this version, whatever page links to it', () => {
+		expect(siteRoot('/les-project-group-8/iter-4')).toBe('/les-project-group-8');
+		expect(siteRoot('')).toBe('');
 	});
 });
