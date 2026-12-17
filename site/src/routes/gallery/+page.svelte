@@ -35,6 +35,6 @@
 <style>
 	img {
 		max-width: 100%;
-		border: 1px solid #d1d9e0;
+		border: 1px solid var(--border);
 	}
 </style>

@@ -99,15 +99,15 @@
 	}
 	small {
 		font-weight: normal;
-		color: #59636e;
+		color: var(--text-muted);
 	}
 	.retired {
-		color: #59636e;
+		color: var(--text-subtle);
 	}
 	.passed {
-		color: #1a7f37;
+		background: var(--accent-soft);
 	}
 	.failed {
-		color: #d1242f;
+		color: var(--danger);
 	}
 </style>
