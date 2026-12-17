@@ -5,7 +5,6 @@ from dataclasses import replace
 from picks.service import PickService
 from pools.models import Pool
 from pools.service import PoolService
-from pools.states import PicksNotRevealed
 from shared.clock import Clock
 from shared.errors import ConflictError, ValidationError
 from users.service import UserService
@@ -22,10 +21,10 @@ class ScoreService:
 
     def get_leaderboard(self, pool_id: str, viewer_id: str | None = None) -> list[LeaderboardEntry]:
         pool = self._pools.read_pool(pool_id, viewer_id)
-        try:
-            scores = self._scores_in(pool)
-        except PicksNotRevealed:
+        now = self._clock()
+        if not pool.is_past_deadline(now):
             return []  # AC 31.6: empty while the Pool is open
+        scores = self._scores_in(pool, now)
         return [
             replace(entry, former_member=pool.is_former_member(entry.score.user.id))
             for entry in leaderboard(scores.values())
@@ -77,14 +76,14 @@ class ScoreService:
             pool = self._pools.read_pool(pool_id, viewer_id)
             selected.setdefault(pool.id, pool)
         scores_by_pool = []
+        now = self._clock()
         for pool in selected.values():
-            try:
-                scores_by_pool.append((pool, self._scores_in(pool)))
-            except PicksNotRevealed:
+            if not pool.is_past_deadline(now):
                 raise ConflictError(
                     f"Pool '{pool.name}' is still open; its Record is not available before its deadline."
                 )
+            scores_by_pool.append((pool, self._scores_in(pool, now)))
         return scores_by_pool
 
-    def _scores_in(self, pool: Pool) -> dict[str, Score]:
-        return count_scores(pool, self._picks.picks_after_deadline(pool))
+    def _scores_in(self, pool: Pool, now) -> dict[str, Score]:
+        return count_scores(pool, self._picks.all_picks(pool), now)

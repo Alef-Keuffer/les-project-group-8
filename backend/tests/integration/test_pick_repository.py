@@ -2,7 +2,7 @@
 from a separate connection, so a test only passes once the repository's change is committed."""
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from time import monotonic, sleep
 
 import psycopg
@@ -222,3 +222,115 @@ def test_delete_user_picks_without_picks_deletes_none(repo, observer, ana, pool_
     bet_id, _ = make_bet(observer, pool_id)
 
     assert repo.delete_user_picks((bet_id,), ana) == 0
+
+def test_withdraw_scopes_the_delete_to_its_pool_bet_and_user(repo, conn, observer, make_account, ana, pool_id):
+    bruno = make_account("Bruno")
+    bet_id, (first, second) = make_bet(observer, pool_id)
+    other_bet, (other, _) = make_bet(observer, pool_id)
+    other_pool = make_pool(observer, ana)
+    mine = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), NOW)
+    theirs = repo.create_or_replace(bet_id, bruno, ChoiceAnswer(second), NOW)
+    other_pick = repo.create_or_replace(other_bet, ana, ChoiceAnswer(other), NOW)
+    conn.commit()
+
+    assert repo.withdraw_pick(other_pool, bet_id, ana, lambda: NOW) is None
+    assert repo.withdraw_pick(pool_id, bet_id, bruno, lambda: NOW) is None
+    assert repo.list_user_picks((bet_id,), ana) == [mine]
+    assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: NOW) is True
+    assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: NOW) is False
+    assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: NOW + timedelta(days=2)) is None
+    conn.commit()
+
+    reader = PostgresPickRepository(lambda: observer)
+    assert reader.list_all_picks((bet_id,)) == [theirs]
+    assert reader.list_all_picks((other_bet,)) == [other_pick]
+
+
+@pytest.mark.parametrize(
+    "concurrent_change",
+    ["pool lock", "scheduled lock", "member removed", "bet resolved", "bet edited", "bet deleted"],
+)
+def test_withdraw_waits_for_a_concurrent_change(
+    conn, observer, database_url, make_account, ana, pool_id, concurrent_change
+):
+    bruno = make_account("Bruno")
+    bet_id, (first, _) = make_bet(observer, pool_id)
+    observer.execute(
+        "INSERT INTO memberships (pool_id, user_id, status) VALUES (%s, %s, 'member')",
+        (pool_id, bruno),
+    )
+    pick = PostgresPickRepository(lambda: observer).create_or_replace(bet_id, bruno, ChoiceAnswer(first), NOW)
+
+    lock_at = NOW + timedelta(hours=1)
+    if concurrent_change == "scheduled lock":
+        observer.execute("UPDATE pools SET lock_at = %s WHERE id = %s", (lock_at, pool_id))
+    current_time = NOW
+
+    # Keep the change uncommitted so the withdrawal must wait and check the new state.
+    if concurrent_change == "pool lock":
+        conn.execute("UPDATE pools SET lock_at = %s WHERE id = %s", (lock_at, pool_id))
+    elif concurrent_change == "member removed":
+        conn.execute("DELETE FROM memberships WHERE pool_id = %s AND user_id = %s", (pool_id, bruno))
+    elif concurrent_change == "bet resolved":
+        conn.execute("UPDATE bets SET winning_outcome_id = %s WHERE id = %s", (first, bet_id))
+    elif concurrent_change in {"bet edited", "scheduled lock"}:
+        conn.execute("UPDATE bets SET statement = 'Updated?' WHERE id = %s", (bet_id,))
+    else:
+        conn.execute("DELETE FROM bets WHERE id = %s", (bet_id,))
+
+    with psycopg.connect(database_url, options="-c statement_timeout=6000") as withdrawing:
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            pending = executor.submit(
+                PostgresPickRepository(lambda: withdrawing).withdraw_pick, pool_id, bet_id, bruno, lambda: current_time,
+            )
+            give_up = monotonic() + 5
+            while not observer.execute(
+                "SELECT 1 FROM pg_locks WHERE NOT granted AND %s = ANY(pg_blocking_pids(pid))",
+                (conn.info.backend_pid,),
+            ).fetchone():
+                assert not pending.done(), "the withdrawal did not wait for the change"
+                assert monotonic() < give_up, "the withdrawal never reached the row lock"
+                sleep(0.02)
+
+            current_time = lock_at
+            conn.commit()
+            assert pending.result(timeout=5) is (True if concurrent_change == "bet edited" else None)
+        withdrawing.commit()
+
+    remaining = [] if concurrent_change in {"bet edited", "bet deleted"} else [pick]
+    assert PostgresPickRepository(lambda: observer).list_all_picks((bet_id,)) == remaining
+
+
+def test_withdraw_keeps_the_replacement_if_the_pick_locks_while_waiting(
+    repo, conn, observer, database_url, ana, pool_id
+):
+    bet_id, (first, second) = make_bet(observer, pool_id)
+    lock_at = NOW + timedelta(hours=1)
+    observer.execute("UPDATE pools SET lock_at = %s WHERE id = %s", (lock_at, pool_id))
+    assert repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), NOW) is not None
+    conn.commit()
+
+    replacement = repo.create_or_replace(bet_id, ana, ChoiceAnswer(second), NOW)
+    assert replacement is not None
+    current_time = NOW
+
+    with psycopg.connect(database_url, options="-c statement_timeout=6000") as withdrawing:
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            pending = executor.submit(
+                PostgresPickRepository(lambda: withdrawing).withdraw_pick, pool_id, bet_id, ana, lambda: current_time,
+            )
+            give_up = monotonic() + 5
+            while not observer.execute(
+                "SELECT %s = ANY(pg_blocking_pids(%s))",
+                (conn.info.backend_pid, withdrawing.info.backend_pid),
+            ).fetchone()[0]:
+                assert not pending.done(), "the withdrawal did not wait for the replacement"
+                assert monotonic() < give_up, "the withdrawal never reached the Pick's lock"
+                sleep(0.02)
+
+            current_time = lock_at
+            conn.commit()
+            assert pending.result(timeout=5) is None
+        withdrawing.commit()
+
+    assert PostgresPickRepository(lambda: observer).list_user_picks((bet_id,), ana) == [replacement]

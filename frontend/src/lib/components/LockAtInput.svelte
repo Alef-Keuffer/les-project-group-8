@@ -43,7 +43,7 @@
 	<button type="button" onclick={clearLock} class={secondaryButtonClass}>Clear lock</button>
 </div>
 <p id="lock-at-hint" class="mt-1 text-xs text-[var(--text-subtle)]">
-	At this time, members can no longer make or change picks. Picks stay hidden until the deadline.
+	At this time, members can no longer make or change picks. Picks reveal according to Pick visibility.
 	Leave empty to lock picks at the deadline.
 </p>
 {#if error}

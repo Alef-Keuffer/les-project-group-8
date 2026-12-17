@@ -25,7 +25,7 @@ export function newAccount(): { email: string; name: string } {
 	return { email: `e2e-${id}@example.test`, name: `E2E ${id}` };
 }
 
-/** Signs up an Account (a fresh one by default) through the form; the browser ends up logged in on `/`. */
+/** Signs up an Account (a fresh one by default) through the form; it waits, unconfirmed, on "Check your inbox". */
 export async function signUp(page: Page, account = newAccount()): Promise<{ email: string; name: string }> {
 	await page.goto('/signup');
 	await waitForHydration(page);
@@ -33,7 +33,7 @@ export async function signUp(page: Page, account = newAccount()): Promise<{ emai
 	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await page.getByLabel('Name').fill(account.name);
 	await page.getByRole('button', { name: 'Sign up' }).click();
-	await page.waitForURL('/');
+	await expect(page.getByText('Check your inbox')).toBeVisible();
 	return account;
 }
 

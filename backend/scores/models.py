@@ -26,13 +26,15 @@ class Score:
         return self
 
 
-def count_scores(pool: Pool, picks: Iterable[Pick]) -> dict[str, Score]:
-    """Every User with a Pick in `pool`, by id, counting only Bets with a Resolution."""
-    resolutions = {bet.id: bet.resolution for bet in pool.bets}
+def count_scores(pool: Pool, picks: Iterable[Pick], now: datetime) -> dict[str, Score]:
+    """Every User with a Pick in `pool`, by id, counting only revealed Bets with a Resolution (US48)."""
+    resolutions = {
+        bet.id: bet.resolution for bet in pool.bets if pool.bet_revealed(bet, now)
+    }
     scores: dict[str, Score] = {}
     for pick in picks:
         score = scores.get(pick.user_id, Score(pick.user))
-        scores[pick.user_id] = score.counting(_is_correct(pick, resolutions[pick.bet_id]))
+        scores[pick.user_id] = score.counting(_is_correct(pick, resolutions.get(pick.bet_id)))
     return scores
 
 
@@ -105,7 +107,7 @@ class UserRecord:
     @classmethod
     def of(cls, user: User, scores_by_pool: list[tuple[Pool, dict[str, Score]]], now: datetime) -> "UserRecord":
         scores = [scores[user.id] for _, scores in scores_by_pool if user.id in scores]
-        resolved = [scores for pool, scores in scores_by_pool if pool.is_resolved(now)]
+        resolved = [scores for pool, scores in scores_by_pool if pool.is_pool_win_eligible(now)]
         return cls(
             user=user,
             pools=tuple(RecordPool(id=pool.id, name=pool.name) for pool, _ in scores_by_pool),
