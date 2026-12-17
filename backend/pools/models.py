@@ -24,6 +24,7 @@ from .answers import (
     ResolutionInput,
     TextResolution,
 )
+from .schedule import Phase, Schedule
 from .states import (
     CLOSED_POOL,
     LOCKED_POOL,
@@ -274,8 +275,12 @@ class Pool:
         """True while none of the Pool's Bets is resolved (US52)."""
         return all(bet.state.can_delete for bet in self.bets)
 
+    @property
+    def schedule(self) -> Schedule:
+        return Schedule(self.lock_at, self.deadline)
+
     def is_past_deadline(self, now: datetime) -> bool:
-        return now >= self.deadline
+        return self.schedule.phase(now) is Phase.CLOSED
 
     def bet_deadline(self, bet: Bet) -> datetime:
         """When `bet` closes. Until US47 gives Bets their own deadlines, it is the Pool's."""
@@ -317,11 +322,10 @@ class Pool:
         return self.is_resolved(now) and self.all_bets_revealed(now)
 
     def state(self, now: datetime) -> PoolState:
-        if self.is_past_deadline(now):
+        phase = self.schedule.phase(now)
+        if phase is Phase.CLOSED:
             return RESOLVED_POOL if self.is_resolved(now) else CLOSED_POOL
-        if self.lock_at is not None and now >= self.lock_at:
-            return LOCKED_POOL
-        return OPEN_POOL
+        return LOCKED_POOL if phase is Phase.LOCKED else OPEN_POOL
 
     def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
