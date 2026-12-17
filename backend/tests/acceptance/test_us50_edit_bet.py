@@ -23,6 +23,7 @@ PUBLIC_BET_KEYS = {
     "presentation",
     "resolution",
     "winning_outcome_id",
+    "revealed",
     "options",
     "created_at",
 }

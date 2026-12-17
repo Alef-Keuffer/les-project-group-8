@@ -157,7 +157,7 @@ def test_missing_pool_returns_not_found(client, creator_pool, pool_id):
 
 @pytest.mark.ac("52.4")
 def test_deletion_refuses_a_resolution_written_after_the_pool_was_read(
-    client, creator_pool, user_repo, pool_repo, pick_repo, monkeypatch
+    client, clock, creator_pool, user_repo, pool_repo, pick_repo, monkeypatch
 ):
     # Given a Pool whose Bet resolves after the service has read the Pool for deletion
     pool, creator = creator_pool
@@ -178,6 +178,7 @@ def test_deletion_refuses_a_resolution_written_after_the_pool_was_read(
     # Then the API refuses and preserves the Resolution and Picks
     assert response.status_code == 409
     assert response.get_json() == {"error": "This pool has a resolved bet."}
+    clock.now = datetime.fromisoformat(pool["deadline"])
     assert stored_pool(client, pool, creator)["bets"][0]["resolution"]["winning_outcome_id"] == winner
     assert pick_repo.get(bet["id"], member.id) is not None
 
