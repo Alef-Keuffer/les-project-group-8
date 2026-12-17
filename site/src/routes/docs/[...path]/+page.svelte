@@ -1,25 +1,14 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { openHash } from '#lib/hash.ts';
 	import { sortableTables } from '#lib/sortable.ts';
 	import { zoomDiagrams } from '#lib/zoom.ts';
 
 	let { data } = $props();
 	const doc = $derived(data.doc);
 
-	/** A link to a section, or to a heading inside one, opens every collapsed section around it. */
-	function openHash() {
-		const id = decodeURIComponent(location.hash.slice(1));
-		const target = id && document.getElementById(id);
-		if (!target) return;
-		for (let el = target.closest('details'); el; el = el.parentElement?.closest('details') ?? null)
-			el.open = true;
-		target.scrollIntoView();
-	}
-
-	$effect(() => {
-		openHash();
-		addEventListener('hashchange', openHash);
-		return () => removeEventListener('hashchange', openHash);
-	});
+	// A contents link, or a link to a heading inside a section, opens every collapsed section around it.
+	$effect(() => openHash(page.url.hash));
 </script>
 
 <svelte:head>
