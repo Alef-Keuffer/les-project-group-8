@@ -21,6 +21,7 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 | [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) | Every PR; push to `main` or `staging` changing `frontend/` or the workflow; manual | Type-check, Vitest with coverage, build (`verify` job) | Yes: required check `verify` |
 | [`e2e.yml`](../.github/workflows/e2e.yml) | Every PR; manual | Playwright against a throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) (`e2e` job) | Yes: required check `e2e` |
 | [`docs-links.yml`](../.github/workflows/docs-links.yml) | Every PR; manual | lychee over every Markdown file, offline (`lychee` job) | Yes: required check `lychee` |
+| [`traceability.yml`](../.github/workflows/traceability.yml) | Every PR; push to `main` or `staging`; manual | The AC-to-test matrix in the run's summary, failing on a test that names an unknown or superseded AC ([Extra checks](#extra-checks)) (`traceability` job) | Yes: required check `traceability` |
 | [`screenshots.yml`](../.github/workflows/screenshots.yml) | PR changing `frontend/` or the workflow | Before and after screenshots of each changed screen, in a PR comment | No, by design |
 | [`stories.yml`](../.github/workflows/stories.yml) | Push to `staging`; manual | One GIF per user story, published to the `screenshots` branch | No (runs after merge) |
 | [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Push to `staging` changing `frontend/` or the workflow; manual | Builds and deploys the staging frontend | No (runs after merge) |
@@ -31,10 +32,10 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 | [`pr-labels.yml`](../.github/workflows/pr-labels.yml) | PR into any branch opened, edited, synchronized or reopened | Sets a kind label when the PR has none (failing when it still has none) and adds area labels from changed paths ([PR labels](agents/pr-labels.md)) (`kind` and `area` jobs) | No |
 | [`story-estimates.yml`](../.github/workflows/story-estimates.yml) | Daily at 05:17 UTC; manual (`dry_run` input); PR changing the script, its test or the workflow | Runs the summing test, then sets each story's `Estimate` on the open iteration board to the sum of its Tasks ([Issue tracker](agents/issue-tracker.md)); PR runs only test | No |
 
-A PR into `staging` or `main` merges only once the four required checks pass and
+A PR into `staging` or `main` merges only once the five required checks pass and
 the PR is approved (see [Ruleset](#ruleset)).
 
-Backend CI, Frontend CI and E2E run on every PR but filter paths inside the
+Backend CI, Frontend CI, E2E and Traceability run on every PR but filter paths inside the
 job: a small `changes` job decides, and a real job that has nothing to check
 is skipped, which GitHub reports as success. A workflow skipped by `paths:`
 would leave a required check pending forever
@@ -66,6 +67,18 @@ Besides the tests, CI does the following.
   annotation `{ type: 'no-ac', description: '<reason>' }`; a test with
   neither, or with both, fails. In both XMLs each id is an `ac` property of the
   test; an E2E `no-ac` reason is a `no-ac` property.
+- **AC-to-test matrix.** [`traceability.yml`](../.github/workflows/traceability.yml)
+  runs [`scripts/traceability.py`](../scripts/traceability.py) and writes its
+  matrix (story, AC, tests, result) and its gaps to the run's summary. It reads
+  the [story files](stories/README.md), the AC ids the tests name, and the
+  `junit-<key>-backend` and `junit-<key>-e2e` artifacts of the commit's key
+  when they exist. It never waits for them: a suite with no artifact yet shows
+  its tests as "no result yet", and a rerun picks the results up. The summary
+  names the run and commit each suite's results came from. It fails when a test
+  names an unknown or superseded AC, a story file misses a required field, an
+  AC id cell is not a valid id, or an AC id belongs to another story or is
+  listed twice. An AC with no test is a gap, not a failure; the story file's
+  `manual:` field can give the reason it is checked by hand.
 - **Docs dead-link check.** [`docs-links.yml`](../.github/workflows/docs-links.yml)
   checks every local link and `#anchor` in every Markdown file. Links to the
   `iter-N` tags resolve to the checkout, so a claim's permalinks are checked
@@ -89,7 +102,8 @@ pull request that has:
 
 - at least 1 approval from someone other than the PR's author;
 - the required checks `test` (Backend CI), `verify` (Frontend CI), `e2e`
-  (E2E) and `lychee` (Docs links) passing, each from GitHub Actions.
+  (E2E), `lychee` (Docs links) and `traceability` (Traceability) passing,
+  each from GitHub Actions.
 
 The bypass list is empty, so admins follow the same rules. Nobody can push
 to a targeted branch directly. GitHub reports a job skipped by its `changes`
