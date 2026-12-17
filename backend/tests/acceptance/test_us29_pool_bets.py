@@ -55,7 +55,7 @@ def test_creator_adds_multiple_bets_without_changing_the_pool(
     for bet in saved["bets"]:
         assert bet["pool_id"] == pool["id"]
         assert bet["resolution"] is None
-        assert {"deadline", "creator", "decider", "picks"}.isdisjoint(bet)
+        assert {"creator", "decider", "picks"}.isdisjoint(bet)
 
 
 @pytest.mark.parametrize("description", ["", "   "])
@@ -177,7 +177,7 @@ def test_cannot_add_a_bet_to_an_unknown_pool(
 
 @pytest.mark.parametrize(
     "field",
-    ["pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id", "resolution"],
+    ["pool_id", "creator_id", "decider_id", "winning_outcome_id", "resolution"],
 )
 @pytest.mark.no_ac("a Bet payload cannot carry Pool fields or a winner; input boundary, no AC names it")
 def test_bets_cannot_override_pool_metadata_or_set_a_winner(
@@ -283,7 +283,7 @@ def test_the_shared_deadline_closes_authoring_and_picks_for_all_bets(
             headers=headers,
         )
         assert picked.status_code == 400
-        assert picked.get_json() == {"error": "Picks are closed for this pool."}
+        assert picked.get_json() == {"error": "Picks are closed for this bet."}
     assert client.get(f"/api/pools/{pool['id']}").get_json()["status"] == "CLOSED"
 
     assert len(pool_repo.get_pool(pool["id"]).bets) == 2

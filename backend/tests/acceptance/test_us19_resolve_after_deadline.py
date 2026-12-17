@@ -40,7 +40,7 @@ def test_resolving_before_the_deadline_is_rejected(client, pool_repo, open_bet):
     # Then it is refused and the Bet is unchanged
     assert response.status_code == 400
     assert response.get_json() == {
-        "error": "This bet cannot be resolved before the pool deadline.",
+        "error": "This bet cannot be resolved before its deadline.",
     }
     assert tuple(pool_repo.pools) == before
 

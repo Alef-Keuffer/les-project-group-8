@@ -95,26 +95,15 @@ def create_pools_blueprint(
     @login_required
     def create_bet(pool_id, current_user: User):
         pool, bet = service.create_bet(pool_id, request.get_json(silent=True), creator=current_user)
-        now = clock()
-        return jsonify(bet_to_json(
-            bet,
-            revealed=pool.bet_revealed(bet, now),
-            show_resolution=pool.reveals_bet_to(bet, current_user.id, now),
-        )), 201
+        return jsonify(bet_to_json(pool, bet, clock(), current_user.id)), 201
 
     @blueprint.patch("/bets/<bet_id>")
     @login_required
     def update_bet(bet_id, current_user: User):
         bet = service.update_bet(bet_id, request.get_json(silent=True), editor=current_user)
         pool = service.get_pool(bet.pool_id)
-        now = clock()
         counts = service.pick_counts_for_creator(pool, current_user.id)
-        return jsonify(bet_to_json(
-            bet,
-            pick_count=counts.get(bet.id, 0),
-            revealed=pool.bet_revealed(bet, now),
-            show_resolution=pool.reveals_bet_to(bet, current_user.id, now),
-        ))
+        return jsonify(bet_to_json(pool, bet, clock(), current_user.id, pick_count=counts.get(bet.id, 0)))
 
     @blueprint.delete("/bets/<bet_id>")
     @login_required

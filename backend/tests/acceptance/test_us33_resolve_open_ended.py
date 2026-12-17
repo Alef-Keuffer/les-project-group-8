@@ -171,11 +171,11 @@ def test_decider_cannot_resolve_before_the_deadline(client, pool_repo, clock, sc
 
     # Then the Bet is unchanged, and the attempted resolution has no effect once the deadline arrives
     assert response.status_code == 400
-    assert response.get_json()["error"] == "This bet cannot be resolved before the pool deadline."
+    assert response.get_json()["error"] == "This bet cannot be resolved before its deadline."
     freeze_clock(clock, pool_repo, 0)
     stored_bet, picks, records = resolution_snapshot(client, pool, bet, decider, participants)
-    # Once the deadline arrives the Bet is revealed, with no Resolution added.
-    assert stored_bet == {**before, "revealed": True}
+    # Once the deadline arrives the Bet is revealed and closed, with no Resolution added.
+    assert stored_bet == {**before, "revealed": True, "status": "CLOSED"}
     assert all("is_correct" not in pick for pick in picks["picks"])
     assert records == [(0, 0)] * len(participants)
 

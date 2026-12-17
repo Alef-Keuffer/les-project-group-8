@@ -61,3 +61,16 @@ def test_within_composes():
 def test_a_schedule_is_immutable():
     with pytest.raises(AttributeError):
         Schedule(LOCK, DEADLINE).deadline = EARLIER
+
+
+@pytest.mark.parametrize(
+    ("schedule", "effective_lock_at"),
+    [
+        (Schedule(LOCK, DEADLINE), LOCK),
+        (Schedule(None, DEADLINE), DEADLINE),
+        # A Bet's own lock stays as set when its Pool's deadline moves earlier (US47).
+        (Schedule(DEADLINE, LOCK), LOCK),
+    ],
+)
+def test_effective_lock_at_is_the_earlier_of_the_lock_and_the_deadline(schedule, effective_lock_at):
+    assert schedule.effective_lock_at == effective_lock_at

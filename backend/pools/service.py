@@ -114,12 +114,12 @@ class PoolService:
         pool = self._repository.get_pool_for_bet(bet_id)
         if pool is None:
             raise NotFoundError("Bet not found.")
-        pool.require_bet_deletion(bet_id, by=creator)
+        pool.require_bet_deletion(bet_id, by=creator, now=self._clock())
         if not self._repository.delete_unresolved_bet(pool.id, bet_id):
             current_pool = self._repository.get_pool_for_bet(bet_id)
             if current_pool is None:
                 raise NotFoundError("Bet not found.")
-            current_pool.require_bet_deletion(bet_id, by=creator)
+            current_pool.require_bet_deletion(bet_id, by=creator, now=self._clock())
             raise ConflictError("This bet changed while it was being deleted. Try again.")
 
     def update_pool(self, pool_id, payload, editor: User) -> Pool:

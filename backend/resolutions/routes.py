@@ -17,11 +17,6 @@ def create_resolutions_blueprint(service: ResolutionService, login_required: Log
     @login_required
     def resolve_bet(pool_id: str, bet_id: str, current_user: User):
         pool, bet = service.resolve_bet(pool_id, bet_id, request.get_json(silent=True), current_user)
-        now = clock()
-        return jsonify(bet_to_json(
-            bet,
-            revealed=pool.bet_revealed(bet, now),
-            show_resolution=pool.reveals_bet_to(bet, current_user.id, now),
-        ))
+        return jsonify(bet_to_json(pool, bet, clock(), current_user.id))
 
     return blueprint

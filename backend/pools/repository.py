@@ -38,10 +38,15 @@ from .models import (
 # Read from `b` (bets, or rows returned by a write); the Outcomes come as two arrays in position order.
 _BET_COLUMNS = (
     "b.id, b.pool_id, b.statement, b.winning_outcome_id, b.created_at, b.presentation, b.answer_type,"
-    " b.resolved, b.text_judgements,"
+    " b.resolved, b.text_judgements, b.lock_at, b.deadline,"
     " ARRAY(SELECT o.id FROM outcomes o WHERE o.bet_id = b.id ORDER BY o.position, o.id) AS outcome_ids,"
     " ARRAY(SELECT o.label FROM outcomes o WHERE o.bet_id = b.id ORDER BY o.position, o.id) AS outcome_labels"
 )
+
+# A Bet's effective deadline and Pick lock, from `b` (bets) joined to `p` (its Pool): each of its own
+# times clamped by the Pool's, as `Pool.bet_schedule` (ADR 0016). LEAST skips the NULLs.
+_BET_DEADLINE = "LEAST(b.deadline, p.deadline)"
+_BET_LOCK = "LEAST(b.lock_at, p.lock_at, b.deadline, p.deadline)"
 
 # Read from `p` (pools) joined to `c` (its Creator's users row).
 _POOL_COLUMNS = (
@@ -336,8 +341,16 @@ class PostgresPoolRepository:
         """Saves the Bet and its Outcomes in the request's transaction: both or, if one fails, neither."""
         bet_id = execute(
             self._get_connection(),
-            "INSERT INTO bets (pool_id, statement, presentation, answer_type) VALUES (%s, %s, %s, %s) RETURNING id",
-            (pool_id, new_bet.statement, new_bet.presentation.value, new_bet.answer_type.value),
+            "INSERT INTO bets (pool_id, statement, presentation, answer_type, lock_at, deadline)"
+            " VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+            (
+                pool_id,
+                new_bet.statement,
+                new_bet.presentation.value,
+                new_bet.answer_type.value,
+                new_bet.lock_at,
+                new_bet.deadline,
+            ),
         ).fetchone()["id"]
         # Text Bets have no options, so this inserts nothing for them.
         execute(
@@ -354,23 +367,39 @@ class PostgresPoolRepository:
     def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
         """Save the fields `changes` sets and return the Bet, or None if it no longer accepts them (US50).
 
-        Saved only before the deadline and while the Bet is unresolved. Outcomes and
-        answer type can change only before the Pick lock and while the Bet has no Picks.
+        Saved only before the Bet's effective deadline and while it is unresolved. Outcomes and
+        answer type can change only before its effective Pick lock and while it has no Picks.
+        Its own times are saved only while they stay no later than the Pool's stored deadline,
+        and its lock no later than its deadline (US47).
         """
         connection = self._get_connection()
         # Pool deletion takes locks in the same order. Keep the Pool's times stable,
         # then wait for any active Pick or Resolution on the Bet.
-        if execute(
-            connection,
-            "SELECT 1 FROM pools WHERE id = %s AND deadline > %s"
-            " AND (NOT %s OR %s < COALESCE(lock_at, deadline)) FOR SHARE",
-            (pool_id, now, changes.changes_structure, now),
-        ).fetchone() is None:
+        if execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR SHARE", (pool_id,)).fetchone() is None:
             return None
+        set_lock, set_deadline = changes.lock_at is not UNSET, changes.deadline is not UNSET
+        new_lock = "CASE WHEN %(set_lock)s THEN %(lock_at)s::timestamptz ELSE b.lock_at END"
+        new_deadline = "CASE WHEN %(set_deadline)s THEN %(deadline)s::timestamptz ELSE b.deadline END"
         if execute(
             connection,
-            "SELECT 1 FROM bets WHERE id = %s AND pool_id = %s AND NOT resolved FOR UPDATE",
-            (bet_id, pool_id),
+            f"SELECT 1 FROM bets b JOIN pools p ON p.id = b.pool_id"
+            f" WHERE b.id = %(bet_id)s AND b.pool_id = %(pool_id)s AND NOT b.resolved"
+            f" AND %(now)s < {_BET_DEADLINE}"
+            f" AND (NOT %(structure)s OR %(now)s < {_BET_LOCK})"
+            f" AND (NOT %(set_deadline)s OR %(deadline)s::timestamptz IS NULL OR %(deadline)s <= p.deadline)"
+            f" AND (NOT %(set_lock)s OR %(lock_at)s::timestamptz IS NULL OR %(lock_at)s <= p.deadline)"
+            f" AND ({new_lock} IS NULL OR {new_deadline} IS NULL OR {new_lock} <= {new_deadline})"
+            " FOR UPDATE OF b",
+            {
+                "bet_id": bet_id,
+                "pool_id": pool_id,
+                "now": now,
+                "structure": changes.changes_structure,
+                "set_lock": set_lock,
+                "lock_at": changes.lock_at if set_lock else None,
+                "set_deadline": set_deadline,
+                "deadline": changes.deadline if set_deadline else None,
+            },
         ).fetchone() is None:
             return None
         # A statement of its own, so it sees a Pick committed while the lock was awaited.
@@ -390,12 +419,17 @@ class PostgresPoolRepository:
         row = execute(
             connection,
             "WITH b AS (UPDATE bets SET statement = coalesce(%s, statement),"
-            " answer_type = coalesce(%s, answer_type), presentation = coalesce(%s, presentation)"
+            " answer_type = coalesce(%s, answer_type), presentation = coalesce(%s, presentation),"
+            " lock_at = CASE WHEN %s THEN %s ELSE lock_at END, deadline = CASE WHEN %s THEN %s ELSE deadline END"
             f" WHERE id = %s RETURNING *) SELECT {_BET_COLUMNS} FROM b",
             (
                 changes.statement,
                 changes.answer_type.value if changes.answer_type is not None else None,
                 changes.presentation.value if changes.presentation is not None else None,
+                set_lock,
+                changes.lock_at if set_lock else None,
+                set_deadline,
+                changes.deadline if set_deadline else None,
                 bet_id,
             ),
         ).fetchone()
@@ -526,6 +560,8 @@ def _to_bet(row: dict) -> Bet:
         presentation=BetPresentation(row["presentation"]),
         answer_strategy=answer_strategy_for(answer_type),
         resolution=_to_resolution(row["resolved"], answer_type, row["winning_outcome_id"], row["text_judgements"]),
+        lock_at=row["lock_at"],
+        deadline=row["deadline"],
     )
 
 

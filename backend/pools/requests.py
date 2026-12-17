@@ -68,7 +68,7 @@ def parse_pool_changes(payload) -> PoolInput:
 
 def parse_new_bet(payload) -> BetInput:
     payload = require_json_object(payload)
-    accept_only(payload, "statement", "options", "presentation", "answer_type")
+    accept_only(payload, "statement", "options", "presentation", "answer_type", "lock_at", "deadline")
     return BetInput(
         statement=_text(payload.get("statement"), "statement"),
         answer_type=_choice(payload.get("answer_type"), AnswerType, "answer_type") or AnswerType.CHOICE,
@@ -76,13 +76,15 @@ def parse_new_bet(payload) -> BetInput:
         presentation=_choice(payload["presentation"], BetPresentation, "presentation")
         if "presentation" in payload
         else None,
+        lock_at=_optional_timestamp(payload.get("lock_at"), "lock_at"),
+        deadline=_optional_timestamp(payload.get("deadline"), "deadline"),
     )
 
 
 def parse_bet_changes(payload) -> BetChangesInput:
-    """A field left out keeps its value (US50)."""
+    """A field left out keeps its value (US50); `lock_at` and `deadline` sent as null clear them (US47)."""
     payload = require_json_object(payload)
-    accept_only(payload, "statement", "answer_type", "options", "presentation")
+    accept_only(payload, "statement", "answer_type", "options", "presentation", "lock_at", "deadline")
     if not payload:
         raise ValidationError("Send at least one field to change.")
     return BetChangesInput(
@@ -94,6 +96,8 @@ def parse_bet_changes(payload) -> BetChangesInput:
         presentation=_required_choice(payload["presentation"], BetPresentation, "presentation")
         if "presentation" in payload
         else None,
+        lock_at=_optional_timestamp(payload["lock_at"], "lock_at") if "lock_at" in payload else UNSET,
+        deadline=_optional_timestamp(payload["deadline"], "deadline") if "deadline" in payload else UNSET,
     )
 
 

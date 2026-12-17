@@ -218,7 +218,7 @@ def test_locked_pool_refuses_saving_or_changing_a_pick(client, pool_of_ana, now)
 
     # Then the API refuses it
     assert response.status_code == 400
-    assert response.get_json() == {"error": "Picks are locked for this pool."}
+    assert response.get_json() == {"error": "Picks are locked for this bet."}
 
 
 @pytest.mark.ac("46.5")
@@ -465,7 +465,7 @@ def test_pick_saved_while_another_request_locks_picks_is_refused(
 
     # Then the API refuses it as locked and saves nothing
     assert response.status_code == 400
-    assert response.get_json() == {"error": "Picks are locked for this pool."}
+    assert response.get_json() == {"error": "Picks are locked for this bet."}
     assert pick_repo.picks == {}
 
 

@@ -1,0 +1,309 @@
+"""US47: each Bet locks and closes at its own time, clamped by its Pool's (ADR 0016)."""
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from tests.acceptance.steps import BET_KEYS, create_bet, create_pool, iso, join, pick_payload, sign_in
+
+
+@pytest.fixture
+def now(clock):
+    clock.now = datetime.now(timezone.utc).replace(microsecond=0)
+    return clock.now
+
+
+@pytest.fixture
+def derby(client, user_repo, now):
+    """Ana's open Pool closing in 7 days, with Bruno as a Member."""
+    ana, ana_headers = sign_in(user_repo, name="Ana")
+    bruno, bruno_headers = sign_in(user_repo, name="Bruno")
+    pool = create_pool(client, ana_headers, deadline=iso(now + timedelta(days=7)))
+    join(client, pool, ana_headers, bruno, bruno_headers)
+    return pool, ana_headers, bruno_headers
+
+
+def _bet(client, pool, headers, **times) -> dict:
+    return create_bet(client, pool["id"], headers, **{key: iso(value) for key, value in times.items()})
+
+
+def _pick(client, pool, bet, headers):
+    return client.post(
+        f"/api/pools/{pool['id']}/bets/{bet['id']}/picks", json=pick_payload(bet["options"][0]["id"]), headers=headers
+    )
+
+
+def _withdraw(client, pool, bet, headers):
+    return client.delete(f"/api/pools/{pool['id']}/bets/{bet['id']}/picks/me", headers=headers)
+
+
+def _resolve(client, pool, bet, headers):
+    return client.post(
+        f"/api/pools/{pool['id']}/bets/{bet['id']}/resolve",
+        json={"winning_outcome_id": bet["options"][0]["id"]},
+        headers=headers,
+    )
+
+
+def _stored_bet(client, pool, bet, headers) -> dict:
+    stored = client.get(f"/api/pools/{pool['id']}", headers=headers).get_json()
+    return next(item for item in stored["bets"] if item["id"] == bet["id"])
+
+
+@pytest.mark.ac("47.1")
+def test_creator_adds_a_bet_with_its_own_lock_and_deadline(client, derby, now):
+    # Given my open Pool
+    pool, ana, _ = derby
+
+    # When I add a Bet with its own lock and deadline, no later than the Pool's deadline
+    bet = _bet(client, pool, ana, lock_at=now + timedelta(days=1), deadline=now + timedelta(days=2))
+
+    # Then the Bet shows them, as stored and as effective, in the OpenAPI Bet shape
+    assert set(bet) == BET_KEYS
+    expected = {
+        "lock_at": iso(now + timedelta(days=1)),
+        "deadline": iso(now + timedelta(days=2)),
+        "effective_lock_at": iso(now + timedelta(days=1)),
+        "effective_deadline": iso(now + timedelta(days=2)),
+        "status": "OPEN",
+    }
+    assert {key: bet[key] for key in expected} == expected
+    stored = _stored_bet(client, pool, bet, ana)
+    assert {key: stored[key] for key in expected} == expected
+
+
+@pytest.mark.ac("47.1")
+def test_a_bet_lock_without_its_own_deadline_closes_with_the_pool(client, derby, now):
+    pool, ana, _ = derby
+
+    bet = _bet(client, pool, ana, lock_at=now + timedelta(days=1))
+
+    assert (bet["lock_at"], bet["deadline"]) == (iso(now + timedelta(days=1)), None)
+    assert (bet["effective_lock_at"], bet["effective_deadline"]) == (iso(now + timedelta(days=1)), pool["deadline"])
+
+
+@pytest.mark.ac("47.2")
+@pytest.mark.parametrize(
+    "lock_days, deadline_days, message",
+    [
+        (None, 8, "Field 'deadline' must be no later than the pool's deadline."),
+        (3, 2, "Field 'lock_at' must be no later than the bet's deadline."),
+        (8, None, "Field 'lock_at' must be no later than the bet's deadline."),
+    ],
+)
+def test_bet_times_later_than_the_pool_deadline_or_the_bet_deadline_are_refused(
+    client, derby, now, lock_days, deadline_days, message
+):
+    # Given a Bet time later than the Pool's deadline, or a Bet lock later than the Bet's deadline
+    pool, ana, _ = derby
+    times = {
+        key: iso(now + timedelta(days=days))
+        for key, days in (("lock_at", lock_days), ("deadline", deadline_days))
+        if days is not None
+    }
+
+    # When I save it
+    response = client.post(
+        f"/api/pools/{pool['id']}/bets", json={"statement": "Who wins?", "options": ["A", "B"], **times}, headers=ana
+    )
+
+    # Then it is refused with a field error, and no Bet is added
+    assert response.status_code == 400
+    assert response.get_json() == {"error": message}
+    assert client.get(f"/api/pools/{pool['id']}", headers=ana).get_json()["bets"] == []
+
+
+@pytest.mark.ac("47.2")
+@pytest.mark.parametrize(
+    "patch, message",
+    [
+        ({"deadline": 8}, "Field 'deadline' must be no later than the pool's deadline."),
+        # Only one time is sent: it is checked against the other's stored value.
+        ({"lock_at": 3}, "Field 'lock_at' must be no later than the bet's deadline."),
+        ({"deadline": 0.5}, "Field 'lock_at' must be no later than the bet's deadline."),
+    ],
+)
+def test_editing_bet_times_checks_them_as_when_added(client, derby, now, patch, message):
+    pool, ana, _ = derby
+    bet = _bet(client, pool, ana, lock_at=now + timedelta(days=1), deadline=now + timedelta(days=2))
+
+    response = client.patch(
+        f"/api/bets/{bet['id']}",
+        json={key: iso(now + timedelta(days=days)) for key, days in patch.items()},
+        headers=ana,
+    )
+
+    assert response.status_code == 400
+    assert response.get_json() == {"error": message}
+    stored = _stored_bet(client, pool, bet, ana)
+    assert (stored["lock_at"], stored["deadline"]) == (bet["lock_at"], bet["deadline"])
+
+
+@pytest.mark.ac("47.2")
+@pytest.mark.parametrize("raw", ["tomorrow", 12])
+def test_an_invalid_bet_time_is_refused(client, derby, raw):
+    pool, ana, _ = derby
+
+    response = client.post(
+        f"/api/pools/{pool['id']}/bets", json={"statement": "Who wins?", "options": ["A", "B"], "deadline": raw},
+        headers=ana,
+    )
+
+    assert response.status_code == 400
+    assert "deadline" in response.get_json()["error"]
+
+
+@pytest.mark.ac("47.3")
+def test_a_bet_past_its_own_lock_freezes_its_picks_while_the_other_bets_stay_open(client, derby, clock, now):
+    # Given a Bet with its own lock time, a Bet with none, and Bruno's Picks on both
+    pool, ana, bruno = derby
+    early = _bet(client, pool, ana, lock_at=now + timedelta(hours=1))
+    other = _bet(client, pool, ana)
+    assert _pick(client, pool, early, bruno).status_code == 201
+    assert _pick(client, pool, other, bruno).status_code == 201
+
+    # When that time passes
+    clock.now = now + timedelta(hours=1)
+
+    # Then its Picks freeze: no save, no withdrawal, no change of Outcomes
+    refused = _pick(client, pool, early, bruno)
+    assert refused.status_code == 400
+    assert refused.get_json() == {"error": "Picks are locked for this bet."}
+    withdrawn = _withdraw(client, pool, early, bruno)
+    assert withdrawn.status_code == 409
+    assert withdrawn.get_json() == {"error": "Picks are locked for this bet."}
+    restructured = client.patch(f"/api/bets/{early['id']}", json={"options": ["C", "D"]}, headers=ana)
+    assert restructured.status_code == 409
+    assert client.patch(f"/api/bets/{early['id']}", json={"statement": "Renamed"}, headers=ana).status_code == 200
+    # And the Pool's other Bet stays open
+    assert _pick(client, pool, other, bruno).status_code == 201
+    assert _withdraw(client, pool, other, bruno).status_code == 204
+    statuses = {bet["id"]: bet["status"] for bet in client.get(f"/api/pools/{pool['id']}", headers=ana).get_json()["bets"]}
+    assert statuses == {early["id"]: "LOCKED", other["id"]: "OPEN"}
+    assert client.get(f"/api/pools/{pool['id']}", headers=ana).get_json()["status"] == "OPEN"
+
+
+@pytest.mark.ac("47.4")
+def test_a_bet_past_its_own_deadline_can_be_resolved_while_the_other_bets_stay_open(client, derby, clock, now):
+    # Given a Bet with its own deadline and a Bet with none
+    pool, ana, bruno = derby
+    early = _bet(client, pool, ana, deadline=now + timedelta(hours=1))
+    other = _bet(client, pool, ana)
+
+    # When that time passes
+    clock.now = now + timedelta(hours=1)
+
+    # Then the Bet is closed and the Creator can resolve it
+    assert _stored_bet(client, pool, early, ana)["status"] == "CLOSED"
+    assert _pick(client, pool, early, bruno).get_json() == {"error": "Picks are closed for this bet."}
+    resolved = _resolve(client, pool, early, ana)
+    assert resolved.status_code == 200, resolved.get_json()
+    assert set(resolved.get_json()) == BET_KEYS
+    assert resolved.get_json()["status"] == "CLOSED"
+    assert _resolve(client, pool, early, ana).get_json() == {"error": "This bet is already resolved."}
+    assert _withdraw(client, pool, early, bruno).get_json() == {"error": "This bet is already resolved."}
+    # While the Pool's other Bets stay open
+    too_early = _resolve(client, pool, other, ana)
+    assert too_early.status_code == 400
+    assert too_early.get_json() == {"error": "This bet cannot be resolved before its deadline."}
+    assert _pick(client, pool, other, bruno).status_code == 201
+    assert _stored_bet(client, pool, other, ana)["status"] == "OPEN"
+
+
+@pytest.mark.ac("47.5")
+def test_the_pools_now_buttons_win_over_later_bet_times(client, derby, clock, now):
+    # Given a Bet whose own times are later than when the Pool's buttons are pressed
+    pool, ana, bruno = derby
+    bet = _bet(client, pool, ana, lock_at=now + timedelta(days=2), deadline=now + timedelta(days=3))
+
+    # When the Pool's Picks lock now
+    assert client.post(f"/api/pools/{pool['id']}/lock", headers=ana).status_code == 200
+
+    # Then the Bet follows the earlier lock, and keeps its own times as set
+    locked = _stored_bet(client, pool, bet, ana)
+    assert (locked["status"], locked["effective_lock_at"]) == ("LOCKED", iso(now))
+    assert (locked["lock_at"], locked["deadline"]) == (bet["lock_at"], bet["deadline"])
+    assert _pick(client, pool, bet, bruno).get_json() == {"error": "Picks are locked for this bet."}
+
+    # When picking closes now
+    clock.now = now + timedelta(minutes=1)
+    assert client.post(f"/api/pools/{pool['id']}/close", headers=ana).status_code == 200
+
+    # Then the Bet follows the earlier deadline and can be resolved
+    closed = _stored_bet(client, pool, bet, ana)
+    assert (closed["status"], closed["effective_deadline"]) == ("CLOSED", iso(clock.now))
+    assert (closed["lock_at"], closed["deadline"]) == (bet["lock_at"], bet["deadline"])
+    assert _resolve(client, pool, bet, ana).status_code == 200
+
+
+@pytest.mark.ac("47.5")
+def test_moving_the_pool_deadline_earlier_clamps_a_bet_without_rewriting_it(client, derby, clock, now):
+    # Given a Bet whose own deadline is later than the Pool's new deadline
+    pool, ana, _ = derby
+    bet = _bet(client, pool, ana, deadline=now + timedelta(days=5))
+
+    # When the Pool's deadline moves earlier, by time
+    moved = client.patch(f"/api/pools/{pool['id']}", json={"deadline": iso(now + timedelta(days=1))}, headers=ana)
+    assert moved.status_code == 200, moved.get_json()
+
+    # Then the Bet follows the earlier time, but its stored deadline is never rewritten
+    stored = _stored_bet(client, pool, bet, ana)
+    assert (stored["deadline"], stored["effective_deadline"]) == (bet["deadline"], iso(now + timedelta(days=1)))
+    assert stored["effective_lock_at"] == iso(now + timedelta(days=1))
+    clock.now = now + timedelta(days=1)
+    assert _stored_bet(client, pool, bet, ana)["status"] == "CLOSED"
+
+
+@pytest.mark.ac("47.7")
+def test_creator_moves_and_clears_bet_times_before_its_deadline_even_once_locked(client, derby, clock, now):
+    # Given my Bet before its deadline, already locked
+    pool, ana, _ = derby
+    bet = _bet(client, pool, ana, lock_at=now + timedelta(hours=1), deadline=now + timedelta(days=2))
+    clock.now = now + timedelta(hours=1)
+
+    # When I move its deadline and clear its lock
+    moved = client.patch(
+        f"/api/bets/{bet['id']}", json={"deadline": iso(now + timedelta(days=3)), "lock_at": None}, headers=ana
+    )
+
+    # Then they change, and the Bet reopens
+    assert moved.status_code == 200, moved.get_json()
+    assert set(moved.get_json()) == BET_KEYS | {"pick_count"}
+    body = moved.get_json()
+    assert (body["lock_at"], body["deadline"], body["status"]) == (None, iso(now + timedelta(days=3)), "OPEN")
+
+    # When I clear its deadline too, it follows the Pool's
+    cleared = client.patch(f"/api/bets/{bet['id']}", json={"deadline": None}, headers=ana).get_json()
+    assert (cleared["deadline"], cleared["effective_deadline"]) == (None, pool["deadline"])
+
+
+@pytest.mark.ac("47.7")
+def test_bet_times_cannot_change_after_its_deadline(client, derby, clock, now):
+    pool, ana, _ = derby
+    bet = _bet(client, pool, ana, deadline=now + timedelta(hours=1))
+    clock.now = now + timedelta(hours=1)
+
+    response = client.patch(f"/api/bets/{bet['id']}", json={"deadline": iso(now + timedelta(days=2))}, headers=ana)
+
+    assert response.status_code == 409
+    assert response.get_json() == {"error": "Closed bets cannot be edited."}
+    assert _stored_bet(client, pool, bet, ana)["deadline"] == bet["deadline"]
+
+
+@pytest.mark.ac("47.9")
+def test_a_bet_with_no_times_follows_its_pool(client, user_repo, clock, now):
+    # Given a Bet made with no times of its own, in a Pool with a Pick lock
+    ana, ana_headers = sign_in(user_repo, name="Ana")
+    pool = create_pool(
+        client, ana_headers, deadline=iso(now + timedelta(days=7)), lock_at=iso(now + timedelta(days=1))
+    )
+    bet = create_bet(client, pool["id"], ana_headers)
+
+    # Then it has no times of its own and follows the Pool's
+    assert (bet["lock_at"], bet["deadline"]) == (None, None)
+    assert (bet["effective_lock_at"], bet["effective_deadline"]) == (pool["lock_at"], pool["deadline"])
+    assert bet["status"] == "OPEN"
+    clock.now = now + timedelta(days=1)
+    assert _stored_bet(client, pool, bet, ana_headers)["status"] == "LOCKED"
+    clock.now = now + timedelta(days=7)
+    assert _stored_bet(client, pool, bet, ana_headers)["status"] == "CLOSED"

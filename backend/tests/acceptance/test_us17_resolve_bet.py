@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from pools.models import ChoiceResolution
-from tests.acceptance.steps import create_bet, create_pool, sign_in
+from tests.acceptance.steps import create_bet, create_pool, iso, sign_in
 
 
 @pytest.fixture
@@ -35,6 +35,10 @@ def test_resolve_stores_the_winner(client, pool_repo, unresolved_bet):
         "revealed": True,
         "resolution": {"type": "choice", "winning_outcome_id": winner},
         "winning_outcome_id": winner,
+        # The Pool's deadline was moved into the past after the Bet was read, so the Bet now closes then.
+        "status": "CLOSED",
+        "effective_lock_at": iso(pool_repo.pools[0].deadline),
+        "effective_deadline": iso(pool_repo.pools[0].deadline),
     }
     assert pool_repo.get_pool(pool["id"]).find_bet(bet["id"]).resolution == ChoiceResolution(winner)
 

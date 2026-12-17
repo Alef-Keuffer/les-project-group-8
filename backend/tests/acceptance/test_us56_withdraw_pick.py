@@ -58,7 +58,7 @@ def test_member_can_withdraw_and_pick_again(client, user_repo, answer_type):
 @pytest.mark.ac("56.2")
 @pytest.mark.parametrize(
     ("cutoff", "message"),
-    [("lock_at", "Picks are locked for this pool."), ("deadline", "Picks are closed for this pool.")],
+    [("lock_at", "Picks are locked for this bet."), ("deadline", "Picks are closed for this bet.")],
 )
 def test_pick_is_kept_at_the_lock_boundary(client, user_repo, clock, cutoff, message):
     # Given a Member's Pick on a Pool whose lock time or deadline is reached
@@ -190,5 +190,5 @@ def test_withdraw_is_refused_when_the_creator_locks_before_the_delete(
 
     # Then the lock wins, and the Pick is kept
     assert refused.status_code == 409
-    assert refused.get_json() == {"error": "Picks are locked for this pool."}
+    assert refused.get_json() == {"error": "Picks are locked for this bet."}
     assert client.get(f"/api/pools/{pool['id']}/picks", headers=headers).get_json()["picks"] == [saved.get_json()]

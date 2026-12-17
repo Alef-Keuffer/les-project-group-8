@@ -1,4 +1,8 @@
-"""Behavior that depends on a Pool's deadline or a Bet's Resolution."""
+"""What a Pool and each of its Bets allow in each phase (ADR 0016).
+
+`PoolState` keeps the Pool-wide actions; `BetState` the per-Bet ones. Both are derived from a
+`Schedule` on every call, never stored.
+"""
 
 from abc import ABC, abstractmethod
 from enum import Enum
@@ -36,20 +40,6 @@ class PoolState(ABC):
     def require_bet_creation(self) -> None: ...
 
     @abstractmethod
-    def require_bet_edit(self, changes_structure: bool) -> None:
-        """Check whether this phase permits the requested Bet edit (US50, US46)."""
-
-    @abstractmethod
-    def require_pick(self) -> None: ...
-
-    @abstractmethod
-    def require_pick_withdrawal(self) -> None:
-        """A Member withdraws a Pick only while the Pool is open (US56, ADR 0009)."""
-
-    @abstractmethod
-    def require_resolution(self) -> None: ...
-
-    @abstractmethod
     def require_join(self) -> None:
         """Join requests and their approval happen only before the deadline (US35)."""
 
@@ -72,18 +62,6 @@ class OpenPoolState(PoolState):
     def require_bet_creation(self) -> None:
         pass
 
-    def require_bet_edit(self, changes_structure: bool) -> None:
-        pass
-
-    def require_pick(self) -> None:
-        pass
-
-    def require_pick_withdrawal(self) -> None:
-        pass
-
-    def require_resolution(self) -> None:
-        raise ValidationError("This bet cannot be resolved before the pool deadline.")
-
     def require_join(self) -> None:
         pass
 
@@ -102,19 +80,6 @@ class LockedPoolState(PoolState):
 
     def require_bet_creation(self) -> None:
         raise ValidationError("Bets cannot be added while picks are locked.")
-
-    def require_bet_edit(self, changes_structure: bool) -> None:
-        if changes_structure:
-            raise ConflictError("Outcomes and answer type cannot be changed while picks are locked.")
-
-    def require_pick(self) -> None:
-        raise ValidationError("Picks are locked for this pool.")
-
-    def require_pick_withdrawal(self) -> None:
-        raise ConflictError("Picks are locked for this pool.")
-
-    def require_resolution(self) -> None:
-        raise ValidationError("This bet cannot be resolved before the pool deadline.")
 
     def require_join(self) -> None:
         raise ConflictError("Join requests are closed while picks are locked.")
@@ -135,18 +100,6 @@ class ClosedPoolState(PoolState):
     def require_bet_creation(self) -> None:
         raise ValidationError("Bets cannot be added after the pool's deadline.")
 
-    def require_bet_edit(self, changes_structure: bool) -> None:
-        raise BetClosed()
-
-    def require_pick(self) -> None:
-        raise ValidationError("Picks are closed for this pool.")
-
-    def require_pick_withdrawal(self) -> None:
-        raise ConflictError("Picks are closed for this pool.")
-
-    def require_resolution(self) -> None:
-        pass
-
     def require_join(self) -> None:
         raise ConflictError("Join requests are closed for this pool.")
 
@@ -166,25 +119,43 @@ class ResolvedPoolState(ClosedPoolState):
     status = PoolStatus.RESOLVED
 
 
+class BetStatus(str, Enum):
+    """A Bet's own phase; a resolved Bet is CLOSED (US47)."""
+
+    OPEN = "OPEN"
+    LOCKED = "LOCKED"
+    CLOSED = "CLOSED"
+
+
 class BetState(ABC):
-    can_delete: bool
+    """What a Bet allows in its phase, from its effective Schedule (ADR 0016)."""
+
+    @property
+    @abstractmethod
+    def status(self) -> BetStatus: ...
 
     @abstractmethod
-    def require_pick(self) -> None: ...
+    def require_pick(self) -> None:
+        """A Member saves a Pick only while the Bet is open (US46, US47)."""
 
     @abstractmethod
-    def require_pick_withdrawal(self) -> None: ...
+    def require_pick_withdrawal(self) -> None:
+        """A Member withdraws a Pick only while the Bet is open (US56, ADR 0009)."""
 
     @abstractmethod
-    def require_resolution(self) -> None: ...
+    def require_resolution(self) -> None:
+        """The Decider resolves a Bet once it is closed, and only once."""
+
+    @abstractmethod
+    def require_edit(self, changes_structure: bool) -> None:
+        """The Creator edits a Bet, and moves its times, until it closes (US50, US47)."""
 
     def require_deletion(self) -> None:
-        if not self.can_delete:
-            raise ConflictError("This bet is already resolved.")
+        pass
 
 
-class UnresolvedBetState(BetState):
-    can_delete = True
+class OpenBetState(BetState):
+    status = BetStatus.OPEN
 
     def require_pick(self) -> None:
         pass
@@ -193,11 +164,31 @@ class UnresolvedBetState(BetState):
         pass
 
     def require_resolution(self) -> None:
+        raise ValidationError("This bet cannot be resolved before its deadline.")
+
+    def require_edit(self, changes_structure: bool) -> None:
         pass
 
 
-class ResolvedBetState(BetState):
-    can_delete = False
+class LockedBetState(BetState):
+    status = BetStatus.LOCKED
+
+    def require_pick(self) -> None:
+        raise ValidationError("Picks are locked for this bet.")
+
+    def require_pick_withdrawal(self) -> None:
+        raise ConflictError("Picks are locked for this bet.")
+
+    def require_resolution(self) -> None:
+        raise ValidationError("This bet cannot be resolved before its deadline.")
+
+    def require_edit(self, changes_structure: bool) -> None:
+        if changes_structure:
+            raise ConflictError("Outcomes and answer type cannot be changed while picks are locked.")
+
+
+class ClosedBetState(BetState):
+    status = BetStatus.CLOSED
 
     def require_pick(self) -> None:
         raise ValidationError("Picks are closed for this bet.")
@@ -206,6 +197,22 @@ class ResolvedBetState(BetState):
         raise ConflictError("Picks are closed for this bet.")
 
     def require_resolution(self) -> None:
+        pass
+
+    def require_edit(self, changes_structure: bool) -> None:
+        raise BetClosed()
+
+
+class ResolvedBetState(ClosedBetState):
+    """A closed Bet with a Resolution: resolved once, and never deleted (US20, US51)."""
+
+    def require_pick_withdrawal(self) -> None:
+        raise ConflictError("This bet is already resolved.")
+
+    def require_resolution(self) -> None:
+        raise ConflictError("This bet is already resolved.")
+
+    def require_deletion(self) -> None:
         raise ConflictError("This bet is already resolved.")
 
 
@@ -213,5 +220,7 @@ OPEN_POOL = OpenPoolState()
 LOCKED_POOL = LockedPoolState()
 CLOSED_POOL = ClosedPoolState()
 RESOLVED_POOL = ResolvedPoolState()
-UNRESOLVED_BET = UnresolvedBetState()
+OPEN_BET = OpenBetState()
+LOCKED_BET = LockedBetState()
+CLOSED_BET = ClosedBetState()
 RESOLVED_BET = ResolvedBetState()

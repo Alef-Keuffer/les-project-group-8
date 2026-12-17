@@ -415,6 +415,88 @@ def test_update_bet_keeps_structure_once_the_pool_locks(repo, conn, observer, an
     assert [outcome_id for outcome_id, _ in saved_outcomes(observer, bet_id)] == [first, second]
 
 
+def saved_times(observer, bet_id: str) -> tuple:
+    return observer.execute("SELECT lock_at, deadline FROM bets WHERE id = %s", (bet_id,)).fetchone()
+
+
+def test_create_bet_saves_its_own_times_and_reads_them_back(repo, conn, observer, ana):
+    pool_id = make_pool(observer, ana)
+    lock_at, deadline = LATER - timedelta(days=40), LATER - timedelta(days=35)
+
+    bet = repo.create_bet(pool_id, NewBet("Who wins?", ("A", "B"), lock_at=lock_at, deadline=deadline))
+    untimed = repo.create_bet(pool_id, NewBet("Who scores?", ("A", "B")))
+    conn.commit()
+
+    assert (bet.lock_at, bet.deadline) == (lock_at, deadline)
+    assert (untimed.lock_at, untimed.deadline) == (None, None)
+    assert saved_times(observer, bet.id) == (lock_at, deadline)
+    # Both were created in one transaction, so their order is left to their ids.
+    assert {item.id: (item.lock_at, item.deadline) for item in repo.get_pool(pool_id).bets} == {
+        bet.id: (lock_at, deadline), untimed.id: (None, None)
+    }
+
+
+def test_update_bet_moves_and_clears_its_own_times(repo, conn, observer, ana):
+    pool_id = make_pool(observer, ana)
+    bet_id, _ = make_bet(observer, pool_id)
+    now = datetime.now(timezone.utc)
+    lock_at, deadline = now + timedelta(hours=1), now + timedelta(hours=2)
+
+    timed = repo.update_bet(pool_id, bet_id, BetChanges(lock_at=lock_at, deadline=deadline), now)
+    conn.commit()
+    assert (timed.lock_at, timed.deadline) == saved_times(observer, bet_id) == (lock_at, deadline)
+
+    moved = repo.update_bet(pool_id, bet_id, BetChanges(statement="Moved", lock_at=None), now)
+    conn.commit()
+    assert (moved.statement, moved.lock_at, moved.deadline) == ("Moved", None, deadline)
+    assert saved_times(observer, bet_id) == (None, deadline)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        # The Pool's stored deadline is a day away.
+        BetChanges(deadline=datetime.now(timezone.utc) + timedelta(days=2)),
+        BetChanges(lock_at=datetime.now(timezone.utc) + timedelta(days=2)),
+        # The stored lock is in 2 hours: a deadline before it would break lock <= deadline.
+        BetChanges(deadline=datetime.now(timezone.utc) + timedelta(hours=1)),
+    ],
+    ids=["deadline-after-pool", "lock-after-pool", "deadline-before-stored-lock"],
+)
+def test_update_bet_saves_no_times_the_stored_rows_no_longer_allow(repo, conn, observer, ana, changes):
+    pool_id = make_pool(observer, ana)
+    bet_id, _ = make_bet(observer, pool_id)
+    observer.execute("UPDATE bets SET lock_at = now() + interval '2 hours' WHERE id = %s", (bet_id,))
+    before = saved_times(observer, bet_id)
+
+    assert repo.update_bet(pool_id, bet_id, changes, datetime.now(timezone.utc)) is None
+    conn.commit()
+
+    assert saved_times(observer, bet_id) == before
+
+
+def test_update_bet_follows_the_bets_own_lock_and_deadline(repo, conn, observer, ana):
+    pool_id = make_pool(observer, ana)
+    locked_id, (first, second) = make_bet(observer, pool_id)
+    closed_id, _ = make_bet(observer, pool_id)
+    open_id, _ = make_bet(observer, pool_id)
+    observer.execute("UPDATE bets SET lock_at = now() - interval '1 hour' WHERE id = %s", (locked_id,))
+    observer.execute("UPDATE bets SET deadline = now() - interval '1 hour' WHERE id = %s", (closed_id,))
+    now = datetime.now(timezone.utc)
+
+    restructured = repo.update_bet(pool_id, locked_id, BetChanges(options=("C", "D")), now)
+    renamed = repo.update_bet(pool_id, locked_id, BetChanges(statement="Renamed"), now)
+    closed = repo.update_bet(pool_id, closed_id, BetChanges(statement="Late"), now)
+    sibling = repo.update_bet(pool_id, open_id, BetChanges(options=("E", "F")), now)
+    conn.commit()
+
+    assert (restructured, closed) == (None, None)
+    assert renamed.statement == "Renamed"
+    assert [outcome_id for outcome_id, _ in saved_outcomes(observer, locked_id)] == [first, second]
+    assert [label for _, label in saved_outcomes(observer, open_id)] == ["E", "F"]
+    assert sibling is not None
+
+
 def test_update_bet_with_picks_saves_the_statement_but_never_the_outcomes(repo, conn, observer, ana):
     pool_id = make_pool(observer, ana)
     bet_id, (first, second) = make_bet(observer, pool_id)

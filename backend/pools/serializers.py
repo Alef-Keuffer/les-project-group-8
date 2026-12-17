@@ -27,15 +27,7 @@ def pool_to_json(
         "status": pool.status(now).value,
         "creator": _user_to_json(pool.creator),
         "decider": _user_to_json(pool.decider),
-        "bets": [
-            bet_to_json(
-                bet,
-                pick_count=counts.get(bet.id),
-                revealed=pool.bet_revealed(bet, now),
-                show_resolution=pool.reveals_bet_to(bet, viewer_id, now),
-            )
-            for bet in pool.bets
-        ],
+        "bets": [bet_to_json(pool, bet, now, viewer_id, pick_count=counts.get(bet.id)) for bet in pool.bets],
         "created_at": _utc_iso(pool.created_at),
         "listed": pool.listed,
         "membership": pool.membership_of(viewer_id).value,
@@ -102,14 +94,10 @@ def join_request_to_json(membership: Membership) -> dict:
     return {"user": _user_to_json(membership.user), "created_at": _utc_iso(membership.created_at)}
 
 
-def bet_to_json(
-    bet: Bet,
-    *,
-    pick_count: int | None = None,
-    revealed: bool = False,
-    show_resolution: bool = False,
-) -> dict:
-    resolution = bet.resolution if show_resolution else None
+def bet_to_json(pool: Pool, bet: Bet, now: datetime, viewer_id: str | None, *, pick_count: int | None = None) -> dict:
+    """`bet` of `pool` as `viewer_id` sees it now: its own times, its effective ones and its phase (US47)."""
+    resolution = bet.resolution if pool.reveals_bet_to(bet, viewer_id, now) else None
+    schedule = pool.bet_schedule(bet)
     return {
         "id": bet.id,
         "pool_id": bet.pool_id,
@@ -120,8 +108,13 @@ def bet_to_json(
         "winning_outcome_id": (
             resolution.winning_outcome_id if isinstance(resolution, ChoiceResolution) else None
         ),
-        "revealed": revealed,
+        "revealed": pool.bet_revealed(bet, now),
         "options": [{"id": option.id, "label": option.label} for option in bet.options],
+        "lock_at": _utc_iso(bet.lock_at) if bet.lock_at is not None else None,
+        "deadline": _utc_iso(bet.deadline) if bet.deadline is not None else None,
+        "effective_lock_at": _utc_iso(schedule.effective_lock_at),
+        "effective_deadline": _utc_iso(schedule.deadline),
+        "status": pool.bet_state(bet, now).status.value,
         "created_at": _utc_iso(bet.created_at),
         **({"pick_count": pick_count} if pick_count is not None else {}),
     }

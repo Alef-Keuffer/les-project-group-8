@@ -30,7 +30,7 @@ def create_connection_pool() -> ConnectionPool:
     )
 
 
-def execute(connection: Connection, query: str, params: tuple = ()) -> Cursor[dict[str, Any]]:
+def execute(connection: Connection, query: str, params: tuple | dict = ()) -> Cursor[dict[str, Any]]:
     """Runs `query` on a cursor whose rows are dicts, so repositories read columns by name, not position."""
     return connection.cursor(row_factory=dict_row).execute(query, params)
 

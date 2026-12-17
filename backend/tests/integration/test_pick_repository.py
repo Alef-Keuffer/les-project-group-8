@@ -70,6 +70,44 @@ def test_create_or_replace_saves_nothing_once_picks_lock_or_the_deadline_passes(
     assert saved_answers(observer, locked_bet) == saved_answers(observer, closed_bet) == set()
 
 
+def test_create_or_replace_follows_the_bets_own_lock_while_its_sibling_stays_open(repo, conn, observer, ana, pool_id):
+    locked_bet, (locked_choice, _) = make_bet(observer, pool_id)
+    closed_bet, (closed_choice, _) = make_bet(observer, pool_id)
+    open_bet, (open_choice, _) = make_bet(observer, pool_id)
+    observer.execute("UPDATE bets SET lock_at = now() - interval '1 hour' WHERE id = %s", (locked_bet,))
+    observer.execute("UPDATE bets SET deadline = now() - interval '1 hour' WHERE id = %s", (closed_bet,))
+    now = datetime.now(timezone.utc)
+
+    refused = [
+        repo.create_or_replace(locked_bet, ana, ChoiceAnswer(locked_choice), now),
+        repo.create_or_replace(closed_bet, ana, ChoiceAnswer(closed_choice), now),
+    ]
+    saved = repo.create_or_replace(open_bet, ana, ChoiceAnswer(open_choice), now)
+    conn.commit()
+
+    assert refused == [None, None]
+    assert saved is not None
+    assert saved_answers(observer, locked_bet) == saved_answers(observer, closed_bet) == set()
+    assert saved_answers(observer, open_bet) == {(ana, open_choice, None)}
+
+
+def test_withdraw_follows_the_bets_own_lock(repo, conn, observer, ana, pool_id):
+    bet_id, (choice, _) = make_bet(observer, pool_id)
+    other_bet, (other_choice, _) = make_bet(observer, pool_id)
+    repo.create_or_replace(bet_id, ana, ChoiceAnswer(choice), NOW)
+    repo.create_or_replace(other_bet, ana, ChoiceAnswer(other_choice), NOW)
+    conn.commit()
+    observer.execute("UPDATE bets SET lock_at = now() - interval '1 hour' WHERE id = %s", (bet_id,))
+    now = datetime.now(timezone.utc)
+
+    assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: now) is None
+    assert repo.withdraw_pick(pool_id, other_bet, ana, lambda: now) is True
+    conn.commit()
+
+    assert saved_answers(observer, bet_id) == {(ana, choice, None)}
+    assert saved_answers(observer, other_bet) == set()
+
+
 def test_replacing_keeps_one_pick_with_the_new_answer(repo, conn, observer, ana, pool_id):
     bet_id, (first, second) = make_bet(observer, pool_id)
     created = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), NOW)

@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from tests.acceptance.steps import (
+    BET_KEYS,
     create_bet,
     create_pool,
     iso,
@@ -13,11 +14,6 @@ from tests.acceptance.steps import (
     sign_in,
     stored_pool,
 )
-
-BET_KEYS = {
-    "id", "pool_id", "statement", "answer_type", "presentation", "resolution",
-    "winning_outcome_id", "revealed", "options", "created_at",
-}
 PICK_KEYS = {
     "id", "bet_id", "user_id", "user", "outcome_id", "answer_text", "created_at",
     "former_member", "results_at_reveal",

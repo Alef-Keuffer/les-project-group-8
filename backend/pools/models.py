@@ -26,12 +26,14 @@ from .answers import (
 )
 from .schedule import Phase, Schedule
 from .states import (
+    CLOSED_BET,
     CLOSED_POOL,
+    LOCKED_BET,
     LOCKED_POOL,
+    OPEN_BET,
     OPEN_POOL,
     RESOLVED_BET,
     RESOLVED_POOL,
-    UNRESOLVED_BET,
     BetState,
     PoolState,
     PoolStatus,
@@ -168,6 +170,8 @@ class BetInput:
     answer_type: AnswerType = AnswerType.CHOICE
     options: tuple[str, ...] | None = None
     presentation: BetPresentation | None = None
+    lock_at: datetime | None = None
+    deadline: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -176,6 +180,8 @@ class NewBet:
     options: tuple[str, ...]
     presentation: BetPresentation = BetPresentation.RADIO
     answer_type: AnswerType = AnswerType.CHOICE
+    lock_at: datetime | None = None
+    deadline: datetime | None = None
 
 
 class BetHasPicks(ConflictError):
@@ -190,12 +196,17 @@ class BetHasPicks(ConflictError):
 
 @dataclass(frozen=True)
 class BetChangesInput:
-    """A Bet's changes as a request sends them, checked only for type; None when left out (US50)."""
+    """A Bet's changes as a request sends them, checked only for type; None when left out (US50).
+
+    Its own times can be cleared, so they are `UNSET` when left out and None when sent as null (US47).
+    """
 
     statement: str | None = None
     answer_type: AnswerType | None = None
     options: tuple[str, ...] | None = None
     presentation: BetPresentation | None = None
+    lock_at: datetime | None | _UnsetType = UNSET
+    deadline: datetime | None | _UnsetType = UNSET
 
     @property
     def changes_structure(self) -> bool:
@@ -205,12 +216,17 @@ class BetChangesInput:
 
 @dataclass(frozen=True)
 class BetChanges:
-    """What the Creator changes in a Bet, for the repository to save; None keeps the current value (US50)."""
+    """What the Creator changes in a Bet, for the repository to save; None keeps the current value (US50).
+
+    `lock_at` and `deadline` use `UNSET` to keep their value and None to clear it (US47).
+    """
 
     statement: str | None = None
     answer_type: AnswerType | None = None
     options: tuple[str, ...] | None = None
     presentation: BetPresentation | None = None
+    lock_at: datetime | None | _UnsetType = UNSET
+    deadline: datetime | None | _UnsetType = UNSET
 
     @property
     def changes_structure(self) -> bool:
@@ -232,6 +248,9 @@ class Bet:
     presentation: BetPresentation = BetPresentation.RADIO
     answer_strategy: AnswerStrategy = CHOICE_ANSWER
     resolution: Resolution | None = None
+    # Its own Pick lock and deadline as the Creator set them; None follows the Pool's (US47).
+    lock_at: datetime | None = None
+    deadline: datetime | None = None
 
     @property
     def answer_type(self) -> AnswerType:
@@ -240,10 +259,6 @@ class Bet:
     def parse_answer(self, fields: AnswerInput) -> Answer:
         """Read this Bet's answer from `fields`, or raise ValidationError."""
         return self.answer_strategy.parse_answer(fields, self)
-
-    @property
-    def state(self) -> BetState:
-        return UNRESOLVED_BET if self.resolution is None else RESOLVED_BET
 
     def resolve(self, fields: ResolutionInput, pick_ids: Callable[[], set[str]]) -> "Bet":
         """Return a copy of this Bet resolved by `fields`, or raise ValidationError; this Bet is unchanged.
@@ -273,7 +288,7 @@ class Pool:
     @property
     def can_delete(self) -> bool:
         """True while none of the Pool's Bets is resolved (US52)."""
-        return all(bet.state.can_delete for bet in self.bets)
+        return all(bet.resolution is None for bet in self.bets)
 
     @property
     def schedule(self) -> Schedule:
@@ -282,8 +297,23 @@ class Pool:
     def is_past_deadline(self, now: datetime) -> bool:
         return self.schedule.phase(now) is Phase.CLOSED
 
+    def bet_schedule(self, bet: Bet) -> Schedule:
+        """`bet`'s effective Schedule: its own times, each clamped by the Pool's (ADR 0016).
+
+        Stored as the Creator set them, so moving the Pool's times never rewrites them (US47).
+        """
+        return Schedule(bet.lock_at, bet.deadline or self.deadline).within(self.schedule)
+
+    def bet_state(self, bet: Bet, now: datetime) -> BetState:
+        """What `bet` allows now, derived on every call and never stored (ADR 0016)."""
+        if bet.resolution is not None:
+            return RESOLVED_BET
+        phase = self.bet_schedule(bet).phase(now)
+        return {Phase.OPEN: OPEN_BET, Phase.LOCKED: LOCKED_BET, Phase.CLOSED: CLOSED_BET}[phase]
+
     def bet_deadline(self, bet: Bet) -> datetime:
-        """When `bet` closes. Until US47 gives Bets their own deadlines, it is the Pool's."""
+        """When `bet`'s Picks and Resolution may be revealed. Still the Pool's deadline: #630 moves the
+        reveal, awaiting Resolution and Leaderboard to `bet_schedule`, as #415 moved the Bet's actions."""
         return self.deadline
 
     def bet_closed(self, bet: Bet, now: datetime) -> bool:
@@ -344,7 +374,7 @@ class Pool:
         if by.id != self.creator.id:
             raise ForbiddenError("Only the pool's creator can add bets.")
         self.state(now).require_bet_creation()
-        return new_bet(fields)
+        return new_bet(fields, pool_deadline=self.deadline)
 
     def bet_changes_from(
         self, bet_id: str, fields: BetChangesInput, by: User, now: datetime, has_picks: bool
@@ -354,24 +384,25 @@ class Pool:
         The checks run in this order because it decides the status code of a
         request that breaks several rules: 404, 403, 409, then 400 for a value.
         The body's shape was checked before, when it was read. A resolved Bet
-        needs no check of its own: only a Closed Pool has one, and it refuses first.
+        is closed, so its state refuses it.
         """
         bet = self.find_bet(bet_id)
         if bet is None:
             raise NotFoundError("Bet not found.")
         self._require_editor(by)
-        self.state(now).require_bet_edit(fields.changes_structure)
+        self.bet_state(bet, now).require_edit(fields.changes_structure)
         if has_picks and fields.changes_structure:
             raise BetHasPicks()
+        _validate_bet_times(fields.lock_at, fields.deadline, bet, pool_deadline=self.deadline)
         return _bet_changes(fields, current_type=bet.answer_type)
 
-    def require_bet_deletion(self, bet_id: str, by: User) -> None:
+    def require_bet_deletion(self, bet_id: str, by: User, now: datetime) -> None:
         if by.id != self.creator.id:
             raise ForbiddenError("Only the pool's creator can delete its bets.")
         bet = self.find_bet(bet_id)
         if bet is None:
             raise NotFoundError("Bet not found.")
-        bet.state.require_deletion()
+        self.bet_state(bet, now).require_deletion()
 
     def require_deletion(self, by: User) -> None:
         if by.id != self.creator.id:
@@ -587,8 +618,7 @@ class Pool:
         bet = self.find_bet(bet_id)
         if bet is None:
             raise ValidationError("Field 'bet_id' must be the id of a bet in this pool.")
-        self.state(now).require_pick()
-        bet.state.require_pick()
+        self.bet_state(bet, now).require_pick()
         return bet
 
     def require_pick_withdrawal(self, bet_id: str, by: User, now: datetime) -> None:
@@ -598,8 +628,7 @@ class Pool:
         bet = self.find_bet(bet_id)
         if bet is None:
             raise NotFoundError("Bet not found.")
-        self.state(now).require_pick_withdrawal()
-        bet.state.require_pick_withdrawal()
+        self.bet_state(bet, now).require_pick_withdrawal()
 
     def resolve(
         self, bet_id: str, fields: ResolutionInput, by: User, pick_ids: Callable[[], set[str]], now: datetime
@@ -614,8 +643,7 @@ class Pool:
             raise NotFoundError("Bet not found.")
         if by.id != self.decider.id:
             raise ForbiddenError("Only the pool's decider can resolve its bets.")
-        bet.state.require_resolution()
-        self.state(now).require_resolution()
+        self.bet_state(bet, now).require_resolution()
         return bet.resolve(fields, pick_ids)
 
 
@@ -677,10 +705,39 @@ def _future_deadline(deadline: datetime | None, now: datetime) -> datetime:
     return deadline
 
 
-def new_bet(fields: BetInput) -> NewBet:
+def new_bet(fields: BetInput, pool_deadline: datetime) -> NewBet:
     statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
     options, presentation = _answer_fields(fields.answer_type, fields.options, fields.presentation)
-    return NewBet(statement=statement, options=options, presentation=presentation, answer_type=fields.answer_type)
+    _validate_bet_times(fields.lock_at, fields.deadline, None, pool_deadline=pool_deadline)
+    return NewBet(
+        statement=statement,
+        options=options,
+        presentation=presentation,
+        answer_type=fields.answer_type,
+        lock_at=fields.lock_at,
+        deadline=fields.deadline,
+    )
+
+
+def _validate_bet_times(
+    lock_at: datetime | None | _UnsetType,
+    deadline: datetime | None | _UnsetType,
+    bet: Bet | None,
+    pool_deadline: datetime,
+) -> None:
+    """A Bet's own times as they will be saved: no later than the Pool's deadline, its lock no later
+    than its deadline (US47). A time left `UNSET` keeps `bet`'s stored value, which is checked only
+    against the other: the Pool's times may have moved since it was saved (grilling Q9)."""
+    if isinstance(deadline, datetime) and deadline > pool_deadline:
+        raise ValidationError("Field 'deadline' must be no later than the pool's deadline.")
+    new_lock = bet.lock_at if lock_at is UNSET and bet is not None else lock_at
+    new_deadline = bet.deadline if deadline is UNSET and bet is not None else deadline
+    if not isinstance(new_lock, datetime):
+        return
+    if isinstance(new_deadline, datetime) and new_lock > new_deadline:
+        raise ValidationError("Field 'lock_at' must be no later than the bet's deadline.")
+    if lock_at is not UNSET and new_lock > pool_deadline:
+        raise ValidationError("Field 'lock_at' must be no later than the bet's deadline.")
 
 
 def _bet_changes(fields: BetChangesInput, current_type: AnswerType) -> BetChanges:
@@ -699,7 +756,12 @@ def _bet_changes(fields: BetChangesInput, current_type: AnswerType) -> BetChange
         options = _options(fields.options) if fields.options is not None else None
         presentation = fields.presentation
     return BetChanges(
-        statement=statement, answer_type=fields.answer_type, options=options, presentation=presentation
+        statement=statement,
+        answer_type=fields.answer_type,
+        options=options,
+        presentation=presentation,
+        lock_at=fields.lock_at,
+        deadline=fields.deadline,
     )
 
 

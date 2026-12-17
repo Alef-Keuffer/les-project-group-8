@@ -17,6 +17,10 @@ from .models import Pick
 # Read from `p` (picks, or rows returned by a write) joined to `u` (users).
 _PICK_COLUMNS = "p.id, p.bet_id, p.user_id, p.outcome_id, p.answer_text, p.created_at, u.name"
 
+# A Bet whose Picks are still open at the one parameter: before its effective Pick lock, each of
+# its own times clamped by its Pool's (ADR 0016). From `b` (bets) joined to `pl` (pools).
+_BET_OPEN_AT = "%s < LEAST(b.lock_at, b.deadline, pl.lock_at, pl.deadline)"
+
 
 class PostgresPickRepository:
     def __init__(self, get_connection: Callable[[], Connection]):
@@ -94,29 +98,29 @@ class PostgresPickRepository:
         # this request waits, even if the Bet was open when it arrived.
         if execute(
             connection,
-            "SELECT 1 FROM pools WHERE id = %s AND %s < COALESCE(lock_at, deadline)",
-            (pool_id, clock()),
+            f"SELECT 1 FROM bets b JOIN pools pl ON pl.id = b.pool_id WHERE b.id = %s AND {_BET_OPEN_AT}",
+            (bet_id, clock()),
         ).fetchone() is None:
             return None
         return pick is not None and bool(self.delete_user_picks((bet_id,), user_id))
 
     def create_or_replace(self, bet_id: str, user_id: str, answer: Answer, now: datetime) -> Pick | None:
-        """Save the Pick only while its Pool accepts Picks and the answer still fits its Bet."""
+        """Save the Pick only while its Bet accepts Picks and the answer still fits it."""
         connection = self._get_connection()
         answer_type, outcome_id, answer_text = _answer_columns(answer)
-        # Match Pool deletion's lock order. The shared locks also wait for a change to the lock
-        # time, deadline, answer type, or Resolution, and keep both rows stable until commit.
+        # Match Pool deletion's lock order. The shared locks also wait for a change to the Pool's
+        # or the Bet's times, the answer type, or a Resolution, and keep both rows stable until commit.
         if execute(
             connection,
-            "SELECT 1 FROM pools WHERE id = (SELECT pool_id FROM bets WHERE id = %s)"
-            " AND %s < COALESCE(lock_at, deadline) FOR SHARE",
-            (bet_id, now),
+            "SELECT 1 FROM pools WHERE id = (SELECT pool_id FROM bets WHERE id = %s) FOR SHARE",
+            (bet_id,),
         ).fetchone() is None:
             return None
         if execute(
             connection,
-            "SELECT 1 FROM bets WHERE id = %s AND answer_type = %s AND NOT resolved FOR SHARE",
-            (bet_id, answer_type),
+            "SELECT 1 FROM bets b JOIN pools pl ON pl.id = b.pool_id"
+            f" WHERE b.id = %s AND b.answer_type = %s AND NOT b.resolved AND {_BET_OPEN_AT} FOR SHARE OF b",
+            (bet_id, answer_type, now),
         ).fetchone() is None:
             return None
         # A statement of its own sees Outcomes an edit replaced while the Bet lock was awaited.
