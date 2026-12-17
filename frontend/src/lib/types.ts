@@ -239,6 +239,15 @@ export interface UpdateBetInput {
 /** The body of a saved Pick: an Outcome for choice Bets, free text for text Bets. */
 export type PickAnswer = { outcome_id: string } | { answer_text: string };
 
+/** Path parameters for `DELETE /pools/{pool_id}/bets/{bet_id}/picks/me` (US56). */
+export interface WithdrawPickParams {
+	pool_id: string;
+	bet_id: string;
+}
+
+/** A successful withdrawal returns 204 with an empty body. */
+export type WithdrawPickResponse = void;
+
 export type Judgements = Record<string, boolean>;
 export type ResolveBetInput = { winning_outcome_id: string } | { judgements: Judgements };
 
