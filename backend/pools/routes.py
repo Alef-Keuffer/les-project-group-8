@@ -100,7 +100,21 @@ def create_pools_blueprint(
     @blueprint.patch("/bets/<bet_id>")
     @login_required
     def update_bet(bet_id, current_user: User):
-        bet = service.update_bet(bet_id, request.get_json(silent=True), editor=current_user)
+        return _bet_response(service.update_bet(bet_id, request.get_json(silent=True), editor=current_user), current_user)
+
+    @blueprint.post("/bets/<bet_id>/lock")
+    @login_required
+    def lock_bet(bet_id, current_user: User):
+        _require_empty_body()
+        return _bet_response(service.lock_bet(bet_id, creator=current_user), current_user)
+
+    @blueprint.post("/bets/<bet_id>/close")
+    @login_required
+    def close_bet(bet_id, current_user: User):
+        _require_empty_body()
+        return _bet_response(service.close_bet(bet_id, creator=current_user), current_user)
+
+    def _bet_response(bet, current_user: User):
         pool = service.get_pool(bet.pool_id)
         counts = service.pick_counts_for_creator(pool, current_user.id)
         return jsonify(bet_to_json(pool, bet, clock(), current_user.id, pick_count=counts.get(bet.id, 0)))

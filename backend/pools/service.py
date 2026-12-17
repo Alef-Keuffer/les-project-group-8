@@ -87,16 +87,29 @@ class PoolService:
     def update_bet(self, bet_id, payload, editor: User) -> Bet:
         """Edit a Bet while it is open (US50); with Picks only statement and presentation change."""
         fields = parse_bet_changes(payload)
+        return self._save_bet(
+            bet_id,
+            lambda pool, bet_id, now: pool.bet_changes_from(
+                bet_id, fields, by=editor, now=now, has_picks=self._has_picks(pool, bet_id)
+            ),
+        )
+
+    def lock_bet(self, bet_id, creator: User) -> Bet:
+        """Lock picks now on one Bet (US47): its own `lock_at` becomes `now`; the Pool's other Bets stay open."""
+        return self._save_bet(bet_id, lambda pool, bet_id, now: pool.lock_bet(bet_id, by=creator, now=now))
+
+    def close_bet(self, bet_id, creator: User) -> Bet:
+        """Close picking now on one Bet (US47): its own deadline becomes `now`; the Pool's other Bets stay open."""
+        return self._save_bet(bet_id, lambda pool, bet_id, now: pool.close_bet(bet_id, by=creator, now=now))
+
+    def _save_bet(self, bet_id, decide) -> Bet:
+        """Save what `decide(pool, bet_id, now)` returns, or say why the Bet now refuses it."""
         bet_id = require_uuid(bet_id, "Bet not found.")
         pool, now = self._pool_for_bet(bet_id), self._clock()
-        changes = pool.bet_changes_from(bet_id, fields, by=editor, now=now, has_picks=self._has_picks(pool, bet_id))
-        saved = self._repository.update_bet(pool.id, bet_id, changes, now)
+        saved = self._repository.update_bet(pool.id, bet_id, decide(pool, bet_id, now), now)
         if saved is None:
             # A Pick, a Resolution or the deadline came after the Pool was read: say which.
-            current_pool = self._pool_for_bet(bet_id)
-            current_pool.bet_changes_from(
-                bet_id, fields, by=editor, now=self._clock(), has_picks=self._has_picks(current_pool, bet_id)
-            )
+            decide(self._pool_for_bet(bet_id), bet_id, self._clock())
             raise ConflictError("This bet changed while it was being edited. Try again.")
         return saved
 

@@ -31,6 +31,13 @@ class BetClosed(ConflictError):
         super().__init__("Closed bets cannot be edited.")
 
 
+class BetClosedForever(ConflictError):
+    """A Bet was to lock or close now after its deadline: a closed Bet never reopens (US47)."""
+
+    def __init__(self) -> None:
+        super().__init__("This bet is closed, and a closed bet never reopens.")
+
+
 class PoolState(ABC):
     @property
     @abstractmethod
@@ -150,6 +157,14 @@ class BetState(ABC):
     def require_edit(self, changes_structure: bool) -> None:
         """The Creator edits a Bet, and moves its times, until it closes (US50, US47)."""
 
+    @abstractmethod
+    def require_lock_now(self) -> None:
+        """Lock picks now applies only while the Bet is open (US47)."""
+
+    @abstractmethod
+    def require_close_now(self) -> None:
+        """Close picking now applies only before the Bet's deadline (US47)."""
+
     def require_deletion(self) -> None:
         pass
 
@@ -169,6 +184,12 @@ class OpenBetState(BetState):
     def require_edit(self, changes_structure: bool) -> None:
         pass
 
+    def require_lock_now(self) -> None:
+        pass
+
+    def require_close_now(self) -> None:
+        pass
+
 
 class LockedBetState(BetState):
     status = BetStatus.LOCKED
@@ -186,6 +207,12 @@ class LockedBetState(BetState):
         if changes_structure:
             raise ConflictError("Outcomes and answer type cannot be changed while picks are locked.")
 
+    def require_lock_now(self) -> None:
+        raise ConflictError("Picks are already locked for this bet.")
+
+    def require_close_now(self) -> None:
+        pass
+
 
 class ClosedBetState(BetState):
     status = BetStatus.CLOSED
@@ -201,6 +228,12 @@ class ClosedBetState(BetState):
 
     def require_edit(self, changes_structure: bool) -> None:
         raise BetClosed()
+
+    def require_lock_now(self) -> None:
+        raise BetClosedForever()
+
+    def require_close_now(self) -> None:
+        raise BetClosedForever()
 
 
 class ResolvedBetState(ClosedBetState):

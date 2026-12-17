@@ -432,6 +432,21 @@ def test_update_bet_keeps_structure_once_the_pool_locks(repo, conn, observer, an
     assert [outcome_id for outcome_id, _ in saved_outcomes(observer, bet_id)] == [first, second]
 
 
+def test_update_bet_locks_now_only_before_the_bets_effective_lock(repo, conn, observer, ana):
+    pool_id = make_pool(observer, ana)
+    open_id, _ = make_bet(observer, pool_id)
+    locked_id, _ = make_bet(observer, pool_id)
+    now = datetime.now(timezone.utc)
+    observer.execute("UPDATE bets SET lock_at = %s WHERE id = %s", (now, locked_id))
+
+    saved = repo.update_bet(pool_id, open_id, BetChanges(lock_at=now, require_unlocked=True), now)
+    refused = repo.update_bet(pool_id, locked_id, BetChanges(lock_at=now, require_unlocked=True), now)
+    conn.commit()
+
+    assert saved.lock_at == now
+    assert refused is None
+
+
 def saved_times(observer, bet_id: str) -> tuple:
     return observer.execute("SELECT lock_at, deadline FROM bets WHERE id = %s", (bet_id,)).fetchone()
 

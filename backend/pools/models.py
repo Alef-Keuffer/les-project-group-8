@@ -227,6 +227,8 @@ class BetChanges:
     presentation: BetPresentation | None = None
     lock_at: datetime | None | _UnsetType = UNSET
     deadline: datetime | None | _UnsetType = UNSET
+    # Saved only before the Bet's effective Pick lock, as "Lock picks now" needs (US47).
+    require_unlocked: bool = False
 
     @property
     def changes_structure(self) -> bool:
@@ -390,15 +392,40 @@ class Pool:
         The body's shape was checked before, when it was read. A resolved Bet
         is closed, so its state refuses it.
         """
-        bet = self.find_bet(bet_id)
-        if bet is None:
-            raise NotFoundError("Bet not found.")
-        self._require_editor(by)
+        bet = self._editable_bet(bet_id, by)
         self.bet_state(bet, now).require_edit(fields.changes_structure)
         if has_picks and fields.changes_structure:
             raise BetHasPicks()
         _validate_bet_times(fields.lock_at, fields.deadline, bet, pool_deadline=self.deadline)
         return _bet_changes(fields, current_type=bet.answer_type)
+
+    def lock_bet(self, bet_id: str, by: User, now: datetime) -> BetChanges:
+        """Return one Bet's own lock moved to `now`, for the repository to save (US47).
+
+        Only that Bet locks; any planned lock time of its own is lost, as with the Pool's (ADR 0009).
+        """
+        bet = self._editable_bet(bet_id, by)
+        self.bet_state(bet, now).require_lock_now()
+        return BetChanges(lock_at=now, require_unlocked=True)
+
+    def close_bet(self, bet_id: str, by: User, now: datetime) -> BetChanges:
+        """Return one Bet's own deadline moved to `now`, for the repository to save (US47).
+
+        A future lock of its own is cleared so its lock stays no later than its deadline.
+        """
+        bet = self._editable_bet(bet_id, by)
+        self.bet_state(bet, now).require_close_now()
+        if bet.lock_at is not None and bet.lock_at > now:
+            return BetChanges(deadline=now, lock_at=None)
+        return BetChanges(deadline=now)
+
+    def _editable_bet(self, bet_id: str, by: User) -> Bet:
+        """The Bet the Creator acts on; 404 before 403, as when editing it."""
+        bet = self.find_bet(bet_id)
+        if bet is None:
+            raise NotFoundError("Bet not found.")
+        self._require_editor(by)
+        return bet
 
     def require_bet_deletion(self, bet_id: str, by: User, now: datetime) -> None:
         if by.id != self.creator.id:

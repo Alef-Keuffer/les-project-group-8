@@ -326,9 +326,9 @@ class FakePoolRepository:
         phase = pool.bet_schedule(bet).phase(now)
         if phase is Phase.CLOSED:
             return None
-        if changes.changes_structure and (
-            phase is Phase.LOCKED or any(pick.bet_id == bet_id for pick in self.picks.values())
-        ):
+        if (changes.changes_structure or changes.require_unlocked) and phase is Phase.LOCKED:
+            return None
+        if changes.changes_structure and any(pick.bet_id == bet_id for pick in self.picks.values()):
             return None
         lock_at = bet.lock_at if changes.lock_at is UNSET else changes.lock_at
         deadline = bet.deadline if changes.deadline is UNSET else changes.deadline

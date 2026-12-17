@@ -264,6 +264,114 @@ def test_moving_the_pool_deadline_earlier_clamps_a_bet_without_rewriting_it(clie
     assert _stored_bet(client, pool, bet, ana)["status"] == "CLOSED"
 
 
+def _now_button(client, bet, headers, action: str):
+    return client.post(f"/api/bets/{bet['id']}/{action}", headers=headers)
+
+
+@pytest.mark.ac("47.6")
+def test_lock_picks_now_locks_only_that_bet(client, derby, now):
+    # Given an open Bet with a later lock of its own, and another Bet
+    pool, ana, bruno = derby
+    bet = _bet(client, pool, ana, lock_at=now + timedelta(days=1))
+    other = _bet(client, pool, ana)
+
+    # When I click "Lock picks now" on its card
+    response = _now_button(client, bet, ana, "lock")
+
+    # Then only that Bet locks, in the OpenAPI Bet shape
+    assert response.status_code == 200
+    body = response.get_json()
+    assert set(body) == BET_KEYS | {"pick_count"}
+    assert (body["lock_at"], body["effective_lock_at"], body["status"]) == (iso(now), iso(now), "LOCKED")
+    assert _pick(client, pool, bet, bruno).get_json() == {"error": "Picks are locked for this bet."}
+    assert _pick(client, pool, other, bruno).status_code == 201
+    assert _stored_bet(client, pool, other, ana)["status"] == "OPEN"
+
+
+@pytest.mark.ac("47.6")
+def test_close_picking_now_closes_only_that_bet(client, derby, now):
+    # Given an open Bet with a later lock and deadline of its own, and another Bet
+    pool, ana, bruno = derby
+    bet = _bet(client, pool, ana, lock_at=now + timedelta(days=1), deadline=now + timedelta(days=2))
+    other = _bet(client, pool, ana)
+
+    # When I click "Close picking now" on its card
+    response = _now_button(client, bet, ana, "close")
+
+    # Then only that Bet closes, its planned lock cleared, and the Creator can resolve it
+    assert response.status_code == 200
+    body = response.get_json()
+    assert set(body) == BET_KEYS | {"pick_count"}
+    expected = {"lock_at": None, "deadline": iso(now), "effective_deadline": iso(now), "status": "CLOSED"}
+    assert {key: body[key] for key in expected} == expected
+    assert _resolve(client, pool, bet, ana).status_code == 200
+    assert _pick(client, pool, other, bruno).status_code == 201
+    assert _stored_bet(client, pool, other, ana)["status"] == "OPEN"
+
+
+@pytest.mark.ac("47.6")
+def test_close_picking_now_closes_a_locked_bet_and_keeps_its_passed_lock(client, derby, clock, now):
+    pool, ana, _ = derby
+    bet = _bet(client, pool, ana, lock_at=now + timedelta(hours=1))
+    clock.now = now + timedelta(hours=2)
+
+    body = _now_button(client, bet, ana, "close").get_json()
+
+    assert (body["lock_at"], body["deadline"], body["status"]) == (
+        iso(now + timedelta(hours=1)), iso(now + timedelta(hours=2)), "CLOSED"
+    )
+
+
+@pytest.mark.ac("47.6")
+@pytest.mark.parametrize("action", ["lock", "close"])
+def test_only_the_creator_presses_a_bets_now_buttons(client, derby, action):
+    pool, ana, bruno = derby
+    bet = _bet(client, pool, ana)
+
+    response = _now_button(client, bet, bruno, action)
+
+    assert response.status_code == 403
+    assert response.get_json() == {"error": "Only the pool's creator can edit the pool."}
+    assert _stored_bet(client, pool, bet, ana)["status"] == "OPEN"
+
+
+@pytest.mark.ac("47.6")
+@pytest.mark.parametrize(
+    "action, times, later, message",
+    [
+        ("lock", {"lock_at": 1}, 2, "Picks are already locked for this bet."),
+        ("lock", {"deadline": 1}, 2, "This bet is closed, and a closed bet never reopens."),
+        ("close", {"deadline": 1}, 2, "This bet is closed, and a closed bet never reopens."),
+    ],
+)
+def test_a_bet_already_locked_or_closed_refuses_its_now_buttons(client, derby, clock, now, action, times, later, message):
+    # Given a Bet past its own lock or deadline
+    pool, ana, _ = derby
+    bet = _bet(client, pool, ana, **{key: now + timedelta(hours=hours) for key, hours in times.items()})
+    clock.now = now + timedelta(hours=later)
+
+    # When I press a "now" button it no longer applies to, it is refused as the Pool's are, and nothing changes
+    response = _now_button(client, bet, ana, action)
+
+    assert response.status_code == 409
+    assert response.get_json() == {"error": message}
+    stored = _stored_bet(client, pool, bet, ana)
+    assert (stored["lock_at"], stored["deadline"]) == (bet["lock_at"], bet["deadline"])
+
+
+@pytest.mark.ac("47.6")
+def test_a_bets_now_buttons_take_an_empty_body_and_a_known_bet(client, derby):
+    pool, ana, _ = derby
+    bet = _bet(client, pool, ana)
+
+    with_body = client.post(f"/api/bets/{bet['id']}/lock", json={"lock_at": None}, headers=ana)
+    unknown = client.post("/api/bets/00000000-0000-0000-0000-000000000000/close", headers=ana)
+
+    assert with_body.status_code == 400
+    assert unknown.status_code == 404
+    assert unknown.get_json() == {"error": "Bet not found."}
+
+
 @pytest.mark.ac("47.7")
 def test_creator_moves_and_clears_bet_times_before_its_deadline_even_once_locked(client, derby, clock, now):
     # Given my Bet before its deadline, already locked

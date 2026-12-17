@@ -379,7 +379,8 @@ class PostgresPoolRepository:
         """Save the fields `changes` sets and return the Bet, or None if it no longer accepts them (US50).
 
         Saved only before the Bet's effective deadline and while it is unresolved. Outcomes and
-        answer type can change only before its effective Pick lock and while it has no Picks.
+        answer type can change only before its effective Pick lock and while it has no Picks, and
+        `require_unlocked` changes too.
         Its own times are saved only while they stay no later than the Pool's stored deadline,
         and its lock no later than its deadline (US47).
         """
@@ -396,7 +397,7 @@ class PostgresPoolRepository:
             f"SELECT 1 FROM bets b JOIN pools p ON p.id = b.pool_id"
             f" WHERE b.id = %(bet_id)s AND b.pool_id = %(pool_id)s AND NOT b.resolved"
             f" AND %(now)s < {_BET_DEADLINE}"
-            f" AND (NOT %(structure)s OR %(now)s < {_BET_LOCK})"
+            f" AND (NOT (%(structure)s OR %(unlocked)s) OR %(now)s < {_BET_LOCK})"
             f" AND (NOT %(set_deadline)s OR %(deadline)s::timestamptz IS NULL OR %(deadline)s <= p.deadline)"
             f" AND (NOT %(set_lock)s OR %(lock_at)s::timestamptz IS NULL OR %(lock_at)s <= p.deadline)"
             f" AND ({new_lock} IS NULL OR {new_deadline} IS NULL OR {new_lock} <= {new_deadline})"
@@ -406,6 +407,7 @@ class PostgresPoolRepository:
                 "pool_id": pool_id,
                 "now": now,
                 "structure": changes.changes_structure,
+                "unlocked": changes.require_unlocked,
                 "set_lock": set_lock,
                 "lock_at": changes.lock_at if set_lock else None,
                 "set_deadline": set_deadline,
