@@ -60,7 +60,8 @@ def release_body(report, ref, sha, run_url, repo, increment=""):
         lines += [f"Claim: https://github.com/{repo}/blob/{ref}/docs/iterations/{n}/CLAIM.md", ""]
         if n.isdigit() and int(n) > 0:
             lines += [f"Changes since iteration {int(n) - 1}: https://github.com/{repo}/compare/iter-{int(n) - 1}...{ref}", ""]
-    lines += ([increment] if increment else []) + [render_markdown(report), "## Story index", "",
+    # The increment block already gives the MVP headline and per-outcome table, so the matrix keeps only the story status.
+    lines += ([increment] if increment else []) + [render_markdown(report, headline=not increment), "## Story index", "",
              "| Story | Title | Epic | Outcome | Status | Issue |", "| --- | --- | --- | --- | --- | --- |"]
     for story in report["stories"]:
         fields = story["frontmatter"]

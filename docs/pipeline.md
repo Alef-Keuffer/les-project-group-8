@@ -144,7 +144,7 @@ Each directory holds:
 
 | File | Content |
 | --- | --- |
-| `views.md` | The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite's results run and commit, then the Product Increment, the MVP progress, the matrix, the story index and the epic map. |
+| `views.md` | The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite's results run and commit, then the Product Increment, the matrix with each story's status (the MVP progress instead when there is no Product Increment), the story index and the epic map. |
 | `traceability.json` | The [JSON output](#the-json-output). Also a Release asset. |
 | `badge.svg` | MVP progress, "N of M stories" or "not available". Also a Release asset. The claim embeds it from Pages ([evaluation](evaluation.md#rules-that-cap-scores)). |
 | `increment.md` | The [Product Increment](#product-increment): the MVP progress block, then "Delivered in `<ref>`". |
@@ -170,15 +170,17 @@ otherwise the open one with the highest number. Each row has:
 
 It reads the board, the sub-issues and the gallery through `gh` with
 `PROJECT_TOKEN`. Without the token, or when GitHub cannot be read, the table
-says it is not available; the block still shows.
+says it is not available; the block still shows. Status is derived against the
+open board, so a tag republished after its board closed shows its still-open
+stories as `Later`.
 
 Only the review verdict is hand-written: one of "accept", "accept with debt" or
 "a different product" ([evaluation](evaluation.md#6-product-increment-bound)),
 with its reason, in the "Product Increment" section of
 `docs/iterations/N/CLAIM.md`. That section embeds the badge, which quotes the
-overall figure, and links it to
-`https://mesw-les-2627.github.io/les-project-group-8/iter-N/increment.md`,
-which holds the block and the generated table. It repeats nothing the table
+overall figure, and links it to the Release's "Product Increment" heading,
+`https://github.com/MESW-LES-2627/les-project-group-8/releases/tag/iter-N#product-increment`,
+where the block and the generated table render. It repeats nothing the table
 holds.
 
 ## Ruleset

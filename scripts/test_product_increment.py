@@ -169,6 +169,25 @@ class FetchTest(unittest.TestCase):
         self.assertIn("::warning::", warnings)
         self.assertIn("Bad credentials", warnings)
 
+    def test_a_missing_issue_drops_its_row_and_keeps_the_others(self):
+        body = json.loads(self.answer({"i1": None, "i2": gh_issue([27])})[0])
+        body["errors"] = [{"type": "NOT_FOUND", "message": "Could not resolve to an Issue with the number of 1."}]
+        board, warnings = self.fetch_board(4, [(json.dumps(body), 1)])
+        self.assertEqual((board["issues"], list(board["debt"])), (["2"], ["2"]))
+        self.assertEqual(warnings.count("::warning::"), 1)
+        self.assertIn("Could not resolve to an Issue with the number of 1.", warnings)
+
+    def test_no_story_issues_still_reads_the_board(self):
+        calls = []
+
+        def run(args, **_):
+            calls.append(args[-1])
+            return CompletedProcess(args, 0, self.answer({"id": "R_1"})[0], "")
+        with mock.patch("product_increment.subprocess.run", side_effect=run):
+            board = fetch_board([], "o/r", 4)
+        self.assertIn('repository(owner: "o", name: "r") { id }', calls[0])
+        self.assertEqual((board["board"], board["issues"], board["debt"]), ("Group 8 — Iteration 4", [], {}))
+
     def test_the_gallery_is_pinned_to_the_screenshots_commit(self):
         names = json.dumps([{"name": "README.md"}, {"name": "US1.gif"}, {"name": "US46.gif"}])
         with mock.patch("product_increment.subprocess.run", side_effect=respond((GALLERY_SHA + "\n", 0), (names, 0))):

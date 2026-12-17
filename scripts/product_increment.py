@@ -42,15 +42,24 @@ def fetch_board(numbers, repo, iteration):
         "projectItems(first: 20, includeArchived: false) { nodes { project { number } } } "
         "subIssues(first: 50) { nodes { number title state labels(first: 20) { nodes { name } } } }"
     )
-    issues = " ".join(f"i{n}: issue(number: {int(n)}) {{ {fields} }}" for n in numbers)
+    # `id` keeps the selection valid when there are no story issues; it is skipped below.
+    issues = " ".join(["id"] + [f"i{n}: issue(number: {int(n)}) {{ {fields} }}" for n in numbers])
     query = (
         f'query {{ organization(login: "{owner}") {{ projectsV2(first: 100) {{ nodes {{ number title closed url }} }} }} '
         f'repository(owner: "{owner}", name: "{name}") {{ {issues} }} }}'
     )
-    body = gh("api", "graphql", "-f", f"query={query}")
-    data = (body or {}).get("data") or {}
+    # gh exits 1 on any partial error, such as one missing issue: keep the data it read and warn about the rest.
+    out = subprocess.run(["gh", "api", "graphql", "-f", f"query={query}"], capture_output=True, text=True)
+    try:
+        body = json.loads(out.stdout)
+    except json.JSONDecodeError:
+        body = {}
+    for error in body.get("errors") or []:
+        warn(f"Reading the story issues: {error.get('message', error)}")
+    data = body.get("data") or {}
     if not data.get("organization") or not data.get("repository"):
-        warn("Could not read the iteration board, so the Delivered table is not available.")
+        reason = body.get("message") or out.stderr.strip() or f"gh exited {out.returncode}"
+        warn(f"Could not read the iteration board, so the Delivered table is not available: {reason}")
         return None
     boards = [p for p in data["organization"]["projectsV2"]["nodes"] if p and p["title"].startswith(ITERATION_PROJECT)]
     if iteration is None:
@@ -61,7 +70,7 @@ def fetch_board(numbers, repo, iteration):
         warn(f"No {ITERATION_PROJECT} {iteration or ''} board found, so the Delivered table is not available.")
         return None
     board = max(boards, key=lambda p: p["number"])
-    found = {alias[1:]: item for alias, item in data["repository"].items() if item}
+    found = {alias[1:]: item for alias, item in data["repository"].items() if alias != "id" and item}
     return {
         "board": board["title"],
         "url": board["url"],

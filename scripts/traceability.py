@@ -382,20 +382,24 @@ def stories_count(tally):
     return f"{tally['done']} of {tally['total']} stories"
 
 
-def render_progress(report):
-    """The MVP progress block: overall and per outcome as "N of M stories", then each story's derived status."""
+def render_progress(report, headline=True):
+    """The MVP progress block: overall and per outcome as "N of M stories", then each story's derived status.
+    Without headline, only the story status: the Product Increment already shows the rest."""
     unknown = [story["id"] for story in report["stories"] if story["status"] == UNKNOWN]
     overall = report["progress"]["overall"]
-    headline = (
-        f"MVP progress: {stories_count(overall)} Done." if report["progress"]["available"] else
-        f"MVP progress is not available: the issue states of {overall['unknown']} stories could not be read."
-    )
-    lines = ["## MVP progress", "", headline, ""]
+    lines = []
+    if headline:
+        lines += ["## MVP progress", "", (
+            f"MVP progress: {stories_count(overall)} Done." if report["progress"]["available"] else
+            f"MVP progress is not available: the issue states of {overall['unknown']} stories could not be read."
+        ), ""]
     if unknown:
         lines += [f"Status unknown, issue not read: {', '.join(unknown)}.", ""]
-    lines += ["| Outcome | Done |", "| --- | --- |"]
-    lines += [f"| {outcome} | {stories_count(tally)} |" for outcome, tally in report["progress"]["outcomes"].items()]
-    lines += ["", "<details><summary>Story status</summary>", "", "| Story | Title | Outcome | Status |", "| --- | --- | --- | --- |"]
+    if headline:
+        lines += ["| Outcome | Done |", "| --- | --- |"]
+        lines += [f"| {outcome} | {stories_count(tally)} |" for outcome, tally in report["progress"]["outcomes"].items()]
+        lines += [""]
+    lines += ["<details><summary>Story status</summary>", "", "| Story | Title | Outcome | Status |", "| --- | --- | --- | --- |"]
     for story in report["stories"]:
         title = story["title"].replace("|", "\\|")
         outcome = story["frontmatter"].get("outcome", "")
@@ -404,12 +408,12 @@ def render_progress(report):
     return lines + ["", "</details>", ""]
 
 
-def render_markdown(report):
+def render_markdown(report, headline=True):
     live = [(story, ac) for story in report["stories"] for ac in story["acs"] if ac["live"]]
     tested = sum(1 for _, ac in live if ac["tests"])
     manual = sum(1 for gap in report["gaps"] if gap["manual"])
     missing = [suite for suite in SUITES if suite not in report["junit"]]
-    lines = render_progress(report) + ["## AC-to-test matrix", ""]
+    lines = render_progress(report, headline) + ["## AC-to-test matrix", ""]
     lines.append(
         f"{tested} of {len(live)} acceptance criteria have an automated test; "
         f"{len(report['gaps'])} are gaps, {manual} of them checked by hand."
