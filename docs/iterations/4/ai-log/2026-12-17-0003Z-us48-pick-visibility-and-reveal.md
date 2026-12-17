@@ -15,3 +15,11 @@
 - **Outcome:** Addressed the follow-up on [PR #563](https://github.com/MESW-LES-2627/les-project-group-8/pull/563). Create and Edit Pool explain that a scheduled reveal does not show Picks while a Bet is still open. Visitors can see revealed Picks in listed Pools. The write guard uses the proposed deadline when evaluating the reveal rule and checks the cutoff after taking the Pool row lock.
 - **Delegated:** Codex made the frontend, API and repository changes, updated the contract, and added coverage for the warning, anonymous access and the deadline boundary.
 - **How we checked:** The frontend build and type check passed, as did 435 frontend tests, 473 HTTP acceptance tests, 98 PostgreSQL integration tests and five import contracts. Playwright passed 28 of 29 targeted cases in the parallel run. The case that timed out passed in isolation. Both desktop showcase tests passed on a fresh database.
+
+## Staging and CI follow-up
+
+- **Who:** João Cerqueira.
+- **Tools:** OpenAI Codex (GPT-6).
+- **Outcome:** Updated PR #563 from staging after #557 and #558 landed. CI had failed because a text-Bet test still expected revealed answers to be hidden from logged-out readers.
+- **Delegated:** Codex kept both story recordings, switched US48 setup to confirmed Accounts, and updated the test to check that guests see revealed answers and only see judgements after Resolution.
+- **How we checked:** All 22 targeted Playwright tests passed with email confirmation enabled, including the failing text-Bet scenario. The 437 frontend tests, frontend build and 98 PostgreSQL integration tests also passed.

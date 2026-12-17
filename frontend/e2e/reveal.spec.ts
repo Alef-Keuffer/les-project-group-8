@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import {
 	addBet,
 	backToPool,
@@ -14,14 +14,14 @@ import {
 	setRevealAt,
 	WINNER
 } from './pool.ts';
-import { seedPool, seedUser } from './seed.ts';
+import { logInAsNewUser, seedPool, seedUser } from './seed.ts';
 
 // US48: Pick visibility and reveal (ADR 0009).
 test.use({ timezoneId: 'UTC' });
 
 async function person(browser: Browser): Promise<{ page: Page; name: string; email: string }> {
 	const page = await (await browser.newContext()).newPage();
-	return { page, ...(await signUp(page)) };
+	return { page, ...(await logInAsNewUser(page)) };
 }
 
 async function open(page: Page, path: string): Promise<void> {
@@ -35,7 +35,7 @@ test('48.1 the Creator chooses Pick visibility on create and Edit Pool, and read
 	page,
 	browser
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const path = await createPool(page, `Set reveal ${crypto.randomUUID().slice(0, 8)}`, '', {
 		pickVisibility: 'at_reveal_time',
 		revealAt: '2030-06-15T13:30'
@@ -64,7 +64,7 @@ test('48.1 the Creator chooses Pick visibility on create and Edit Pool, and read
 });
 
 test('48.2 with visibility always, a Pick is public at once', async ({ page, browser }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const path = await createPool(page, `Always ${crypto.randomUUID().slice(0, 8)}`, '', {
 		pickVisibility: 'always'
 	});
@@ -79,7 +79,7 @@ test('48.2 with visibility always, a Pick is public at once', async ({ page, bro
 });
 
 test('48.3 by default Picks reveal at the Bet’s deadline', async ({ page, browser }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const path = await createPool(page, `Default ${crypto.randomUUID().slice(0, 8)}`, '');
 	await expect(visibilityText(page, "at the bet's deadline")).toBeVisible();
 	await addBet(page, WINNER);
@@ -110,7 +110,7 @@ test('48.4, 48.7, 48.8 and 48.9 a closed Bet waits for the reveal; the Member se
 	page,
 	browser
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const path = await createPool(page, `Hidden ${crypto.randomUUID().slice(0, 8)}`, '', {
 		pickVisibility: 'at_reveal_time',
 		revealAt: '2030-06-15T13:30'
@@ -166,7 +166,7 @@ test('48.5 the Creator reveals now through a confirm step, and every closed Bet 
 	page,
 	browser
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const path = await createPool(page, `Reveal now ${crypto.randomUUID().slice(0, 8)}`, '', {
 		pickVisibility: 'at_reveal_time',
 		revealAt: '2030-06-15T13:30'
@@ -207,7 +207,7 @@ test('48.5 the Creator reveals now through a confirm step, and every closed Bet 
 });
 
 test('48.6 a revealed Bet never hides again when Pick visibility changes', async ({ page, browser }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const path = await createPool(page, `Never hides ${crypto.randomUUID().slice(0, 8)}`, '');
 	await addBet(page, WINNER);
 	const ben = await person(browser);

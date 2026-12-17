@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { logIn, signUp, waitForHydration } from './account.ts';
 import { addBet, addTextBet, answerText, backToPool, betCard, closePool, createPool, GOALS, join, openManagePool, pick, pinJoinRequestTime, resolve, resolveText, SCORER, WINNER } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // Fixed names, fixed deadlines, a frozen browser clock and one zone: two runs of the same code
 // give identical images. Server-generated timestamps rendered in the UI (such as Join requests'
@@ -26,7 +27,7 @@ async function pickAs(
 ): Promise<void> {
 	const context = await browser.newContext();
 	const page = await context.newPage();
-	await signUp(page, account);
+	await logInAsNewUser(page, account);
 	await join(page, path);
 	await pick(page, winner, goals);
 	await answerText(page, SCORER, scorer);
@@ -114,14 +115,33 @@ async function captureEditBet(page: Page, statement: string, name: string): Prom
 	}
 }
 
+test('email confirmation states', async ({ page }) => {
+	await page.goto('/signup');
+	await waitForHydration(page);
+	// The screenshot workflow runs these specs against the base app too, before US58.
+	const confirmationSignUp = page.locator('form[action="?/signUp"]');
+	test.skip((await confirmationSignUp.count()) === 0, 'The base app has no email confirmation flow.');
+
+	const account = await signUp(page, { email: 'unconfirmed@example.test', name: 'Rita Silva' });
+	const resend = page.getByRole('button', { name: 'Resend email' });
+	await expect(resend).toBeVisible();
+	await expect.soft(page).toHaveScreenshot('signup-check-inbox.png', { fullPage: true });
+
+	await page.goto('/login');
+	await logIn(page, account.email);
+	await expect(page.getByText('Confirm your email first.')).toBeVisible();
+	await expect(resend).toBeVisible();
+	await expect.soft(page).toHaveScreenshot('login-confirm-email-first.png', { fullPage: true });
+});
+
 test('every screen', async ({ page, browser }) => {
-	test.slow(); // three sign-ups and two Pools through the UI
+	test.slow(); // three logins and two Pools through the UI
 	await screen(page, '/signup', 'signup.png');
 	await screen(page, '/forgot-password', 'forgot-password.png');
 	await screen(page, '/reset-password', 'reset-password.png');
 	await screen(page, '/auth/confirm?type=recovery', 'auth-confirm-expired.png');
 	await screen(page, '/no-user', 'no-user.png');
-	await signUp(page, ANA);
+	await logInAsNewUser(page, ANA);
 	await screen(page, '/account', 'account.png');
 	await screen(page, '/pools/new', 'new-pool.png');
 
