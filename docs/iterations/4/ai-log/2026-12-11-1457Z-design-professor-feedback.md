@@ -2,7 +2,7 @@
 
 - **Who:** João Cerqueira.
 - **Tools:** Claude Code (Claude Opus 5.5) in the Claude desktop app, started from another Claude Code session; PlantUML 1.2026.10.
-- **Outcome:** §2.2 of [design.md](../../../design.md#22-domain-model) answers the domain model feedback of Iteration 0 (AG4) and Iteration 1 (AH4) with small changes to its text. The [domain model](../../../diagrams/domain-model.puml) is unchanged. §3 answers the component diagram feedback of Iteration 0 (AG5) and Iteration 1 (AH5), with two labels changed in the [component diagram](../../../diagrams/components.puml) and its [SVG export](../../../diagrams/components.svg).
+- **Outcome:** §2.2 of [design.md](../../../design/2-domain.md#22-domain-model) answers the domain model feedback of Iteration 0 (AG4) and Iteration 1 (AH4) with small changes to its text. The [domain model](../../../diagrams/domain-model.puml) is unchanged. §3 answers the component diagram feedback of Iteration 0 (AG5) and Iteration 1 (AH5), with two labels changed in the [component diagram](../../../diagrams/components.puml) and its [SVG export](../../../diagrams/components.svg).
 - **Delegated:** Reading the professor's feedback and a design report graded 10, and comparing them with §2.2, the glossary, the visions and the code at `b1216dd`. Listing the gaps per section and per feedback cell. Finding that `staging`'s §2.2 described the MVP's code in "Main concepts" while the diagram shows the vision, which came from PR #485. Editing §2.2:
   - the first concept back in line with the diagram;
   - the decider as a role of its own, with links to the rule that only the decider resolves and to the code that makes the creator the decider;

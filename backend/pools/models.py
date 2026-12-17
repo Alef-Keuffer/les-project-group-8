@@ -1,6 +1,6 @@
 """Pools, Bets and their Outcomes, with the rules that need only their data.
 
-The Pool takes typed values; `requests` reads them from the JSON body (§6.8 of design.md).
+The Pool takes typed values; `requests` reads them from the JSON body (§6.8 of docs/design/6-code-smells.md).
 """
 
 from collections.abc import Callable, Iterable
