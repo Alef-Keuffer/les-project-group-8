@@ -1,5 +1,8 @@
 # 4. Future change scenarios: coupling, cohesion, and design decisions
 
+Three changes we expected, the coupling and cohesion each would strain, and the
+design decision we took. Each scenario ends with what was built since.
+
 ## 4.1. Scenario 1 — Multiple Rounds and the interaction between Pools and Picks (Iteration 1)
 
 **First documented:** 2026-11-08
@@ -388,7 +391,7 @@ model of §4.1:
 
 | Link | Strength | Distance | Volatility | Balance |
 | :- | :- | :- | :- | :- |
-| Per-Bet actions → the time rule | Model: they trust the Pool's phase → contract: they ask `BetState` | Close: `pools/` | Often | High cohesion, balanced → unchanged, and the Pool's phase no longer stands in for the Bet's |
+| Per-Bet actions → the time rule | Model: they trust the Pool's phase → contract: they ask `BetState` | Close: `pools/` | Often | High cohesion on knowledge US47 makes wrong → high cohesion on the Bet's own phase |
 | `PoolState` → per-Bet actions | Functional: four per-Bet methods → none | Close | Often | Low cohesion: Pool-wide and per-Bet rules in one class → high cohesion |
 | `Pool.state` and `Pool.bet_state` → the time comparison | – → functional: both call `Schedule.phase` | Close | Often | – → high cohesion, balanced: one comparison |
 | SQL guards → the time rule | Functional: `COALESCE(lock_at, deadline)` on the Pool → functional: `LEAST` over the Bet's and the Pool's times | Far: the repository layer | Often | Tight coupling on volatile knowledge, unbalanced → unchanged |
@@ -421,14 +424,16 @@ What changed, and where, at `86fea0e`:
   ([§5.2](5-design-patterns.md#iteration-4-moving-the-phase-to-the-bet)).
 - **`Pool`** ([`models.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L293-L314)):
   `bet_schedule` clamps a Bet's times by the Pool's, and `bet_state` derives
-  its state. The per-Bet actions call `bet_state` instead of two states.
+  its state. Every per-Bet action now asks `bet_state`. Before, making a Pick,
+  withdrawing one and resolving asked both the Pool's and the Bet's state, a
+  Bet edit only the Pool's, and deletion only the Bet's.
 - **Saving a Bet's times**
   ([`_validate_bet_times`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L724-L742)):
   a Bet's times must be no later than the Pool's deadline when they are
   saved. Later moves of the Pool's times are handled by clamping on read.
 - **SQL guards**: the Pick, Bet edit and Resolution writes compare `now` with
   the Bet's effective times
-  ([Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/picks/repository.py#L19-L21),
+  ([Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/picks/repository.py#L20-L22),
   [Bet edit and Resolution](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/repository.py#L46-L49)).
 - **API**: a Bet's response carries its stored and effective times and its
   `status` ([`docs/openapi.yaml`](../openapi.yaml)).

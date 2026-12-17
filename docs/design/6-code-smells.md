@@ -23,7 +23,7 @@ These links keep showing the code as reviewed after it changes.
 | 6.8 | Divergent Change | `Pool`, `Bet` reading request bodies | Extract Class, Move Method | Implemented |
 | 6.9 | Data Clumps | `(user_id, user_name)` in `scores` | Preserve Whole Object | Implemented |
 | 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method, Move Method | Not implemented |
-| 6.11 | Speculative Generality | `Pool.bet_deadline` | Build the deferred case (US47) | Partially implemented |
+| 6.11 | Speculative Generality | `Pool.bet_deadline` | None: US47 uses the parameter (Remove Parameter rejected) | Partially implemented |
 
 ## 6.1. Comments — the deadline rule on `list_all_picks`
 
@@ -734,4 +734,5 @@ does not:
 [`bet_deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/86fea0e610911583b0e70901ef49bc6f12352088/backend/pools/models.py#L316-L319)
 returns the Pool's deadline, and its docstring now names
 [#630](https://github.com/MESW-LES-2627/les-project-group-8/issues/630),
-which moves the reveal, awaiting Resolution and the Leaderboard to each Bet.
+which moves the reveal, the count of Bets awaiting Resolution and the
+Leaderboard to each Bet.

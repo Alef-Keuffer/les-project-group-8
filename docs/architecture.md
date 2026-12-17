@@ -350,14 +350,15 @@ those the viewer has Picks in too.
 Bet needs both Bets and Picks, and `PoolService` cannot ask `PickService` about
 Picks without a cycle, since `PickService` already depends on it. It holds no
 rules: `ResolutionService` loads the Pool and calls `Pool.resolve()`, which
-checks the Decider, the deadline and that the Bet is not resolved yet, then
+checks the Decider and asks the Bet's state, which allows a closed, unresolved Bet, then
 lets the Bet read the body by answer type. For a free-text Bet, the Bet asks for
 the ids of the Picks to judge through a function from `ResolutionService`, which
 calls `PickService.pick_ids_to_judge()`; the map must classify exactly those
 Picks. `PoolService.publish_resolution()` then writes either
 `winning_outcome_id` or the whole `text_judgements` map in one conditional
-update on `bets` (`where resolved = false`, a generated column), so a second
-confirmation finds no unresolved row and gets 409.
+update on `bets` (`where resolved = false`, a generated column, and `now` past the Bet's
+effective deadline), so a second confirmation finds no unresolved row and gets 409, and a Bet
+whose deadline an edit moved later is never resolved early.
 Resolution is allowed before a Bet is revealed; until the reveal its result and
 judgements are hidden from everyone but the Creator, and it counts in no Record
 or Leaderboard (US48). Its route returns the resolved Bet with
