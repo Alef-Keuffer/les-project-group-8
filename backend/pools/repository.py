@@ -322,18 +322,22 @@ class PostgresPoolRepository:
             "DELETE FROM bets WHERE pool_id = %s AND id = %s AND NOT resolved", (pool_id, bet_id)
         ).rowcount)
 
-    def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
-        return self._write_resolution(pool_id, bet_id, "winning_outcome_id", winning_outcome_id)
+    def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str, now: datetime) -> Bet | None:
+        return self._write_resolution(pool_id, bet_id, "winning_outcome_id", winning_outcome_id, now)
 
-    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
-        return self._write_resolution(pool_id, bet_id, "text_judgements", Jsonb(judgements))
+    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool], now: datetime) -> Bet | None:
+        return self._write_resolution(pool_id, bet_id, "text_judgements", Jsonb(judgements), now)
 
-    def _write_resolution(self, pool_id: str, bet_id: str, column: str, value: object) -> Bet | None:
+    def _write_resolution(self, pool_id: str, bet_id: str, column: str, value: object, now: datetime) -> Bet | None:
+        """Saved only while the Bet is unresolved and past its effective deadline, so a Bet edit that
+        moved its deadline later while this waited is never resolved early (US47)."""
         row = execute(
             self._get_connection(),
-            f"WITH b AS (UPDATE bets SET {column} = %s WHERE pool_id = %s AND id = %s AND NOT resolved RETURNING *)"
+            f"WITH b AS (UPDATE bets b SET {column} = %s FROM pools p"
+            f" WHERE p.id = b.pool_id AND b.pool_id = %s AND b.id = %s AND NOT b.resolved"
+            f" AND %s >= {_BET_DEADLINE} RETURNING b.*)"
             f" SELECT {_BET_COLUMNS} FROM b",
-            (value, pool_id, bet_id),
+            (value, pool_id, bet_id, now),
         ).fetchone()
         return _to_bet(row) if row else None
 

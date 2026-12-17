@@ -309,11 +309,13 @@ class Pool:
         if bet.resolution is not None:
             return RESOLVED_BET
         phase = self.bet_schedule(bet).phase(now)
-        return {Phase.OPEN: OPEN_BET, Phase.LOCKED: LOCKED_BET, Phase.CLOSED: CLOSED_BET}[phase]
+        if phase is Phase.CLOSED:
+            return CLOSED_BET
+        return LOCKED_BET if phase is Phase.LOCKED else OPEN_BET
 
     def bet_deadline(self, bet: Bet) -> datetime:
-        """When `bet`'s Picks and Resolution may be revealed. Still the Pool's deadline: #630 moves the
-        reveal, awaiting Resolution and Leaderboard to `bet_schedule`, as #415 moved the Bet's actions."""
+        """The deadline that reveals `bet`'s Picks and Resolution: still the Pool's, while `bet_schedule`
+        decides what the Bet allows (#630)."""
         return self.deadline
 
     def bet_closed(self, bet: Bet, now: datetime) -> bool:

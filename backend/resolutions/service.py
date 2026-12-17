@@ -18,7 +18,6 @@ class ResolutionService:
         fields = parse_resolution(payload)
         pool = self._pools.read_pool(pool_id, user.id)
         bet_id = str(bet_id)
-        resolved = pool.resolve(
-            bet_id, fields, by=user, pick_ids=lambda: self._picks.pick_ids_to_judge(bet_id), now=self._clock()
-        )
-        return pool, self._pools.publish_resolution(resolved)
+        now = self._clock()
+        resolved = pool.resolve(bet_id, fields, by=user, pick_ids=lambda: self._picks.pick_ids_to_judge(bet_id), now=now)
+        return pool, self._pools.publish_resolution(resolved, now)

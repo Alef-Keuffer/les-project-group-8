@@ -346,8 +346,11 @@ class FakePoolRepository:
             bet.options = tuple(Outcome(id=str(uuid.uuid4()), label=label) for label in changes.options)
         return copy(bet)
 
-    def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
-        return self._write_resolution(pool_id, bet_id, ChoiceResolution(winning_outcome_id))
+    def resolve_bet(
+        self, pool_id: str, bet_id: str, winning_outcome_id: str, now: datetime | None = None
+    ) -> Bet | None:
+        """`now` left out seeds a Resolution whatever the time, as a migrated Bet may have one."""
+        return self._write_resolution(pool_id, bet_id, ChoiceResolution(winning_outcome_id), now)
 
     def delete_unresolved_bet(self, pool_id: str, bet_id: str) -> bool:
         for pool in self.pools:
@@ -359,14 +362,17 @@ class FakePoolRepository:
                 return True
         return False
 
-    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
-        return self._write_resolution(pool_id, bet_id, TextResolution(judgements.copy()))
+    def resolve_text_bet(
+        self, pool_id: str, bet_id: str, judgements: dict[str, bool], now: datetime | None = None
+    ) -> Bet | None:
+        return self._write_resolution(pool_id, bet_id, TextResolution(judgements.copy()), now)
 
-    def _write_resolution(self, pool_id: str, bet_id: str, resolution: Resolution) -> Bet | None:
+    def _write_resolution(self, pool_id: str, bet_id: str, resolution: Resolution, now: datetime | None) -> Bet | None:
         for pool in self.pools:
             bet = pool.find_bet(bet_id) if pool.id == pool_id else None
-            # Like the real update, which only matches a row with `resolved = false`.
-            if bet is not None and bet.resolution is None:
+            # Like the real update, which only matches an unresolved row past the Bet's effective deadline.
+            closed = now is None or (bet is not None and pool.bet_schedule(bet).phase(now) is Phase.CLOSED)
+            if bet is not None and bet.resolution is None and closed:
                 bet.resolution = resolution
                 return copy(bet)
         return None

@@ -191,13 +191,30 @@ def test_resolve_bet_saves_the_winning_outcome_once(repo, conn, observer, ana):
     pool_id = make_pool(observer, ana)
     bet_id, (first, second) = make_bet(observer, pool_id)
 
-    resolved = repo.resolve_bet(pool_id, bet_id, second)
+    resolved = repo.resolve_bet(pool_id, bet_id, second, LATER)
     conn.commit()
 
     assert resolved.resolution.winning_outcome_id == second
     assert [option.id for option in resolved.options] == [first, second]
-    assert repo.resolve_bet(pool_id, bet_id, first) is None
+    assert repo.resolve_bet(pool_id, bet_id, first, LATER) is None
     assert repo.get_pool(pool_id).bets[0].resolution.winning_outcome_id == second
+
+
+def test_resolve_bet_saves_only_past_the_bets_effective_deadline(repo, conn, observer, ana):
+    pool_id = make_pool(observer, ana)
+    closed_id, (closed_winner, _) = make_bet(observer, pool_id)
+    open_id, (open_winner, _) = make_bet(observer, pool_id)
+    observer.execute("UPDATE bets SET deadline = now() - interval '1 hour' WHERE id = %s", (closed_id,))
+    now = datetime.now(timezone.utc)
+
+    resolved = repo.resolve_bet(pool_id, closed_id, closed_winner, now)
+    early = repo.resolve_bet(pool_id, open_id, open_winner, now)
+    conn.commit()
+
+    assert resolved is not None and early is None
+    assert observer.execute(
+        "SELECT id::text, resolved FROM bets WHERE pool_id = %s ORDER BY resolved", (pool_id,)
+    ).fetchall() == [(open_id, False), (closed_id, True)]
 
 
 def test_resolve_text_bet_saves_the_judgements_once(repo, conn, observer, ana):
@@ -205,11 +222,11 @@ def test_resolve_text_bet_saves_the_judgements_once(repo, conn, observer, ana):
     bet_id, _ = make_bet(observer, pool_id, options=0, answer_type="text")
     judgements = {"00000000-0000-0000-0000-000000000001": True}
 
-    resolved = repo.resolve_text_bet(pool_id, bet_id, judgements)
+    resolved = repo.resolve_text_bet(pool_id, bet_id, judgements, LATER)
     conn.commit()
 
     assert resolved.resolution.judgements == judgements
-    assert repo.resolve_text_bet(pool_id, bet_id, {}) is None
+    assert repo.resolve_text_bet(pool_id, bet_id, {}, LATER) is None
     assert observer.execute("SELECT text_judgements FROM bets WHERE id = %s", (bet_id,)).fetchone() == (judgements,)
 
 
@@ -309,7 +326,7 @@ def test_delete_pool_waits_for_a_resolution_being_written_and_keeps_the_pool(
     pool_id = make_pool(observer, ana)
     bet_id, (winner, _) = make_bet(observer, pool_id)
     with psycopg.connect(database_url, prepare_threshold=None) as resolver:
-        assert PostgresPoolRepository(lambda: resolver).resolve_bet(pool_id, bet_id, winner) is not None
+        assert PostgresPoolRepository(lambda: resolver).resolve_bet(pool_id, bet_id, winner, LATER) is not None
         with ThreadPoolExecutor(1) as worker:
             deleted = worker.submit(repo.delete_pool, pool_id, ana)
             wait_until_blocked(observer, conn)
@@ -326,7 +343,7 @@ def test_a_resolution_after_the_pool_is_deleted_finds_no_bet(repo, conn, observe
     assert repo.delete_pool(pool_id, ana)
     with psycopg.connect(database_url, prepare_threshold=None) as resolver:
         with ThreadPoolExecutor(1) as worker:
-            resolved = worker.submit(PostgresPoolRepository(lambda: resolver).resolve_bet, pool_id, bet_id, winner)
+            resolved = worker.submit(PostgresPoolRepository(lambda: resolver).resolve_bet, pool_id, bet_id, winner, LATER)
             wait_until_blocked(observer, resolver)
             conn.commit()
             assert resolved.result(timeout=5) is None

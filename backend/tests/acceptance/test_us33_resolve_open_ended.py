@@ -255,9 +255,9 @@ def test_concurrent_confirmation_cannot_overwrite_the_first(client, pool_repo, m
     second = {pick: not correct for pick, correct in first.items()}
     publish = pool_repo.resolve_text_bet
 
-    def publish_after_other_request(pool_id, bet_id, judgements):
-        assert publish(pool_id, bet_id, first) is not None
-        return publish(pool_id, bet_id, judgements)
+    def publish_after_other_request(pool_id, bet_id, judgements, now):
+        assert publish(pool_id, bet_id, first, now) is not None
+        return publish(pool_id, bet_id, judgements, now)
 
     # The request has passed its service checks when the other request wins the database update.
     monkeypatch.setattr(pool_repo, "resolve_text_bet", publish_after_other_request)

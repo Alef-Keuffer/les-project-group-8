@@ -233,12 +233,16 @@ class PoolService:
         if not self._repository.delete_membership(pool_id, user_id, status):
             raise NotFoundError(missing)
 
-    def publish_resolution(self, resolved: Bet) -> Bet:
-        """Save a Bet returned by `Pool.resolve`."""
-        if isinstance(resolved.resolution, TextResolution):
-            saved = self._repository.resolve_text_bet(resolved.pool_id, resolved.id, resolved.resolution.judgements)
+    def publish_resolution(self, resolved: Bet, now: datetime) -> Bet:
+        """Save a Bet returned by `Pool.resolve` at `now`."""
+        resolution = resolved.resolution
+        if isinstance(resolution, TextResolution):
+            saved = self._repository.resolve_text_bet(resolved.pool_id, resolved.id, resolution.judgements, now)
         else:
-            saved = self._repository.resolve_bet(resolved.pool_id, resolved.id, resolved.resolution.winning_outcome_id)
+            saved = self._repository.resolve_bet(resolved.pool_id, resolved.id, resolution.winning_outcome_id, now)
         if saved is None:
-            raise ConflictError("This bet is already resolved.")
+            # Resolved, deleted or reopened by an edit after the Pool was read: say which.
+            current = self._pool_for_bet(resolved.id)
+            current.bet_state(current.find_bet(resolved.id), self._clock()).require_resolution()
+            raise ConflictError("This bet changed while it was being resolved. Try again.")
         return saved
