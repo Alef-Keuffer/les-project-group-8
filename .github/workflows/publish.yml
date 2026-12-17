@@ -191,7 +191,7 @@ jobs:
           BASE_PATH: /${{ github.event.repository.name }}/${{ needs.find.outputs.dir }}
           SITE_REF: ${{ github.ref_name }}
           SITE_TARGET: ${{ env.TARGET }}
-          SITE_REPO: ${{ github.repository }}
+          SITE_REPO: MESW-LES-2627/les-project-group-8 # fork only: the claims link upstream, so the site reads it as its repo
         run: |
           pnpm install --frozen-lockfile
           SITE_VIEWS=$OUT pnpm build
