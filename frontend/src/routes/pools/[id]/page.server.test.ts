@@ -2,6 +2,7 @@ import { isActionFailure, isRedirect, type Cookies } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	ApiError,
+	createBet,
 	deleteBet,
 	deletePool,
 	getLeaderboard,
@@ -20,6 +21,7 @@ import { actions, load } from './+page.server.ts';
 
 vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	...(await importOriginal()),
+	createBet: vi.fn(),
 	deleteBet: vi.fn(),
 	deletePool: vi.fn(),
 	getLeaderboard: vi.fn(),
@@ -671,5 +673,104 @@ describe('Pool page disableResolveConfirm action', () => {
 				error: 'Backend unavailable.'
 			});
 		}
+	});
+});
+
+describe("a Bet's own times (US47)", () => {
+	const choice = { statement: 'Who wins?', answer_type: 'choice', options: ['Home', 'Away'], presentation: 'radio' };
+	const lock = '2030-06-08T18:00:00.000Z';
+	const deadline = '2030-06-08T20:00:00.000Z';
+
+	beforeEach(() => {
+		vi.resetAllMocks();
+	});
+
+	function addBetEvent(fields: Record<string, string | string[]>) {
+		const { event } = updateBetEvent(fields);
+		return event as unknown as Parameters<typeof actions.addBet>[0];
+	}
+
+	it('adds a Bet with its lock and deadline (47.1)', async () => {
+		const result = await actions.addBet(addBetEvent({ ...choice, lock_at: lock, deadline }));
+		expect(createBet).toHaveBeenCalledExactlyOnceWith(
+			preview.id,
+			{ ...choice, lock_at: lock, deadline },
+			session.access_token
+		);
+		expect(result).toEqual({ action: 'addBet', added: true });
+	});
+
+	it('adds a Bet with no times when both are empty (47.9)', async () => {
+		await actions.addBet(addBetEvent({ ...choice, lock_at: '', deadline: '' }));
+		expect(createBet).toHaveBeenCalledExactlyOnceWith(preview.id, choice, session.access_token);
+	});
+
+	it('refuses a lock later than the Bet deadline without calling the API (47.2)', async () => {
+		const result = await actions.addBet(addBetEvent({ ...choice, lock_at: deadline, deadline: lock }));
+		expect(createBet).not.toHaveBeenCalled();
+		expect(isActionFailure(result) && result.data).toMatchObject({
+			action: 'addBet',
+			fields: { lock_at: "Pick lock must be no later than the bet's deadline." },
+			values: { lock_at: deadline, deadline: lock }
+		});
+	});
+
+	it('shows a time the API refuses as an error on that field (47.2)', async () => {
+		const message = "Field 'deadline' must be no later than the pool's deadline.";
+		vi.mocked(createBet).mockRejectedValueOnce(new ApiError(message, 400));
+		const result = await actions.addBet(addBetEvent({ ...choice, deadline }));
+		expect(isActionFailure(result) && result.status).toBe(400);
+		expect(isActionFailure(result) && result.data).toMatchObject({
+			action: 'addBet',
+			error: 'Please fix the errors below.',
+			fields: { deadline: message },
+			values: { deadline }
+		});
+	});
+
+	it('moves one time and clears the other on a Bet with Picks (47.7)', async () => {
+		const { event } = updateBetEvent({
+			bet_id: 'b1',
+			structure_locked: '1',
+			statement: 'Who wins?',
+			presentation: 'radio',
+			lock_at: '',
+			deadline
+		});
+		const result = await actions.updateBet(event);
+		expect(updateBet).toHaveBeenCalledExactlyOnceWith(
+			'b1',
+			{ statement: 'Who wins?', presentation: 'radio', lock_at: null, deadline },
+			session.access_token
+		);
+		expect(result).toEqual({ action: 'updateBet', betId: 'b1', saved: true });
+	});
+
+	it('leaves a time the form did not post untouched', async () => {
+		const { event } = updateBetEvent({ bet_id: 'b1', ...choice, lock_at: lock });
+		await actions.updateBet(event);
+		expect(updateBet).toHaveBeenCalledExactlyOnceWith('b1', { ...choice, lock_at: lock }, session.access_token);
+	});
+
+	it('shows an edit the API refuses for a time as an error on that field (47.2)', async () => {
+		const message = "Field 'lock_at' must be no later than the bet's deadline.";
+		vi.mocked(updateBet).mockRejectedValueOnce(new ApiError(message, 400));
+		const { event } = updateBetEvent({ bet_id: 'b1', ...choice, lock_at: lock });
+		const result = await actions.updateBet(event);
+		expect(isActionFailure(result) && result.data).toMatchObject({
+			action: 'updateBet',
+			betId: 'b1',
+			error: 'Please fix the errors below.',
+			fields: { lock_at: message },
+			values: { lock_at: lock }
+		});
+	});
+
+	it('refuses a time without a time zone', async () => {
+		const result = await actions.addBet(addBetEvent({ ...choice, deadline: '2030-06-08T20:00' }));
+		expect(createBet).not.toHaveBeenCalled();
+		expect(isActionFailure(result) && result.data).toMatchObject({
+			fields: { deadline: 'Bet deadline must include a time zone.' }
+		});
 	});
 });

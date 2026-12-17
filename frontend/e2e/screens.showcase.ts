@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { logIn, signUp, waitForHydration } from './account.ts';
-import { addBet, addTextBet, answerText, backToPool, betCard, closePool, createPool, GOALS, join, openManagePool, pick, pinJoinRequestTime, resolve, resolveText, SCORER, WINNER } from './pool.ts';
+import { addBet, addTextBet, answerText, backToPool, betCard, closePool, createPool, GOALS, join, openManagePool, pick, pinJoinRequestTime, resolve, resolveText, SCORER, setBetTimes, WINNER } from './pool.ts';
 import { logInAsNewUser } from './seed.ts';
 
 // Fixed names, fixed deadlines, a frozen browser clock and one zone: two runs of the same code
@@ -295,5 +295,25 @@ test('every screen', async ({ page, browser }) => {
 		await withdraw.click();
 		await expect(winnerCard.getByRole('status')).toHaveText('Pick withdrawn.');
 		await expect.soft(winnerCard).toHaveScreenshot('pick-withdrawn.png');
+	}
+
+	// US47: a Bet's own times on the Bet form, and a locked and a closed Bet card. Skipped against the base app.
+	const matchday = await createPool(page, 'Matchday', 'Matches on different days.');
+	const betLock = page.getByLabel('Bet pick lock (optional)');
+	if (await betLock.count()) {
+		await betLock.fill('2030-06-14T18:00');
+		await page.getByLabel('Bet deadline (optional)').fill('2030-06-14T20:00');
+		await expect.soft(page.getByRole('region', { name: 'Add a bet' })).toHaveScreenshot('bet-form-times.png');
+		await addBet(page, WINNER);
+		await addBet(page, GOALS);
+		await addTextBet(page, SCORER);
+		// Past times go through the database: the server judges them by its real clock.
+		await setBetTimes(matchday, GOALS.statement, { lock_at: '2026-05-31T12:00:00Z', deadline: '2030-06-14T20:00:00Z' });
+		await setBetTimes(matchday, SCORER, { lock_at: null, deadline: '2026-05-31T12:00:00Z' });
+		await page.goto(matchday);
+		await waitForHydration(page);
+		await expect.soft(betCard(page, GOALS.statement)).toHaveScreenshot('bet-locked.png');
+		await expect.soft(betCard(page, SCORER)).toHaveScreenshot('bet-closed.png');
+		await expect.soft(page).toHaveScreenshot('pool-bet-times.png', { fullPage: true });
 	}
 });

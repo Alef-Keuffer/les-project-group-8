@@ -86,7 +86,7 @@ describe('BetCard', () => {
 			await screen.getByRole('button', { name: 'Withdraw', exact: true }).click();
 			await finishSubmit('failure', () => screen.rerender({ form: { error: 'Picks are locked for this pool.' } }));
 			expect(invalidateAll).toHaveBeenCalledOnce();
-			await screen.rerender({ poolStatus: 'LOCKED' });
+			await screen.rerender({ bet: { ...bet, status: 'LOCKED' } });
 			await expect.element(screen.getByRole('alert')).toHaveTextContent('Picks are locked for this pool.');
 			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();
 			await expect.element(screen.getByRole('button', { name: 'Withdraw', exact: true })).not.toBeInTheDocument();
@@ -214,7 +214,7 @@ describe('BetCard', () => {
 			['the saved answer', answer, 'Your answer: Ronaldo'],
 			['that the User did not answer', undefined, 'You did not answer.']
 		] as const)('shows %s once answers are closed, with no option list', async (_, saved, text) => {
-			const screen = await render(BetCard, { ...base, poolStatus: 'CLOSED', bet: textBet, pick: saved });
+			const screen = await render(BetCard, { ...base, poolStatus: 'CLOSED', bet: { ...textBet, status: 'CLOSED' }, pick: saved });
 			await expect.element(screen.getByText(/^Answers are closed\./)).toBeVisible();
 			await expect.element(screen.getByText(text)).toBeVisible();
 			await expect.element(screen.getByRole('textbox')).not.toBeInTheDocument();
@@ -224,14 +224,51 @@ describe('BetCard', () => {
 		it.each([
 			['OPEN', 'Log in to save your answer.'],
 			['CLOSED', 'Log in to see your saved answer.']
-		] as const)('asks a visitor to log in while the Pool is %s', async (poolStatus, text) => {
-			const screen = await render(BetCard, { ...base, poolStatus, bet: textBet, loggedIn: false, user: null });
+		] as const)('asks a visitor to log in while the Bet is %s', async (status, text) => {
+			const screen = await render(BetCard, { ...base, bet: { ...textBet, status }, loggedIn: false, user: null });
 			await expect.element(screen.getByText(text)).toBeVisible();
 		});
 	});
 
+	describe("the Bet's own times (US47)", () => {
+		const timed: Bet = {
+			...bet,
+			lock_at: '2030-06-08T18:00:00Z',
+			deadline: '2030-06-08T20:00:00Z',
+			effective_lock_at: '2030-06-08T18:00:00Z',
+			effective_deadline: '2030-06-08T20:00:00Z',
+			status: 'LOCKED'
+		};
+
+		it('shows its status, Pick lock and deadline (47.1)', async () => {
+			const screen = await render(BetCard, { ...base, bet: timed });
+			await expect.element(screen.getByText('Locked', { exact: true })).toBeVisible();
+			await expect.element(screen.getByText(/^Picks lock/)).toBeVisible();
+			await expect.element(screen.getByText(/^Closes/)).toBeVisible();
+			await expect.element(screen.getByText(/^Picks lock/).getByRole('time')).toHaveAttribute('datetime', timed.effective_lock_at);
+			await expect.element(screen.getByText(/^Closes/).getByRole('time')).toHaveAttribute('datetime', timed.effective_deadline);
+		});
+
+		it('shows only the deadline when the Bet has no earlier lock', async () => {
+			const screen = await render(BetCard, {
+				...base,
+				bet: { ...timed, lock_at: null, effective_lock_at: timed.effective_deadline, status: 'OPEN' }
+			});
+			await expect.element(screen.getByText('Open', { exact: true })).toBeVisible();
+			await expect.element(screen.getByText(/^Closes/)).toBeVisible();
+			await expect.element(screen.getByText(/^Picks lock/)).not.toBeInTheDocument();
+		});
+
+		it('looks as before when the Bet has no times of its own (47.9)', async () => {
+			const screen = await render(BetCard, base);
+			await expect.element(screen.getByText('Open', { exact: true })).not.toBeInTheDocument();
+			await expect.element(screen.getByText(/^Closes/)).not.toBeInTheDocument();
+			await expect.element(screen.getByText(/^Picks lock/)).not.toBeInTheDocument();
+		});
+	});
+
 	describe('once picks are locked', () => {
-		const locked = { ...base, poolStatus: 'LOCKED' as const };
+		const locked = { ...base, bet: { ...bet, status: 'LOCKED' as const } };
 
 		it('hides the pick form and shows Picks are locked with the saved pick (46.4)', async () => {
 			const screen = await render(BetCard, { ...locked, pick });
@@ -239,10 +276,17 @@ describe('BetCard', () => {
 			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();
 			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
 		});
+
+		it("follows the Bet's own lock while the Pool is still open (47.3)", async () => {
+			const screen = await render(BetCard, { ...locked, poolStatus: 'OPEN', pick });
+			await expect.element(screen.getByText('Picks are locked.')).toBeVisible();
+			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
+		});
 	});
 
 	describe('once picks are closed', () => {
-		const closed = { ...base, poolStatus: 'CLOSED' as const };
+		const closedBet = { ...bet, status: 'CLOSED' as const };
+		const closed = { ...base, bet: closedBet };
 
 		it("shows the User's pick and no form", async () => {
 			const screen = await render(BetCard, { ...closed, pick });
@@ -271,8 +315,8 @@ describe('BetCard', () => {
 			await expect.element(screen.getByText(/^Picks are closed\./)).not.toBeInTheDocument();
 		});
 
-		it('shows Awaiting resolution to the Creator for a closed, unresolved Bet (54.1)', async () => {
-			const screen = await render(BetCard, { ...closed, isCreator: true });
+		it('shows Awaiting resolution to the Creator for a closed, unresolved Bet, even in an open Pool (54.1, 47.4)', async () => {
+			const screen = await render(BetCard, { ...closed, poolStatus: 'OPEN', isCreator: true });
 			await expect.element(screen.getByText('Awaiting resolution', { exact: true })).toBeVisible();
 		});
 
@@ -288,7 +332,7 @@ describe('BetCard', () => {
 			await screen.rerender({
 				...closed,
 				isCreator: true,
-				bet: { ...bet, resolution: { type: 'choice', winning_outcome_id: 'o1' } }
+				bet: { ...closedBet, resolution: { type: 'choice', winning_outcome_id: 'o1' } }
 			});
 			await expect.element(screen.getByText('Awaiting resolution')).not.toBeInTheDocument();
 		});
@@ -297,7 +341,7 @@ describe('BetCard', () => {
 			const screen = await render(BetCard, {
 				...closed,
 				pick: { ...pick, results_at_reveal: true },
-				bet: { ...bet, revealed: false }
+				bet: { ...closedBet, revealed: false }
 			});
 			await expect.element(screen.getByText('Resolved: results at the reveal')).toBeVisible();
 			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();

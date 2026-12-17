@@ -130,8 +130,8 @@ describe('BetPicks', () => {
 	});
 
 	it.each([
-		['the Pool is open and the Bet is not revealed', () => (page.data.pool = { status: 'OPEN' }), { ...bet, revealed: false }],
-		['the Pool is locked and the Bet is not revealed', () => (page.data.pool = { status: 'LOCKED' }), { ...bet, revealed: false }],
+		['the Bet is open and not revealed', () => {}, { ...bet, status: 'OPEN' as const, revealed: false }],
+		['the Bet is locked and not revealed', () => {}, { ...bet, status: 'LOCKED' as const, revealed: false }],
 		['a logged-out reader opens an unrevealed Bet', () => (page.data.user = null), { ...bet, revealed: false }],
 		['the Picks failed to load', () => (page.data.pickLoadError = 'down'), bet]
 	])('shows nothing when %s', async (_, setUp, shownBet) => {
@@ -147,15 +147,21 @@ describe('BetPicks', () => {
 		await expect.element(screen.getByRole('heading', heading)).toBeVisible();
 	});
 
-	it('shows closed unrevealed picks to the Creator or Decider (48.7)', async () => {
+	it('shows closed unrevealed picks to the Creator or Decider, even while the Pool is open (48.7, 47.4)', async () => {
 		page.data.pool = {
-			status: 'CLOSED',
+			status: 'OPEN',
 			creator: { id: 'c', name: 'Cleo' },
 			decider: { id: 'a', name: 'Ana' }
 		};
 		page.data.user = { id: 'a', name: 'Ana' };
 		const screen = await render(BetPicks, { bet: { ...bet, revealed: false, resolution: null } });
 		await expect.element(screen.getByRole('heading', heading)).toBeVisible();
+	});
+
+	it('hides unrevealed picks from the Decider while the Bet is locked (48.7)', async () => {
+		page.data.pool = { status: 'OPEN', creator: { id: 'c', name: 'Cleo' }, decider: { id: 'a', name: 'Ana' } };
+		const screen = await render(BetPicks, { bet: { ...bet, status: 'LOCKED', revealed: false, resolution: null } });
+		await expect.element(screen.getByRole('heading', heading)).not.toBeInTheDocument();
 	});
 
 	it('hides closed unrevealed picks from a Member (48.7)', async () => {

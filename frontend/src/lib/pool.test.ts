@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { poolFormError, readPoolForm, validatePool, validatePoolUpdate } from './pool.ts';
+import { hasLeaderboard, poolFormError, readPoolForm, validatePool, validatePoolUpdate } from './pool.ts';
 
 const valid = { name: 'World Cup', description: '', deadline: '2026-12-01T18:00:00.000Z' };
 
@@ -291,5 +291,17 @@ describe('poolFormError', () => {
 			fields: errors,
 			values
 		});
+	});
+});
+
+describe('hasLeaderboard', () => {
+	it.each([
+		['an open Pool with no closed Bet', 'OPEN', ['OPEN', 'LOCKED'], false],
+		['an open Pool with one closed Bet (47.8)', 'OPEN', ['OPEN', 'CLOSED'], true],
+		['a locked Pool with one closed Bet (47.8)', 'LOCKED', ['CLOSED'], true],
+		['a closed Pool', 'CLOSED', [], true],
+		['a resolved Pool', 'RESOLVED', ['CLOSED'], true]
+	] as const)('%s', (_, status, betStatuses, expected) => {
+		expect(hasLeaderboard({ status, bets: betStatuses.map((betStatus) => ({ status: betStatus })) })).toBe(expected);
 	});
 });

@@ -5,7 +5,9 @@
 	import BetPicks from '#lib/components/BetPicks.svelte';
 	import DeleteBetControl from '#lib/components/DeleteBetControl.svelte';
 	import EditBetControl from '#lib/components/EditBetControl.svelte';
+	import LocalTime from '#lib/components/LocalTime.svelte';
 	import ResolveControl from '#lib/components/ResolveControl.svelte';
+	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { choiceInputClass, inputClass, labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
 	import type { Bet, Pick, PoolStatus, UserSummary } from '#lib/types.ts';
 
@@ -42,8 +44,11 @@
 	let withdrawing = $state(false);
 	let choiceDraft = $state<string | null>(null);
 	let choiceError = $state<string | null>(null);
-	const status = $derived<PoolStatus>(bet.resolution ? 'RESOLVED' : poolStatus);
-	const awaitingResolution = $derived(isCreator && poolStatus !== 'OPEN' && !bet.resolution);
+	// The Bet's own phase governs its Picks and Resolution, not the Pool's (US47, ADR 0016).
+	const status = $derived<PoolStatus>(bet.resolution ? 'RESOLVED' : bet.status);
+	const awaitingResolution = $derived(isCreator && bet.status === 'CLOSED' && !bet.resolution);
+	// A Bet with no times of its own follows the Pool and looks as before (AC 47.9).
+	const ownTimes = $derived(bet.lock_at !== null || bet.deadline !== null);
 	const selected = $derived(choiceDraft ?? form?.outcomeId ?? pick?.outcome_id ?? '');
 	const isText = $derived(bet.answer_type === 'text');
 	// One switch for the wording: text Bets take answers, choice Bets take picks.
@@ -129,15 +134,28 @@
 <article class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<h3 dir="auto" class="text-lg font-bold tracking-tight text-[var(--text)]">{bet.statement}</h3>
-		{#if awaitingResolution}
-			<span
-				class="inline-flex shrink-0 items-center rounded-full border border-[var(--warn-border)] bg-[var(--warn-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--warn)]"
-			>
-				Awaiting resolution
-			</span>
-		{/if}
+		<div class="flex flex-wrap items-center gap-2">
+			{#if awaitingResolution}
+				<span
+					class="inline-flex shrink-0 items-center rounded-full border border-[var(--warn-border)] bg-[var(--warn-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--warn)]"
+				>
+					Awaiting resolution
+				</span>
+			{/if}
+			{#if ownTimes}
+				<StatusBadge {status} />
+			{/if}
+		</div>
 	</div>
-	<EditBetControl {bet} {poolStatus} />
+	{#if ownTimes}
+		<div class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+			{#if Date.parse(bet.effective_lock_at) < Date.parse(bet.effective_deadline)}
+				<p class="font-mono text-xs text-[var(--warn)]">Picks lock <LocalTime iso={bet.effective_lock_at} /></p>
+			{/if}
+			<p class="font-mono text-xs text-[var(--text-muted)]">Closes <LocalTime iso={bet.effective_deadline} /></p>
+		</div>
+	{/if}
+	<EditBetControl {bet} />
 	{#if error}
 		<p
 			role="alert"

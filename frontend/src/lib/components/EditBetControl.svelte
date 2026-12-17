@@ -6,27 +6,29 @@
 	import BetOptionsInput, { type OptionRow } from '#lib/components/BetOptionsInput.svelte';
 	import BetPresentationInput from '#lib/components/BetPresentationInput.svelte';
 	import BetStatementInput from '#lib/components/BetStatementInput.svelte';
+	import BetTimesInput from '#lib/components/BetTimesInput.svelte';
 	import { enhanceReloadOnFailure } from '#lib/components/enhance.ts';
 	import { secondaryButtonClass, submitClass } from '#lib/form.ts';
-	import type { AnswerType, Bet, BetPresentation, PoolStatus } from '#lib/types.ts';
+	import type { AnswerType, Bet, BetPresentation } from '#lib/types.ts';
 
-	// The Creator's edit control before the deadline (US50, US46), folded until wanted.
+	// The Creator's edit control before the Bet's deadline (US50, US46, US47), folded until wanted.
 	// Follows ManagePool (US49) and DeleteBetControl (US51): derives creator & form from page state
 	// and reloads on failure so a Bet that closed or gained Picks in the meantime shows its new state.
-	let { bet, poolStatus }: { bet: Bet; poolStatus: PoolStatus } = $props();
+	let { bet }: { bet: Bet } = $props();
 
 	let editing = $state(false);
 	let submitting = $state(false);
 	let nextKey = 0;
 
 	const isCreator = $derived(Boolean(page.data.user && page.data.user.id === page.data.pool?.creator.id));
-	const poolLocked = $derived(poolStatus === 'LOCKED');
-	const canEdit = $derived(isCreator && !bet.resolution && (poolStatus === 'OPEN' || poolLocked));
+	// The Bet's own phase decides, not the Pool's (ADR 0016).
+	const betLocked = $derived(bet.status === 'LOCKED');
+	const canEdit = $derived(isCreator && !bet.resolution && bet.status !== 'CLOSED');
 	const editForm = $derived<BetFormState | null>(
 		page.form?.action === 'updateBet' && page.form.betId === bet.id ? (page.form as BetFormState) : null
 	);
 	const pickCount = $derived(bet.pick_count ?? 0);
-	const structureLocked = $derived(pickCount > 0 || poolLocked);
+	const structureLocked = $derived(pickCount > 0 || betLocked);
 	const idPrefix = $derived(`edit-bet-${bet.id}`);
 
 	function rowsFrom(labels?: string[]): OptionRow[] {
@@ -112,8 +114,8 @@
 				<p class="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--text-muted)]">
 					{pickCount > 0 ? `${pickCount} ${pickCount === 1 ? 'pick' : 'picks'} so far.` : 'Picks are locked.'}
 					{answerType === 'choice'
-						? 'Only the statement and presentation can change.'
-						: 'Only the statement can change.'}
+						? 'Only the statement, presentation and times can change.'
+						: 'Only the statement and times can change.'}
 				</p>
 			{/if}
 
@@ -138,6 +140,14 @@
 			{#if answerType === 'choice'}
 				<BetPresentationInput bind:value={presentation} error={editForm?.fields?.presentation} />
 			{/if}
+
+			<BetTimesInput
+				{idPrefix}
+				lockAt={editForm?.values?.lock_at ?? bet.lock_at}
+				deadline={editForm?.values?.deadline ?? bet.deadline}
+				saved={{ lock_at: bet.lock_at, deadline: bet.deadline }}
+				errors={editForm?.fields}
+			/>
 
 			<div class="flex flex-wrap gap-3">
 				<button type="submit" disabled={submitting} class={submitClass}>

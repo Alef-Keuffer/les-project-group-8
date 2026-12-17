@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { toLocalInput } from '#lib/format.ts';
 import BetForm from './BetForm.svelte';
 import { finishSubmit } from './form-actions.mock.ts';
 
@@ -105,5 +106,56 @@ describe('BetForm', () => {
 		await expect.element(screen.getByLabelText('Option 1')).toHaveValue('');
 		await expect.element(screen.getByLabelText('Option 3')).not.toBeInTheDocument();
 		await expect.element(screen.getByRole('radio', { name: 'Radio buttons' })).toBeChecked();
+	});
+
+	describe("the Bet's own times (US47)", () => {
+		it('leaves both times empty and posts them as UTC ISO (47.1)', async () => {
+			const screen = await render(BetForm);
+			const lock = screen.getByLabelText('Bet pick lock (optional)');
+			const deadline = screen.getByLabelText('Bet deadline (optional)');
+			await expect.element(lock).toHaveValue('');
+			await expect.element(deadline).toHaveValue('');
+			await lock.fill('2030-06-08T18:00');
+			await deadline.fill('2030-06-08T20:00');
+			const data = new FormData((lock.element() as HTMLInputElement).form!);
+			expect(data.get('lock_at')).toBe(new Date('2030-06-08T18:00').toISOString());
+			expect(data.get('deadline')).toBe(new Date('2030-06-08T20:00').toISOString());
+		});
+
+		it('posts an empty time as empty', async () => {
+			const screen = await render(BetForm);
+			const data = new FormData((screen.getByLabelText('Bet deadline (optional)').element() as HTMLInputElement).form!);
+			expect(data.get('lock_at')).toBe('');
+			expect(data.get('deadline')).toBe('');
+		});
+
+		it('clears a time with its Clear button (47.7)', async () => {
+			const screen = await render(BetForm);
+			const deadline = screen.getByLabelText('Bet deadline (optional)');
+			await deadline.fill('2030-06-08T20:00');
+			await screen.getByRole('button', { name: 'Clear deadline' }).click();
+			await expect.element(deadline).toHaveValue('');
+		});
+
+		it('restores the submitted times with the errors the API gave them (47.2)', async () => {
+			const screen = await render(BetForm, {
+				form: {
+					error: 'Please fix the errors below.',
+					fields: { deadline: "Field 'deadline' must be no later than the pool's deadline." },
+					values: {
+						statement: 'Who wins?',
+						options: ['A', 'B'],
+						presentation: 'radio',
+						lock_at: '2030-06-08T18:00:00.000Z',
+						deadline: '2030-06-08T20:00:00.000Z'
+					}
+				}
+			});
+			const deadline = screen.getByLabelText('Bet deadline (optional)');
+			await expect.element(deadline).toHaveValue(toLocalInput('2030-06-08T20:00:00.000Z'));
+			await expect.element(deadline).toHaveAttribute('aria-invalid', 'true');
+			await expect.element(screen.getByLabelText('Bet pick lock (optional)')).toHaveValue(toLocalInput('2030-06-08T18:00:00.000Z'));
+			await expect.element(screen.getByText("Field 'deadline' must be no later than the pool's deadline.")).toBeVisible();
+		});
 	});
 });

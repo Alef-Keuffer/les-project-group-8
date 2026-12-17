@@ -184,6 +184,25 @@ export async function setPoolLockAt(path: string, lockAt: string | null = '2026-
 	if (error) throw error;
 }
 
+/**
+ * Sets the own Pick lock and deadline of the Bet `statement` in the Pool at `path` (US47), for times
+ * the UI refuses, such as past ones. Returns false on the base app, which has no Bet times yet.
+ */
+export async function setBetTimes(
+	path: string,
+	statement: string,
+	times: { lock_at?: string | null; deadline?: string | null }
+): Promise<boolean> {
+	const { error } = await db
+		.from('bets')
+		.update(times)
+		.eq('pool_id', path.split('/').pop()!)
+		.eq('statement', statement);
+	if (error?.code === 'PGRST204') return false;
+	if (error) throw error;
+	return true;
+}
+
 /** Moves a Pool's reveal moment to `iso` (US48), for example into the past to reveal it. */
 export async function setRevealAt(path: string, iso: string): Promise<void> {
 	const { error } = await db

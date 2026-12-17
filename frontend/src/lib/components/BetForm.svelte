@@ -3,6 +3,7 @@
 	import BetOptionsInput, { type OptionRow } from '#lib/components/BetOptionsInput.svelte';
 	import BetPresentationInput from '#lib/components/BetPresentationInput.svelte';
 	import BetStatementInput from '#lib/components/BetStatementInput.svelte';
+	import BetTimesInput from '#lib/components/BetTimesInput.svelte';
 	import Form from '#lib/components/Form.svelte';
 	import { submitClass } from '#lib/form.ts';
 	import type { AnswerType, BetPresentation } from '#lib/types.ts';
@@ -16,12 +17,16 @@
 			answer_type?: string;
 			options?: string;
 			presentation?: string;
+			lock_at?: string;
+			deadline?: string;
 		};
 		values?: {
 			statement: string;
 			answer_type?: string;
 			options: string[];
 			presentation: string;
+			lock_at?: string;
+			deadline?: string;
 		};
 	};
 
@@ -69,6 +74,8 @@
 
 			<BetPresentationInput bind:value={presentation} error={form?.fields?.presentation} />
 		{/if}
+
+		<BetTimesInput lockAt={form?.values?.lock_at} deadline={form?.values?.deadline} errors={form?.fields} />
 
 		<button type="submit" disabled={submitting} class={submitClass}>
 			{submitting ? 'Adding…' : 'Add bet'}

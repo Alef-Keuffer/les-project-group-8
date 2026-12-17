@@ -17,9 +17,7 @@
 					page.data.pool.decider?.id === page.data.user.id)
 		)
 	);
-	const closed = $derived(
-		page.data.pool?.status === 'CLOSED' || page.data.pool?.status === 'RESOLVED'
-	);
+	const closed = $derived(bet.status === 'CLOSED');
 	// US48: everyone's Picks show once the Bet is revealed, or to the Creator/Decider once it is closed.
 	const showPicks = $derived(
 		Boolean(

@@ -1,5 +1,5 @@
 import { readField } from '#lib/form.ts';
-import type { Bet, CreatePoolInput, Outcome, PickVisibility, UpdatePoolInput } from '#lib/types.ts';
+import type { Bet, BetStatus, CreatePoolInput, Outcome, PickVisibility, PoolStatus, UpdatePoolInput } from '#lib/types.ts';
 
 export const POOL_NAME_MAX = 120;
 export const POOL_DESCRIPTION_MAX = 500;
@@ -267,4 +267,9 @@ export function getWinningOutcomeId(bet: Bet): string | null {
 export function getWinningOutcome(bet: Bet): Outcome | undefined {
 	const id = getWinningOutcomeId(bet);
 	return id === null ? undefined : bet.options.find((option) => option.id === id);
+}
+
+/** The Leaderboard shows from the first closed Bet, or once the Pool closes (AC 47.8). */
+export function hasLeaderboard(pool: { status: PoolStatus; bets: { status: BetStatus }[] }): boolean {
+	return pool.status === 'CLOSED' || pool.status === 'RESOLVED' || pool.bets.some((bet) => bet.status === 'CLOSED');
 }

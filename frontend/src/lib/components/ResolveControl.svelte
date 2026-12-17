@@ -14,9 +14,8 @@
 	let confirmDisabledLocally = $state(false);
 
 	const isDecider = $derived(Boolean(page.data.user && page.data.user.id === page.data.pool?.decider.id));
-	const closed = $derived(
-		Boolean(page.data.pool && (page.data.pool.status === 'CLOSED' || page.data.pool.status === 'RESOLVED'))
-	);
+	// A Bet is resolved once its own deadline passes, even while its Pool is open (US47, ADR 0016).
+	const closed = $derived(Boolean(page.data.pool) && bet.status === 'CLOSED');
 	const form = $derived(page.form?.action === 'resolve' && page.form.betId === bet.id ? page.form : null);
 	const disableConfirmForm = $derived(
 		page.form?.action === 'disableResolveConfirm' && page.form.betId === bet.id ? page.form : null

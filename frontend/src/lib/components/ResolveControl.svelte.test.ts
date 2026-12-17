@@ -198,14 +198,20 @@ describe('ResolveControl', () => {
 	});
 
 	it.each([
-		['the User is not the Decider', () => (page.data.user = { id: 'u2', name: 'Bruno' })],
-		['nobody is logged in', () => (page.data.user = null)],
-		['the Pool is still open', () => (page.data.pool = { status: 'OPEN', decider })],
-		['the Pool is locked', () => (page.data.pool = { status: 'LOCKED', decider })]
-	])('shows no form when %s', async (_, setUp) => {
+		['the User is not the Decider', () => (page.data.user = { id: 'u2', name: 'Bruno' }), bet],
+		['nobody is logged in', () => (page.data.user = null), bet],
+		['the Bet is still open', () => {}, { ...bet, status: 'OPEN' as const }],
+		['the Bet is locked', () => {}, { ...bet, status: 'LOCKED' as const }]
+	])('shows no form when %s', async (_, setUp, shownBet) => {
 		setUp();
-		const screen = await render(ResolveControl, { bet });
+		const screen = await render(ResolveControl, { bet: shownBet });
 		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).not.toBeInTheDocument();
+	});
+
+	it('offers Resolve on a closed Bet while the Pool is still open (47.4)', async () => {
+		page.data.pool = { status: 'OPEN', decider };
+		const screen = await render(ResolveControl, { bet });
+		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).toBeVisible();
 	});
 
 	it.each([
@@ -215,10 +221,10 @@ describe('ResolveControl', () => {
 	])('hides text confirmation when $reason', async ({ status, user }) => {
 		page.data = {
 			user,
-			pool: { status, decider },
+			pool: { status: 'OPEN', decider },
 			picks: [{ id: 'a', bet_id: 'b1', user: decider, answer_text: 'Porto' }]
 		};
-		const screen = await render(ResolveControl, { bet: textBet });
+		const screen = await render(ResolveControl, { bet: { ...textBet, status: status as Bet['status'] } });
 		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
 	});
 

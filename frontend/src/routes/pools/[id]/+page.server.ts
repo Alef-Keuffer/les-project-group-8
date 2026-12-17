@@ -21,13 +21,16 @@ import {
 import { membershipAction } from '#lib/server/membership.ts';
 import { managePoolActions, poolPath, requirePoolSession, submitPoolChange } from '#lib/server/pool-actions.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
-import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
+import type { BetPresentation, BetTimesInput, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
 
 type BetValues = {
 	statement: string;
 	answer_type: string;
 	options: string[];
 	presentation: string;
+	/** Present only when the form posted it: Edit leaves out a time the Creator did not change. */
+	lock_at?: string;
+	deadline?: string;
 };
 
 type BetErrors = {
@@ -35,7 +38,55 @@ type BetErrors = {
 	answer_type?: string;
 	options?: string;
 	presentation?: string;
+	lock_at?: string;
+	deadline?: string;
 };
+
+type BetTime = 'lock_at' | 'deadline';
+const BET_TIME_LABELS: Record<BetTime, string> = { lock_at: 'Pick lock', deadline: 'Bet deadline' };
+
+function readBetTimes(form: FormData): Partial<Record<BetTime, string>> {
+	const times: Partial<Record<BetTime, string>> = {};
+	for (const name of ['lock_at', 'deadline'] as const) {
+		if (form.has(name)) times[name] = readField(form, name).trim();
+	}
+	return times;
+}
+
+/**
+ * Checks a Bet's own times (US47): each a zoned timestamp, the lock no later than the Bet's deadline
+ * when both are sent. An empty time becomes `empty`: left out on create, `null` (clear) on edit.
+ * The API checks them against the Pool's deadline.
+ */
+function validateBetTimes(values: BetValues, empty: undefined | null): { fields: BetErrors; times: BetTimesInput } {
+	const fields: BetErrors = {};
+	const times: BetTimesInput = {};
+	for (const name of ['lock_at', 'deadline'] as const) {
+		const value = values[name];
+		if (value === undefined) continue;
+		if (!value) {
+			if (empty === null) times[name] = null;
+			continue;
+		}
+		if (Number.isNaN(Date.parse(value))) {
+			fields[name] = `${BET_TIME_LABELS[name]} is not a valid date.`;
+		} else if (!/(Z|[+-]\d\d:\d\d)$/i.test(value)) {
+			fields[name] = `${BET_TIME_LABELS[name]} must include a time zone.`;
+		} else {
+			times[name] = new Date(value).toISOString();
+		}
+	}
+	if (times.lock_at && times.deadline && Date.parse(times.lock_at) > Date.parse(times.deadline)) {
+		fields.lock_at = "Pick lock must be no later than the bet's deadline.";
+	}
+	return { fields, times };
+}
+
+/** The API names a refused Bet time in its message, e.g. "Field 'deadline' must be ..." (US47). */
+function betTimeError(message: string): BetErrors | undefined {
+	const name = /^Field '(lock_at|deadline)'/.exec(message)?.[1] as BetTime | undefined;
+	return name ? { [name]: message } : undefined;
+}
 
 /** Mirrors the API's limits. */
 const MAX_ANSWER_LENGTH = 500;
@@ -353,10 +404,13 @@ export const actions = {
 			options: form.getAll('options').map((value) =>
 				typeof value === 'string' ? value.trim() : ''
 			),
-			presentation: readField(form, 'presentation') || 'radio'
+			presentation: readField(form, 'presentation') || 'radio',
+			...readBetTimes(form)
 		};
-		const { fields, input } = validateBet(values);
-		if (!input) {
+		const { fields: betFields, input } = validateBet(values);
+		const { fields: timeFields, times } = validateBetTimes(values, undefined);
+		const fields = { ...betFields, ...timeFields };
+		if (!input || Object.keys(timeFields).length > 0) {
 			return fail(400, {
 				action: 'addBet' as const,
 				error: 'Please fix the errors below.',
@@ -368,13 +422,22 @@ export const actions = {
 		try {
 			await createBet(
 				params.id,
-				input,
+				{ ...input, ...times },
 				locals.session.access_token
 			);
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
 				await endSession(locals, cookies);
 				redirect(303, loginPath(url));
+			}
+			const timeError = err instanceof ApiError && err.status === 400 ? betTimeError(err.message) : undefined;
+			if (timeError) {
+				return fail(400, {
+					action: 'addBet' as const,
+					error: 'Please fix the errors below.',
+					fields: timeError,
+					values
+				});
 			}
 			// A 403 here can mean a different owner, so show the explanation instead of /no-user.
 			if (err instanceof ApiError && [400, 403, 404].includes(err.status)) {
@@ -406,7 +469,8 @@ export const actions = {
 			statement,
 			answer_type: readField(form, 'answer_type') || 'choice',
 			options: form.getAll('options').map((value) => (typeof value === 'string' ? value.trim() : '')),
-			presentation: rawPresentation || 'radio'
+			presentation: rawPresentation || 'radio',
+			...readBetTimes(form)
 		};
 
 		if (!betId) {
@@ -418,10 +482,12 @@ export const actions = {
 			});
 		}
 
-		const { fields, input } = structureLocked
+		const { fields: betFields, input } = structureLocked
 			? validateLockedBetUpdate(statement, rawPresentation)
 			: validateBet(values);
-		if (!input) {
+		const { fields: timeFields, times } = validateBetTimes(values, null);
+		const fields = { ...betFields, ...timeFields };
+		if (!input || Object.keys(timeFields).length > 0) {
 			return fail(400, {
 				action: 'updateBet' as const,
 				betId,
@@ -433,10 +499,14 @@ export const actions = {
 
 		const failure = await submitPoolChange(
 			event,
-			(token) => updateBet(betId, input, token),
+			(token) => updateBet(betId, { ...input, ...times }, token),
 			{ action: 'updateBet' as const, betId, values },
 			'Could not update the bet.'
 		);
+		const timeError = failure?.status === 400 ? betTimeError(failure.data.error) : undefined;
+		if (failure && timeError) {
+			return fail(400, { ...failure.data, error: 'Please fix the errors below.', fields: timeError });
+		}
 		return failure ?? { action: 'updateBet' as const, betId, saved: true };
 	},
 

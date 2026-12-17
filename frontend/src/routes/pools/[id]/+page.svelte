@@ -11,7 +11,7 @@
 	import { secondaryButtonClass } from '#lib/form.ts';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { isClosingSoon } from '#lib/format.ts';
-	import { pickVisibilitySummary } from '#lib/pool.ts';
+	import { hasLeaderboard, pickVisibilitySummary } from '#lib/pool.ts';
 	import { recordHref } from '#lib/record.ts';
 	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
@@ -124,8 +124,8 @@
 				</p>
 			{/if}
 
-			<!-- A Pool has no Leaderboard until its deadline has passed. -->
-			{#if pool.status === 'CLOSED' || pool.status === 'RESOLVED'}
+			<!-- A Pool has no Leaderboard until its first Bet closes (AC 47.8). -->
+			{#if hasLeaderboard(pool)}
 				{#if data.leaderboardLoadError}
 					<p
 						role="alert"
