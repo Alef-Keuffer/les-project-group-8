@@ -1,9 +1,11 @@
 import { render } from 'svelte/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RESET_SENT_MESSAGE } from '#lib/account.ts';
 import LoginPage from '../login/+page.svelte';
 import ForgotPasswordPage from '../forgot-password/+page.svelte';
 import ResetPasswordPage from './+page.svelte';
+
+vi.mock('$app/state', () => ({ page: { url: new URL('https://bets.example/login') } }));
 
 const pageProps = (overrides: Record<string, unknown> = {}) =>
 	({

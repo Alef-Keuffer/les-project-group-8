@@ -1,7 +1,8 @@
 import { expect, test } from './ac-tags.ts';
 import type { Browser, Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, GOALS, join, resolve, WINNER, backToPool, openManagePool } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // US54: Bets awaiting Resolution and Resolved Pools.
 
@@ -9,7 +10,7 @@ const unique = (prefix: string) => `${prefix} ${crypto.randomUUID().slice(0, 8)}
 
 async function person(browser: Browser): Promise<Page> {
 	const page = await (await browser.newContext()).newPage();
-	await signUp(page);
+	await logInAsNewUser(page);
 	return page;
 }
 
@@ -25,7 +26,7 @@ test('54.1 a closed, unresolved Bet shows Awaiting resolution and Manage pool sh
 	page,
 	browser
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const path = await createPool(page, unique('Awaiting'), '', { listed: true });
 	await addBet(page, WINNER);
 	await addBet(page, GOALS);
@@ -61,7 +62,7 @@ test('54.2 home’s Pool card shows Needs resolution for the Creator only while 
 	page,
 	browser
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const name = unique('Needs res');
 	const path = await createPool(page, name, '', { listed: true });
 	await addBet(page, WINNER);
@@ -95,7 +96,7 @@ test('54.3 a Closed Pool with at least one Bet, all resolved, shows the Resolved
 	page,
 	browser
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const name = unique('All resolved');
 	const path = await createPool(page, name, '', { listed: true });
 	await addBet(page, WINNER);
@@ -117,7 +118,7 @@ test('54.3 a Closed Pool with at least one Bet, all resolved, shows the Resolved
 });
 
 test('54.4 a Closed Pool with no Bets stays Closed', { tag: '@ac:54.4' }, async ({ page, browser }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const name = unique('No bets');
 	const path = await createPool(page, name, '', { listed: true });
 	const visitor = await (await browser.newContext()).newPage();
@@ -137,7 +138,7 @@ test('54.4 a Closed Pool with no Bets stays Closed', { tag: '@ac:54.4' }, async 
 });
 
 test('54.5 home’s Closed status filter includes Resolved Pools, with no Resolved option', { tag: '@ac:54.5' }, async ({ page }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const openName = unique('Still open');
 	const closedName = unique('Still closed');
 	const resolvedName = unique('Already resolved');

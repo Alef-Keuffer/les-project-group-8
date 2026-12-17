@@ -1,4 +1,5 @@
-import { redirect, type Cookies } from '@sveltejs/kit';
+import { redirect, type Cookies, type RequestEvent } from '@sveltejs/kit';
+import { readField } from '#lib/form.ts';
 
 /** Remembers that a recovery session already saved a new password, so revisiting /reset-password shows no form. */
 export const RESET_DONE_COOKIE = 'les-reset-done';
@@ -39,4 +40,23 @@ export function redirectIfLoggedIn(locals: App.Locals): void {
 /** A failed Supabase Auth call: the visitor's fault (400) or Supabase's (502). */
 export function authFailureStatus(error: { status?: number }): 400 | 502 {
 	return error.status && error.status < 500 ? 400 : 502;
+}
+
+/**
+ * The `resend` action of /signup and /login: emails a new sign-up confirmation link. It answers
+ * alike for any address, so it never reveals who has an Account (US58, 58.5; ADR 0010).
+ */
+export async function resendConfirmation({ request, locals, url }: RequestEvent) {
+	const email = readField(await request.formData(), 'email').trim();
+	if (email) {
+		const { error } = await locals.supabase.auth.resend({
+			type: 'signup',
+			email,
+			options: { emailRedirectTo: new URL('/auth/confirm', url.origin).href }
+		});
+		if (error && (!error.status || error.status >= 500)) {
+			console.error('resend failed:', error);
+		}
+	}
+	return { checkInbox: true as const, resent: true as const, values: { email } };
 }
