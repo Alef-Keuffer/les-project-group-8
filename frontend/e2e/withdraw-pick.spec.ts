@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
 import { logIn, waitForHydration } from './account.ts';
 import { betCard, closePool, pickOutcome, resolve, setPoolLockAt, WINNER } from './pool.ts';
 import { seedBet, seedMember, seedPick, seedPool, seedUser } from './seed.ts';
@@ -14,7 +15,7 @@ async function openAs(page: Page, email: string, path: string): Promise<void> {
 	await waitForHydration(page);
 }
 
-test('56.1 a Member can withdraw a Pick on an open Bet and pick again', async ({ page }) => {
+test('56.1 a Member can withdraw a Pick on an open Bet and pick again', { tag: '@ac:56.1' }, async ({ page }) => {
 	const [creator, member] = await Promise.all([seedUser(), seedUser()]);
 	const poolId = await seedPool(creator.id, { deadlineInMs: DAY_MS });
 	await seedBet(poolId, WINNER.options, WINNER.statement);
@@ -38,7 +39,7 @@ test('56.1 a Member can withdraw a Pick on an open Bet and pick again', async ({
 	await pickOutcome(page, WINNER.statement, 'Away');
 });
 
-test('56.2 past the Bet lock, Withdraw disappears and the API refuses to remove the Pick', async ({ page }) => {
+test('56.2 past the Bet lock, Withdraw disappears and the API refuses to remove the Pick', { tag: '@ac:56.2' }, async ({ page }) => {
 	const [creator, member] = await Promise.all([seedUser(), seedUser()]);
 	const poolId = await seedPool(creator.id, { deadlineInMs: DAY_MS });
 	const bet = await seedBet(poolId, WINNER.options, WINNER.statement);
@@ -70,7 +71,7 @@ test('56.2 past the Bet lock, Withdraw disappears and the API refuses to remove 
 	await expect(card.getByText('Your pick: Home', { exact: true })).toBeVisible();
 });
 
-test('56.3 a withdrawn Pick counts in no Record or Leaderboard when the Bet is resolved', async ({ page, browser }) => {
+test('56.3 a withdrawn Pick counts in no Record or Leaderboard when the Bet is resolved', { tag: '@ac:56.3' }, async ({ page, browser }) => {
 	const [creator, member] = await Promise.all([seedUser(), seedUser()]);
 	const poolId = await seedPool(creator.id, { deadlineInMs: DAY_MS });
 	const bet = await seedBet(poolId, WINNER.options, WINNER.statement);

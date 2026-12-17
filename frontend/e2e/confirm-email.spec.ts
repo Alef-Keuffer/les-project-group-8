@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Browser, Page } from '@playwright/test';
 import { logIn, signUp } from './account.ts';
 import { emailCount, linkInEmail } from './mail.ts';
 import { seedUser } from './seed.ts';
@@ -19,7 +20,7 @@ async function confirmIn(browser: Browser, link: string): Promise<Page> {
 	return page;
 }
 
-test('58.1 signing up asks me to check my inbox, without logging in', async ({ page }) => {
+test('58.1 signing up asks me to check my inbox, without logging in', { tag: '@ac:58.1' }, async ({ page }) => {
 	await signUp(page);
 
 	await expect(page.getByText(CHECK_INBOX)).toBeVisible();
@@ -27,7 +28,7 @@ test('58.1 signing up asks me to check my inbox, without logging in', async ({ p
 	await expect(header(page).getByRole('button', { name: 'Log out' })).toBeHidden();
 });
 
-test('58.2 signing up with a used email shows the same page and creates nothing', async ({ page }) => {
+test('58.2 signing up with a used email shows the same page and creates nothing', { tag: '@ac:58.2' }, async ({ page }) => {
 	const existing = await seedUser();
 
 	await signUp(page, { email: existing.email, name: 'Someone Else' });
@@ -39,7 +40,7 @@ test('58.2 signing up with a used email shows the same page and creates nothing'
 	await expect(header(page).getByText(existing.name, { exact: true })).toBeVisible();
 });
 
-test('58.3 the emailed link confirms my Account and logs me in, on any device', async ({ page, browser }) => {
+test('5.1, 58.3 the emailed link confirms my Account and logs me in, on any device', { tag: ['@ac:5.1', '@ac:58.3'] }, async ({ page, browser }) => {
 	const account = await signUp(page);
 
 	const other = await confirmIn(browser, await linkInEmail(account.email));
@@ -48,7 +49,7 @@ test('58.3 the emailed link confirms my Account and logs me in, on any device', 
 	await expect(header(other).getByText(account.name, { exact: true })).toBeVisible();
 });
 
-test('58.4 logging in before confirming asks me to confirm first', async ({ page }) => {
+test('58.4 logging in before confirming asks me to confirm first', { tag: '@ac:58.4' }, async ({ page }) => {
 	const account = await signUp(page);
 
 	await page.goto('/login');
@@ -59,7 +60,7 @@ test('58.4 logging in before confirming asks me to confirm first', async ({ page
 	await expect(header(page).getByRole('button', { name: 'Log out' })).toBeHidden();
 });
 
-test('58.5 "Resend email" sends a new confirmation, from sign-up and from login', async ({ page }) => {
+test('58.5 "Resend email" sends a new confirmation, from sign-up and from login', { tag: '@ac:58.5' }, async ({ page }) => {
 	const account = await signUp(page);
 	await expect.poll(() => emailCount(account.email)).toBe(1);
 
@@ -76,7 +77,7 @@ test('58.5 "Resend email" sends a new confirmation, from sign-up and from login'
 	await expect.poll(() => emailCount(account.email)).toBe(3);
 });
 
-test('58.6 a used confirmation link says it expired and links to log in', async ({ page, browser }) => {
+test('58.6 a used confirmation link says it expired and links to log in', { tag: '@ac:58.6' }, async ({ page, browser }) => {
 	const account = await signUp(page);
 	const link = await linkInEmail(account.email);
 	await (await confirmIn(browser, link)).waitForURL('/');
@@ -88,7 +89,7 @@ test('58.6 a used confirmation link says it expired and links to log in', async 
 	await expect(again).toHaveURL('/login');
 });
 
-test('58.7 an Account made before confirmation logs in as before', async ({ page }) => {
+test('58.7 an Account made before confirmation logs in as before', { tag: '@ac:58.7' }, async ({ page }) => {
 	const existing = await seedUser(); // already confirmed, as the Accounts from before the switch
 
 	await page.goto('/login');

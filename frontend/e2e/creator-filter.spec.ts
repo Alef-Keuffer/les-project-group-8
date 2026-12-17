@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
 import { waitForHydration } from './account.ts';
 import { logInAsNewUser, seedPool, seedUser } from './seed.ts';
 import { distinguishingPrefix } from '../src/lib/userSearch.ts';
@@ -33,7 +34,7 @@ async function open(page: Page, path = '/'): Promise<void> {
 	await waitForHydration(page);
 }
 
-test('41.1 2+ characters in Created by offer at most 10 matching Users, case-insensitively, logged in or not', async ({
+test('41.1 2+ characters in Created by offer at most 10 matching Users, case-insensitively, logged in or not', { tag: '@ac:41.1' }, async ({
 	browser,
 	page
 }) => {
@@ -56,7 +57,7 @@ test('41.1 2+ characters in Created by offer at most 10 matching Users, case-ins
 	await context.close();
 });
 
-test('41.2 1 character runs no User search', async ({ page }) => {
+test('41.2 1 character runs no User search', { tag: '@ac:41.2' }, async ({ page }) => {
 	const tag = suffix();
 	await seedUser(`OneChar ${tag}`);
 	await open(page);
@@ -74,7 +75,7 @@ test('41.2 1 character runs no User search', async ({ page }) => {
 	await expect(page.getByText('Type at least 2 characters to find Users.')).toBeVisible();
 });
 
-test('41.3 Users sharing a name get their shortest distinguishing tag of at least 4 characters; unique names get none', async ({
+test('41.3 Users sharing a name get their shortest distinguishing tag of at least 4 characters; unique names get none', { tag: '@ac:41.3' }, async ({
 	page
 }) => {
 	const tag = suffix();
@@ -95,7 +96,7 @@ test('41.3 Users sharing a name get their shortest distinguishing tag of at leas
 	await expect(page.getByRole('checkbox', { name: uniqueName, exact: true })).toBeVisible();
 });
 
-test('41.4 picking a User reloads only the Pools that User created, combined with the other controls', async ({
+test('41.4 picking a User reloads only the Pools that User created, combined with the other controls', { tag: '@ac:41.4' }, async ({
 	page
 }) => {
 	const tag = suffix();
@@ -140,7 +141,7 @@ test('41.4 picking a User reloads only the Pools that User created, combined wit
 	await expect(heading(page, benOpen)).toBeVisible();
 });
 
-test('41.5 using the filter never loads the full list of Users', async ({ page }) => {
+test('41.5 using the filter never loads the full list of Users', { tag: '@ac:41.5' }, async ({ page }) => {
 	const tag = suffix();
 	await Promise.all(Array.from({ length: 11 }, (_, index) => seedUser(`Many ${tag} ${index}`)));
 	await open(page);

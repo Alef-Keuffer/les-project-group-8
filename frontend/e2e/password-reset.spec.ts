@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Browser, Page } from '@playwright/test';
 import { editSession, PASSWORD, waitForHydration } from './account.ts';
 import { emailCount, linkInEmail } from './mail.ts';
 import { logInAsNewUser, seedUser } from './seed.ts';
@@ -48,14 +49,14 @@ async function choosePassword(page: Page, password: string): Promise<void> {
 	await page.getByRole('button', { name: 'Save new password' }).click();
 }
 
-test('57.1 "Forgot password?" on the login page asks for an email', async ({ page }) => {
+test('57.1 "Forgot password?" on the login page asks for an email', { tag: '@ac:57.1' }, async ({ page }) => {
 	await page.goto('/login');
 	await page.getByRole('link', { name: 'Forgot password?' }).click();
 	await expect(page).toHaveURL('/forgot-password');
 	await expect(page.getByLabel('Email')).toBeVisible();
 });
 
-test('57.2 any address gets the same answer', async ({ page }) => {
+test('57.2 any address gets the same answer', { tag: '@ac:57.2' }, async ({ page }) => {
 	const { email } = await seedUser();
 	for (const address of [email, 'nobody-here@example.test']) {
 		await page.goto('/forgot-password');
@@ -66,7 +67,7 @@ test('57.2 any address gets the same answer', async ({ page }) => {
 	}
 });
 
-test('57.3 the emailed link, opened on another device, lands on "Choose a new password", logged in', async ({
+test('57.3 the emailed link, opened on another device, lands on "Choose a new password", logged in', { tag: '@ac:57.3' }, async ({
 	page,
 	browser
 }) => {
@@ -81,7 +82,7 @@ test('57.3 the emailed link, opened on another device, lands on "Choose a new pa
 	await expect(phone.getByRole('banner').getByText(name, { exact: true })).toBeVisible();
 });
 
-test('57.4 a saved password works, the old one does not, and other sessions are logged out', async ({
+test('57.4 a saved password works, the old one does not, and other sessions are logged out', { tag: '@ac:57.4' }, async ({
 	page,
 	browser
 }) => {
@@ -112,7 +113,7 @@ test('57.4 a saved password works, the old one does not, and other sessions are 
 	await expect(logOutButton(other)).toBeHidden();
 });
 
-test('57.5 a password under 6 characters is refused and nothing changes', async ({ page, browser }) => {
+test('57.5 a password under 6 characters is refused and nothing changes', { tag: '@ac:57.5' }, async ({ page, browser }) => {
 	const { email } = await seedUser();
 	await openResetLink(page, await requestReset(page, email));
 	await expect(page).toHaveURL('/reset-password');
@@ -124,7 +125,7 @@ test('57.5 a password under 6 characters is refused and nothing changes', async 
 	expect(await canLogIn(browser, email, PASSWORD)).toBe(true);
 });
 
-test('57.6 a link already used shows the expired message and a way to ask again', async ({ page, browser }) => {
+test('57.6 a link already used shows the expired message and a way to ask again', { tag: '@ac:57.6' }, async ({ page, browser }) => {
 	const { email } = await seedUser();
 	const link = await requestReset(page, email);
 	await openResetLink(page, link);
@@ -137,7 +138,7 @@ test('57.6 a link already used shows the expired message and a way to ask again'
 	await expect(again).toHaveURL('/forgot-password');
 });
 
-test('57.7 leaving without saving keeps the person logged in and the password unchanged', async ({
+test('57.7 leaving without saving keeps the person logged in and the password unchanged', { tag: '@ac:57.7' }, async ({
 	page,
 	browser
 }) => {
@@ -151,7 +152,7 @@ test('57.7 leaving without saving keeps the person logged in and the password un
 	expect(await canLogIn(browser, email, PASSWORD)).toBe(true);
 });
 
-test('57.8 without a reset link there is no form', async ({ page }) => {
+test('57.8 without a reset link there is no form', { tag: '@ac:57.8' }, async ({ page }) => {
 	await page.goto('/reset-password');
 	await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
 	await expect(page.getByLabel('New password')).toBeHidden();
