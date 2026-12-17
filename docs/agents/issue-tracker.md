@@ -23,7 +23,7 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 Issues are tracked on the current iteration's org project, **Group 8 — Iteration N** (owner `MESW-LES-2627`): the open project with that title and the highest number. Never hardcode its number or ids; the snippets below look them up. Work is three levels deep: an **epic** (label `epic`) is a parent issue whose sub-issues are **user stories** (label `user-story`), and from iteration 4 each story's sub-issues are its story steps, issues of type `Task` (see **Splitting a story into Tasks**). Other technical work has issue type `Task` and defects issue type `Bug`; both go on the board too, with no story. Stories keep the `user-story` label; never write technical work as an "As a developer…" story. The board's `Status` field has `To do`, `In progress`, `In review`, `Done`. Sub-issues of an issue already on the board are added to it automatically, in `To do`, so epics stay in the project. Its views:
 
 - **Iteration N board**: stories only (`label:user-story`), in swimlanes by `Parent issue`. Each iteration's claim links it as `views/1`, so edit it in place and never recreate it.
-- **Technical work**: Tasks and Bugs (`type:Task,Bug`).
+- **Technical work**: Tasks and Bugs that are not story steps (`type:Task,Bug -label:story-task -label:epic`), grouped by `Parent issue`. Each epic whose sub-issues are Tasks is a group with those Tasks under it; parentless Tasks and Bugs sit under "No parent issue". The `updateProjectV2View` mutation can set the filter but not the grouping, which is set in the GitHub UI only.
 - **Epics**: a table of epics with their `Sub-issues progress`.
 - **Roadmap**: epics only.
 
