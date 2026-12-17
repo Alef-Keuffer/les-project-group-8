@@ -27,13 +27,12 @@ test('56.1 a Member can withdraw a Pick on an open Bet and pick again', async ({
 	await pickOutcome(page, WINNER.statement, 'Home');
 	await withdraw.click();
 
-	const save = card.getByRole('button', { name: 'Save pick', exact: true });
-	await expect(save).toBeVisible();
+	await expect(card.getByRole('status')).toHaveText('Pick withdrawn.');
 	await expect(card.getByText('Saved: Home')).toHaveCount(0);
 	await expect(withdraw).toHaveCount(0);
 	await page.reload();
 	await waitForHydration(page);
-	await expect(save).toBeVisible();
+	await expect(card.getByRole('radio', { name: 'Home' })).not.toBeChecked();
 	await expect(card.getByText('Saved: Home')).toHaveCount(0);
 
 	await pickOutcome(page, WINNER.statement, 'Away');
@@ -82,7 +81,7 @@ test('56.3 a withdrawn Pick counts in no Record or Leaderboard when the Bet is r
 	const card = betCard(page, WINNER.statement);
 	await expect(card.getByText('Saved: Home')).toBeVisible();
 	await card.getByRole('button', { name: 'Withdraw', exact: true }).click();
-	await expect(card.getByRole('button', { name: 'Save pick', exact: true })).toBeVisible();
+	await expect(card.getByRole('status')).toHaveText('Pick withdrawn.');
 
 	await closePool(path);
 	const creatorPage = await browser.newPage();

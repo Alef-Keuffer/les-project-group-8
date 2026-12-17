@@ -26,6 +26,7 @@ from .models import (
     NewBet,
     NewPool,
     Outcome,
+    PickVisibility,
     Pool,
     PoolChanges,
     Resolution,
@@ -44,8 +45,8 @@ _BET_COLUMNS = (
 
 # Read from `p` (pools) joined to `c` (its Creator's users row).
 _POOL_COLUMNS = (
-    "p.id, p.name, p.description, p.deadline, p.lock_at, p.created_at, p.listed,"
-    " c.id AS creator_id, c.name AS creator_name"
+    "p.id, p.name, p.description, p.deadline, p.lock_at, p.pick_visibility, p.reveal_at,"
+    " p.created_at, p.listed, c.id AS creator_id, c.name AS creator_name"
 )
 
 # Read from `m` (memberships, or rows returned by a write) joined to `u` (users).
@@ -189,8 +190,9 @@ class PostgresPoolRepository:
     def create_pool(self, new_pool: NewPool) -> Pool:
         pool_id = execute(
             self._get_connection(),
-            "INSERT INTO pools (name, description, deadline, creator_id, decider_id, listed)"
-            " VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+            "INSERT INTO pools"
+            " (name, description, deadline, creator_id, decider_id, listed, lock_at, pick_visibility, reveal_at)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
             (
                 new_pool.name,
                 new_pool.description,
@@ -198,6 +200,9 @@ class PostgresPoolRepository:
                 new_pool.creator.id,
                 new_pool.decider.id,
                 new_pool.listed,
+                new_pool.lock_at,
+                new_pool.pick_visibility.value,
+                new_pool.reveal_at,
             ),
         ).fetchone()["id"]
         return self.get_pool(pool_id)
@@ -207,6 +212,8 @@ class PostgresPoolRepository:
 
         A new deadline or Pick lock is saved only while the stored row still allows it (`_timing_guards`),
         so a Pool closed or locked after it was read is never changed by a stale check (US45, US46).
+        A visibility change is also refused if a concurrent reveal or the passing deadline would
+        let it hide a Bet that is already revealed (US48).
         """
         values = {
             column: value
@@ -220,14 +227,31 @@ class PostgresPoolRepository:
         }
         if changes.lock_at is not UNSET:
             values["lock_at"] = changes.lock_at
+        if changes.pick_visibility is not None:
+            values["pick_visibility"] = changes.pick_visibility.value
+        if changes.reveal_at is not UNSET:
+            values["reveal_at"] = changes.reveal_at
         if not values:
             # Nothing to save, as in the fake: the Pool as it is, or None if there is none.
             return self.get_pool(pool_id)
-        guards, guard_params = _timing_guards(changes, now)
+        assignments = ", ".join(f"{column} = %s" for column in values)
+        schedule_changed = {"deadline", "lock_at", "pick_visibility", "reveal_at"} & values.keys()
+        connection = self._get_connection()
+        if not schedule_changed:
+            updated = execute(
+                connection,
+                f"UPDATE pools SET {assignments} WHERE id = %s",
+                (*values.values(), pool_id),
+            ).rowcount
+            return self.get_pool(pool_id) if updated else None
+        # Sample the time only after any competing Pool write has finished.
+        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR NO KEY UPDATE", (pool_id,))
+        guards, guard_params = _timing_guards(changes)
+        cte, cte_params, visibility_guard = _visibility_guard(changes, now)
         updated = execute(
-            self._get_connection(),
-            f"UPDATE pools SET {', '.join(f'{column} = %s' for column in values)} WHERE id = %s{guards}",
-            (*values.values(), pool_id, *guard_params),
+            connection,
+            f"{cte}UPDATE pools AS p SET {assignments} FROM t WHERE p.id = %s{guards}{visibility_guard}",
+            (*cte_params, *values.values(), pool_id, *guard_params),
         ).rowcount
         return self.get_pool(pool_id) if updated else None
 
@@ -384,7 +408,7 @@ def _literal_pattern(text: str) -> str:
     return "".join(f"\\{char}" if char in metacharacters else char for char in text)
 
 
-def _timing_guards(changes: PoolChanges, now: datetime) -> tuple[str, tuple]:
+def _timing_guards(changes: PoolChanges) -> tuple[str, tuple]:
     """The conditions the stored row must still meet for `changes` to apply, checked in the UPDATE itself.
 
     A Pool closed after it was read is never reopened (US45), Lock picks now never moves a lock that
@@ -392,15 +416,51 @@ def _timing_guards(changes: PoolChanges, now: datetime) -> tuple[str, tuple]:
     """
     guards: list[tuple[str, tuple]] = []
     if changes.deadline is not None or changes.lock_at is not UNSET:
-        guards.append(("deadline > %s", (now,)))
+        guards.append(("p.deadline > t.at", ()))
     if changes.require_unlocked:
-        guards.append(("(lock_at IS NULL OR lock_at > %s)", (now,)))
+        guards.append(("(p.lock_at IS NULL OR p.lock_at > t.at)", ()))
     if changes.deadline is not None and changes.lock_at is UNSET:
         guards.append(("(lock_at IS NULL OR lock_at <= %s)", (changes.deadline,)))
     if isinstance(changes.lock_at, datetime) and changes.deadline is None:
         guards.append(("deadline >= %s", (changes.lock_at,)))
     conditions = "".join(f" AND {condition}" for condition, _ in guards)
     return conditions, tuple(param for _, params in guards for param in params)
+
+
+def _visibility_guard(changes: PoolChanges, now: datetime) -> tuple[str, tuple, str]:
+    """SQL that refuses a visibility change hiding a Bet already revealed at the UPDATE's time (US48).
+
+    The model decides from the Pool it read; this rechecks the stored settings in the same
+    statement, so a concurrent Reveal now or a deadline passing cannot be overwritten.
+    """
+    cte = (
+        "WITH t AS MATERIALIZED (SELECT GREATEST(%s::timestamptz, clock_timestamp()) AS at,"
+        " %s::timestamptz AS new_deadline,"
+        " %s::text AS new_visibility, %s::boolean AS set_reveal, %s::timestamptz AS new_reveal) "
+    )
+    params = (
+        now,
+        changes.deadline,
+        changes.pick_visibility.value if changes.pick_visibility is not None else None,
+        changes.reveal_at is not UNSET,
+        changes.reveal_at if isinstance(changes.reveal_at, datetime) else None,
+    )
+    old_revealed = (
+        "(p.pick_visibility = 'always' OR (t.at >= p.deadline"
+        " AND (p.pick_visibility <> 'at_reveal_time' OR t.at >= p.reveal_at)))"
+    )
+    new_visibility = "COALESCE(t.new_visibility, p.pick_visibility)"
+    new_reveal = "CASE WHEN t.set_reveal THEN t.new_reveal ELSE p.reveal_at END"
+    new_deadline = "COALESCE(t.new_deadline, p.deadline)"
+    new_revealed = (
+        f"({new_visibility} = 'always' OR (t.at >= {new_deadline}"
+        f" AND ({new_visibility} <> 'at_reveal_time' OR t.at >= {new_reveal})))"
+    )
+    guard = (
+        f" AND NOT EXISTS (SELECT 1 FROM bets b WHERE b.pool_id = p.id"
+        f" AND {old_revealed} AND NOT {new_revealed})"
+    )
+    return cte, params, guard
 
 
 def _only(memberships: list[Membership]) -> Membership | None:
@@ -427,6 +487,8 @@ def _to_pool(
         listed=row["listed"],
         memberships=memberships,
         lock_at=row["lock_at"],
+        pick_visibility=PickVisibility(row["pick_visibility"]),
+        reveal_at=row["reveal_at"],
     )
 
 

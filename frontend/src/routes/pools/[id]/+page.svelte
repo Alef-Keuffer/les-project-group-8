@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import BetCard from '#lib/components/BetCard.svelte';
 	import BetForm from '#lib/components/BetForm.svelte';
 	import EmptyPoolWarning from '#lib/components/EmptyPoolWarning.svelte';
@@ -6,9 +7,11 @@
 	import MembershipPanel from '#lib/components/MembershipPanel.svelte';
 	import Leaderboard from '#lib/components/Leaderboard.svelte';
 	import LocalTime from '#lib/components/LocalTime.svelte';
-	import ManagePool from '#lib/components/ManagePool.svelte';
+	import PoolCreated from '#lib/components/PoolCreated.svelte';
+	import { secondaryButtonClass } from '#lib/form.ts';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { isClosingSoon } from '#lib/format.ts';
+	import { pickVisibilitySummary } from '#lib/pool.ts';
 	import { recordHref } from '#lib/record.ts';
 	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
@@ -47,9 +50,12 @@
 				<h1 dir="auto" class="text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">
 					{pool.name}
 				</h1>
-				<div class="flex shrink-0 items-center gap-2.5">
+				<div class="flex flex-wrap items-center gap-2.5">
 					{#if pool.view === 'full'}
 						<MembersLink poolId={pool.id} pending={data.pendingRequests} />
+						{#if data.user?.id === pool.creator.id}
+							<a href={`/pools/${pool.id}/manage`} class={[secondaryButtonClass, 'inline-flex min-h-9 items-center']}>Manage pool</a>
+						{/if}
 					{/if}
 					<StatusBadge
 						status={pool.status}
@@ -65,6 +71,13 @@
 				{#if pool.view === 'full' && pool.lock_at}
 					<p class="font-mono text-xs text-[var(--warn)]">Picks lock <LocalTime iso={pool.lock_at} /></p>
 				{/if}
+				{#if pool.view === 'full'}
+					<p class="font-mono text-xs text-[var(--text-muted)]">
+						Picks show {pickVisibilitySummary(pool.pick_visibility)}{#if pool.pick_visibility ===
+							'at_reveal_time' && pool.reveal_at}
+							· Reveal <LocalTime iso={pool.reveal_at} />{/if}
+					</p>
+				{/if}
 				<p class="text-xs text-[var(--text-subtle)]">
 					By <a href={recordHref(pool.creator.id)} class="hover:underline">{pool.creator.name}</a>
 				</p>
@@ -79,7 +92,9 @@
 				This pool is unlisted. Only its members can see its bets and leaderboard.
 			</p>
 		{:else}
-			{#if data.created}
+			{#if data.created && data.user?.id === pool.creator.id && !pool.listed}
+				<PoolCreated inviteUrl={new URL(`/pools/${pool.id}`, page.url.origin).href} />
+			{:else if data.created && data.user?.id === pool.creator.id}
 				<p
 					role="status"
 					class="mt-6 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 text-sm font-semibold text-[var(--accent)]"
@@ -149,17 +164,6 @@
 			</section>
 
 			{#if data.user?.id === pool.creator.id}
-				<ManagePool
-					name={pool.name}
-					description={pool.description}
-					listed={pool.listed}
-					deadline={pool.deadline}
-					lockAt={pool.lock_at}
-					status={pool.status}
-					canDelete={pool.can_delete}
-					awaitingResolutionCount={pool.awaiting_resolution_count ?? 0}
-					form={form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'lockPicks' || form?.action === 'deletePool' ? form : null}
-				/>
 				<section
 					class="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6"
 					aria-labelledby="add-bet-heading"

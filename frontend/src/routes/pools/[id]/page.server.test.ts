@@ -9,6 +9,7 @@ import {
 	listJoinRequests,
 	listPicks,
 	lockPicks,
+	revealNow,
 	updateBet,
 	updateCurrentUser,
 	updatePool,
@@ -26,6 +27,7 @@ vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	listJoinRequests: vi.fn(),
 	listPicks: vi.fn(),
 	lockPicks: vi.fn(),
+	revealNow: vi.fn(),
 	updateBet: vi.fn(),
 	updateCurrentUser: vi.fn(),
 	updatePool: vi.fn(),
@@ -49,6 +51,8 @@ const fullPool: Pool = {
 	...preview,
 	view: 'full',
 	lock_at: null,
+	pick_visibility: 'at_bet_deadline',
+	reveal_at: null,
 	decider: creator,
 	bets: [],
 	created_at: '2026-01-01T00:00:00Z',
@@ -163,7 +167,7 @@ function poolActionEvent(
 			locals,
 			cookies,
 			url: new URL(`https://bets.example/pools/pool-1?/${action}`)
-		} as unknown as Parameters<typeof actions.updatePool>[0],
+		} as unknown as Parameters<typeof actions.deleteBet>[0],
 		readFormData
 	};
 }
@@ -268,6 +272,66 @@ describe('Pool page updatePool action', () => {
 		const result = await actions.lockPicks(event);
 		expect(lockPicks).toHaveBeenCalledWith(fullPool.id, session.access_token);
 		expect(result).toEqual({ action: 'lockPicks', saved: true });
+	});
+
+	it('sends Pick visibility and keeps the exact reveal time (48.1, 48.5)', async () => {
+		const revealAt = '2030-06-15T13:30:12.345678Z';
+		vi.mocked(updatePool).mockResolvedValueOnce({
+			...fullPool,
+			pick_visibility: 'at_reveal_time',
+			reveal_at: revealAt
+		});
+		const { event } = poolActionEvent({
+			name: 'Derby',
+			description: '',
+			pick_visibility: 'at_reveal_time',
+			reveal_at: revealAt
+		});
+		expect(await actions.updatePool(event)).toEqual({ action: 'updatePool', saved: true });
+		expect(updatePool).toHaveBeenCalledWith(
+			fullPool.id,
+			{
+				name: 'Derby',
+				description: '',
+				listed: false,
+				pick_visibility: 'at_reveal_time',
+				reveal_at: revealAt
+			},
+			session.access_token
+		);
+	});
+
+	it('rejects a missing reveal time before calling the API (48.1)', async () => {
+		const { event } = poolActionEvent({
+			name: 'Derby',
+			description: '',
+			pick_visibility: 'at_reveal_time'
+		});
+		const result = await actions.updatePool(event);
+		expect(updatePool).not.toHaveBeenCalled();
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(400);
+			expect(result.data).toMatchObject({ fields: { reveal_at: 'Choose a reveal time.' } });
+		}
+	});
+
+	it('reveals now via revealNow action (48.5)', async () => {
+		vi.mocked(revealNow).mockResolvedValueOnce(fullPool);
+		const { event } = poolActionEvent({}, session, 'revealNow');
+		await expect(actions.revealNow(event)).resolves.toEqual({ action: 'revealNow', saved: true });
+		expect(revealNow).toHaveBeenCalledExactlyOnceWith(fullPool.id, session.access_token);
+	});
+
+	it('returns the API refusal when Reveal now would hide a revealed Bet', async () => {
+		vi.mocked(revealNow).mockRejectedValueOnce(new ApiError('A revealed bet can never be hidden again.', 409));
+		const { event } = poolActionEvent({}, session, 'revealNow');
+		const result = await actions.revealNow(event);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(409);
+			expect(result.data).toEqual({ action: 'revealNow', error: 'A revealed bet can never be hidden again.' });
+		}
 	});
 
 	it('sends name, description and listed without deadline when deadline is omitted (closed pool)', async () => {

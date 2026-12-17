@@ -2,7 +2,7 @@
 	import { localInputToIso, toLocalInput } from '#lib/format.ts';
 	import { errorClass, inputClass, labelClass, secondaryButtonClass } from '#lib/form.ts';
 
-	// Optional Pick lock field in Edit Pool (US46): a local time posted as UTC ISO, or empty to clear it.
+	// Optional Pick lock for new and existing pools: a local time posted as UTC ISO, or empty to clear it.
 	let { value = '', error }: { value?: string; error?: string } = $props();
 
 	let lockInput: HTMLInputElement | undefined = $state();
@@ -43,6 +43,7 @@
 	<button type="button" onclick={clearLock} class={secondaryButtonClass}>Clear lock</button>
 </div>
 <p id="lock-at-hint" class="mt-1 text-xs text-[var(--text-subtle)]">
+	At this time, members can no longer make or change picks. Picks reveal according to Pick visibility.
 	Leave empty to lock picks at the deadline.
 </p>
 {#if error}

@@ -253,6 +253,11 @@ export function lockPicks(poolId: string, accessToken: string): Promise<Pool> {
 	return request<Pool>(poolPath(poolId, '/lock'), { method: 'POST', accessToken });
 }
 
+/** The Creator reveals now: closed Bets reveal at once, open ones at their deadline (US48). */
+export function revealNow(poolId: string, accessToken: string): Promise<Pool> {
+	return request<Pool>(poolPath(poolId, '/reveal'), { method: 'POST', accessToken });
+}
+
 export function createBet(
 	poolId: string,
 	input: CreateBetInput,
@@ -291,10 +296,10 @@ export function resolveBet(
 	});
 }
 
-/** Own picks before the deadline; everyone's picks from the deadline on. */
+/** The viewer's own Picks plus those they can see under the Pool's reveal rule. */
 export async function listPicks(
 	poolId: string,
-	accessToken: string
+	accessToken?: string
 ): Promise<Pick[]> {
 	const body = await request<{ picks: Pick[] }>(
 		`/pools/${encodeURIComponent(poolId)}/picks`,

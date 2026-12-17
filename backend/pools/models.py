@@ -52,6 +52,15 @@ class BetPresentation(str, Enum):
     DROPDOWN = "dropdown"
 
 
+class PickVisibility(str, Enum):
+    """When a Pool's readers see everyone's Picks and a Bet's Resolution (US48, ADR 0009)."""
+
+    ALWAYS = "always"
+    AT_BET_DEADLINE = "at_bet_deadline"
+    AT_POOL_DEADLINE = "at_pool_deadline"
+    AT_REVEAL_TIME = "at_reveal_time"
+
+
 @dataclass(frozen=True)
 class UserSummary:
     """How a pool refers to a user: just enough to display them."""
@@ -103,7 +112,8 @@ UNSET = _UnsetType()
 class PoolInput:
     """A Pool's fields as a request sends them, checked only for type; None when left out.
 
-    `lock_at` can be cleared, so it is `UNSET` when left out and None when sent as null (US46).
+    `lock_at` and `reveal_at` can be cleared, so they are `UNSET` when left out and
+    None when sent as null (US46, US48).
     """
 
     name: str | None = None
@@ -111,6 +121,8 @@ class PoolInput:
     deadline: datetime | None = None
     listed: bool | None = None
     lock_at: datetime | None | _UnsetType = UNSET
+    pick_visibility: PickVisibility | None = None
+    reveal_at: datetime | None | _UnsetType = UNSET
 
 
 @dataclass(frozen=True)
@@ -123,14 +135,18 @@ class NewPool:
     creator: UserSummary
     decider: UserSummary
     listed: bool = False
+    lock_at: datetime | None = None
+    pick_visibility: PickVisibility = PickVisibility.AT_BET_DEADLINE
+    reveal_at: datetime | None = None
 
 
 @dataclass(frozen=True)
 class PoolChanges:
     """What the Creator changes in a Pool, for the repository to save.
 
-    None keeps the current value for non-nullable fields; `lock_at` uses `UNSET`
-    to keep its value and `None` to clear the Pick lock (US46).
+    None keeps the current value for non-nullable fields; `lock_at` and
+    `reveal_at` use `UNSET` to keep their value and `None` to clear them
+    (US46, US48).
     """
 
     name: str | None = None
@@ -139,6 +155,8 @@ class PoolChanges:
     deadline: datetime | None = None
     lock_at: datetime | None | _UnsetType = UNSET
     require_unlocked: bool = False
+    pick_visibility: PickVisibility | None = None
+    reveal_at: datetime | None | _UnsetType = UNSET
 
 
 @dataclass(frozen=True)
@@ -248,6 +266,8 @@ class Pool:
     listed: bool = False
     memberships: tuple[Membership, ...] = ()
     lock_at: datetime | None = None
+    pick_visibility: PickVisibility = PickVisibility.AT_BET_DEADLINE
+    reveal_at: datetime | None = None
 
     @property
     def can_delete(self) -> bool:
@@ -257,9 +277,44 @@ class Pool:
     def is_past_deadline(self, now: datetime) -> bool:
         return now >= self.deadline
 
+    def bet_deadline(self, bet: Bet) -> datetime:
+        """When `bet` closes. Until US47 gives Bets their own deadlines, it is the Pool's."""
+        return self.deadline
+
+    def bet_closed(self, bet: Bet, now: datetime) -> bool:
+        return now >= self.bet_deadline(bet)
+
+    def bet_revealed(self, bet: Bet, now: datetime) -> bool:
+        """Whether `bet`'s Picks and Resolution are public to every reader (ADR 0009, US48)."""
+        if self.pick_visibility is PickVisibility.ALWAYS:
+            return True
+        deadline = self.bet_deadline(bet)
+        moment = self._reveal_moment(deadline)
+        return now >= max(deadline, moment)
+
+    def _reveal_moment(self, bet_deadline: datetime) -> datetime:
+        if self.pick_visibility is PickVisibility.AT_POOL_DEADLINE:
+            return self.deadline
+        if self.pick_visibility is PickVisibility.AT_REVEAL_TIME and self.reveal_at is not None:
+            return self.reveal_at
+        return bet_deadline
+
+    def reveals_bet_to(self, bet: Bet, viewer_id: str | None, now: datetime) -> bool:
+        """Whether the viewer sees this Bet's Picks and result: it is revealed, or they are
+        the Pool's Creator/Decider and the Bet is closed (US48, grilling Q35)."""
+        privileged = viewer_id is not None and viewer_id in {self.creator.id, self.decider.id}
+        return self.bet_revealed(bet, now) or (privileged and self.bet_closed(bet, now))
+
     def is_resolved(self, now: datetime) -> bool:
-        """Closed, with at least one Bet, and every Bet with a Resolution; only these can be Pool wins (US34)."""
+        """Closed, with at least one Bet, and every Bet with a Resolution (US54)."""
         return self.is_past_deadline(now) and bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
+
+    def all_bets_revealed(self, now: datetime) -> bool:
+        return bool(self.bets) and all(self.bet_revealed(bet, now) for bet in self.bets)
+
+    def is_pool_win_eligible(self, now: datetime) -> bool:
+        """A Resolved Pool where every Bet is revealed; only these count as Pool wins (US34, US48)."""
+        return self.is_resolved(now) and self.all_bets_revealed(now)
 
     def state(self, now: datetime) -> PoolState:
         if self.is_past_deadline(now):
@@ -279,13 +334,6 @@ class Pool:
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)
-
-    def reveal[T](self, picks: Callable[[], T], now: datetime) -> T:
-        """Return `picks()`, every User's Picks, only once the deadline has passed.
-
-        Raises PicksNotRevealed before it, without calling `picks` (US16).
-        """
-        return self.state(now).reveal(picks)
 
     def add_bet(self, fields: BetInput, by: User, now: datetime) -> NewBet:
         """Return the Bet that `by` adds from `fields`, for the repository to save."""
@@ -328,12 +376,14 @@ class Pool:
             raise ConflictError("This pool has a resolved bet.")
 
     def changes_from(self, fields: PoolInput, by: User, now: datetime) -> PoolChanges:
-        """Return what `by` changes in this Pool from `fields`, for the repository to save (US45, US46, US49).
+        """Return what `by` changes in this Pool from `fields`, for the repository to save (US45, US46, US48, US49).
 
         The checks run in this order because it decides the status code of a
-        request that breaks several rules: 403, 409, then 400 for a value. The
-        body's shape was checked before, when it was read. Only a change to
-        `deadline` or `lock_at` meets a Closed Pool, which never reopens (ADR 0009).
+        request that breaks several rules: 403, 409 for a Closed Pool's
+        deadline or lock, 400 for a value, then 409 for a visibility change
+        that would hide an already revealed Bet (US48). The body's shape was
+        checked before, when it was read. Only a change to `deadline` or
+        `lock_at` meets a Closed Pool, which never reopens (ADR 0009).
         """
         self._require_editor(by)
         deadline = None
@@ -345,15 +395,48 @@ class Pool:
             self.state(now).require_lock_change()
         effective_deadline = deadline if deadline is not None else self.deadline
         effective_lock = self.lock_at if lock_at is UNSET else lock_at
-        if effective_lock is not None and effective_lock > effective_deadline:
-            raise ValidationError("Field 'lock_at' must be no later than the deadline.")
+        _validate_lock_time(effective_lock, effective_deadline)
+        name = valid_text(fields.name, "name", MAX_NAME_LENGTH) if fields.name is not None else None
+        description = _description(fields.description) if fields.description is not None else None
+        visibility, reveal_at, save_visibility, save_reveal_at = self._visibility_changes(fields, now)
+        proposed = replace(self, deadline=effective_deadline, pick_visibility=visibility, reveal_at=reveal_at)
+        if any(self.bet_revealed(bet, now) and not proposed.bet_revealed(bet, now) for bet in self.bets):
+            raise ConflictError("A revealed bet can never be hidden again.")
         return PoolChanges(
-            name=valid_text(fields.name, "name", MAX_NAME_LENGTH) if fields.name is not None else None,
-            description=_description(fields.description) if fields.description is not None else None,
+            name=name,
+            description=description,
             listed=fields.listed,
             deadline=deadline,
             lock_at=lock_at,
+            pick_visibility=save_visibility,
+            reveal_at=save_reveal_at,
         )
+
+    def _visibility_changes(
+        self, fields: PoolInput, now: datetime
+    ) -> tuple[PickVisibility, datetime | None, PickVisibility | None, datetime | None | _UnsetType]:
+        """The visibility and reveal time after `fields`, and what the repository must save."""
+        change_visibility = fields.pick_visibility is not None
+        visibility = fields.pick_visibility if fields.pick_visibility is not None else self.pick_visibility
+        reveal_given = fields.reveal_at is not UNSET
+        if visibility is not PickVisibility.AT_REVEAL_TIME:
+            if reveal_given and fields.reveal_at is not None:
+                raise ValidationError("Field 'reveal_at' is only accepted when pick_visibility is 'at_reveal_time'.")
+            save_reveal_at = None if change_visibility or reveal_given else UNSET
+            reveal_at = None if save_reveal_at is None else self.reveal_at
+            return visibility, reveal_at, visibility if change_visibility else None, save_reveal_at
+        if reveal_given:
+            reveal_at = fields.reveal_at
+        elif self.pick_visibility is PickVisibility.AT_REVEAL_TIME:
+            reveal_at = self.reveal_at
+        else:
+            reveal_at = None
+        if reveal_at is None:
+            raise ValidationError("Field 'reveal_at' is required when pick_visibility is 'at_reveal_time'.")
+        if reveal_at != self.reveal_at and reveal_at <= now:
+            raise ValidationError("Field 'reveal_at' must be in the future.")
+        save_reveal_at = reveal_at if reveal_given or self.reveal_at != reveal_at else UNSET
+        return visibility, reveal_at, visibility if change_visibility else None, save_reveal_at
 
     def close_picking(self, by: User, now: datetime) -> PoolChanges:
         """Return the deadline moved to `now`, for the repository to save (US45).
@@ -375,6 +458,17 @@ class Pool:
         self._require_editor(by)
         self.state(now).require_lock_now()
         return PoolChanges(lock_at=now, require_unlocked=True)
+
+    def reveal_now(self, by: User, now: datetime) -> PoolChanges:
+        """Return the visibility set to reveal at `now`, for the repository to save (US48).
+
+        Closed Bets reveal at once and open ones at their deadline (ADR 0009). With
+        visibility always every Bet is already revealed, so nothing changes.
+        """
+        self._require_editor(by)
+        if self.pick_visibility is PickVisibility.ALWAYS:
+            return PoolChanges()
+        return PoolChanges(pick_visibility=PickVisibility.AT_REVEAL_TIME, reveal_at=now)
 
     def _require_editor(self, by: User) -> None:
         if by.id != self.creator.id:
@@ -523,14 +617,45 @@ class Pool:
 
 def new_pool(fields: PoolInput, creator: UserSummary, now: datetime) -> NewPool:
     """The Pool that `creator` creates from `fields`; they also become its decider."""
+    name = valid_text(fields.name, "name", MAX_NAME_LENGTH)
+    description = _description(fields.description or "")
+    deadline = _future_deadline(fields.deadline, now)
+    lock_at = fields.lock_at if isinstance(fields.lock_at, datetime) else None
+    _validate_lock_time(lock_at, deadline)
+    reveal_at = fields.reveal_at if isinstance(fields.reveal_at, datetime) else None
+    visibility, reveal_at = _visibility_setting(
+        fields.pick_visibility or PickVisibility.AT_BET_DEADLINE, reveal_at, now
+    )
     return NewPool(
-        name=valid_text(fields.name, "name", MAX_NAME_LENGTH),
-        description=_description(fields.description or ""),
-        deadline=_future_deadline(fields.deadline, now),
+        name=name,
+        description=description,
+        deadline=deadline,
+        lock_at=lock_at,
+        pick_visibility=visibility,
+        reveal_at=reveal_at,
         creator=creator,
         decider=creator,
         listed=bool(fields.listed),
     )
+
+
+def _visibility_setting(
+    visibility: PickVisibility, reveal_at: datetime | None, now: datetime
+) -> tuple[PickVisibility, datetime | None]:
+    if visibility is PickVisibility.AT_REVEAL_TIME:
+        if reveal_at is None:
+            raise ValidationError("Field 'reveal_at' is required when pick_visibility is 'at_reveal_time'.")
+        if reveal_at <= now:
+            raise ValidationError("Field 'reveal_at' must be in the future.")
+        return visibility, reveal_at
+    if reveal_at is not None:
+        raise ValidationError("Field 'reveal_at' is only accepted when pick_visibility is 'at_reveal_time'.")
+    return visibility, None
+
+
+def _validate_lock_time(lock_at: datetime | None, deadline: datetime) -> None:
+    if lock_at is not None and lock_at > deadline:
+        raise ValidationError("Field 'lock_at' must be no later than the deadline.")
 
 
 def _description(raw: str) -> str:

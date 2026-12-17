@@ -123,21 +123,19 @@
 				error={editForm?.fields?.statement}
 			/>
 
-			<BetAnswerTypeInput bind:value={answerType} disabled={structureLocked} error={editForm?.fields?.answer_type} />
+			{#if !structureLocked}
+				<BetAnswerTypeInput bind:value={answerType} error={editForm?.fields?.answer_type} />
+				{#if answerType === 'choice'}
+					<BetOptionsInput
+						{idPrefix}
+						bind:rows={optionRows}
+						error={editForm?.fields?.options}
+						onAdd={() => optionRows.push({ key: nextKey++, value: '' })}
+					/>
+				{/if}
+			{/if}
 
-			{#if answerType === 'text'}
-				<p class="border-t border-[var(--border)] pt-5 text-sm text-[var(--text-muted)]">
-					Participants type their own answer, up to 500 characters. Free-text bets cannot be resolved yet.
-				</p>
-			{:else}
-				<BetOptionsInput
-					{idPrefix}
-					bind:rows={optionRows}
-					disabled={structureLocked}
-					error={editForm?.fields?.options}
-					onAdd={() => optionRows.push({ key: nextKey++, value: '' })}
-				/>
-
+			{#if answerType === 'choice'}
 				<BetPresentationInput bind:value={presentation} error={editForm?.fields?.presentation} />
 			{/if}
 

@@ -65,6 +65,7 @@ def test_decider_who_is_not_creator_can_resolve(client, pool_repo, pool_with_dec
     assert response.status_code == 200
     assert response.get_json() == {
         **bet,
+        "revealed": True,
         "resolution": {"type": "choice", "winning_outcome_id": winner},
         "winning_outcome_id": winner,
     }
