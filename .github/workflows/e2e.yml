@@ -31,6 +31,7 @@ jobs:
               - "backend/**"
               - "supabase/**"
               - "scripts/local-supabase.sh"
+              - "scripts/test-key*.sh"
               - ".github/workflows/e2e.yml"
 
   e2e:
@@ -106,6 +107,24 @@ jobs:
 
       - name: Run e2e tests
         run: pnpm test:e2e
+
+      # Keyed by the tree hash of what the tests depend on (grilling Q21), like Backend CI's results.
+      - name: Compute the test results key
+        id: key
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: echo "key=$(scripts/test-key.sh)" >> "$GITHUB_OUTPUT"
+
+      # Each test's AC ids are `ac` properties in the XML (frontend/e2e/ac-tags.ts). Kept long enough to reach
+      # the next iteration tag.
+      - name: Upload JUnit results
+        if: ${{ !cancelled() && steps.key.outputs.key }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-${{ steps.key.outputs.key }}-e2e
+          path: frontend/junit.xml
+          retention-days: 90
+          overwrite: true
 
       - name: Upload report
         if: failure()

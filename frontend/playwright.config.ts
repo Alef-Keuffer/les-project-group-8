@@ -32,7 +32,8 @@ export default defineConfig({
 	fullyParallel: !showcase && !stories,
 	workers: process.env.CI ? 4 : undefined, // ubuntu-latest has 4 vCPUs
 	forbidOnly: !!process.env.CI,
-	reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+	// junit.xml, under CI only, is what e2e.yml uploads: each test's @ac tags are its `ac` properties (e2e/ac-tags.ts).
+	reporter: process.env.CI ? [['github'], ['html', { open: 'never' }], ['junit', { outputFile: 'junit.xml' }]] : 'list',
 	use: {
 		baseURL: `http://localhost:${PORT}`,
 		trace: 'retain-on-failure'
