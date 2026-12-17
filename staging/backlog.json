@@ -981,13 +981,10 @@
       "title": "Add story-task to the existing story steps",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/611",
       "estimate": 1,
-      "assignees": [],
-      "blocked_by": [
-        {
-          "number": 610,
-          "title": "Add the story-task label for story steps"
-        }
-      ]
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
     },
     {
       "issue": 612,

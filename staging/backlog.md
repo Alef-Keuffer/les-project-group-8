@@ -90,6 +90,6 @@ The Tasks and Bugs on the board with no parent story.
 | [#593](https://github.com/MESW-LES-2627/les-project-group-8/issues/593) Pages site: retrospective chain and story gallery | Task | 3 | @Alef-Keuffer |  |
 | [#604](https://github.com/MESW-LES-2627/les-project-group-8/issues/604) board-in-review.yml never runs: invalid permission scope and github.token cannot reach the board | Bug | 2 | @Alef-Keuffer |  |
 | [#610](https://github.com/MESW-LES-2627/les-project-group-8/issues/610) Add the story-task label for story steps | Task | 1 | @Alef-Keuffer |  |
-| [#611](https://github.com/MESW-LES-2627/les-project-group-8/issues/611) Add story-task to the existing story steps | Task | 1 |  | [#610](https://github.com/MESW-LES-2627/les-project-group-8/issues/610) |
+| [#611](https://github.com/MESW-LES-2627/les-project-group-8/issues/611) Add story-task to the existing story steps | Task | 1 | @Alef-Keuffer |  |
 | [#612](https://github.com/MESW-LES-2627/les-project-group-8/issues/612) Make the Technical work view show only technical work, grouped by parent | Task | 1 |  | [#611](https://github.com/MESW-LES-2627/les-project-group-8/issues/611) |
 | [#622](https://github.com/MESW-LES-2627/les-project-group-8/issues/622) Remove the redundant "At the bet's deadline" Pick visibility | Task |  | @Joaolfc0 |  |
