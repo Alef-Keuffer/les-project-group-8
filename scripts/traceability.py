@@ -269,6 +269,11 @@ def progress(stories):
     }
 
 
+def warn(message):
+    """A GitHub Actions warning annotation, on one line, on stderr so it stays out of the summary."""
+    print(f"::warning::{' '.join(str(message).split())}", file=sys.stderr)
+
+
 def fetch_issues(numbers, repo):
     """{number: {state, state_reason, labels, board_status}} for the given issue numbers, through `gh api graphql`.
 
@@ -286,8 +291,19 @@ def fetch_issues(numbers, repo):
         f'query {{ organization(login: "{owner}") {{ projectsV2(first: 100) {{ nodes {{ number title closed }} }} }} '
         f'repository(owner: "{owner}", name: "{name}") {{ {issues} }} }}'
     )
-    out = subprocess.run(["gh", "api", "graphql", "-f", f"query={query}"], capture_output=True, text=True, check=True)
-    data = json.loads(out.stdout)["data"]
+    # Never fail the check on GitHub: keep what it could read, warn about the rest, and leave the others Unknown.
+    out = subprocess.run(["gh", "api", "graphql", "-f", f"query={query}"], capture_output=True, text=True)
+    try:
+        body = json.loads(out.stdout)
+    except json.JSONDecodeError:
+        body = {}
+    for error in body.get("errors") or []:
+        warn(f"Reading the story issues: {error.get('message', error)}")
+    data = body.get("data")
+    if not data or not data.get("organization") or not data.get("repository"):
+        reason = body.get("message") or out.stderr.strip() or f"gh exited {out.returncode}"
+        warn(f"Could not read the story issues, so their stories show Unknown: {reason}")
+        return {}
     iterations = [
         p["number"] for p in data["organization"]["projectsV2"]["nodes"]
         if p and not p["closed"] and p["title"].startswith(ITERATION_PROJECT)

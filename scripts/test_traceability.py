@@ -5,8 +5,10 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from subprocess import CompletedProcess
+from unittest import mock
 
-from traceability import build, main, render_markdown
+from traceability import build, fetch_issues, main, render_markdown
 
 STORY = """\
 ---
@@ -368,6 +370,75 @@ class StatusTest(unittest.TestCase):
         self.assertIn("| O1 | 1 of 1 stories |", markdown)
         self.assertIn("| O2 | 0 of 1 stories |", markdown)
         self.assertIn("| US2 | t | O2 | In progress |", markdown)
+
+
+def gh_issue(state="OPEN", reason=None, labels=(), boards=()):
+    """One issue node as GitHub's GraphQL API returns it; boards is [(project number, Status name or None)]."""
+    return {
+        "state": state, "stateReason": reason, "labels": {"nodes": [{"name": name} for name in labels]},
+        "projectItems": {"nodes": [
+            {"project": {"number": n}, "fieldValueByName": {"name": status} if status else None} for n, status in boards
+        ]},
+    }
+
+
+def gh_response(issues, errors=None):
+    """A `gh api graphql` stdout: projects 3 (closed) and 7, 9 (open iterations, 9 current) and 8 (not an iteration)."""
+    projects = [
+        {"number": 3, "title": "Group 8 — Iteration 3", "closed": True},
+        {"number": 7, "title": "Group 8 — Iteration 1", "closed": False},
+        {"number": 9, "title": "Group 8 — Iteration 2", "closed": False},
+        {"number": 8, "title": "Group 8 — Backlog", "closed": False},
+    ]
+    body = {"data": {"organization": {"projectsV2": {"nodes": projects}}, "repository": issues}}
+    return json.dumps(body | ({"errors": errors} if errors else {}))
+
+
+class FetchIssuesTest(unittest.TestCase):
+    """fetch_issues reads GitHub's GraphQL answer, and never fails the check when GitHub cannot be read."""
+
+    def fetch(self, stdout, returncode=0, stderr=""):
+        def run(args, check=False, **_):
+            done = CompletedProcess(args, returncode, stdout, stderr)
+            if check:
+                done.check_returncode()  # as subprocess.run does
+            return done
+
+        warnings = io.StringIO()
+        with mock.patch("traceability.subprocess.run", side_effect=run), contextlib.redirect_stderr(warnings):
+            found = fetch_issues(["1", "2"], "owner/repo")
+        return found, warnings.getvalue()
+
+    def test_an_open_issue_only_on_another_iteration_board_is_later(self):
+        found, _ = self.fetch(gh_response({"i1": gh_issue(boards=[(7, "In progress")]), "i2": None}))
+        self.assertIsNone(found["1"]["board_status"])
+
+    def test_an_issue_on_the_current_board_with_no_status_is_to_do(self):
+        found, _ = self.fetch(gh_response({"i1": gh_issue(boards=[(7, "Done"), (9, None)]), "i2": None}))
+        self.assertEqual(found["1"]["board_status"], "To do")
+
+    def test_the_issues_github_could_read_survive_an_issue_it_could_not(self):
+        errors = [{"type": "NOT_FOUND", "path": ["repository", "i2"],
+                   "message": "Could not resolve to an Issue with the number of 2."}]
+        found, warnings = self.fetch(gh_response({"i1": gh_issue("CLOSED", "COMPLETED"), "i2": None}, errors), 1)
+        self.assertEqual(list(found), ["1"])
+        self.assertEqual(found["1"]["state"], "CLOSED")
+        self.assertIn("::warning::", warnings)
+        self.assertIn("Could not resolve to an Issue with the number of 2.", warnings)
+
+    def test_an_unreadable_github_gives_no_issues_and_a_warning(self):
+        found, warnings = self.fetch(
+            '{"message":"Bad credentials","documentation_url":"https://docs.github.com/rest","status":"401"}',
+            1, "gh: Bad credentials (HTTP 401)\n",
+        )
+        self.assertEqual(found, {})
+        self.assertIn("::warning::", warnings)
+        self.assertIn("Bad credentials", warnings)
+
+    def test_no_output_at_all_gives_no_issues_and_a_warning(self):
+        found, warnings = self.fetch("", 4, "To get started with GitHub CLI, please run:  gh auth login\n")
+        self.assertEqual(found, {})
+        self.assertIn("gh auth login", warnings)
 
 
 if __name__ == "__main__":
