@@ -45,6 +45,7 @@ jobs:
               - ".github/workflows/screenshots.yml"
             site:
               - "site/**"
+              - "frontend/src/tokens.css" # the site imports the product's tokens
               - ".github/workflows/screenshots.yml"
 
   capture-base:
