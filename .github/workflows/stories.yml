@@ -143,11 +143,12 @@ jobs:
           done
 
       # Each card in the site's gallery shows a still, so two stories ending on the same frame look alike.
+      # Compared by pixels within the screenshot diff's tolerance, so a re-encoded or antialiased copy still counts.
       - name: Fail if two stories end on the same still
         run: |
-          cd "$RUNNER_TEMP/branch/stories" 2>/dev/null || exit 0
-          same=$(sha256sum *.png | sort | uniq -w64 -D)
-          [ -z "$same" ] && exit 0
+          dir=$RUNNER_TEMP/branch/stories
+          [ -d "$dir" ] || exit 0
+          same=$(node e2e/screenshot-diff.mjs --same "$dir"/*.png) && exit 0
           echo "::error::These stories end on the same frame; end each on its own outcome in frontend/e2e/stories.story.ts:"
           echo "$same"
           exit 1

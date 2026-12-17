@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diffImage, sameImage } from './screenshot-diff.mjs';
+import { diffImage, sameImage, samePairs } from './screenshot-diff.mjs';
 
 // A grey image, one array of grey levels per row: [[0, 40]] is one row, a black and a dark grey pixel.
 function image(rows: number[][]) {
@@ -93,5 +93,17 @@ describe('sameImage', () => {
 		for (let y = 8; y < 11; y++) dot[y].fill(255, 8, 11);
 
 		expect(sameImage(image(grey()), image(dot))).toBe(false);
+	});
+});
+
+describe('samePairs', () => {
+	it('names each pair of images with nearly the same pixels, whatever their encoding', () => {
+		const stills = new Map([
+			['US1.png', image([[0, 0], [40, 40]])],
+			['US2.png', image([[0, 0], [200, 200]])],
+			['US3.png', image([[1, 0], [40, 43]])]
+		]);
+
+		expect(samePairs(stills)).toEqual([['US1.png', 'US3.png']]);
 	});
 });
