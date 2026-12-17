@@ -1,7 +1,7 @@
 import { test as base, expect, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 import { PASSWORD, signUp, waitForHydration } from './account.ts';
 import { emailCount, linkInEmail } from './mail.ts';
-import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, join, pick, pickOutcome, resolve, resolveText, SCORER, WINNER, type NewBet } from './pool.ts';
+import { addBet, addTextBet, answerText, backToPool, betCard, closePool, createPool, GOALS, join, openManagePool, pick, pickOutcome, resolve, resolveText, SCORER, WINNER, type NewBet } from './pool.ts';
 
 // One test per Done user story with a UI, titled `USn …`: stories.yml turns each recording
 // into stories/USn.gif. Obsolete and Later stories get none. Only the page from `record()`
@@ -623,7 +623,7 @@ test('US45 Change the deadline and close picking early', async ({ record, browse
 		await pickOutcome(other, WINNER.statement, 'Away');
 	});
 	await open(page, path);
-	const manage = page.getByRole('region', { name: 'Manage pool' });
+	const manage = await openManagePool(page);
 	await manage.getByRole('button', { name: 'Edit pool' }).click();
 	await manage.getByLabel('Deadline').fill('2030-06-20T20:00');
 	await manage.getByRole('button', { name: 'Save changes' }).click();
@@ -631,6 +631,7 @@ test('US45 Change the deadline and close picking early', async ({ record, browse
 	await manage.getByRole('button', { name: 'Close picking now' }).click();
 	await page.getByRole('form', { name: 'Close picking now?' }).getByRole('button', { name: 'Confirm close' }).click();
 	await expect(page.getByText('Closed', { exact: true })).toBeVisible();
+	await backToPool(page, path);
 	const picks = betCard(page, WINNER.statement).getByRole('region', { name: "Everyone's picks" });
 	await picks.scrollIntoViewIfNeeded();
 	await expect(picks).toContainText(ben.name);
@@ -730,13 +731,18 @@ test('US49 Edit a Pool', async ({ record, browser }) => {
 	}
 
 	await open(page, path);
-	const manage = page.getByRole('region', { name: 'Manage pool' });
+	const manage = await openManagePool(page);
 	await manage.getByRole('button', { name: 'Edit pool' }).click();
+	await manage.getByLabel('Name').fill('Unsaved name');
+	await manage.getByRole('form', { name: 'Edit pool details' }).getByRole('button', { name: 'Cancel' }).click();
+	await manage.getByRole('button', { name: 'Edit pool' }).click();
+	await expect(manage.getByLabel('Name')).toHaveValue('Weekend derby');
 	await manage.getByLabel('Name').fill('City derby');
 	await manage.getByLabel('Description (optional)').fill('Full ninety minutes, open to all.');
 	await manage.getByLabel('Listed').check();
 	await manage.getByRole('button', { name: 'Save changes' }).click();
 	await expect(manage.getByRole('status')).toHaveText('Changes saved.');
+	await backToPool(page, path);
 	await expect(page.getByRole('heading', { name: 'City derby', level: 1 })).toBeVisible();
 
 	await page.getByRole('link', { name: 'Members, 2 pending join requests' }).click();
@@ -777,14 +783,16 @@ test('US46 Lock picks', async ({ record, browser }) => {
 		await pickOutcome(member, WINNER.statement, 'Away');
 	});
 	await open(page, path);
-	const manage = page.getByRole('region', { name: 'Manage pool' });
+	const manage = await openManagePool(page);
 	await manage.getByRole('button', { name: 'Lock picks now' }).click();
 	await page.getByRole('form', { name: 'Lock picks now?' }).getByRole('button', { name: 'Confirm lock' }).click();
 	await expect(page.getByText('Locked', { exact: true })).toBeVisible();
+	await backToPool(page, path);
 	await expect(betCard(page, WINNER.statement).getByText('Picks are locked.')).toBeVisible();
 	await expect(betCard(page, WINNER.statement).getByRole('region', { name: "Everyone's picks" })).toHaveCount(0);
 
 	// Unlock by clearing the lock time before the deadline
+	await openManagePool(page);
 	await manage.getByRole('button', { name: 'Edit pool' }).click();
 	await manage.getByRole('button', { name: 'Clear lock' }).click();
 	await manage.getByRole('button', { name: 'Save changes' }).click();
@@ -802,13 +810,13 @@ test('US52 Delete a Pool', async ({ record, browser }) => {
 		await pickOutcome(member, WINNER.statement, 'Home');
 	});
 	await open(page, path);
-	const manage = page.getByRole('region', { name: 'Manage pool' });
+	const manage = await openManagePool(page);
 	const deleteButton = manage.getByRole('button', { name: 'Delete pool', exact: true });
 	const confirmation = manage.getByRole('form', { name: 'Confirm pool deletion' });
 	await deleteButton.click();
 	await expect(confirmation).toBeVisible();
 	await confirmation.getByRole('button', { name: 'Cancel' }).click();
-	await expect(betCard(page, WINNER.statement)).toBeVisible();
+	await expect(deleteButton).toBeEnabled();
 	await deleteButton.click();
 	await confirmation.getByRole('button', { name: 'Confirm deletion' }).click();
 	await expect(page).toHaveURL('/');
@@ -902,13 +910,15 @@ test('US54 Bets awaiting Resolution and Resolved Pools', async ({ record }) => {
 	await waitForHydration(page);
 	await expect(betCard(page, WINNER.statement).getByText('Awaiting resolution', { exact: true })).toBeVisible();
 	await expect(
-		page.getByRole('region', { name: 'Manage pool' }).getByText('2 bets await resolution', { exact: true })
+		(await openManagePool(page)).getByText('2 bets await resolution', { exact: true })
 	).toBeVisible();
 
+	await backToPool(page, path);
 	await resolve(page, WINNER.statement, 'Home');
 	await expect(
-		page.getByRole('region', { name: 'Manage pool' }).getByText('1 bet awaits resolution', { exact: true })
+		(await openManagePool(page)).getByText('1 bet awaits resolution', { exact: true })
 	).toBeVisible();
+	await backToPool(page, path);
 	await resolve(page, GOALS.statement, '2–3');
 	await expect(page.getByText('Resolved', { exact: true })).toBeVisible();
 

@@ -40,6 +40,30 @@ def lock_picks_now(client, pool, headers):
     return client.post(f"/api/pools/{pool['id']}/lock", headers=headers)
 
 
+@pytest.mark.parametrize("lock_days, status", [(2, 201), (8, 400)])
+def test_creator_can_schedule_a_pick_lock_when_creating_the_pool(client, user_repo, clock, now, lock_days, status):
+    # Given the Creator sets a deadline one week away
+    _, headers = sign_in(user_repo, name="Ana")
+    lock_at = now + timedelta(days=lock_days)
+
+    # When the Creator submits a Pick lock before or after that deadline
+    response = client.post(
+        "/api/pools",
+        json={"name": "Derby", "deadline": iso(now + timedelta(days=7)), "lock_at": iso(lock_at)},
+        headers=headers,
+    )
+
+    # Then only a valid lock is saved, and it takes effect at the selected time
+    assert response.status_code == status
+    body = response.get_json()
+    if status == 400:
+        assert body == {"error": "Field 'lock_at' must be no later than the deadline."}
+    else:
+        assert (body["lock_at"], body["status"]) == (iso(lock_at), "OPEN")
+        clock.now = lock_at
+        assert stored_pool(client, body, headers)["status"] == "LOCKED"
+
+
 def test_creator_sets_lock_time_and_pool_locks_when_that_time_arrives(client, pool_of_ana, clock, now):
     # 46.1 Given my open Pool
     pool, ana, _ = pool_of_ana

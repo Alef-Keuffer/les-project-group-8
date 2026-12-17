@@ -194,6 +194,7 @@ export interface CreatePoolInput {
 	name: string;
 	description: string;
 	deadline: string;
+	lock_at?: string;
 	/** Defaults to false: a new Pool is unlisted. */
 	listed?: boolean;
 }
