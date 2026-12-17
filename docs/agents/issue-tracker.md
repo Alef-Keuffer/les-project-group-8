@@ -49,7 +49,7 @@ One time only: stories merged into `staging` before ADR 0006 are closed by the n
 
 ### Board access from workflows (`PROJECT_TOKEN`)
 
-Actions' `github.token` cannot read or write Projects v2 boards owned by an organization. Workflows that read or write the board (a story's `Status` or `Estimate`) use the repository secret `PROJECT_TOKEN` in place of `github.token`, for example `GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}`.
+Actions' `github.token` cannot read or write Projects v2 boards owned by an organization. Workflows that read or write the board (a story's `Status` or `Estimate`) use the repository secret `PROJECT_TOKEN` for those board calls only, for example `GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}` on the board step. Keep `github.token` for everything else: `PROJECT_TOKEN` cannot write to pull requests, issues or the repository.
 
 - **What it is**: a classic personal access token with only the `project` scope. The repository is public, so reading its issues needs no extra scope.
 - **Owner**: the GitHub account `Alef-Keuffer`.
