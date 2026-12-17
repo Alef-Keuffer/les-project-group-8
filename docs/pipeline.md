@@ -224,12 +224,15 @@ ref.
   stories in scope, the denominator, so a drop reads as scope growth (grilling
   Q25, Q25b). Its headline is this ref's MVP progress, "N of M stories".
   Iterations 0 to 3 are points only, parsed from the `### USn: title — Status`
-  headings of each tag's `i0N.d003-user-stories.md`, with the same scope rule
-  minus `outcome` and `stretch`, which those documents predate; a tag without
-  such headings, like `iter-0`, is skipped. The site and publish workflows
-  fetch the `iter-*` tags for this. From `iter-4` on, each point is that
-  directory's `traceability.json`, read at view time from `versions.json`
-  like the switcher. Each point links its tag's `CLAIM.md`. The parser is
+  headings of each tag's `i0N.d003-user-stories.md`, with the same scope rule:
+  those documents predate `outcome`, so each story's `outcome` comes from
+  today's `docs/stories/USn.md` by id, and `stretch`, a GitHub label, is not
+  applied; a tag without such headings, like `iter-0`, is skipped. The site
+  and publish workflows fetch the `iter-*` tags for this. From `iter-4` on,
+  each point is that directory's `traceability.json`, read at view time from
+  `versions.json` like the switcher; each tag is fetched on its own, and one
+  that fails reads "not available" while the others still plot. A tag's row
+  reads like the headline. Each point links its tag's `CLAIM.md`. The parser is
   [`site/src/lib/burnup.ts`](../site/src/lib/burnup.ts).
 - **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
   on (grilling Q23), read from `versions.json` at view time, so a frozen

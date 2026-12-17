@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { frozenProgress, type Published } from '#lib/burnup.ts';
+import { frozenProgress, withOutcome, type Published } from '#lib/burnup.ts';
 import { claimPath } from '#lib/claim.ts';
 import { ref, repo, root, target, viewsDir } from '#lib/env.ts';
 
@@ -18,8 +18,14 @@ function git(...args: string[]): string {
 }
 
 export function load() {
-	// Iterations 0–3 are points only, from each tag's frozen user-stories document (grilling Q23); a tag whose
-	// document has no status headings, like iter-0, is skipped.
+	// Iterations 0–3 are points only, from each tag's frozen user-stories document (grilling Q23), scoped by
+	// today's story files' `outcome` like Q25; a tag whose document has no status headings, like iter-0, is skipped.
+	const stories = join(root, 'docs/stories');
+	const outcomes = withOutcome(
+		readdirSync(stories)
+			.filter((f) => /^US\d+\.md$/.test(f))
+			.map((f) => readFileSync(join(stories, f), 'utf8'))
+	);
 	const frozen = git('tag', '--list', 'iter-*')
 		.split('\n')
 		.map((tag) => Number(/^iter-(\d+)$/.exec(tag)?.[1] ?? -1))
@@ -27,9 +33,17 @@ export function load() {
 		.sort((a, b) => a - b)
 		.flatMap((n) => {
 			const doc = `docs/iterations/${n}/i${String(n).padStart(2, '0')}.d003-user-stories.md`;
-			const progress = frozenProgress(git('show', `iter-${n}:${doc}`));
+			const progress = frozenProgress(git('show', `iter-${n}:${doc}`), outcomes);
 			const claim = `https://github.com/${repo}/blob/iter-${n}/docs/iterations/${n}/CLAIM.md`;
-			return progress ? [{ label: `iter-${n}`, claim, ...progress }] : [];
+			return progress
+				? [
+						{
+							label: `iter-${n}`,
+							claim,
+							progress: { available: true, overall: { ...progress, unknown: 0 } }
+						}
+					]
+				: [];
 		});
 
 	const json = viewsDir && join(viewsDir, 'traceability.json');
