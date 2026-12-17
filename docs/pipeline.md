@@ -329,6 +329,21 @@ ref.
   workflow whose job it is; and the share of runs that passed. A required
   check no workflow runs, a workflow whose latest run failed, or no snapshot
   are the page's gaps. Neither page calls GitHub at build time.
+- **User Stories** (`lines/stories/`). The stories in this increment: the
+  issues on the [GitHub snapshot](#github-snapshot)'s board titled
+  `USn: title` (a story's Tasks and the epics are left out), each with its
+  assignees and `Estimate` from the board, its MVP `outcome` from
+  `traceability.json`, and its live ACs linking the Acceptance Tests page
+  ([`stories.ts`](../site/src/lib/stories.ts)). Stories closed as not planned
+  are counted, not listed. Then the velocity per iteration from
+  `iterations.json`: done of committed, in points from iteration 3 and in
+  items before, each unit scaled on its own because they do not compare;
+  iteration 0, with no board, shows as "no board". Iterations 0 to the one
+  before last link their claims on their tags; no `/iter-1/` to `/iter-3/` is
+  built (grilling decision 20). A story missing an assignee, an estimate, an
+  outcome or ACs, a missing board or snapshot, or no `iterations.json` are the
+  page's gaps. The Iterations page links here and keeps each iteration's
+  detail.
 - **Product Vision** (`lines/vision/`). From the vision and MVP documents
   the claim's Product Vision section links, read at the tag
   ([`vision.ts`](../site/src/lib/vision.ts)): the vision board's fields (the

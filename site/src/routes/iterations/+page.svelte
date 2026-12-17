@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+
 	let { data } = $props();
 
 	const KINDS = [
@@ -25,6 +27,11 @@
 
 <main>
 	<h1>Iterations</h1>
+	<p>
+		The stories in this increment and the velocity per iteration are on the
+		<a href={resolve('/lines/stories')}>User Stories line page</a>; this page is each iteration's
+		detail.
+	</p>
 	<p>
 		Each iteration in its own unit: from iteration 3 on, points are the board's
 		<code>Estimate</code>, and iteration 3 and 4 points are different scales, so no figure compares
