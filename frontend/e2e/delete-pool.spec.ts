@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
 import { logIn, waitForHydration } from './account.ts';
 import { backToPool, betCard, openManagePool } from './pool.ts';
 import { poolRows, resolve, seedBet, seedPick, seedPool, seedUser } from './seed.ts';
@@ -45,7 +46,7 @@ async function postDeleteAction(page: Page) {
 	});
 }
 
-test('52.1 the Creator opens an inline confirmation for a Pool without resolved Bets', async ({ page }) => {
+test('52.1 the Creator opens an inline confirmation for a Pool without resolved Bets', { tag: '@ac:52.1' }, async ({ page }) => {
 	// Given an open Pool with unresolved Bets, viewed by its Creator.
 	const { creator, path } = await setupPool();
 	await openAs(page, path, creator.email);
@@ -63,7 +64,7 @@ test('52.1 the Creator opens an inline confirmation for a Pool without resolved 
 	await expect(confirmation.getByRole('button', { name: 'Confirm deletion' })).toBeVisible();
 });
 
-test('52.2 confirming returns home and hard-deletes a closed Pool, its Bets, Outcomes and Picks', async ({ page }) => {
+test('52.2 confirming returns home and hard-deletes a closed Pool, its Bets, Outcomes and Picks', { tag: '@ac:52.2' }, async ({ page }) => {
 	// Given a closed Pool with unresolved Bets and saved Picks.
 	const { creator, poolId, betIds, path } = await setupPool({ closed: true });
 	await openAs(page, path, creator.email);
@@ -85,7 +86,7 @@ test('52.2 confirming returns home and hard-deletes a closed Pool, its Bets, Out
 	expect(await poolRows(poolId, betIds)).toEqual({ pools: [], bets: [], outcomes: [], picks: [] });
 });
 
-test('52.3 cancelling leaves the Pool, its Bets, Outcomes and Picks unchanged', async ({ page }) => {
+test('52.3 cancelling leaves the Pool, its Bets, Outcomes and Picks unchanged', { tag: '@ac:52.3' }, async ({ page }) => {
 	// Given the Creator opened the confirmation on an eligible Pool.
 	const { creator, poolId, betIds, path } = await setupPool();
 	await openAs(page, path, creator.email);
@@ -105,7 +106,7 @@ test('52.3 cancelling leaves the Pool, its Bets, Outcomes and Picks unchanged', 
 	expect(await poolRows(poolId, betIds)).toEqual(before);
 });
 
-test('52.4 one resolved Bet hides Delete pool and the deletion action returns 409', async ({ page }) => {
+test('52.4 one resolved Bet hides Delete pool and the deletion action returns 409', { tag: '@ac:52.4' }, async ({ page }) => {
 	// Given a closed Pool with one resolved Bet and one unresolved Bet.
 	const { creator, member, poolId, betIds, winnerBet, path } = await setupPool({ closed: true });
 	await resolve(winnerBet, 'Home');
@@ -130,7 +131,7 @@ test('52.4 one resolved Bet hides Delete pool and the deletion action returns 40
 	await expect(memberScore.getByRole('cell')).toHaveText(['1', '1', '0']);
 });
 
-test('52.5 a non-Creator cannot delete the Pool and the deletion action returns 403', async ({ page }) => {
+test('52.5 a non-Creator cannot delete the Pool and the deletion action returns 403', { tag: '@ac:52.5' }, async ({ page }) => {
 	// Given a Member who is not the Creator of a Pool with unresolved Bets.
 	const { member, poolId, betIds, path } = await setupPool();
 	await openAs(page, path, member.email);

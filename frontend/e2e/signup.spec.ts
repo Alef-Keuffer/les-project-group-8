@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
 import { signUp } from './account.ts';
 
-test('a new visitor signs up and the header shows their name (US5)', async ({ page }) => {
+test('1.1, 5.1 a new visitor signs up and the header shows their name', { tag: ['@ac:1.1', '@ac:5.1'] }, async ({ page }) => {
 	const { name } = await signUp(page);
 
 	await expect(page).toHaveURL('/');

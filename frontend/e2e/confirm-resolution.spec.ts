@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Locator, Page } from '@playwright/test';
 import { logIn, signUp, waitForHydration } from './account.ts';
 import { betCard, openManagePool } from './pool.ts';
 import { seedBet, seedPick, seedPool, seedTextBet, seedTextPick, seedUser } from './seed.ts';
@@ -15,7 +16,7 @@ async function openAs(page: Page, email: string, path: string): Promise<void> {
 
 const confirmRegion = (card: Locator) => card.getByRole('region', { name: 'Confirm resolution' });
 
-test('53.1 a closed choice Bet asks "Brazil wins. Resolve?" with Yes and Cancel, and saves nothing yet', async ({
+test('53.1 a closed choice Bet asks "Brazil wins. Resolve?" with Yes and Cancel, and saves nothing yet', { tag: '@ac:53.1' }, async ({
 	page
 }) => {
 	const creator = await seedUser();
@@ -40,7 +41,7 @@ test('53.1 a closed choice Bet asks "Brazil wins. Resolve?" with Yes and Cancel,
 	await expect(card.getByRole('status')).toHaveCount(0);
 });
 
-test('53.2 a closed free-text Bet with 3 correct and 2 incorrect answers asks "3 correct, 2 incorrect. Resolve?"', async ({
+test('53.2 a closed free-text Bet with 3 correct and 2 incorrect answers asks "3 correct, 2 incorrect. Resolve?"', { tag: '@ac:53.2' }, async ({
 	page
 }) => {
 	const [creator, u1, u2, u3, u4, u5] = await Promise.all([
@@ -83,7 +84,7 @@ test('53.2 a closed free-text Bet with 3 correct and 2 incorrect answers asks "3
 	await expect(card.getByRole('status')).toHaveCount(0);
 });
 
-test('53.3 clicking Yes on the confirm step saves the Resolution', async ({ page }) => {
+test('53.3 clicking Yes on the confirm step saves the Resolution', { tag: '@ac:53.3' }, async ({ page }) => {
 	const creator = await seedUser();
 	const poolId = await seedPool(creator.id);
 	await seedBet(poolId, ['Brazil', 'Argentina'], 'Who wins the final?');
@@ -101,7 +102,7 @@ test('53.3 clicking Yes on the confirm step saves the Resolution', async ({ page
 	await expect(card.getByText('Resolved — winning outcome: Brazil')).toBeVisible();
 });
 
-test('53.4 clicking Cancel on the confirm step returns to the unchanged control', async ({ page }) => {
+test('53.4 clicking Cancel on the confirm step returns to the unchanged control', { tag: '@ac:53.4' }, async ({ page }) => {
 	const creator = await seedUser();
 	const poolId = await seedPool(creator.id);
 	await seedBet(poolId, ['Brazil', 'Argentina'], 'Who wins the final?');
@@ -121,7 +122,7 @@ test('53.4 clicking Cancel on the confirm step returns to the unchanged control'
 	await expect(card.getByRole('status')).toHaveCount(0);
 });
 
-test('53.5 clicking "Don\'t ask again" turns the setting off and the next Resolution saves at once', async ({
+test('53.5 clicking "Don\'t ask again" turns the setting off and the next Resolution saves at once', { tag: '@ac:53.5' }, async ({
 	page
 }) => {
 	const creator = await seedUser();
@@ -154,7 +155,7 @@ test('53.5 clicking "Don\'t ask again" turns the setting off and the next Resolu
 	await expect(page.getByLabel('Ask before resolving a Bet')).not.toBeChecked();
 });
 
-test('53.6 the Account page starts with "Ask before resolving a Bet" on and saves toggles', async ({ page }) => {
+test('53.6 the Account page starts with "Ask before resolving a Bet" on and saves toggles', { tag: '@ac:53.6' }, async ({ page }) => {
 	await signUp(page);
 	await page.goto('/account');
 	await waitForHydration(page);
@@ -177,7 +178,7 @@ test('53.6 the Account page starts with "Ask before resolving a Bet" on and save
 	await expect(checkbox).toBeChecked();
 });
 
-test('53.7 with the setting off, closing picking and destructive member actions still ask for confirmation', async ({
+test('53.7 with the setting off, closing picking and destructive member actions still ask for confirmation', { tag: '@ac:53.7' }, async ({
 	page
 }) => {
 	const [creator, member] = await Promise.all([seedUser(), seedUser()]);

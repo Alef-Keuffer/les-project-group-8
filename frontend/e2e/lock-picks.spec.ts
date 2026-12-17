@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Browser, Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
 import { addBet, backToPool, betCard, closePool, createPool, GOALS, join, openManagePool, pickOutcome, resolve, setPoolLockAt, WINNER } from './pool.ts';
 
@@ -40,7 +41,7 @@ async function lockNow(page: Page): Promise<void> {
 	await expect(badge(page, 'Locked')).toBeVisible();
 }
 
-test('46.1 setting a lock time no later than the deadline shows it on the Pool, and it locks from that time', async ({
+test('46.1 setting a lock time no later than the deadline shows it on the Pool, and it locks from that time', { tag: '@ac:46.1' }, async ({
 	page
 }) => {
 	const path = await creatorsPool(page);
@@ -70,7 +71,7 @@ test('saves an optional pick lock from the creation screen', async ({ page }) =>
 	await expect(lock).toHaveValue('2030-06-14T18:00');
 });
 
-test('46.2 a lock time later than the deadline is refused with an error', async ({ page }) => {
+test('46.2 a lock time later than the deadline is refused with an error', { tag: '@ac:46.2' }, async ({ page }) => {
 	const path = await creatorsPool(page);
 
 	await setLockTime(page, '2030-06-16T12:30');
@@ -80,7 +81,7 @@ test('46.2 a lock time later than the deadline is refused with an error', async 
 	await expect(badge(page, 'Open')).toBeVisible();
 });
 
-test('46.3 clicking Lock picks now and confirming locks the Pool while Picks stay hidden until the deadline', async ({
+test('46.3 clicking Lock picks now and confirming locks the Pool while Picks stay hidden until the deadline', { tag: '@ac:46.3' }, async ({
 	page,
 	browser
 }) => {
@@ -104,7 +105,7 @@ test('46.3 clicking Lock picks now and confirming locks the Pool while Picks sta
 	await expect(picks.getByRole('listitem')).toHaveText([new RegExp(`${ben.name}\\s*Away`)]);
 });
 
-test('46.4 on a Locked Pool, the page shows Picks are locked and the API refuses saving or changing a Pick', async ({
+test('46.4 on a Locked Pool, the page shows Picks are locked and the API refuses saving or changing a Pick', { tag: '@ac:46.4' }, async ({
 	page,
 	browser
 }) => {
@@ -140,7 +141,7 @@ test('46.4 on a Locked Pool, the page shows Picks are locked and the API refuses
 	expect(result).toEqual(['failure', 400]);
 });
 
-test('46.5 on a Locked Pool, adding a Bet is refused while permitted edits, deletion, deadline changes and Resolution still work', async ({
+test('46.5 on a Locked Pool, adding a Bet is refused while permitted edits, deletion, deadline changes and Resolution still work', { tag: '@ac:46.5' }, async ({
 	page
 }) => {
 	const path = await creatorsPool(page);
@@ -184,7 +185,7 @@ test('46.5 on a Locked Pool, adding a Bet is refused while permitted edits, dele
 	await resolve(page, editedStatement, 'Home');
 });
 
-test('46.6 on a Locked Pool, Request to join is hidden, Approve is disabled, and the API refuses both', async ({
+test('46.6 on a Locked Pool, Request to join is hidden, Approve is disabled, and the API refuses both', { tag: '@ac:46.6' }, async ({
 	page,
 	browser
 }) => {
@@ -211,7 +212,7 @@ test('46.6 on a Locked Pool, Request to join is hidden, Approve is disabled, and
 	await expect(page.getByRole('button', { name: 'Approve all' })).toBeDisabled();
 });
 
-test('46.7 moving the lock later or clearing it before the deadline unlocks Picks', async ({ page, browser }) => {
+test('46.7 moving the lock later or clearing it before the deadline unlocks Picks', { tag: '@ac:46.7' }, async ({ page, browser }) => {
 	const path = await creatorsPool(page);
 	await addBet(page, WINNER);
 	const ben = await person(browser);
@@ -243,7 +244,7 @@ test('46.7 moving the lock later or clearing it before the deadline unlocks Pick
 	await pickOutcome(ben.page, WINNER.statement, 'Away');
 });
 
-test('46.8 a Pool with no lock time stays Open until its deadline, then becomes Closed', async ({ page }) => {
+test('46.8 a Pool with no lock time stays Open until its deadline, then becomes Closed', { tag: '@ac:46.8' }, async ({ page }) => {
 	const path = await creatorsPool(page);
 	await expect(badge(page, 'Open')).toBeVisible();
 	await expect(page.getByText(/^Picks lock /)).toHaveCount(0);
@@ -253,7 +254,7 @@ test('46.8 a Pool with no lock time stays Open until its deadline, then becomes 
 	await expect(badge(page, 'Closed')).toBeVisible();
 });
 
-test('46.9 filtering home by Open Pools lists a Locked Pool', async ({ page }) => {
+test('46.9 filtering home by Open Pools lists a Locked Pool', { tag: '@ac:46.9' }, async ({ page }) => {
 	const name = `Locked open filter ${crypto.randomUUID().slice(0, 8)}`;
 	const path = await creatorsPool(page, name);
 	await lockNow(page);

@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Browser, Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, GOALS, join, resolve, WINNER, backToPool, openManagePool } from './pool.ts';
 
@@ -20,7 +21,7 @@ async function open(page: Page, path: string): Promise<void> {
 const poolCard = (page: Page, name: string) =>
 	page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true, level: 2 }) });
 
-test('54.1 a closed, unresolved Bet shows Awaiting resolution and Manage pool shows the count to the Creator only', async ({
+test('54.1 a closed, unresolved Bet shows Awaiting resolution and Manage pool shows the count to the Creator only', { tag: '@ac:54.1' }, async ({
 	page,
 	browser
 }) => {
@@ -56,7 +57,7 @@ test('54.1 a closed, unresolved Bet shows Awaiting resolution and Manage pool sh
 	await expect((await openManagePool(page)).getByText('1 bet awaits resolution', { exact: true })).toBeVisible();
 });
 
-test('54.2 home’s Pool card shows Needs resolution for the Creator only while any Bet is closed and unresolved', async ({
+test('54.2 home’s Pool card shows Needs resolution for the Creator only while any Bet is closed and unresolved', { tag: '@ac:54.2' }, async ({
 	page,
 	browser
 }) => {
@@ -90,7 +91,7 @@ test('54.2 home’s Pool card shows Needs resolution for the Creator only while 
 	await expect(poolCard(page, name).getByText('Resolved', { exact: true })).toBeVisible();
 });
 
-test('54.3 a Closed Pool with at least one Bet, all resolved, shows the Resolved badge to everyone', async ({
+test('54.3 a Closed Pool with at least one Bet, all resolved, shows the Resolved badge to everyone', { tag: '@ac:54.3' }, async ({
 	page,
 	browser
 }) => {
@@ -115,7 +116,7 @@ test('54.3 a Closed Pool with at least one Bet, all resolved, shows the Resolved
 	await expect(poolCard(visitor, name).getByText('Resolved', { exact: true })).toBeVisible();
 });
 
-test('54.4 a Closed Pool with no Bets stays Closed', async ({ page, browser }) => {
+test('54.4 a Closed Pool with no Bets stays Closed', { tag: '@ac:54.4' }, async ({ page, browser }) => {
 	await signUp(page);
 	const name = unique('No bets');
 	const path = await createPool(page, name, '', { listed: true });
@@ -135,7 +136,7 @@ test('54.4 a Closed Pool with no Bets stays Closed', async ({ page, browser }) =
 	await expect(poolCard(visitor, name).getByText('Closed', { exact: true })).toBeVisible();
 });
 
-test('54.5 home’s Closed status filter includes Resolved Pools, with no Resolved option', async ({ page }) => {
+test('54.5 home’s Closed status filter includes Resolved Pools, with no Resolved option', { tag: '@ac:54.5' }, async ({ page }) => {
 	await signUp(page);
 	const openName = unique('Still open');
 	const closedName = unique('Still closed');

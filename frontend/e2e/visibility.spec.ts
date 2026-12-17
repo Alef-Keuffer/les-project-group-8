@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Browser, Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, join, pickOutcome, WINNER } from './pool.ts';
 
@@ -29,7 +30,7 @@ async function unlistedPool(browser: Browser) {
 	return { ana, name, path };
 }
 
-test('37.1, 37.7 a new Pool is unlisted unless ticked, and only listed Pools are on the list', async ({ page }) => {
+test('37.1, 37.7 a new Pool is unlisted unless ticked, and only listed Pools are on the list', { tag: ['@ac:37.1', '@ac:37.7'] }, async ({ page }) => {
 	await signUp(page);
 	const hidden = uniqueName('Quiet pool');
 	await page.goto('/pools/new');
@@ -67,7 +68,7 @@ test('offers a clean invitation link after creating an unlisted Pool', async ({ 
 	await expect(page.getByRole('button', { name: 'Copy invite link' })).toHaveCount(0);
 });
 
-test('37.2 a non-Member, logged out included, sees only the join page', async ({ browser, page }) => {
+test('37.2 a non-Member, logged out included, sees only the join page', { tag: '@ac:37.2' }, async ({ browser, page }) => {
 	const { name, path } = await unlistedPool(browser);
 	const ben = await person(browser);
 
@@ -82,7 +83,7 @@ test('37.2 a non-Member, logged out included, sees only the join page', async ({
 	await expect(membership(page).getByRole('link', { name: 'Request to join' })).toBeVisible();
 });
 
-test('37.4, 37.5 a former Member sees the join page, their Pick still counts, and their Record leaves the Pool out', async ({
+test('37.4, 37.5 a former Member sees the join page, their Pick still counts, and their Record leaves the Pool out', { tag: ['@ac:37.4', '@ac:37.5'] }, async ({
 	browser
 }) => {
 	const { ana, path } = await unlistedPool(browser);
@@ -105,7 +106,7 @@ test('37.4, 37.5 a former Member sees the join page, their Pick still counts, an
 	await expect(ben.page.getByRole('alert')).toHaveText('Pool not found.');
 });
 
-test('37.6 anyone reads a listed Pool, logged out included', async ({ browser, page }) => {
+test('37.6 anyone reads a listed Pool, logged out included', { tag: '@ac:37.6' }, async ({ browser, page }) => {
 	const ana = await person(browser);
 	const path = await createPool(ana.page, uniqueName('Open derby'), '', { listed: true });
 	await addBet(ana.page, WINNER);

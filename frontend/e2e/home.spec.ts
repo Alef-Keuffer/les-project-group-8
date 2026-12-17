@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Browser, Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
 import { closePool, createPool, join } from './pool.ts';
 
@@ -51,7 +52,7 @@ async function shown(page: Page, names: string[]): Promise<string[]> {
 	return visible;
 }
 
-test('39.1, 39.5 My Pools opens first, with the Pools I created or joined, filtered by role', async ({ browser }) => {
+test('39.1, 39.5 My Pools opens first, with the Pools I created or joined, filtered by role', { tag: ['@ac:39.1', '@ac:39.5'] }, async ({ browser }) => {
 	const { ana, names } = await pools(browser);
 	const all = Object.values(names);
 	await open(ana, '/');
@@ -68,7 +69,7 @@ test('39.1, 39.5 My Pools opens first, with the Pools I created or joined, filte
 	expect(await shown(ana, all)).toEqual([names.benSecret]);
 });
 
-test('39.2, 39.3 Explore holds listed Pools only, and is all a logged-out visitor sees', async ({ browser, page }) => {
+test('39.2, 39.3 Explore holds listed Pools only, and is all a logged-out visitor sees', { tag: ['@ac:39.2', '@ac:39.3'] }, async ({ browser, page }) => {
 	const { ana, names } = await pools(browser);
 	const all = Object.values(names);
 	await open(ana, '/');
@@ -82,7 +83,7 @@ test('39.2, 39.3 Explore holds listed Pools only, and is all a logged-out visito
 	expect(await shown(page, all)).toEqual([names.anaOpen, names.benListed]);
 });
 
-test('39.4 Open, Closed and All filter either tab, and survive a reload', async ({ browser }) => {
+test('39.4 Open, Closed and All filter either tab, and survive a reload', { tag: '@ac:39.4' }, async ({ browser }) => {
 	const { ana, names } = await pools(browser);
 	const all = Object.values(names);
 	await open(ana, '/');

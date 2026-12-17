@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
 import { editSession, logIn, signUp } from './account.ts';
 
 const logOutButton = (page: Page) =>
@@ -54,7 +55,7 @@ test('a session with a forged access token is sent to login', async ({ page, con
 	await expect(page).toHaveURL(/\/login\?/);
 });
 
-test('a logged-out visitor to the create-pool page logs in and comes back to it (2.11)', async ({
+test('2.11 a logged-out visitor to the create-pool page logs in and comes back to it', { tag: '@ac:2.11' }, async ({
 	page
 }) => {
 	const { email } = await signUp(page);

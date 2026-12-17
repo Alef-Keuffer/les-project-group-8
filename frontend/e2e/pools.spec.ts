@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
 import { addTextBet, answerText, closePool, join, resolveText } from './pool.ts';
 
@@ -120,7 +121,7 @@ test('retry saves the same choice after the network request fails', async ({ pag
 	await expectSavedPick(page, RADIO.statement, 'Home');
 });
 
-test('before the deadline, another User sees neither the creator\'s Picks nor the authoring controls, and each keeps their own Pick (16.1–16.2)', async ({
+test('16.1, 16.2 before the deadline, another User sees neither the creator\'s Picks nor the authoring controls, and each keeps their own Pick', { tag: ['@ac:16.1', '@ac:16.2'] }, async ({
 	page,
 	browser
 }) => {
@@ -153,7 +154,7 @@ test('before the deadline, another User sees neither the creator\'s Picks nor th
 	await context.close();
 });
 
-test('a dropdown Bet lists its Outcomes in order in a labelled dropdown with none selected (27.2)', async ({
+test('27.2 a dropdown Bet lists its Outcomes in order in a labelled dropdown with none selected', { tag: '@ac:27.2' }, async ({
 	page
 }) => {
 	await signUp(page);
@@ -164,7 +165,7 @@ test('a dropdown Bet lists its Outcomes in order in a labelled dropdown with non
 	await expect(dropdown(page)).toHaveValue('');
 });
 
-test('the creator adds a free-text Bet, answers it, and changes the answer after a reload (28.1, 28.3, 28.6)', async ({
+test('28.1, 28.3, 28.6 the creator adds a free-text Bet, answers it, and changes the answer after a reload', { tag: ['@ac:28.1', '@ac:28.3', '@ac:28.6'] }, async ({
 	page
 }) => {
 	const statement = 'Who scores first?';
@@ -191,7 +192,7 @@ test('the creator adds a free-text Bet, answers it, and changes the answer after
 	await expect(card.getByText('Saved: Bruno')).toBeVisible();
 });
 
-test('the Decider resolves answered and empty text Bets and signed-in Users see the judgements (33.1, 33.8)', async ({
+test('33.1, 33.8 the Decider resolves answered and empty text Bets and signed-in Users see the judgements', { tag: ['@ac:33.1', '@ac:33.8'] }, async ({
 	page, browser
 }) => {
 	const statement = 'Who scores the winner?';
