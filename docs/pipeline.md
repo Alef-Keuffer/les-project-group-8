@@ -23,7 +23,7 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 | [`docs-links.yml`](../.github/workflows/docs-links.yml) | Every PR; manual | lychee over every Markdown file, offline (`lychee` job) | Yes: required check `lychee` |
 | [`traceability.yml`](../.github/workflows/traceability.yml) | Every PR; push to `main` or `staging`; manual | The AC-to-test matrix in the run's summary, failing on a test that names an unknown or superseded AC ([Extra checks](#extra-checks)) (`traceability` job) | Yes: required check `traceability` |
 | [`publish.yml`](../.github/workflows/publish.yml) | Push to `staging`; push of an `iter-*` tag; manual on one of those refs | The [generated views](#generated-views) and the [site](#the-site) to GitHub Pages, and for a tag the GitHub Release (`find` and `publish` jobs; calls Backend CI and E2E on a miss) | No (runs after merge or tag) |
-| [`site-ci.yml`](../.github/workflows/site-ci.yml) | PR or push to `staging` changing `site/` or the workflow; manual | Prettier, type-check, Vitest and build of the [Pages site](#the-site) (`site` job) | No |
+| [`site-ci.yml`](../.github/workflows/site-ci.yml) | Every PR; push to `staging` changing `site/` or the workflow; manual | Prettier, type-check, Vitest and build of the [Pages site](#the-site) (`changes` and `site` jobs) | No |
 | [`screenshots.yml`](../.github/workflows/screenshots.yml) | PR changing `frontend/` or the workflow | Before and after screenshots of each changed screen, in a PR comment | No, by design |
 | [`stories.yml`](../.github/workflows/stories.yml) | Push to `staging`; manual | One GIF per user story, published to the `screenshots` branch | No (runs after merge) |
 | [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Push to `staging` changing `frontend/` or the workflow; manual | Builds and deploys the staging frontend | No (runs after merge) |
@@ -37,7 +37,7 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 A PR into `staging` or `main` merges only once the five required checks pass and
 the PR is approved (see [Ruleset](#ruleset)).
 
-Backend CI, Frontend CI, E2E and Traceability run on every PR but filter paths inside the
+Backend CI, Frontend CI, E2E, Traceability and Site CI run on every PR but filter paths inside the
 job: a small `changes` job decides, and a real job that has nothing to check
 is skipped, which GitHub reports as success. A workflow skipped by `paths:`
 would leave a required check pending forever
@@ -48,7 +48,10 @@ would leave a required check pending forever
 Besides the tests, CI does the following.
 
 - **Type-check.** `pnpm check` (svelte-check) in
-  [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml), before the tests.
+  [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) and
+  [`site-ci.yml`](../.github/workflows/site-ci.yml), before the tests.
+- **Formatting.** `pnpm lint` (`prettier --check`) in
+  [`site-ci.yml`](../.github/workflows/site-ci.yml).
 - **Coverage reports.** [`backend-ci.yml`](../.github/workflows/backend-ci.yml)
   and [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) write a line
   and branch coverage table to the run's summary and upload the HTML report as
@@ -215,13 +218,25 @@ ref.
   on (grilling Q23), read from `versions.json` at view time, so a frozen
   directory still lists later tags.
 - **Link check.** lychee checks the built directory before the push, offline:
-  the site's own files and anchors, and the claim's permalinks remapped to the
-  checkout of the ref they point at. A dead link fails the run and nothing is
-  published.
+  the site's own files and anchors, and the repo's `blob`, `raw` and `tree`
+  links remapped to the checkout being published. Those are the claim's
+  permalinks to the tag or commit, the views' links to `staging` or `iter-N`,
+  and the claim's own absolute `iter-N` links, which
+  [Docs links](../.github/workflows/docs-links.yml) remaps the same way. A
+  dead link fails the run and nothing is published. It leaves unchecked:
+  - issue, pull request, Actions run, compare and board URLs, and other
+    external links;
+  - repo links pinned to another commit;
+  - the version switcher's links, which the browser builds from
+    `versions.json`;
+  - links inside raw HTML in the claim, which the site does not rewrite.
 
 Build it locally from `site/` with `pnpm install` and `pnpm build`. Without
 the `SITE_*` variables the publish job sets, it renders this checkout's latest
-claim with no generated views.
+claim with no generated views. A new page is one folder under
+`site/src/routes/`: the root layout adds the version switcher and the page
+styles, and [`site/src/lib/env.ts`](../site/src/lib/env.ts) reads the
+`SITE_*` variables.
 
 ## Ruleset
 

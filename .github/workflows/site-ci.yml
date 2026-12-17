@@ -1,7 +1,7 @@
 name: Site CI
 
-# The Pages site in site/ (grilling Q13): lint, type-check, test and build it. Not a required check, so a
-# `paths:` filter is fine here (ADR 0007 is about required checks). publish.yml builds and publishes it.
+# The Pages site in site/ (grilling Q13): lint, type-check, test and build it. publish.yml builds and publishes it.
+# Not a required check yet, but it filters paths inside the job (ADR 0007), so it can become one.
 on:
   push:
     branches: [staging]
@@ -9,9 +9,6 @@ on:
       - "site/**"
       - ".github/workflows/site-ci.yml"
   pull_request:
-    paths:
-      - "site/**"
-      - ".github/workflows/site-ci.yml"
   workflow_dispatch:
 
 # A new push to a PR cancels its older run; pushes to staging always finish.
@@ -20,7 +17,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The PR filter runs here and `site` skips, reporting Success, when it doesn't match (ADR 0007).
+  # Push and dispatch runs always pass.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read # the filter lists the PR's files through the API, without a checkout
+    outputs:
+      site: ${{ github.event_name != 'pull_request' || steps.filter.outputs.site == 'true' }}
+    steps:
+      - name: Filter changed paths
+        id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            site:
+              - "site/**"
+              - ".github/workflows/site-ci.yml"
+
   site:
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
