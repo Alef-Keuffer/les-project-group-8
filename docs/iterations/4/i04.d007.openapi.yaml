@@ -1360,7 +1360,8 @@ components:
           nullable: true
           description: >
             ISO-8601 UTC timestamp for the reveal. Required and in the future
-            when pick_visibility is at_reveal_time; refused otherwise (US48).
+            when pick_visibility is at_reveal_time; must be null or omitted
+            otherwise (US48).
           example: "2030-06-08T20:00:00Z"
 
     PickVisibility:
@@ -1413,10 +1414,11 @@ components:
           format: date-time
           nullable: true
           description: >
-            Required and in the future when pick_visibility is at_reveal_time.
-            Switching pick_visibility away from at_reveal_time clears it.
-            Refused with 409 if this change would hide a Bet that is already
-            revealed (US48).
+            Required and in the future when pick_visibility is at_reveal_time;
+            switching pick_visibility away from at_reveal_time clears it, and a
+            null value is accepted as clearing it otherwise. A non-null value
+            without at_reveal_time is refused (400). Refused with 409 if this
+            change would hide a Bet that is already revealed (US48).
           example: "2030-06-08T20:00:00Z"
 
     CreateBetRequest:

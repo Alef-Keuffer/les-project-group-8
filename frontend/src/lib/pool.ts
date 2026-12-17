@@ -213,7 +213,10 @@ export function validateRevealTime(
 	if (mustBeFuture && date.getTime() <= Date.now()) {
 		return { error: 'Reveal time must be in the future.' };
 	}
-	return { iso: date.toISOString() };
+	// A UTC timestamp can carry microseconds from reveal_now; keep it exact instead of
+	// round-tripping through Date, which would truncate it.
+	const utcIso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?Z$/.test(value);
+	return { iso: utcIso ? value : date.toISOString() };
 }
 
 export function getWinningOutcomeId(bet: Bet): string | null {

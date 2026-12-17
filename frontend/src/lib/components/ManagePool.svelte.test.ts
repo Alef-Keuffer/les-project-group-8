@@ -45,6 +45,22 @@ describe('ManagePool', () => {
 		await expect.element(screen.getByLabelText('Reveal time')).toHaveValue(toLocalInput(revealAt));
 	});
 
+	it('keeps the exact stored reveal time when editing another field after Reveal now (48.5)', async () => {
+		const revealAt = '2030-06-15T13:30:12.345678Z';
+		const screen = await render(ManagePool, {
+			...openPool,
+			status: 'CLOSED',
+			pickVisibility: 'at_reveal_time',
+			revealAt
+		});
+		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		await expect.element(screen.getByLabelText('Reveal time')).toBeVisible();
+		const nameInput = screen.getByLabelText('Name').element() as HTMLInputElement;
+		const posted = new FormData(nameInput.form!);
+		expect(posted.get('pick_visibility')).toBe('at_reveal_time');
+		expect(posted.get('reveal_at')).toBe(revealAt);
+	});
+
 	it('reveals now only through the confirm step, which Cancel leaves (48.5)', async () => {
 		const screen = await render(ManagePool, {
 			...openPool,

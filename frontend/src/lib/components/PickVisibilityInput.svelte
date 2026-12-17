@@ -25,15 +25,23 @@
 		selected = value;
 	});
 
-	// The reveal input holds a local time; post it as UTC ISO, read in the User's zone.
+	// The reveal input holds a local time with no seconds; post it as UTC ISO, read in the User's
+	// zone. If the User left the stored time untouched, post the exact stored ISO instead, so
+	// editing another field after Reveal now never truncates its microseconds (US48).
 	$effect(() => {
 		const formElement = revealInput?.form;
 		if (!formElement) {
 			return;
 		}
+		const storedLocal = revealAt ? toLocalInput(revealAt) : '';
 		const postRevealAsUtc = (event: FormDataEvent) => {
 			if (!event.formData.has('reveal_at')) return;
-			const iso = localInputToIso(String(event.formData.get('reveal_at')));
+			const raw = String(event.formData.get('reveal_at'));
+			if (revealAt && raw === storedLocal) {
+				event.formData.set('reveal_at', revealAt);
+				return;
+			}
+			const iso = localInputToIso(raw);
 			if (iso) event.formData.set('reveal_at', iso);
 			else event.formData.delete('reveal_at');
 		};

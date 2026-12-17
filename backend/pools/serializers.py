@@ -105,7 +105,7 @@ def bet_to_json(
     *,
     pick_count: int | None = None,
     revealed: bool = False,
-    show_resolution: bool = True,
+    show_resolution: bool = False,
 ) -> dict:
     resolution = bet.resolution if show_resolution else None
     return {

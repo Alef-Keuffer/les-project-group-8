@@ -122,4 +122,15 @@ describe('BetPicks', () => {
 		const screen = await render(BetPicks, { bet: { ...bet, revealed: false, resolution: null } });
 		await expect.element(screen.getByRole('heading', heading)).toBeVisible();
 	});
+
+	it('shows them to a separate Decider too (48.7)', async () => {
+		page.data.pool = {
+			status: 'CLOSED',
+			creator: { id: 'c', name: 'Cleo' },
+			decider: { id: 'a', name: 'Ana' }
+		};
+		page.data.user = { id: 'a', name: 'Ana' };
+		const screen = await render(BetPicks, { bet: { ...bet, revealed: false, resolution: null } });
+		await expect.element(screen.getByRole('heading', heading)).toBeVisible();
+	});
 });

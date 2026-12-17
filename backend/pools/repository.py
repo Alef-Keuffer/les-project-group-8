@@ -174,6 +174,7 @@ class PostgresPoolRepository:
             )
             if value is not None
         }
+        visibility_changed = changes.pick_visibility is not None or changes.set_reveal_at
         if changes.pick_visibility is not None:
             assignments["pick_visibility"] = changes.pick_visibility.value
         if changes.set_reveal_at:
@@ -181,12 +182,48 @@ class PostgresPoolRepository:
         if not assignments:
             # Nothing to save, as in the fake: the Pool as it is, or None if there is none.
             return self.get_pool(pool_id)
-        guard, guard_params = (" AND deadline > %s", (now,)) if "deadline" in assignments else ("", ())
-        updated = execute(
-            self._get_connection(),
-            f"UPDATE pools SET {', '.join(f'{column} = %s' for column in assignments)} WHERE id = %s{guard}",
-            (*assignments.values(), pool_id, *guard_params),
-        ).rowcount
+        set_clause = ", ".join(f"{column} = %s" for column in assignments)
+        guard = " AND p.deadline > %s" if "deadline" in assignments else ""
+        guard_params = (now,) if "deadline" in assignments else ()
+        if not visibility_changed:
+            updated = execute(
+                self._get_connection(),
+                f"UPDATE pools AS p SET {set_clause} WHERE p.id = %s{guard}",
+                (*assignments.values(), pool_id, *guard_params),
+            ).rowcount
+            return self.get_pool(pool_id) if updated else None
+        # A concurrent reveal_now, or the deadline passing after the read, must not let this
+        # visibility change hide a Bet that is already revealed (US48). The guard compares the
+        # stored settings (p.*) with the proposed ones (t.*) at the move's actual time.
+        cte = (
+            "WITH t AS (SELECT GREATEST(%s::timestamptz, clock_timestamp()) AS at,"
+            " %s::text AS new_visibility, %s::boolean AS set_reveal, %s::timestamptz AS new_reveal) "
+        )
+        old_revealed = (
+            "(p.pick_visibility = 'always' OR (t.at >= p.deadline"
+            " AND (p.pick_visibility <> 'at_reveal_time' OR t.at >= p.reveal_at)))"
+        )
+        new_visibility = "COALESCE(t.new_visibility, p.pick_visibility)"
+        new_reveal = "CASE WHEN t.set_reveal THEN t.new_reveal ELSE p.reveal_at END"
+        new_revealed = (
+            f"({new_visibility} = 'always' OR (t.at >= p.deadline"
+            f" AND ({new_visibility} <> 'at_reveal_time' OR t.at >= {new_reveal})))"
+        )
+        query = (
+            f"{cte}UPDATE pools AS p SET {set_clause} FROM t WHERE p.id = %s{guard}"
+            f" AND NOT EXISTS (SELECT 1 FROM bets b WHERE b.pool_id = p.id"
+            f" AND {old_revealed} AND NOT {new_revealed})"
+        )
+        params = (
+            now,
+            changes.pick_visibility.value if changes.pick_visibility is not None else None,
+            changes.set_reveal_at,
+            changes.reveal_at,
+            *assignments.values(),
+            pool_id,
+            *guard_params,
+        )
+        updated = execute(self._get_connection(), query, params).rowcount
         return self.get_pool(pool_id) if updated else None
 
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:

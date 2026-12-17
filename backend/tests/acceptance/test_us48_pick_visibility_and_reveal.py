@@ -14,6 +14,15 @@ from tests.acceptance.steps import (
     stored_pool,
 )
 
+BET_KEYS = {
+    "id", "pool_id", "statement", "answer_type", "presentation", "resolution",
+    "winning_outcome_id", "revealed", "options", "created_at",
+}
+PICK_KEYS = {
+    "id", "bet_id", "user_id", "user", "outcome_id", "answer_text", "created_at",
+    "former_member", "results_at_reveal",
+}
+
 
 @pytest.fixture
 def now(clock):
@@ -89,8 +98,11 @@ def test_create_and_edit_take_each_visibility_with_the_default_for_older_pools(c
         assert (pool["pick_visibility"], pool["reveal_at"]) == (visibility, None)
     timed = make_pool(client, ana, now, pick_visibility="at_reveal_time", reveal_at=reveal_at)
     assert (timed["pick_visibility"], timed["reveal_at"]) == ("at_reveal_time", reveal_at)
-    # Whoever can read the Pool sees the setting.
+    # Whoever can read the Pool sees the setting, and each Bet reports whether it is revealed.
+    timed_bet = create_bet(client, timed["id"], ana)
+    assert set(timed_bet) == BET_KEYS
     assert read_pool(client, timed)["pick_visibility"] == "at_reveal_time"
+    assert set(read_pool(client, timed)["bets"][0]) == BET_KEYS
 
     # When I edit Pick visibility and the reveal time
     edited = client.patch(
@@ -189,6 +201,7 @@ def test_always_makes_picks_public_at_once(client, people, now):
     # The Bet says it is revealed while still open, and another reader sees the Pick at once.
     assert read_pool(client, pool, cleo_headers)["bets"][0]["revealed"] is True
     picks = read_picks(client, pool, cleo_headers)
+    assert set(picks[0]) == PICK_KEYS
     assert [(pick["user_id"], pick["outcome_id"]) for pick in picks] == [
         (bruno.id, bet["options"][1]["id"])
     ]
@@ -424,6 +437,65 @@ def test_a_reveal_time_that_already_passed_cannot_be_moved_later(client, user_re
         headers=ana_headers,
     )
     assert resaved.status_code == 200
+
+
+def test_editing_a_pool_after_reveal_now_keeps_a_reveal_time_with_microseconds(
+    client, user_repo, clock, now
+):
+    ana, ana_headers = sign_in(user_repo, name="Ana")
+    pool = make_pool(
+        client, ana_headers, now,
+        pick_visibility="at_reveal_time", reveal_at=iso(now + timedelta(days=5)),
+    )
+    create_bet(client, pool["id"], ana_headers)
+    clock.now = now + timedelta(days=3, microseconds=456789)
+    revealed = client.post(f"/api/pools/{pool['id']}/reveal", headers=ana_headers)
+    assert revealed.status_code == 200
+    stored_reveal_at = revealed.get_json()["reveal_at"]
+    assert "." in stored_reveal_at
+    renamed = client.patch(
+        f"/api/pools/{pool['id']}",
+        json={
+            "name": "Renamed after reveal",
+            "pick_visibility": "at_reveal_time",
+            "reveal_at": stored_reveal_at,
+        },
+        headers=ana_headers,
+    )
+    assert renamed.status_code == 200, renamed.get_json()
+    assert renamed.get_json()["reveal_at"] == stored_reveal_at
+    assert renamed.get_json()["name"] == "Renamed after reveal"
+
+
+def test_a_visibility_edit_racing_with_another_change_cannot_hide_bets(
+    client, user_repo, pool_repo, clock, now, monkeypatch
+):
+    ana, ana_headers = sign_in(user_repo, name="Ana")
+    pool = make_pool(
+        client, ana_headers, now,
+        pick_visibility="at_reveal_time", reveal_at=iso(now + timedelta(days=10)),
+    )
+    create_bet(client, pool["id"], ana_headers)
+    clock.now = now + timedelta(days=3)
+    real_update = pool_repo.update_pool
+
+    def reveal_first(pool_id, changes, at):
+        stored = pool_repo.get_pool(pool_id)
+        reveal_changes = stored.reveal_now(by=ana, now=at)
+        real_update(pool_id, reveal_changes, at)
+        return real_update(pool_id, changes, at)
+
+    monkeypatch.setattr(pool_repo, "update_pool", reveal_first)
+    response = client.patch(
+        f"/api/pools/{pool['id']}",
+        json={
+            "pick_visibility": "at_reveal_time",
+            "reveal_at": iso(clock.now + timedelta(days=30)),
+        },
+        headers=ana_headers,
+    )
+    assert response.status_code == 409
+    assert response.get_json() == {"error": "A revealed bet can never be hidden again."}
 
 
 def test_reveal_now_on_an_always_pool_is_a_no_op(client, people, now):

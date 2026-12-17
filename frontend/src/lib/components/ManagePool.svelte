@@ -105,7 +105,9 @@
 			class="mt-4 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm"
 			aria-label="Close picking now?"
 		>
-			<p class="text-[var(--text)]">Picking closes now and everyone's picks become public. A closed pool never reopens.</p>
+			<p class="text-[var(--text)]">
+				Picking closes now. A closed pool never reopens; picks reveal according to the pool's visibility setting.
+			</p>
 			<span class="flex gap-2">
 				<button type="submit" disabled={submitting} class={secondaryButtonClass}>Confirm close</button>
 				<button type="button" class={secondaryButtonClass} onclick={() => (confirming = false)}>Cancel</button>

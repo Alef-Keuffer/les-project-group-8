@@ -318,6 +318,27 @@ def test_pick_visibility_defaults_for_pools_made_before_it_and_saves_on_create_a
     ).fetchone() == ("always", None)
 
 
+def test_update_pool_refuses_a_visibility_change_that_would_hide_a_revealed_bet(
+    repo, observer, ana
+):
+    pool_id = make_pool(observer, ana, deadline="now() - interval '1 day'")
+    make_bet(observer, pool_id)
+    now = datetime.now(timezone.utc)
+
+    hidden = repo.update_pool(
+        pool_id,
+        PoolChanges(
+            pick_visibility=PickVisibility.AT_REVEAL_TIME,
+            reveal_at=now + timedelta(days=30),
+            set_reveal_at=True,
+        ),
+        now,
+    )
+
+    assert hidden is None
+    assert repo.get_pool(pool_id).pick_visibility == PickVisibility.AT_BET_DEADLINE
+
+
 def test_update_pool_with_no_changes_returns_the_pool_as_it_is(repo, observer, ana):
     pool_id = make_pool(observer, ana)
     now = datetime.now(timezone.utc)

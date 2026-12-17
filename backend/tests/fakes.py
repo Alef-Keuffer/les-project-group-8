@@ -166,6 +166,14 @@ class FakePoolRepository:
         # Like the real update, a new deadline is saved only while the stored one is after `now`.
         if pool is None or (changes.deadline is not None and pool.deadline <= now):
             return None
+        if changes.pick_visibility is not None or changes.set_reveal_at:
+            proposed = replace(
+                pool,
+                pick_visibility=changes.pick_visibility or pool.pick_visibility,
+                reveal_at=changes.reveal_at if changes.set_reveal_at else pool.reveal_at,
+            )
+            if any(pool.bet_revealed(bet, now) and not proposed.bet_revealed(bet, now) for bet in pool.bets):
+                return None
         if changes.name is not None:
             pool.name = changes.name
         if changes.description is not None:

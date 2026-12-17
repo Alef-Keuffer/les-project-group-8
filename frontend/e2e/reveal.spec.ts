@@ -124,13 +124,20 @@ test('48.4, 48.7, 48.8 and 48.9 a closed Bet waits for the reveal; the Member se
 	await expect(card.getByText('Resolved: results at the reveal')).toBeVisible();
 	await expect(card.getByText('Resolved — winning outcome')).toHaveCount(0);
 	await expect(card.getByRole('region', { name: "Everyone's picks" })).toHaveCount(0);
-	await expect(betCard(ben.page, GOALS.statement).getByRole('radio')).toHaveCount(0);
+	await expect(betCard(ben.page, GOALS.statement).getByRole('combobox', { name: 'Your pick' })).toHaveCount(0);
 	await expect(betCard(ben.page, GOALS.statement).getByText('Your pick: 0–1')).toBeVisible();
 	const leaderboardRow = ben.page
 		.getByRole('region', { name: 'Leaderboard' })
 		.getByRole('row')
 		.filter({ hasText: ben.name });
 	await expect(leaderboardRow.getByRole('cell')).toHaveText(['1', '0', '0']);
+	await ben.page
+		.getByRole('region', { name: 'Leaderboard' })
+		.getByRole('link', { name: ben.name, exact: true })
+		.click();
+	await ben.page.waitForURL(/\/record\//);
+	await expect(ben.page.getByText('Wins', { exact: true }).locator('..').locator('dd')).toHaveText('0');
+	await expect(ben.page.getByText('Losses', { exact: true }).locator('..').locator('dd')).toHaveText('0');
 
 	// When the reveal time arrives, the Picks and result become public (48.4).
 	await setRevealAt(path, '2026-01-01T00:00:00Z');
@@ -171,6 +178,12 @@ test('48.5 the Creator reveals now through a confirm step, and every closed Bet 
 	await manage(page).getByRole('button', { name: 'Reveal now' }).click();
 	await manage(page).getByRole('form', { name: 'Reveal now?' }).getByRole('button', { name: 'Confirm reveal' }).click();
 	await expect(manage(page).getByRole('button', { name: 'Reveal now' })).toHaveCount(0);
+	// Editing another field after Reveal now keeps its exact reveal time.
+	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
+	await manage(page).getByLabel('Name').fill('Cup final renamed');
+	await manage(page).getByRole('button', { name: 'Save changes' }).click();
+	await expect(manage(page).getByRole('status')).toHaveText('Changes saved.');
+	await expect(page.getByRole('heading', { name: 'Cup final renamed', level: 1 })).toBeVisible();
 
 	await open(ben.page, path);
 	await expect(

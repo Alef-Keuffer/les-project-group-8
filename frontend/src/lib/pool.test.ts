@@ -159,7 +159,26 @@ describe('validatePoolUpdate', () => {
 			description: '',
 			listed: false,
 			pick_visibility: 'at_reveal_time',
-			reveal_at: '2026-11-01T12:00:00.000Z'
+			reveal_at: '2026-11-01T12:00:00Z'
+		});
+	});
+
+	it('keeps a stored reveal time’s microseconds when editing another field (48.5)', () => {
+		const revealAt = '2030-06-15T13:30:12.345678Z';
+		expect(
+			validatePoolUpdate({
+				name: 'World Cup',
+				description: '',
+				listed: false,
+				pick_visibility: 'at_reveal_time',
+				reveal_at: revealAt
+			}).input
+		).toEqual({
+			name: 'World Cup',
+			description: '',
+			listed: false,
+			pick_visibility: 'at_reveal_time',
+			reveal_at: revealAt
 		});
 	});
 });

@@ -287,10 +287,11 @@ class Pool:
         """Return what `by` changes in this Pool from `fields`, for the repository to save (US45, US49, US48).
 
         The checks run in this order because it decides the status code of a
-        request that breaks several rules: 403, 409, then 400 for a value. The
-        body's shape was checked before, when it was read. Only a change to the
-        deadline meets a Closed Pool, which never reopens (ADR 0009). A visibility
-        change that would hide an already revealed Bet is refused with 409 (US48).
+        request that breaks several rules: 403, 409 for a Closed Pool's deadline,
+        400 for a value, then 409 for a visibility change that would hide an
+        already revealed Bet (US48). The body's shape was checked before, when it
+        was read. Only a change to the deadline meets a Closed Pool, which never
+        reopens (ADR 0009).
         """
         self._require_editor(by)
         deadline = None

@@ -9,17 +9,22 @@
 	const isText = $derived(bet.answer_type === 'text');
 	const winningOutcomeId = $derived(getWinningOutcomeId(bet));
 	const picks = $derived((page.data.picks ?? []).filter((pick: Pick) => pick.bet_id === bet.id));
-	const isCreator = $derived(
-		Boolean(page.data.pool && page.data.user && page.data.pool.creator?.id === page.data.user.id)
+	const isPrivileged = $derived(
+		Boolean(
+			page.data.pool &&
+				page.data.user &&
+				(page.data.pool.creator?.id === page.data.user.id ||
+					page.data.pool.decider?.id === page.data.user.id)
+		)
 	);
 	const closed = $derived(Boolean(page.data.pool && page.data.pool.status !== 'OPEN'));
-	// US48: everyone's Picks show once the Bet is revealed, or to the Creator once it is closed.
+	// US48: everyone's Picks show once the Bet is revealed, or to the Creator/Decider once it is closed.
 	const showPicks = $derived(
 		Boolean(
 			page.data.pool &&
 				page.data.user &&
 				!page.data.pickLoadError &&
-				(bet.revealed || (isCreator && closed))
+				(bet.revealed || (isPrivileged && closed))
 		)
 	);
 </script>

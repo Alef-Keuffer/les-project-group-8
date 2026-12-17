@@ -101,10 +101,15 @@ class PoolService:
         return self._save(pool, pool.reveal_now(by=creator, now=now), now)
 
     def _save(self, pool: Pool, changes: PoolChanges, now: datetime) -> Pool:
-        # The deadline may pass, or another request close the Pool, after it was read.
+        # The deadline may pass, another request may close the Pool, or a reveal may happen
+        # after the Pool was read, so the repository's conditional update can refuse the change.
         saved = self._repository.update_pool(pool.id, changes, now)
         if saved is None:
-            raise PoolClosed()
+            if changes.deadline is not None:
+                raise PoolClosed()
+            if changes.pick_visibility is not None or changes.set_reveal_at:
+                raise ConflictError("A revealed bet can never be hidden again.")
+            raise ConflictError("This pool changed while it was being saved. Try again.")
         return saved
 
     def request_join(self, pool_id, user: User) -> tuple[Membership, bool]:
