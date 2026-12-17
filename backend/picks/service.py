@@ -105,7 +105,7 @@ class PickService:
             current = self._pools.get_pool(pool.id)
             current.require_pick_withdrawal(bet_id, by=user, now=self._clock())
             # The Pool can reopen after a concurrent lock refused the withdrawal.
-            raise ConflictError("Picks are locked for this bet.")
+            raise ConflictError("This pool changed while your pick was being withdrawn. Try again.")
         if not deleted:
             raise NotFoundError("Pick not found.")
 

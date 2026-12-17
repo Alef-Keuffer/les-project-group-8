@@ -9,9 +9,6 @@ if (!process.env.SUPABASE_URL?.startsWith('http://127.0.0.1:')) {
 // Not the dev ports (5001, 5173), so a running dev server is never reused.
 const API_PORT = 5002;
 const PORT = 4173;
-const API_URL = `http://127.0.0.1:${API_PORT}`;
-// Direct acceptance requests use the same local Flask server as the frontend.
-process.env.E2E_API_URL = API_URL;
 
 // SHOWCASE=1 (or desktop) runs the showcase specs instead: screenshots of each screen for the PR visual
 // diff (screenshots.yml), not checks, so the e2e suite never runs them. SHOWCASE=mobile takes
@@ -59,7 +56,7 @@ export default defineConfig({
 		{
 			command: `flask --app app run --port ${API_PORT}`,
 			cwd: '../backend',
-			url: `${API_URL}/api/health`
+			url: `http://127.0.0.1:${API_PORT}/api/health`
 		},
 		{
 			// Vite directly, not `pnpm preview`: pnpm puts scripts in their own process group,
@@ -67,7 +64,7 @@ export default defineConfig({
 			// e2e/run.sh builds once before it, for every viewport.
 			command: `vite preview --port ${PORT} --strictPort`,
 			url: `http://localhost:${PORT}`,
-			env: { API_URL },
+			env: { API_URL: `http://127.0.0.1:${API_PORT}` },
 			timeout: 120_000
 		}
 	]

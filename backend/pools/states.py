@@ -54,6 +54,10 @@ class PoolState(ABC):
     def require_pick(self) -> None: ...
 
     @abstractmethod
+    def require_pick_withdrawal(self) -> None:
+        """A Member withdraws a Pick only while the Pool is open (US56, ADR 0009)."""
+
+    @abstractmethod
     def require_resolution(self) -> None: ...
 
     @abstractmethod
@@ -88,6 +92,9 @@ class OpenPoolState(PoolState):
     def require_pick(self) -> None:
         pass
 
+    def require_pick_withdrawal(self) -> None:
+        pass
+
     def require_resolution(self) -> None:
         raise ValidationError("This bet cannot be resolved before the pool deadline.")
 
@@ -120,6 +127,9 @@ class LockedPoolState(PoolState):
     def require_pick(self) -> None:
         raise ValidationError("Picks are locked for this pool.")
 
+    def require_pick_withdrawal(self) -> None:
+        raise ConflictError("Picks are locked for this pool.")
+
     def require_resolution(self) -> None:
         raise ValidationError("This bet cannot be resolved before the pool deadline.")
 
@@ -151,6 +161,9 @@ class ClosedPoolState(PoolState):
     def require_pick(self) -> None:
         raise ValidationError("Picks are closed for this pool.")
 
+    def require_pick_withdrawal(self) -> None:
+        raise ConflictError("Picks are closed for this pool.")
+
     def require_resolution(self) -> None:
         pass
 
@@ -180,6 +193,9 @@ class BetState(ABC):
     def require_pick(self) -> None: ...
 
     @abstractmethod
+    def require_pick_withdrawal(self) -> None: ...
+
+    @abstractmethod
     def require_resolution(self) -> None: ...
 
     def require_deletion(self) -> None:
@@ -193,6 +209,9 @@ class UnresolvedBetState(BetState):
     def require_pick(self) -> None:
         pass
 
+    def require_pick_withdrawal(self) -> None:
+        pass
+
     def require_resolution(self) -> None:
         pass
 
@@ -202,6 +221,9 @@ class ResolvedBetState(BetState):
 
     def require_pick(self) -> None:
         raise ValidationError("Picks are closed for this bet.")
+
+    def require_pick_withdrawal(self) -> None:
+        raise ConflictError("Picks are closed for this bet.")
 
     def require_resolution(self) -> None:
         raise ConflictError("This bet is already resolved.")

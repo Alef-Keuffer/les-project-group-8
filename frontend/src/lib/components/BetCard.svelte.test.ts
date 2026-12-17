@@ -84,7 +84,7 @@ describe('BetCard', () => {
 				await screen.rerender({
 					...base,
 					pick,
-					form: { error: 'Picks are locked for this bet.' }
+					form: { error: 'Picks are locked for this pool.' }
 				});
 			});
 			expect(invalidateAll).toHaveBeenCalledOnce();
@@ -92,9 +92,9 @@ describe('BetCard', () => {
 				...base,
 				poolStatus: 'LOCKED',
 				pick,
-				form: { error: 'Picks are locked for this bet.' }
+				form: { error: 'Picks are locked for this pool.' }
 			});
-			await expect.element(screen.getByRole('alert')).toHaveTextContent('Picks are locked for this bet.');
+			await expect.element(screen.getByRole('alert')).toHaveTextContent('Picks are locked for this pool.');
 			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();
 			await expect.element(screen.getByRole('button', { name: 'Withdraw', exact: true })).not.toBeInTheDocument();
 		});

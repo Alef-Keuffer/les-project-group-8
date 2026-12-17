@@ -1,13 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createClient } from '@supabase/supabase-js';
-import { logIn, PASSWORD, waitForHydration } from './account.ts';
+import { logIn, waitForHydration } from './account.ts';
 import { betCard, closePool, pickOutcome, resolve, setPoolLockAt, WINNER } from './pool.ts';
 import { seedBet, seedMember, seedPick, seedPool, seedUser } from './seed.ts';
 
 // US56: Withdraw a Pick.
 const DAY_MS = 86_400_000;
-
-declare const process: { env: Record<string, string | undefined> }; // no @types/node here
 
 async function openAs(page: Page, email: string, path: string): Promise<void> {
 	await page.goto('/login');
@@ -42,7 +39,7 @@ test('56.1 a Member can withdraw a Pick on an open Bet and pick again', async ({
 	await pickOutcome(page, WINNER.statement, 'Away');
 });
 
-test('56.2 past the Bet lock, Withdraw disappears and the API refuses to remove the Pick', async ({ page, request }) => {
+test('56.2 past the Bet lock, Withdraw disappears and the API refuses to remove the Pick', async ({ page }) => {
 	const [creator, member] = await Promise.all([seedUser(), seedUser()]);
 	const poolId = await seedPool(creator.id, { deadlineInMs: DAY_MS });
 	const bet = await seedBet(poolId, WINNER.options, WINNER.statement);
@@ -60,17 +57,15 @@ test('56.2 past the Bet lock, Withdraw disappears and the API refuses to remove 
 	await expect(card.getByText('Picks are locked.', { exact: true })).toBeVisible();
 	await expect(withdraw).toHaveCount(0);
 
-	const auth = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-		auth: { persistSession: false }
-	});
-	const { data, error } = await auth.auth.signInWithPassword({ email: member.email, password: PASSWORD });
-	if (error) throw error;
-	const response = await request.delete(
-		`${process.env.E2E_API_URL}/api${path}/bets/${bet.id}/picks/me`,
-		{ headers: { Authorization: `Bearer ${data.session.access_token}` } }
-	);
-	expect(response.status()).toBe(409);
-	expect(await response.json()).toEqual({ error: 'Picks are locked for this bet.' });
+	// The Member posts the withdraw action anyway, as a crafted request would.
+	const result = await page.evaluate((id) => {
+		const body = new FormData();
+		body.set('bet_id', id);
+		return fetch('?/withdrawPick', { method: 'POST', body, headers: { 'x-sveltekit-action': 'true' } })
+			.then((res) => res.json())
+			.then((data: { type: string; status?: number }) => [data.type, data.status]);
+	}, bet.id);
+	expect(result).toEqual(['failure', 409]);
 
 	await page.reload();
 	await expect(card.getByText('Your pick: Home', { exact: true })).toBeVisible();

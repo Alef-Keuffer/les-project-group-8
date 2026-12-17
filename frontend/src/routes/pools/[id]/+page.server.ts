@@ -539,7 +539,7 @@ export const actions = {
 
 		const failure = await submitPoolChange(
 			event,
-			(token) => withdrawPick({ pool_id: event.params.id, bet_id: betId }, token),
+			(token) => withdrawPick(event.params.id, betId, token),
 			fields,
 			'Could not withdraw your pick.'
 		);

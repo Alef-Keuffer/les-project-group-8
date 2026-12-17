@@ -926,13 +926,23 @@ paths:
                   value:
                     error: "Pick not found."
         '409':
-          description: The Bet has reached its effective Pick lock, including if it is closed. The Pick is kept.
+          description: >
+            The Pool's Picks are locked or closed, or the Bet is resolved. The
+            message names which. The Pick is kept.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-              example:
-                error: "Picks are locked for this bet."
+              examples:
+                locked:
+                  value:
+                    error: "Picks are locked for this pool."
+                closed:
+                  value:
+                    error: "Picks are closed for this pool."
+                resolved:
+                  value:
+                    error: "Picks are closed for this bet."
 
   /pools/{pool_id}/bets/{bet_id}/resolve:
     post:
