@@ -172,7 +172,7 @@ test('US12 See my own pick', async ({ record }) => {
 	const page = await record();
 	await signUp(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
-	await expect(betCard(page, WINNER.statement).getByRole('button', { name: 'Save pick' })).toBeVisible();
+	await expect(betCard(page, WINNER.statement).getByRole('radio',{ name: 'Home', exact: true })).toBeVisible();
 	await pickOutcome(page, WINNER.statement, 'Home');
 	await closePool(path);
 	await open(page, path);
@@ -187,8 +187,7 @@ test('US13 Be refused a pick after the deadline', async ({ record }) => {
 	await closePool(path); // while the page still offers the pick
 	const card = betCard(page, WINNER.statement);
 	await card.getByRole('radio', { name: 'Away' }).check();
-	await card.getByRole('button', { name: 'Change pick' }).click();
-	await expect(card.getByText('Picks are closed.')).toBeVisible();
+	await expect(card.getByRole('alert')).toHaveText('Picks are closed.');
 	await expect(card.getByText('Your pick: Home')).toBeVisible();
 });
 

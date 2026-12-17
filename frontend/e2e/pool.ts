@@ -74,7 +74,9 @@ export async function pickOutcome(page: Page, statement: string, label: string):
 	const dropdown = card.getByRole('combobox', { name: 'Your pick' });
 	if (await dropdown.count()) await dropdown.selectOption({ label });
 	else await card.getByRole('radio', { name: label }).check();
-	await card.getByRole('button', { name: /Save pick|Change pick/ }).click();
+	// The screenshot base may still require an explicit submit.
+	const submit = card.getByRole('button', { name: /^(Save|Change) pick$/ });
+	if (await submit.count()) await submit.click();
 	await expect(card.getByText(`Saved: ${label}`)).toBeVisible();
 }
 
