@@ -194,109 +194,110 @@
 				</form>
 			{/if}
 		</section>
-		<section class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="pool-details-heading">
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<h2 id="pool-details-heading" class="text-base font-bold text-[var(--text)]">Pool details</h2>
-				<button
-					type="button"
-					disabled={isEditing || submitting}
-					class={secondaryButtonClass}
-					bind:this={editButton}
-					aria-expanded={isEditing}
-					aria-controls={isEditing ? 'edit-pool' : undefined}
-					onclick={() => (editing = true)}>Edit pool</button
-				>
-			</div>
-			{#if isEditing}
-				<div id="edit-pool" class="mt-5">
-					<form method="POST" action="?/updatePool" aria-label="Edit pool details" use:enhance={submit(() => (editing = false))} class="space-y-5">
-						<div>
-							<PoolNameInput value={edit?.values?.name ?? name} error={edit?.fields?.name} />
-						</div>
-
-						<div>
-							<PoolDescriptionInput
-								value={edit?.values?.description ?? description}
-								error={edit?.fields?.description}
-							/>
-						</div>
-
-						<!-- One field per block: US46 and US48 add theirs here. A Closed Pool keeps its deadline read-only (ADR 0009). -->
-						<div>
-							{#if isBeforeDeadline}
-								<DeadlineInput value={edit?.values?.deadline ?? deadline} error={edit?.fields?.deadline} />
-							{:else}
-								<p class={labelClass}>Deadline</p>
-								<p class="mt-1.5 text-sm text-[var(--text)]"><LocalTime iso={deadline} /></p>
-								<p class="mt-1 text-xs text-[var(--text-muted)]">A closed pool never reopens.</p>
-							{/if}
-						</div>
-
-						<div>
-							{#if isBeforeDeadline}
-								<LockAtInput
-									value={edit?.values?.lock_at !== undefined ? edit.values.lock_at : (lockAt ?? '')}
-									error={edit?.fields?.lock_at}
-								/>
-							{:else if lockAt}
-								<p class={labelClass}>Pick lock</p>
-								<p class="mt-1.5 text-sm text-[var(--text)]"><LocalTime iso={lockAt} /></p>
-							{/if}
-						</div>
-
-						<PoolListedInput checked={edit?.values?.listed ?? listed} />
-
-						<div class="flex flex-wrap gap-2">
-							<button type="submit" disabled={submitting} class={submitClass}>
-								{submitting ? 'Saving…' : 'Save changes'}
-							</button>
-							<button type="button" disabled={submitting} class={secondaryButtonClass} onclick={cancelEdit}>Cancel</button>
-						</div>
-					</form>
+		<div class="space-y-4">
+			<section class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="pool-details-heading">
+				<div class="flex flex-wrap items-center justify-between gap-3">
+					<h2 id="pool-details-heading" class="text-base font-bold text-[var(--text)]">Pool details</h2>
+					<button
+						type="button"
+						disabled={isEditing || submitting}
+						class={secondaryButtonClass}
+						bind:this={editButton}
+						aria-expanded={isEditing}
+						aria-controls={isEditing ? 'edit-pool' : undefined}
+						onclick={() => (editing = true)}>Edit pool</button
+					>
 				</div>
-			{/if}
-		</section>
-	</div>
+				{#if isEditing}
+					<div id="edit-pool" class="mt-5">
+						<form method="POST" action="?/updatePool" aria-label="Edit pool details" use:enhance={submit(() => (editing = false))} class="space-y-5">
+							<div>
+								<PoolNameInput value={edit?.values?.name ?? name} error={edit?.fields?.name} />
+							</div>
 
-	{#if canDelete}
-		<section class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="delete-pool-heading">
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<h2 id="delete-pool-heading" class="text-base font-bold text-[var(--text)]">Delete this pool</h2>
-				<button
-					type="button"
-					bind:this={deleteButton}
-					disabled={confirmingDelete}
-					class="rounded-lg border border-[var(--danger-border)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--danger-soft)]"
-					onclick={() => toggleDeleteConfirmation(true)}>Delete pool</button
-				>
-			</div>
-			{#if confirmingDelete}
-				<form
-					method="POST"
-					action="?/deletePool"
-					use:enhance={submitDelete}
-					class="mt-4 space-y-3 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] p-3 text-sm"
-					aria-label="Confirm pool deletion"
-				>
-					<p class="text-[var(--text)]">This will permanently delete the pool and all its bets, outcomes, and picks.</p>
-					<div class="flex flex-wrap gap-2">
-						<button
-							type="submit"
-							disabled={deleting}
-							class="rounded-lg border border-[var(--danger-border)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)] hover:underline disabled:opacity-50"
-						>
-							{deleting ? 'Deleting…' : 'Confirm deletion'}
-						</button>
+							<div>
+								<PoolDescriptionInput
+									value={edit?.values?.description ?? description}
+									error={edit?.fields?.description}
+								/>
+							</div>
+
+							<!-- One field per block: US46 and US48 add theirs here. A Closed Pool keeps its deadline read-only (ADR 0009). -->
+							<div>
+								{#if isBeforeDeadline}
+									<DeadlineInput value={edit?.values?.deadline ?? deadline} error={edit?.fields?.deadline} />
+								{:else}
+									<p class={labelClass}>Deadline</p>
+									<p class="mt-1.5 text-sm text-[var(--text)]"><LocalTime iso={deadline} /></p>
+									<p class="mt-1 text-xs text-[var(--text-muted)]">A closed pool never reopens.</p>
+								{/if}
+							</div>
+
+							<div>
+								{#if isBeforeDeadline}
+									<LockAtInput
+										value={edit?.values?.lock_at !== undefined ? edit.values.lock_at : (lockAt ?? '')}
+										error={edit?.fields?.lock_at}
+									/>
+								{:else if lockAt}
+									<p class={labelClass}>Pick lock</p>
+									<p class="mt-1.5 text-sm text-[var(--text)]"><LocalTime iso={lockAt} /></p>
+								{/if}
+							</div>
+
+							<PoolListedInput checked={edit?.values?.listed ?? listed} />
+
+							<div class="flex flex-wrap gap-2">
+								<button type="submit" disabled={submitting} class={submitClass}>
+									{submitting ? 'Saving…' : 'Save changes'}
+								</button>
+								<button type="button" disabled={submitting} class={secondaryButtonClass} onclick={cancelEdit}>Cancel</button>
+							</div>
+						</form>
+					</div>
+				{/if}
+			</section>
+			{#if canDelete}
+				<section class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="delete-pool-heading">
+					<div class="flex flex-wrap items-center justify-between gap-3">
+						<h2 id="delete-pool-heading" class="text-base font-bold text-[var(--text)]">Delete this pool</h2>
 						<button
 							type="button"
-							bind:this={cancelDeleteButton}
-							disabled={deleting}
-							class={secondaryButtonClass}
-							onclick={() => toggleDeleteConfirmation(false)}>Cancel</button
+							bind:this={deleteButton}
+							disabled={confirmingDelete}
+							class="rounded-lg border border-[var(--danger-border)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--danger-soft)]"
+							onclick={() => toggleDeleteConfirmation(true)}>Delete pool</button
 						>
 					</div>
-				</form>
+					{#if confirmingDelete}
+						<form
+							method="POST"
+							action="?/deletePool"
+							use:enhance={submitDelete}
+							class="mt-4 space-y-3 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] p-3 text-sm"
+							aria-label="Confirm pool deletion"
+						>
+							<p class="text-[var(--text)]">This will permanently delete the pool and all its bets, outcomes, and picks.</p>
+							<div class="flex flex-wrap gap-2">
+								<button
+									type="submit"
+									disabled={deleting}
+									class="rounded-lg border border-[var(--danger-border)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)] hover:underline disabled:opacity-50"
+								>
+									{deleting ? 'Deleting…' : 'Confirm deletion'}
+								</button>
+								<button
+									type="button"
+									bind:this={cancelDeleteButton}
+									disabled={deleting}
+									class={secondaryButtonClass}
+									onclick={() => toggleDeleteConfirmation(false)}>Cancel</button
+								>
+							</div>
+						</form>
+					{/if}
+				</section>
 			{/if}
-		</section>
-	{/if}
+		</div>
+	</div>
 </section>
