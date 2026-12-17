@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { frozenProgress, withOutcome } from './burnup.ts';
+import { tagClaim } from './claim.ts';
 import { repo, root } from './env.ts';
 
 /** `git` in the checkout; '' when it fails, such as a tag this checkout has not fetched. */
@@ -36,7 +37,7 @@ export function frozenPoints() {
 		.flatMap((n) => {
 			const doc = `docs/iterations/${n}/i${String(n).padStart(2, '0')}.d003-user-stories.md`;
 			const progress = frozenProgress(git('show', `iter-${n}:${doc}`), outcomes);
-			const claim = `https://github.com/${repo}/blob/iter-${n}/docs/iterations/${n}/CLAIM.md`;
+			const claim = tagClaim(repo, n);
 			return progress
 				? [
 						{

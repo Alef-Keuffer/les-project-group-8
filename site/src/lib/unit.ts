@@ -1,5 +1,5 @@
 import { Marked, type Token, type Tokens } from 'marked';
-import { split, type Link } from './claim.ts';
+import { blobPath, split, type Link } from './claim.ts';
 
 /** One row of a coverage table: percentages as numbers, null where the table has none (a file with no branches). */
 export type Row = {
@@ -115,10 +115,5 @@ export function testingReport(markdown: string): TestingReport {
 
 /** The testing document: the first Markdown file of `repo` the claim's Unit Tests section links, at any ref. */
 export function testingPath(links: Link[], repo: string): string | null {
-	const blob = new RegExp(`^https://github\\.com/${repo}/blob/[^/]+/([^?#]+\\.md)(?:[?#]|$)`);
-	for (const link of links) {
-		const path = blob.exec(link.href)?.[1];
-		if (path) return decodeURIComponent(path);
-	}
-	return null;
+	return links.map((l) => blobPath(l.href, repo)).find((p) => p?.endsWith('.md')) ?? null;
 }

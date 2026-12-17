@@ -1,6 +1,6 @@
 import hljs from 'highlight.js';
 import { Marked, type Token, type Tokens, type TokensList } from 'marked';
-import { permalink, slugger, split, type ClaimAt } from './claim.ts';
+import { blobPath, permalink, slugger, split, type ClaimAt } from './claim.ts';
 
 /**
  * The document renderer: one Markdown file of the repo, read at the tag, into a site page (ADR 0017). The single
@@ -214,12 +214,11 @@ export function renderDocument(
 
 /** The repo path of every Markdown file the claim links, relative or as a `blob` permalink at any ref, in order. */
 export function claimDocuments(claim: string, at: ClaimAt): string[] {
-	const blob = new RegExp(`^https://github\\.com/${at.repo}/blob/[^/]+/([^?#]+\\.md)(?:[?#]|$)`);
 	const paths = new Set<string>();
 	const marked = new Marked({ gfm: true });
 	marked.walkTokens(marked.lexer(claim), (token) => {
-		const path = token.type === 'link' && blob.exec(permalink(token.href, at))?.[1];
-		if (path) paths.add(decodeURIComponent(path));
+		const path = token.type === 'link' && blobPath(permalink(token.href, at), at.repo);
+		if (path && path.endsWith('.md')) paths.add(path);
 	});
 	return [...paths];
 }

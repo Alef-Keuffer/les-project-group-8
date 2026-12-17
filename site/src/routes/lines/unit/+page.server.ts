@@ -32,11 +32,12 @@ export function load() {
 	// A link to a heading of the document ("below") goes to the document's page, from this page at lines/unit/.
 	const html = (markdown: string | null) =>
 		markdown &&
+		found &&
 		renderDocument(markdown, {
 			repo: claim.repo,
 			target: claim.target,
-			path: found!
-		}).intro.replaceAll('href="#', `href="../../${documentRoute(found!)}#`);
+			path: found
+		}).intro.replaceAll('href="#', `href="../../${documentRoute(found)}#`);
 	const from = previousTag();
 	return {
 		...claim,

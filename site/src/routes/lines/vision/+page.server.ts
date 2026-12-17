@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { blobPath } from '#lib/claim.ts';
 import { documentRoute } from '#lib/document.ts';
 import { root } from '#lib/env.ts';
 import { lineClaim } from '#lib/line.server.ts';
@@ -10,10 +11,9 @@ export function load() {
 	const claim = lineClaim('vision');
 	const { repo, target, section } = claim;
 	// The documents the claim's Product Vision section links, read at the tag like their own pages.
-	const blob = new RegExp(`^https://github\\.com/${repo}/blob/[^/]+/([^?#]+\\.md)(?:[?#]|$)`);
 	const linked = (section?.links ?? [])
-		.map((link) => blob.exec(link.href)?.[1])
-		.filter((p): p is string => !!p && existsSync(join(root, p)));
+		.map((link) => blobPath(link.href, repo))
+		.filter((p): p is string => !!p?.endsWith('.md') && existsSync(join(root, p)));
 	const read = (name: RegExp) => {
 		const path = linked.find((p) => name.test(p));
 		return path

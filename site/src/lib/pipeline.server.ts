@@ -13,7 +13,7 @@ export function workflows() {
 }
 
 /** render.yaml, the Render Blueprint that deploys the backend, or '' when the checkout has none. */
-export function render() {
+export function renderBlueprint() {
 	const file = join(root, 'render.yaml');
 	return existsSync(file) ? readFileSync(file, 'utf8') : '';
 }
