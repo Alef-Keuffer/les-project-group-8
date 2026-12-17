@@ -21,6 +21,11 @@ const bet: Bet = {
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' }
 	],
+	lock_at: null,
+	deadline: null,
+	effective_lock_at: '',
+	effective_deadline: '',
+	status: 'OPEN',
 	created_at: ''
 };
 const user = { id: 'u1', name: 'Ana' };

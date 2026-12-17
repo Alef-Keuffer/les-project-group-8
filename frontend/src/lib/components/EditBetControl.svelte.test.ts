@@ -26,6 +26,11 @@ const editableBet: Bet = {
 		{ id: 'o2', label: 'Benfica' },
 		{ id: 'o3', label: 'Draw' }
 	],
+	lock_at: null,
+	deadline: null,
+	effective_lock_at: '',
+	effective_deadline: '',
+	status: 'OPEN',
 	created_at: '',
 	pick_count: 0
 };

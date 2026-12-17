@@ -9,7 +9,9 @@ info:
     join. Every User joins through a Join request that the Pool's Creator
     approves or rejects (ADR 0011); only Members make Picks. Users are not created
     through the API: each Account gets its User when it signs up. Pools are
-    created empty with one shared deadline. Their creator adds choice Bets with
+    created empty with a deadline and an optional Pick lock. Each Bet may have
+    its own lock and deadline, no later than the Pool's deadline, and follows
+    the earlier of its own and the Pool's (US47, ADR 0016). Their creator adds choice Bets with
     two to ten ordered options and radio/dropdown presentation, or text Bets that
     collect free-text answers. Each participant can save or replace one Pick per
     Bet. Once the deadline has passed, signed-in Users who can read the Pool see everyone's Picks.
@@ -34,7 +36,7 @@ info:
     Users can be searched by name publicly, and the list of Pools can be
     filtered by its Creator or a Member (US41, US42). Rounds are outside this
     contract.
-  version: 0.11.0
+  version: 0.12.0
 
 servers:
   - url: http://127.0.0.1:5001/api
@@ -654,7 +656,10 @@ paths:
   /pools/{pool_id}/bets:
     post:
       summary: Add a Bet to a Pool
-      description: Only the authenticated Pool creator may add Bets, strictly before the Pool's Pick lock (or deadline when no lock is set).
+      description: >
+        Only the authenticated Pool creator may add Bets, strictly before the
+        Pool's Pick lock (or deadline when no lock is set). The Bet may carry
+        its own Pick lock and deadline (US47).
       operationId: createBet
       security:
         - bearerAuth: []
@@ -674,7 +679,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Bet'
         '400':
-          description: Invalid statement, options, presentation or body; forbidden Pool/winner fields; or a locked or closed Pool.
+          description: >
+            Invalid statement, options, presentation, times or body; forbidden
+            Pool/winner fields; a Bet time later than the Pool's deadline or a
+            Bet lock later than the Bet's deadline (US47); or a locked or
+            closed Pool.
           content:
             application/json:
               schema:
@@ -683,6 +692,12 @@ paths:
                 invalidOptions:
                   value:
                     error: "A bet must have between 2 and 10 unique, non-empty options."
+                betTimeAfterPoolDeadline:
+                  value:
+                    error: "Field 'deadline' must be no later than the pool's deadline."
+                lockAfterBetDeadline:
+                  value:
+                    error: "Field 'lock_at' must be no later than the bet's deadline."
                 lockedPool:
                   value:
                     error: "Bets cannot be added while picks are locked."
@@ -712,11 +727,13 @@ paths:
     patch:
       summary: Edit a Bet (US50)
       description: >
-        Creator only, before the Pool's deadline. Every field can change before
-        the Pick lock while the Bet has no Picks. Once the Pool is Locked or the
-        Bet has Picks, only statement and presentation can change; changing
-        options or answer_type is refused with 409. Returns the updated Bet
-        including pick_count.
+        Creator only, strictly before the Bet's effective deadline (ADR 0016).
+        Every field can change before the Bet's effective Pick lock while the
+        Bet has no Picks. Once the Bet is Locked or has Picks, only statement,
+        presentation and the Bet's own times can change; changing options or
+        answer_type is refused with 409. The Bet's own lock_at and deadline
+        can be moved or cleared until its effective deadline (US47). Returns
+        the updated Bet including pick_count.
       operationId: updateBet
       security:
         - bearerAuth: []
@@ -738,14 +755,23 @@ paths:
         '400':
           description: >
             Invalid body, empty patch, unknown field, invalid statement,
-            options, presentation or answer_type, or options/presentation sent
-            for a text Bet.
+            options, presentation, answer_type or times, options/presentation
+            sent for a text Bet, a Bet time later than the Pool's deadline, or
+            a Bet lock later than the Bet's deadline (US47).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-              example:
-                error: "Send at least one field to change."
+              examples:
+                emptyPatch:
+                  value:
+                    error: "Send at least one field to change."
+                betTimeAfterPoolDeadline:
+                  value:
+                    error: "Field 'deadline' must be no later than the pool's deadline."
+                lockAfterBetDeadline:
+                  value:
+                    error: "Field 'lock_at' must be no later than the bet's deadline."
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
         '403':
@@ -760,8 +786,9 @@ paths:
                 error: "Bet not found."
         '409':
           description: >
-            The Bet is closed, or the request sends Outcomes or an answer type
-            after the Pool locks or after the Bet has received Picks.
+            The Bet is closed (at or past its effective deadline, so its times
+            can no longer change either), or the request sends Outcomes or an
+            answer type after the Bet locks or after it has received Picks.
           content:
             application/json:
               schema:
@@ -873,8 +900,9 @@ paths:
       description: >
         Saves one option of this Bet for the logged-in User. A later Pick replaces
         this User's previous Pick for the same Bet. The Bet must belong to the Pool,
-        the Pool must be neither Locked nor Closed (checked in the same write) and
-        the Bet must have no winner. Only Members of the Pool make Picks (US35, US46).
+        the Bet must be OPEN, strictly before its effective Pick lock (checked in
+        the same write), and have no winner. Only Members of the Pool make Picks
+        (US35, US46, US47).
       operationId: savePick
       security:
         - bearerAuth: []
@@ -1002,8 +1030,9 @@ paths:
                     error: "Pick not found."
         '409':
           description: >
-            The Pool's Picks are locked or closed, or the Bet is resolved. The
-            message names which. The Pick is kept.
+            The Bet's Picks are locked or closed by its effective times
+            (US47), or the Bet is resolved. The message names which. The Pick
+            is kept.
           content:
             application/json:
               schema:
@@ -1023,8 +1052,9 @@ paths:
     post:
       summary: Resolve a Bet
       description: >
-        Only the Pool's decider may resolve, only once the Pool deadline has
-        passed (at or after it), and only once per Bet. A Bet may be resolved
+        Only the Pool's decider may resolve, only once the Bet's effective
+        deadline has passed (at or after it), even while the Pool is still open
+        (US47, ADR 0016), and only once per Bet. A Bet may be resolved
         before it is revealed; until the reveal its Resolution is hidden from
         readers and counts in no Record or Leaderboard (US48). For choice Bets
         the winner must be one of this Bet's Outcomes. For text Bets the request
@@ -1051,8 +1081,8 @@ paths:
                 $ref: '#/components/schemas/Bet'
         '400':
           description: >
-            The body is invalid for this Bet, the deadline is still in the
-            future, or the submitted text judgements do not cover exactly
+            The body is invalid for this Bet, the Bet's effective deadline is
+            still in the future, or the submitted text judgements do not cover exactly
             this Bet's Picks.
           content:
             application/json:
@@ -1814,8 +1844,10 @@ components:
     CreateBetRequest:
       type: object
       description: >
-        Must not contain pool_id, deadline, creator_id, decider_id or winning_outcome_id (400).
+        Must not contain pool_id, creator_id, decider_id or winning_outcome_id (400).
         A choice Bet requires options; a text Bet must not contain options or presentation (400).
+        Its own times are optional and checked only here and when they change;
+        a later move of the Pool's times never rewrites them.
       required:
         - statement
       properties:
@@ -1854,6 +1886,25 @@ components:
             - dropdown
           default: radio
           description: How the options are presented to participants. A dropdown starts with no answer selected.
+        lock_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            The Bet's own Pick lock (ISO-8601 UTC timestamp), no later than the
+            Bet's deadline (its own, or the Pool's when it has none) and the
+            Pool's deadline (400). Omitted or null means none. Picks then lock at the earlier of this
+            and the Pool's lock (US47, ADR 0016).
+          example: "2030-06-08T18:00:00Z"
+        deadline:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            The Bet's own deadline (ISO-8601 UTC timestamp), no later than the
+            Pool's deadline (400). Omitted or null means none. The Bet then closes at the earlier of
+            this and the Pool's deadline (US47, ADR 0016).
+          example: "2030-06-08T20:00:00Z"
 
     UpdateBetRequest:
       type: object
@@ -1899,6 +1950,25 @@ components:
             - radio
             - dropdown
           description: How a choice Bet renders its options. Refused with 400 for a text Bet.
+        lock_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            The Bet's own Pick lock (ISO-8601 UTC timestamp), no later than the
+            Bet's deadline (its own, or the Pool's when it has none) and the
+            Pool's deadline (400). Send `null` to clear it. Refused with 409 at or after the Bet's effective deadline. Picks then lock at the earlier of this
+            and the Pool's lock (US47, ADR 0016).
+          example: "2030-06-08T18:00:00Z"
+        deadline:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            The Bet's own deadline (ISO-8601 UTC timestamp), no later than the
+            Pool's deadline (400). Send `null` to clear it. Refused with 409 at or after the Bet's effective deadline. The Bet then closes at the earlier of
+            this and the Pool's deadline (US47, ADR 0016).
+          example: "2030-06-08T20:00:00Z"
 
     Pool:
       type: object
@@ -2163,6 +2233,11 @@ components:
         - winning_outcome_id
         - resolution
         - revealed
+        - lock_at
+        - deadline
+        - effective_lock_at
+        - effective_deadline
+        - status
         - created_at
       properties:
         id:
@@ -2237,11 +2312,59 @@ components:
             Pool's visibility names, or when Reveal now is used. The Creator may
             still see a closed, unrevealed Bet's result.
           example: false
+        lock_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            The Bet's own Pick lock as the Creator set it, never rewritten when
+            the Pool's times move; null when the Bet has none, as for every Bet
+            made before US47 (AC 47.9).
+          example: null
+        deadline:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            The Bet's own deadline as the Creator set it, never rewritten when
+            the Pool's times move; null when the Bet has none (AC 47.9).
+          example: null
+        effective_lock_at:
+          type: string
+          format: date-time
+          description: >
+            When this Bet's Picks actually lock: the earliest of its own
+            lock_at, the Pool's lock_at and effective_deadline, leaving out
+            the ones that are null (US47, ADR 0016).
+          example: "2030-06-01T20:00:00Z"
+        effective_deadline:
+          type: string
+          format: date-time
+          description: >
+            When this Bet actually closes: the earlier of its own deadline and
+            the Pool's, or the Pool's when it has none. Closing the Pool early
+            closes the Bet too (US47, ADR 0016).
+          example: "2030-06-01T20:00:00Z"
+        status:
+          $ref: '#/components/schemas/BetStatus'
         created_at:
           type: string
           format: date-time
           description: Creation timestamp.
           example: "2026-10-19T20:00:00Z"
+
+    BetStatus:
+      type: string
+      description: >
+        The Bet's own phase, from its effective times (ADR 0016). OPEN strictly
+        before effective_lock_at; LOCKED at or past it and strictly before
+        effective_deadline; CLOSED at or past effective_deadline. A resolved Bet
+        is CLOSED and carries its Resolution as before (US47).
+      enum:
+        - OPEN
+        - LOCKED
+        - CLOSED
+      example: OPEN
 
     Outcome:
       type: object

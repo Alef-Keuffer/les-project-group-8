@@ -20,6 +20,11 @@ const bet: Bet = {
 		{ id: 'o2', label: 'Benfica' },
 		{ id: 'o3', label: 'Draw' }
 	],
+	lock_at: null,
+	deadline: null,
+	effective_lock_at: '',
+	effective_deadline: '',
+	status: 'CLOSED',
 	created_at: ''
 };
 

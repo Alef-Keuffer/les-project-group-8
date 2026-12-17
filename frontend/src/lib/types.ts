@@ -4,7 +4,11 @@
  * `RESOLVED` is a Closed Pool with at least one Bet, all resolved (US54).
  */
 export type PoolStatus = 'OPEN' | 'LOCKED' | 'CLOSED' | 'RESOLVED';
-export type BetStatus = PoolStatus;
+/**
+ * A Bet's own phase from its effective times (US47, ADR 0016): `LOCKED` is past its effective
+ * Pick lock, `CLOSED` past its effective deadline. A resolved Bet is `CLOSED`.
+ */
+export type BetStatus = 'OPEN' | 'LOCKED' | 'CLOSED';
 export type BetPresentation = 'radio' | 'dropdown';
 /** What kind of answer a Bet accepts; presentation only applies to choice Bets. */
 export type AnswerType = 'choice' | 'text';
@@ -195,6 +199,15 @@ export interface Bet {
 	/** Creator-only count shared by the Pool view (US51) and the Bet edit response (US50). */
 	pick_count?: number;
 	options: Outcome[];
+	/** The Bet's own Pick lock as the Creator set it; null when it has none (US47). */
+	lock_at: string | null;
+	/** The Bet's own deadline as the Creator set it; null when it has none (US47). */
+	deadline: string | null;
+	/** When its Picks lock: the earliest of its own lock, the Pool's lock and `effective_deadline`. */
+	effective_lock_at: string;
+	/** When it closes: the earlier of its own deadline and the Pool's. */
+	effective_deadline: string;
+	status: BetStatus;
 	created_at: string;
 }
 
@@ -224,12 +237,23 @@ export interface UpdatePoolInput {
 	reveal_at?: string | null;
 }
 
-export type CreateBetInput =
-	| { answer_type: 'choice'; statement: string; options: string[]; presentation: BetPresentation }
-	| { answer_type: 'text'; statement: string };
+/** A Bet's own times, each UTC ISO no later than the Pool's deadline, the lock no later than the Bet's deadline (US47). */
+export interface BetTimesInput {
+	lock_at?: string | null;
+	deadline?: string | null;
+}
 
-/** `PATCH /bets/{id}`: the Creator's changes while the Bet is open; a field left out keeps its value (US50). */
-export interface UpdateBetInput {
+export type CreateBetInput = BetTimesInput &
+	(
+		| { answer_type: 'choice'; statement: string; options: string[]; presentation: BetPresentation }
+		| { answer_type: 'text'; statement: string }
+	);
+
+/**
+ * `PATCH /bets/{id}`: the Creator's changes before the Bet closes; a field left out keeps its value (US50).
+ * `null` clears a Bet time (US47).
+ */
+export interface UpdateBetInput extends BetTimesInput {
 	statement?: string;
 	answer_type?: AnswerType;
 	options?: string[];

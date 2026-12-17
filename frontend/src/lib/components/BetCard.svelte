@@ -7,7 +7,7 @@
 	import EditBetControl from '#lib/components/EditBetControl.svelte';
 	import ResolveControl from '#lib/components/ResolveControl.svelte';
 	import { choiceInputClass, inputClass, labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
-	import type { Bet, BetStatus, Pick, PoolStatus, UserSummary } from '#lib/types.ts';
+	import type { Bet, Pick, PoolStatus, UserSummary } from '#lib/types.ts';
 
 	let {
 		bet,
@@ -42,7 +42,7 @@
 	let withdrawing = $state(false);
 	let choiceDraft = $state<string | null>(null);
 	let choiceError = $state<string | null>(null);
-	const status = $derived<BetStatus>(bet.resolution ? 'RESOLVED' : poolStatus);
+	const status = $derived<PoolStatus>(bet.resolution ? 'RESOLVED' : poolStatus);
 	const awaitingResolution = $derived(isCreator && poolStatus !== 'OPEN' && !bet.resolution);
 	const selected = $derived(choiceDraft ?? form?.outcomeId ?? pick?.outcome_id ?? '');
 	const isText = $derived(bet.answer_type === 'text');
