@@ -903,7 +903,7 @@ paths:
                     error: "This bet is closed, and a closed bet never reopens."
                 changed:
                   value:
-                    error: "This bet changed while it was being edited. Try again."
+                    error: "This bet changed while it was being saved. Try again."
 
   /bets/{bet_id}/close:
     post:
@@ -960,7 +960,7 @@ paths:
                     error: "This bet is closed, and a closed bet never reopens."
                 changed:
                   value:
-                    error: "This bet changed while it was being edited. Try again."
+                    error: "This bet changed while it was being saved. Try again."
 
   /pools/{pool_id}/picks:
     get:

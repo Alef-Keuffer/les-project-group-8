@@ -311,12 +311,15 @@ def test_close_picking_now_closes_only_that_bet(client, derby, now):
 
 @pytest.mark.ac("47.6")
 def test_close_picking_now_closes_a_locked_bet_and_keeps_its_passed_lock(client, derby, clock, now):
+    # Given a Bet already past its own lock
     pool, ana, _ = derby
     bet = _bet(client, pool, ana, lock_at=now + timedelta(hours=1))
     clock.now = now + timedelta(hours=2)
 
+    # When I click "Close picking now" on its card
     body = _now_button(client, bet, ana, "close").get_json()
 
+    # Then it closes and keeps the lock that already passed
     assert (body["lock_at"], body["deadline"], body["status"]) == (
         iso(now + timedelta(hours=1)), iso(now + timedelta(hours=2)), "CLOSED"
     )
@@ -325,11 +328,14 @@ def test_close_picking_now_closes_a_locked_bet_and_keeps_its_passed_lock(client,
 @pytest.mark.ac("47.6")
 @pytest.mark.parametrize("action", ["lock", "close"])
 def test_only_the_creator_presses_a_bets_now_buttons(client, derby, action):
+    # Given an open Bet in Ana's Pool
     pool, ana, bruno = derby
     bet = _bet(client, pool, ana)
 
+    # When Bruno, a Member, presses one of its "now" buttons
     response = _now_button(client, bet, bruno, action)
 
+    # Then he is refused and the Bet stays open
     assert response.status_code == 403
     assert response.get_json() == {"error": "Only the pool's creator can edit the pool."}
     assert _stored_bet(client, pool, bet, ana)["status"] == "OPEN"
@@ -361,12 +367,15 @@ def test_a_bet_already_locked_or_closed_refuses_its_now_buttons(client, derby, c
 
 @pytest.mark.ac("47.6")
 def test_a_bets_now_buttons_take_an_empty_body_and_a_known_bet(client, derby):
+    # Given an open Bet
     pool, ana, _ = derby
     bet = _bet(client, pool, ana)
 
+    # When a "now" button is sent with a body, or for an unknown Bet
     with_body = client.post(f"/api/bets/{bet['id']}/lock", json={"lock_at": None}, headers=ana)
     unknown = client.post("/api/bets/00000000-0000-0000-0000-000000000000/close", headers=ana)
 
+    # Then the first is a bad request and the second is not found
     assert with_body.status_code == 400
     assert unknown.status_code == 404
     assert unknown.get_json() == {"error": "Bet not found."}

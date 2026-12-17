@@ -110,7 +110,7 @@ class PoolService:
         if saved is None:
             # A Pick, a Resolution or the deadline came after the Pool was read: say which.
             decide(self._pool_for_bet(bet_id), bet_id, self._clock())
-            raise ConflictError("This bet changed while it was being edited. Try again.")
+            raise ConflictError("This bet changed while it was being saved. Try again.")
         return saved
 
     def _pool_for_bet(self, bet_id: str) -> Pool:

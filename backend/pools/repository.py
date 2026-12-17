@@ -379,8 +379,8 @@ class PostgresPoolRepository:
         """Save the fields `changes` sets and return the Bet, or None if it no longer accepts them (US50).
 
         Saved only before the Bet's effective deadline and while it is unresolved. Outcomes and
-        answer type can change only before its effective Pick lock and while it has no Picks, and
-        `require_unlocked` changes too.
+        answer type can change only before its effective Pick lock and while it has no Picks; a
+        change with `require_unlocked` only before that lock.
         Its own times are saved only while they stay no later than the Pool's stored deadline,
         and its lock no later than its deadline (US47).
         """
