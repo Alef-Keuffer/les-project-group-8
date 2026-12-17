@@ -3,11 +3,14 @@
 	import type { PoolFormState } from '#lib/pool.ts';
 	import DeadlineInput from './DeadlineInput.svelte';
 	import Form from './Form.svelte';
+	import LockAtInput from './LockAtInput.svelte';
+	import PickVisibilityInput from './PickVisibilityInput.svelte';
 	import PoolDescriptionInput from './PoolDescriptionInput.svelte';
 	import PoolListedInput from './PoolListedInput.svelte';
 	import PoolNameInput from './PoolNameInput.svelte';
 
 	let { form = null }: { form?: PoolFormState | null } = $props();
+	let deadlineDraft = $state('');
 </script>
 
 <Form error={form?.error} class="space-y-5">
@@ -21,8 +24,24 @@
 		</div>
 
 		<div>
-			<DeadlineInput value={form?.values?.deadline} error={form?.fields?.deadline} />
+			<DeadlineInput
+				value={form?.values?.deadline}
+				error={form?.fields?.deadline}
+				onDeadlineChange={(local) => (deadlineDraft = local)}
+			/>
 		</div>
+
+		<div>
+			<LockAtInput value={form?.values?.lock_at} error={form?.fields?.lock_at} />
+		</div>
+
+		<PickVisibilityInput
+			value={form?.values?.pick_visibility ?? 'at_bet_deadline'}
+			revealAt={form?.values?.reveal_at ?? ''}
+			deadline={deadlineDraft}
+			error={form?.fields?.pick_visibility}
+			revealError={form?.fields?.reveal_at}
+		/>
 
 		<!-- Unticked by default: a new Pool is unlisted (US37, ADR 0011). -->
 		<PoolListedInput checked={form?.values?.listed} />

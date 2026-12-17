@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { logIn, signUp, waitForHydration } from './account.ts';
-import { betCard } from './pool.ts';
-import { seedBet, seedPick, seedPool, seedTextBet, seedTextPick, seedUser } from './seed.ts';
+import { logIn, waitForHydration } from './account.ts';
+import { betCard, openManagePool } from './pool.ts';
+import { logInAsNewUser, seedBet, seedPick, seedPool, seedTextBet, seedTextPick, seedUser } from './seed.ts';
 
 // US53: Confirm before Resolution.
 
@@ -155,7 +155,7 @@ test('53.5 clicking "Don\'t ask again" turns the setting off and the next Resolu
 });
 
 test('53.6 the Account page starts with "Ask before resolving a Bet" on and saves toggles', async ({ page }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	await page.goto('/account');
 	await waitForHydration(page);
 
@@ -192,7 +192,7 @@ test('53.7 with the setting off, closing picking and destructive member actions 
 	await page.goto(`/pools/${poolId}`);
 	await waitForHydration(page);
 
-	const manage = page.getByRole('region', { name: 'Manage pool' });
+	const manage = await openManagePool(page);
 	await manage.getByRole('button', { name: 'Close picking now' }).click();
 
 	const closeConfirm = manage.getByRole('form', { name: 'Close picking now?' });

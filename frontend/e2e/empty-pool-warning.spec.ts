@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { waitForHydration } from './account.ts';
 import { addBet, closePool, createPool, join, WINNER } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // US55: Warn about a Pool with no Bets.
 const WARNING_TEXT = 'This pool has no bets yet. Add a bet before sharing it.';
@@ -16,7 +17,7 @@ test('55.1 an open Pool with no Bets shows its Creator a warning banner without 
 	page,
 	browser
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const name = `Derby ${crypto.randomUUID().slice(0, 8)}`;
 	const path = await createPool(page, name, 'Match picks.', { listed: true });
 
@@ -28,13 +29,12 @@ test('55.1 an open Pool with no Bets shows its Creator a warning banner without 
 	);
 
 	// Nothing is blocked: the Creator can still manage the Pool, and others can still join it.
-	const manage = page.getByRole('region', { name: 'Manage pool' });
-	await expect(manage.getByRole('button', { name: 'Edit pool' })).toBeEnabled();
+	await expect(page.getByRole('link', { name: 'Manage pool' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add bet' })).toBeEnabled();
 
 	const otherContext = await browser.newContext();
 	const other = await otherContext.newPage();
-	await signUp(other);
+	await logInAsNewUser(other);
 	await open(other, path);
 	await other.getByRole('region', { name: 'Membership' }).getByRole('button', { name: 'Request to join' }).click();
 	await expect(other.getByText('Your request to join is pending.')).toBeVisible();
@@ -42,7 +42,7 @@ test('55.1 an open Pool with no Bets shows its Creator a warning banner without 
 });
 
 test('55.2 adding a Bet removes the warning banner', async ({ page }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const name = `Derby ${crypto.randomUUID().slice(0, 8)}`;
 	const path = await createPool(page, name, 'Match picks.');
 
@@ -60,7 +60,7 @@ test('55.3 a Pool the viewer did not create, or a Closed Pool, shows no warning 
 	page,
 	browser
 }) => {
-	await signUp(page);
+	await logInAsNewUser(page);
 	const name = `Derby ${crypto.randomUUID().slice(0, 8)}`;
 	const path = await createPool(page, name, 'Match picks.', { listed: true });
 
@@ -75,7 +75,7 @@ test('55.3 a Pool the viewer did not create, or a Closed Pool, shows no warning 
 	// Another signed-in User (non-Member, then Member) sees no banner.
 	const otherContext = await browser.newContext();
 	const other = await otherContext.newPage();
-	await signUp(other);
+	await logInAsNewUser(other);
 	await open(other, path);
 	await expect(other.getByRole('heading', { name, level: 1 })).toBeVisible();
 	await expect(warningBanner(other)).toHaveCount(0);
