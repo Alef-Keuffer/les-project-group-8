@@ -47,6 +47,17 @@ A stack member merged into its parent branch closes its stories when that branch
 
 One time only: stories merged into `staging` before ADR 0006 are closed by the next promotion PR, with one `Closes #<n>` each.
 
+### Board access from workflows (`PROJECT_TOKEN`)
+
+Actions' `github.token` cannot read or write Projects v2 boards owned by an organization. Workflows that read or write the board (a story's `Status` or `Estimate`) use the repository secret `PROJECT_TOKEN` for those board calls only, for example `GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}` on the board step. Keep `github.token` for everything else: `PROJECT_TOKEN` cannot write to pull requests, issues or the repository.
+
+- **What it is**: a classic personal access token with only the `project` scope. The repository is public, so reading its issues needs no extra scope.
+- **Owner**: the GitHub account `Alef-Keuffer`.
+- **Expires**: 2027-02-15. Before then, the owner creates a new token with the same scope and replaces the secret (`gh secret set PROJECT_TOKEN`).
+- **Checked**: on 2026-12-17, a local `gh` call with this token listed the "Group 8 — Iteration 4" board.
+
+If a board workflow fails with a permission error, check first that the token has not expired.
+
 ### Splitting a story into Tasks
 
 From iteration 4, a story is never one person's vertical slice. It gets one `Task` sub-issue per layer it touches, so several people can work on it at once:
