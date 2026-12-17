@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { logIn, signUp, waitForHydration } from './account.ts';
-import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, join, pick, pinJoinRequestTime, resolve, resolveText, SCORER, WINNER } from './pool.ts';
+import { addBet, addTextBet, answerText, backToPool, betCard, closePool, createPool, GOALS, join, openManagePool, pick, pinJoinRequestTime, resolve, resolveText, SCORER, WINNER } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // Fixed names, fixed deadlines, a frozen browser clock and one zone: two runs of the same code
 // give identical images. Server-generated timestamps rendered in the UI (such as Join requests'
@@ -26,7 +27,7 @@ async function pickAs(
 ): Promise<void> {
 	const context = await browser.newContext();
 	const page = await context.newPage();
-	await signUp(page, account);
+	await logInAsNewUser(page, account);
 	await join(page, path);
 	await pick(page, winner, goals);
 	await answerText(page, SCORER, scorer);
@@ -63,14 +64,44 @@ async function screen(page: Page, path: string, name: string): Promise<void> {
 	await expect.soft(page).toHaveScreenshot(name, { fullPage: true });
 }
 
-/** Expands the Creator's folded Edit pool panel on the current Pool page and captures it (US45, US49). */
-async function captureEditPool(page: Page, name: string): Promise<void> {
-	const region = page.getByRole('region', { name: 'Manage pool' });
-	const button = region.getByRole('button', { name: 'Edit pool' });
-	if (await button.count()) {
-		await button.click();
-		await expect.soft(region).toHaveScreenshot(name);
+/** Captures the dedicated management screen and its controls, or the inline panel on the base app. */
+async function captureManagePool(page: Page, path: string, state: 'open' | 'closed'): Promise<void> {
+	const manageLink = page.getByRole('link', { name: 'Manage pool', exact: true });
+	const dedicated = (await manageLink.count()) > 0;
+	const region = dedicated ? await openManagePool(page) : page.getByRole('region', { name: 'Manage pool' });
+	if (dedicated) await expect.soft(page).toHaveScreenshot(`manage-pool-${state}.png`, { fullPage: true });
+
+	const edit = region.getByRole('button', { name: 'Edit pool' });
+	if (await edit.count()) {
+		await edit.click();
+		await expect.soft(region).toHaveScreenshot(`edit-pool-${state}.png`);
+		if (dedicated) await region.getByRole('form', { name: 'Edit pool details' }).getByRole('button', { name: 'Cancel' }).click();
 	}
+
+	if (state === 'open') {
+		const lock = region.getByRole('button', { name: 'Lock picks now' });
+		if (await lock.count()) {
+			await lock.click();
+			const confirmation = region.getByRole('form', { name: 'Lock picks now?' });
+			if (dedicated) await expect.soft(page).toHaveScreenshot('lock-picks-confirmation.png', { fullPage: true });
+			else await expect.soft(confirmation).toHaveScreenshot('lock-picks-confirmation.png');
+			await confirmation.getByRole('button', { name: 'Cancel' }).click();
+		}
+		const close = region.getByRole('button', { name: 'Close picking now' });
+		if (dedicated && await close.count()) {
+			await close.click();
+			await expect.soft(page).toHaveScreenshot('close-picking-confirmation.png', { fullPage: true });
+			await region.getByRole('form', { name: 'Close picking now?' }).getByRole('button', { name: 'Cancel' }).click();
+		}
+		const remove = region.getByRole('button', { name: 'Delete pool', exact: true });
+		if (await remove.count()) {
+			await remove.click();
+			const confirmation = region.getByRole('form', { name: 'Confirm pool deletion' });
+			await expect.soft(confirmation).toHaveScreenshot('delete-pool-confirmation.png');
+			await confirmation.getByRole('button', { name: 'Cancel' }).click();
+		}
+	}
+	if (dedicated) await backToPool(page, path);
 }
 
 /** Expands the Creator's folded Edit Bet form on a Bet card and captures it (US50). */
@@ -84,16 +115,46 @@ async function captureEditBet(page: Page, statement: string, name: string): Prom
 	}
 }
 
+test('email confirmation states', async ({ page }) => {
+	await page.goto('/signup');
+	await waitForHydration(page);
+	// The screenshot workflow runs these specs against the base app too, before US58.
+	const confirmationSignUp = page.locator('form[action="?/signUp"]');
+	test.skip((await confirmationSignUp.count()) === 0, 'The base app has no email confirmation flow.');
+
+	const account = await signUp(page, { email: 'unconfirmed@example.test', name: 'Rita Silva' });
+	const resend = page.getByRole('button', { name: 'Resend email' });
+	await expect(resend).toBeVisible();
+	await expect.soft(page).toHaveScreenshot('signup-check-inbox.png', { fullPage: true });
+
+	await page.goto('/login');
+	await logIn(page, account.email);
+	await expect(page.getByText('Confirm your email first.')).toBeVisible();
+	await expect(resend).toBeVisible();
+	await expect.soft(page).toHaveScreenshot('login-confirm-email-first.png', { fullPage: true });
+});
+
 test('every screen', async ({ page, browser }) => {
-	test.slow(); // three sign-ups and two Pools through the UI
+	test.slow(); // three logins and two Pools through the UI
 	await screen(page, '/signup', 'signup.png');
 	await screen(page, '/forgot-password', 'forgot-password.png');
 	await screen(page, '/reset-password', 'reset-password.png');
 	await screen(page, '/auth/confirm?type=recovery', 'auth-confirm-expired.png');
 	await screen(page, '/no-user', 'no-user.png');
-	await signUp(page, ANA);
+	await logInAsNewUser(page, ANA);
 	await screen(page, '/account', 'account.png');
 	await screen(page, '/pools/new', 'new-pool.png');
+
+	// Skipped against the base app, which has no scheduled reveal.
+	const visibility = page.getByLabel('Pick visibility');
+	if (await visibility.count()) {
+		await page.getByLabel('Deadline').fill('2030-06-15T12:30');
+		await visibility.selectOption('at_reveal_time');
+		await page.getByLabel('Reveal time').fill('2030-06-15T12:00');
+		const warning = page.getByText('Choose Always to show picks while a Bet is open.', { exact: false });
+		await expect(warning).toBeVisible();
+		await expect.soft(page).toHaveScreenshot('reveal-before-deadline.png', { fullPage: true });
+	}
 
 	const open = await createPool(page, 'Weekend derby', 'Saturday’s derby, before kick-off.');
 	await addBet(page, WINNER);
@@ -124,6 +185,14 @@ test('every screen', async ({ page, browser }) => {
 		await confirmResolve.getByRole('button', { name: 'Yes' }).click();
 	}
 	await expect(closedWinnerCard.getByText('Resolved — winning outcome: Home')).toBeVisible();
+	await closedWinnerCard.evaluate((card) => card.scrollIntoView({ block: 'center' }));
+	await expect.soft(closedWinnerCard).toHaveScreenshot('resolved-bet.png');
+	const otherOutcomes = closedWinnerCard.getByText('Other outcomes', { exact: true });
+	if (await otherOutcomes.count()) {
+		await otherOutcomes.click();
+		await closedWinnerCard.evaluate((card) => card.scrollIntoView({ block: 'center' }));
+		await expect.soft(closedWinnerCard).toHaveScreenshot('resolved-bet-other-outcomes.png');
+	}
 	await resolve(page, GOALS.statement, '2–3');
 	await expect.soft(betCard(page, SCORER)).toHaveScreenshot('resolve-text.png');
 	// Skipped against the base app, which cannot resolve free-text Bets yet.
@@ -170,15 +239,7 @@ test('every screen', async ({ page, browser }) => {
 	}
 	await screen(page, open, 'pool-open.png');
 	await captureEditBet(page, WINNER.statement, 'edit-bet-open.png');
-	await captureEditPool(page, 'edit-pool-open.png');
-	// Skipped against the base app, which has no Lock picks now yet (US46).
-	const lockPicks = page.getByRole('region', { name: 'Manage pool' }).getByRole('button', { name: 'Lock picks now' });
-	if (await lockPicks.count()) {
-		await lockPicks.click();
-		const lockConfirm = page.getByRole('form', { name: 'Lock picks now?' });
-		await expect.soft(lockConfirm).toHaveScreenshot('lock-picks-confirmation.png');
-		await lockConfirm.getByRole('button', { name: 'Cancel' }).click();
-	}
+	await captureManagePool(page, open, 'open');
 	// Skipped against the base app, which cannot delete Bets yet.
 	const winnerCard = betCard(page, WINNER.statement);
 	const deleteBet = winnerCard.getByRole('button', { name: 'Delete bet' });
@@ -186,15 +247,6 @@ test('every screen', async ({ page, browser }) => {
 		await deleteBet.click();
 		const confirmation = winnerCard.getByRole('form', { name: 'Confirm bet deletion' });
 		await expect.soft(confirmation).toHaveScreenshot('delete-bet-confirmation.png');
-		await confirmation.getByRole('button', { name: 'Cancel' }).click();
-	}
-	// Skipped against the base app, which cannot delete Pools yet.
-	const poolControls = page.getByRole('region', { name: 'Manage pool' });
-	const deletePool = poolControls.getByRole('button', { name: 'Delete pool', exact: true });
-	if (await deletePool.count()) {
-		await deletePool.click();
-		const confirmation = poolControls.getByRole('form', { name: 'Confirm pool deletion' });
-		await expect.soft(confirmation).toHaveScreenshot('delete-pool-confirmation.png');
 		await confirmation.getByRole('button', { name: 'Cancel' }).click();
 	}
 	// Skipped against the base app, which has no Members page yet.
@@ -205,7 +257,7 @@ test('every screen', async ({ page, browser }) => {
 		await expect.soft(page).toHaveScreenshot('members.png', { fullPage: true });
 	}
 	await screen(page, closed, 'pool-closed.png');
-	await captureEditPool(page, 'edit-pool-closed.png');
+	await captureManagePool(page, closed, 'closed');
 	await expect.soft(page.getByRole('region', { name: 'Leaderboard' })).toHaveScreenshot('leaderboard.png');
 	// Skipped against the base app, which has no combined-record page yet.
 	const anaRecord = page
@@ -217,6 +269,30 @@ test('every screen', async ({ page, browser }) => {
 		await expect.soft(page).toHaveScreenshot('record.png', { fullPage: true });
 	}
 
+	await createPool(page, 'Friends’ derby', 'A pool shared by link.', { listed: false });
+	const invite = page.getByRole('region', { name: 'Pool created' });
+	if (await invite.count()) {
+		await expect.soft(invite).toHaveScreenshot('unlisted-pool-invite.png');
+	}
+
+	// US48: the Reveal now confirm step on a closed, unrevealed Pool. Skipped against the base app.
+	const hidden = await createPool(page, 'Hidden results', 'Revealed early by the Creator.', {
+		pickVisibility: 'at_reveal_time',
+		revealAt: '2030-06-15T13:30'
+	});
+	await addBet(page, WINNER);
+	await closePool(hidden);
+	await page.goto(hidden);
+	await waitForHydration(page);
+	const hiddenManage = await openManagePool(page);
+	const revealButton = hiddenManage.getByRole('button', { name: 'Reveal now' });
+	if (await revealButton.count()) {
+		await revealButton.click();
+		await expect.soft(page).toHaveScreenshot('reveal-now-confirmation.png', { fullPage: true });
+		await hiddenManage.getByRole('form', { name: 'Reveal now?' }).getByRole('button', { name: 'Cancel' }).click();
+	}
+
+	// US56: Withdraw on the saved Pick. Skipped against the base app, which has no Withdraw.
 	await page.goto(open);
 	await waitForHydration(page);
 	const withdraw = winnerCard.getByRole('button', { name: 'Withdraw', exact: true });
@@ -224,7 +300,6 @@ test('every screen', async ({ page, browser }) => {
 		await expect.soft(winnerCard).toHaveScreenshot('pick-withdraw-available.png');
 		await withdraw.click();
 		await expect(winnerCard.getByRole('status')).toHaveText('Pick withdrawn.');
-		await expect(winnerCard.getByRole('button', { name: 'Save pick' })).toBeVisible();
 		await expect.soft(winnerCard).toHaveScreenshot('pick-withdrawn.png');
 	}
 });

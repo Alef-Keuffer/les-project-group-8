@@ -103,6 +103,11 @@ export function countPoolStatuses(pools: PoolSummary[]): { open: number; closed:
 	return { open, closed: pools.length - open, all: pools.length };
 }
 
+/** Put Pools accepting Picks first, preserving the existing order within each group. */
+export function openPoolsFirst(pools: PoolSummary[]): PoolSummary[] {
+	return [...pools].sort((a, b) => Number(b.status === 'OPEN') - Number(a.status === 'OPEN'));
+}
+
 /** Pick the Hero featured Pool: the soonest-closing open (or locked) Pool, falling back to the first Pool. */
 export function pickFeaturedPool(pools: PoolSummary[]): PoolSummary | null {
 	const open = pools

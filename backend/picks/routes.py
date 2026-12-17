@@ -5,20 +5,22 @@ from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
 
 from pools.answers import ChoiceAnswer, TextAnswer
-from shared.auth import LoginGuard
+from shared.auth import LoginGuard, ViewerGuard
 from users.models import User
 
 from .models import FormerMember, Pick
 from .service import PickService
 
 
-def create_picks_blueprint(service: PickService, login_required: LoginGuard) -> Blueprint:
+def create_picks_blueprint(
+    service: PickService, login_required: LoginGuard, viewer_optional: ViewerGuard
+) -> Blueprint:
     blueprint = Blueprint("picks", __name__)
 
     @blueprint.get("/pools/<pool_id>/picks")
-    @login_required
-    def list_picks(pool_id, current_user: User):
-        picks = service.list_picks(pool_id, current_user)
+    @viewer_optional
+    def list_picks(pool_id, viewer: User | None):
+        picks = service.list_picks(pool_id, viewer.id if viewer else None)
         return jsonify(picks=[pick_to_json(pick) for pick in picks])
 
     @blueprint.post("/pools/<pool_id>/bets/<bet_id>/picks")
@@ -69,6 +71,7 @@ def pick_to_json(pick: Pick) -> dict:
         "answer_text": pick.answer.text if isinstance(pick.answer, TextAnswer) else None,
         "created_at": _utc_iso(pick.created_at),
         "former_member": pick.former_member,
+        "results_at_reveal": pick.results_at_reveal,
     }
     if pick.is_correct is not None:
         result["is_correct"] = pick.is_correct

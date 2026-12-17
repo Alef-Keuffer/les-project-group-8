@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { editSession, PASSWORD, signUp, waitForHydration } from './account.ts';
+import { editSession, PASSWORD, waitForHydration } from './account.ts';
 import { emailCount, linkInEmail } from './mail.ts';
+import { logInAsNewUser, seedUser } from './seed.ts';
 
 const NEW_PASSWORD = 'new-password-456';
 const SENT = 'If an Account exists for that address, we sent a link.';
@@ -16,14 +17,6 @@ async function requestReset(page: Page, email: string): Promise<string> {
 	await page.getByRole('button', { name: 'Send reset link' }).click();
 	await expect(page.getByText(SENT)).toBeVisible();
 	return linkInEmail(email, before);
-}
-
-/** A signed-up Account whose browser is logged out again, as someone who forgot the password. */
-async function forgetfulAccount(page: Page) {
-	const account = await signUp(page);
-	await logOutButton(page).click();
-	await expect(logOutButton(page)).toBeHidden();
-	return account;
 }
 
 /** Logs in with `password` in a fresh browser, and says whether it worked. */
@@ -63,7 +56,7 @@ test('57.1 "Forgot password?" on the login page asks for an email', async ({ pag
 });
 
 test('57.2 any address gets the same answer', async ({ page }) => {
-	const { email } = await forgetfulAccount(page);
+	const { email } = await seedUser();
 	for (const address of [email, 'nobody-here@example.test']) {
 		await page.goto('/forgot-password');
 		await waitForHydration(page);
@@ -77,7 +70,7 @@ test('57.3 the emailed link, opened on another device, lands on "Choose a new pa
 	page,
 	browser
 }) => {
-	const { email, name } = await forgetfulAccount(page);
+	const { email, name } = await seedUser();
 	const link = await requestReset(page, email);
 
 	const phone = await (await browser.newContext()).newPage();
@@ -92,7 +85,7 @@ test('57.4 a saved password works, the old one does not, and other sessions are 
 	page,
 	browser
 }) => {
-	const { email } = await forgetfulAccount(page);
+	const { email } = await seedUser();
 	// Still logged in on another device.
 	const laptop = await browser.newContext();
 	const other = await laptop.newPage();
@@ -120,7 +113,7 @@ test('57.4 a saved password works, the old one does not, and other sessions are 
 });
 
 test('57.5 a password under 6 characters is refused and nothing changes', async ({ page, browser }) => {
-	const { email } = await forgetfulAccount(page);
+	const { email } = await seedUser();
 	await openResetLink(page, await requestReset(page, email));
 	await expect(page).toHaveURL('/reset-password');
 	// Past the field's own minlength check, so the server's message shows.
@@ -132,7 +125,7 @@ test('57.5 a password under 6 characters is refused and nothing changes', async 
 });
 
 test('57.6 a link already used shows the expired message and a way to ask again', async ({ page, browser }) => {
-	const { email } = await forgetfulAccount(page);
+	const { email } = await seedUser();
 	const link = await requestReset(page, email);
 	await openResetLink(page, link);
 	await expect(page).toHaveURL('/reset-password');
@@ -148,7 +141,7 @@ test('57.7 leaving without saving keeps the person logged in and the password un
 	page,
 	browser
 }) => {
-	const { email } = await forgetfulAccount(page);
+	const { email } = await seedUser();
 	await openResetLink(page, await requestReset(page, email));
 	await expect(page).toHaveURL('/reset-password');
 	await page.getByRole('link', { name: 'Cancel' }).click();
@@ -163,7 +156,7 @@ test('57.8 without a reset link there is no form', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
 	await expect(page.getByLabel('New password')).toBeHidden();
 
-	await signUp(page); // logged in the ordinary way
+	await logInAsNewUser(page); // logged in the ordinary way
 	await page.goto('/reset-password');
 	await expect(page.getByText('You can only choose a new password by opening a reset link')).toBeVisible();
 	await expect(page.getByLabel('New password')).toBeHidden();
