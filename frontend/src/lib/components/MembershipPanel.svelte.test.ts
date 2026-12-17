@@ -16,6 +16,8 @@ const poolWith = (membership: MembershipStatus, status: PoolStatus = 'OPEN'): Po
 	description: '',
 	deadline: '2030-01-01T12:00:00Z',
 	lock_at: null,
+	pick_visibility: 'at_bet_deadline',
+	reveal_at: null,
 	status,
 	creator: ana,
 	decider: ana,
