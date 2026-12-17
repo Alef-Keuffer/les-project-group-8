@@ -56,6 +56,7 @@ def pools(client, user_repo, pool_repo):
     return ana, ana_headers, bruno, bruno_headers
 
 
+@pytest.mark.ac("42.2")
 def test_member_filter_returns_only_pools_the_user_is_a_member_of_and_combines_with_other_parameters(
     client, pools
 ):
@@ -93,6 +94,7 @@ def test_member_filter_returns_only_pools_the_user_is_a_member_of_and_combines_w
     ]
 
 
+@pytest.mark.ac("42.3")
 def test_unlisted_pool_the_user_is_a_member_of_but_the_viewer_is_not_never_appears(client, pools):
     _, ana_headers, bruno, bruno_headers = pools
 
@@ -116,6 +118,7 @@ def test_unlisted_pool_the_user_is_a_member_of_but_the_viewer_is_not_never_appea
     ]
 
 
+@pytest.mark.ac("42.2")
 def test_member_filter_items_have_the_documented_pool_summary_shape(client, pools):
     # Given Ana is signed in and Bruno is a Member of Ana open
     ana, ana_headers, bruno, _ = pools
@@ -139,6 +142,7 @@ def test_member_filter_items_have_the_documented_pool_summary_shape(client, pool
     assert item["awaiting_resolution_count"] == 0
 
 
+@pytest.mark.ac("42.2")
 def test_member_filter_requires_a_user_id_and_ignores_a_blank_one(client, pools):
     # Given Ana is signed in and Bruno is a Member of some Pools
     _, ana_headers, bruno, _ = pools

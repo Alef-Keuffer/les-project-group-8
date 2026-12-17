@@ -27,6 +27,7 @@ The prefix is the Conventional Commits type in the PR title, such as `fix(auth):
 | `frontend/` | `area:frontend` |
 | `backend/` | `area:backend` |
 | `supabase/` | `area:database` |
+| `site/` | `area:site` |
 
 Docs and CI changes get no area label. Rules live in `.github/labeler.yml`.
 
@@ -37,7 +38,7 @@ Docs and CI changes get no area label. Rules live in `.github/labeler.yml`.
 
 ## Never on PRs
 
-- The triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) and `epic` are for issues only.
+- The triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), `epic` and `story-task` are for issues only. For `story-task`, see **Splitting a story into Tasks** in [`issue-tracker.md`](issue-tracker.md).
 - `Object Oriented Design` is outside this standard. Leave it as it is.
 
 ## Agent fallback

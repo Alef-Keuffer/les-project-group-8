@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Browser, Page } from '@playwright/test';
 import { waitForHydration } from './account.ts';
 import { createPool } from './pool.ts';
 import { logInAsNewUser } from './seed.ts';
@@ -43,7 +44,7 @@ async function pick(page: Page, group: string, choice: string): Promise<void> {
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true, level: 2 });
 
-test('40.1 a name search shows matching Pools with the tab and filters I have on', async ({ browser }) => {
+test('40.1 a name search shows matching Pools with the tab and filters I have on', { tag: '@ac:40.1' }, async ({ browser }) => {
 	const page = await person(browser);
 	const id = suffix();
 	const worldCup = `World Cup ${id}`;
@@ -66,7 +67,7 @@ test('40.1 a name search shows matching Pools with the tab and filters I have on
 	await expect(heading(page, euro)).toHaveCount(0);
 });
 
-test('40.2 regex mode off takes special characters literally', async ({ browser }) => {
+test('40.2 regex mode off takes special characters literally', { tag: '@ac:40.2' }, async ({ browser }) => {
 	const page = await person(browser);
 	const id = suffix();
 	const literal = `Literal a.b ${id}`;
@@ -81,7 +82,7 @@ test('40.2 regex mode off takes special characters literally', async ({ browser 
 	await expect(heading(page, other)).toHaveCount(0);
 });
 
-test('40.3 regex mode on matches a case-insensitive POSIX regex and survives a reload', async ({ browser }) => {
+test('40.3 regex mode on matches a case-insensitive POSIX regex and survives a reload', { tag: '@ac:40.3' }, async ({ browser }) => {
 	const page = await person(browser);
 	const worldCup = `World Cup ${suffix()}`;
 	await createPool(page, worldCup, '', { listed: true });
@@ -97,7 +98,7 @@ test('40.3 regex mode on matches a case-insensitive POSIX regex and survives a r
 	await expect(heading(page, worldCup)).toBeVisible();
 });
 
-test('40.4 an invalid regex shows "Invalid search pattern" under the box', async ({ browser }) => {
+test('40.4 an invalid regex shows "Invalid search pattern" under the box', { tag: '@ac:40.4' }, async ({ browser }) => {
 	const page = await person(browser);
 
 	await open(page);
@@ -106,7 +107,7 @@ test('40.4 an invalid regex shows "Invalid search pattern" under the box', async
 	await expect(page.getByRole('alert')).toHaveText('Invalid search pattern');
 });
 
-test('40.5 a search longer than 100 characters is refused with a message', async ({ browser }) => {
+test('40.5 a search longer than 100 characters is refused with a message', { tag: '@ac:40.5' }, async ({ browser }) => {
 	const page = await person(browser);
 
 	await open(page);
@@ -115,7 +116,7 @@ test('40.5 a search longer than 100 characters is refused with a message', async
 	await expect(page.getByRole('alert')).toHaveText('Search must be at most 100 characters.');
 });
 
-test('40.6 an unlisted Pool I am not a Member of is never in the results', async ({ browser }) => {
+test('40.6 an unlisted Pool I am not a Member of is never in the results', { tag: '@ac:40.6' }, async ({ browser }) => {
 	const secret = `Secret ${suffix()}`;
 	const ben = await person(browser);
 	await createPool(ben, secret, '', { listed: false });

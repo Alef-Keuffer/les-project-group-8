@@ -22,6 +22,7 @@ from tests.acceptance.steps import (
 )
 
 
+@pytest.mark.ac("10.1", "26.4")
 def test_pick_is_saved_with_bet_user_outcome_and_time(
     client,
     user_repo,
@@ -62,6 +63,7 @@ def test_pick_is_saved_with_bet_user_outcome_and_time(
     assert pick_repo.get(bet["id"], ana.id).answer == ChoiceAnswer(outcome["id"])
 
 
+@pytest.mark.ac("10.3")
 def test_pick_without_login_is_rejected(
     client,
     user_repo,
@@ -91,6 +93,7 @@ def test_pick_without_login_is_rejected(
     assert pick_repo.picks == {}
 
 
+@pytest.mark.ac("10.3")
 def test_pick_for_an_account_without_a_user_is_forbidden(
     client,
     pick_repo,
@@ -111,6 +114,7 @@ def test_pick_for_an_account_without_a_user_is_forbidden(
     assert pick_repo.picks == {}
 
 
+@pytest.mark.ac("10.3")
 def test_pick_naming_its_user_is_rejected(
     client,
     user_repo,
@@ -143,6 +147,7 @@ def test_pick_naming_its_user_is_rejected(
     assert pick_repo.picks == {}
 
 
+@pytest.mark.ac("10.3")
 def test_unknown_pool_is_rejected(
     client,
     user_repo,
@@ -166,6 +171,7 @@ def test_unknown_pool_is_rejected(
     assert pick_repo.picks == {}
 
 
+@pytest.mark.ac("10.4")
 def test_unknown_outcome_is_rejected(
     client,
     user_repo,
@@ -198,6 +204,7 @@ def test_unknown_outcome_is_rejected(
     assert pick_repo.picks == {}
 
 
+@pytest.mark.ac("10.5")
 def test_outcome_from_another_pool_is_rejected(
     client,
     user_repo,
@@ -239,6 +246,7 @@ def test_outcome_from_another_pool_is_rejected(
 
 
 @pytest.mark.parametrize("presentation", ["radio", "dropdown"])
+@pytest.mark.ac("11.1", "11.3", "27.3")
 def test_pick_is_replaced_not_duplicated(
     client,
     user_repo,
@@ -278,6 +286,7 @@ def test_pick_is_replaced_not_duplicated(
     assert pick_repo.get(bet["id"], ana.id).answer == ChoiceAnswer(second["id"])
 
 
+@pytest.mark.no_ac("race guard: a Pick checked against a Bet edited mid-save gets 409")
 def test_pick_on_a_bet_edited_while_saving_is_a_conflict(
     client,
     user_repo,
@@ -311,6 +320,7 @@ def test_pick_on_a_bet_edited_while_saving_is_a_conflict(
     assert pick_repo.picks == {}
 
 
+@pytest.mark.ac("16.1", "16.2", "16.3")
 def test_two_participants_keep_their_own_picks(
     client,
     user_repo,
@@ -359,6 +369,7 @@ def test_two_participants_keep_their_own_picks(
 
 
 @pytest.mark.parametrize("make_token", ["expired", "wrong-audience", "forged"])
+@pytest.mark.ac("10.3")
 def test_pick_with_invalid_token_is_rejected(
     client,
     user_repo,

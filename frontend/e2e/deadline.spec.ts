@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Browser, Page } from '@playwright/test';
 import { waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, join, openManagePool, pickOutcome, WINNER } from './pool.ts';
 import { logInAsNewUser } from './seed.ts';
@@ -37,7 +38,7 @@ async function moveDeadline(page: Page, local: string): Promise<void> {
 	await manage(page).getByRole('button', { name: 'Save changes' }).click();
 }
 
-test('45.1 the Creator moves an open Pool’s deadline later or earlier, and it stays open', async ({ page }) => {
+test('45.1 the Creator moves an open Pool’s deadline later or earlier, and it stays open', { tag: '@ac:45.1' }, async ({ page }) => {
 	const path = await creatorsPool(page);
 
 	await moveDeadline(page, '2031-01-20T18:00');
@@ -52,7 +53,7 @@ test('45.1 the Creator moves an open Pool’s deadline later or earlier, and it 
 	await expect(badge(page, 'Open')).toBeVisible();
 });
 
-test('45.2 a deadline already past is refused with an error, and the deadline stays', async ({ page }) => {
+test('45.2 a deadline already past is refused with an error, and the deadline stays', { tag: '@ac:45.2' }, async ({ page }) => {
 	const path = await creatorsPool(page);
 
 	await moveDeadline(page, '2020-01-01T12:00');
@@ -62,7 +63,7 @@ test('45.2 a deadline already past is refused with an error, and the deadline st
 	await expect(page.getByText(CREATED_DEADLINE, { exact: true })).toBeVisible();
 });
 
-test('45.3 closing picking now makes the deadline now, closes the Pool and makes its Picks public', async ({
+test('45.3 closing picking now makes the deadline now, closes the Pool and makes its Picks public', { tag: '@ac:45.3' }, async ({
 	page,
 	browser
 }) => {
@@ -87,7 +88,7 @@ test('45.3 closing picking now makes the deadline now, closes the Pool and makes
 	await expect(picks.getByRole('listitem')).toHaveText([new RegExp(`${ben.name}\\s*Away`)]);
 });
 
-test('45.4 cancelling the confirm step changes nothing', async ({ page }) => {
+test('45.4 cancelling the confirm step changes nothing', { tag: '@ac:45.4' }, async ({ page }) => {
 	const path = await creatorsPool(page);
 
 	await openManagePool(page);
@@ -102,7 +103,7 @@ test('45.4 cancelling the confirm step changes nothing', async ({ page }) => {
 	await expect(page.getByText(CREATED_DEADLINE, { exact: true })).toBeVisible();
 });
 
-test('45.5 a Closed Pool’s deadline can’t change, even from a form opened before it closed', async ({ page }) => {
+test('45.5 a Closed Pool’s deadline can’t change, even from a form opened before it closed', { tag: '@ac:45.5' }, async ({ page }) => {
 	const path = await creatorsPool(page);
 	await openManagePool(page);
 	await manage(page).getByRole('button', { name: 'Edit pool' }).click();
@@ -116,7 +117,7 @@ test('45.5 a Closed Pool’s deadline can’t change, even from a form opened be
 	await expect(manage(page).getByRole('button', { name: 'Close picking now' })).toHaveCount(0);
 });
 
-test('45.6 only the Creator sees Manage pool, and the API refuses anyone else', async ({ page, browser }) => {
+test('45.6 only the Creator sees Manage pool, and the API refuses anyone else', { tag: '@ac:45.6' }, async ({ page, browser }) => {
 	const path = await creatorsPool(page);
 	const ben = await person(browser);
 	await join(ben.page, path);
@@ -153,7 +154,7 @@ test('45.6 only the Creator sees Manage pool, and the API refuses anyone else', 
 	await expect(page.getByText(CREATED_DEADLINE, { exact: true })).toBeVisible();
 });
 
-test('45.7 anyone sees Closed on a Pool past its deadline', async ({ page, browser }) => {
+test('45.7 anyone sees Closed on a Pool past its deadline', { tag: '@ac:45.7' }, async ({ page, browser }) => {
 	const path = await creatorsPool(page);
 	await closePool(path);
 

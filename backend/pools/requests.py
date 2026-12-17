@@ -1,4 +1,4 @@
-"""Read a request's JSON body into the typed values the Pool takes (§6.8 of design.md).
+"""Read a request's JSON body into the typed values the Pool takes (§6.8 of docs/design/6-code-smells.md).
 
 Only the shape is checked here: a JSON object, the fields an endpoint reads,
 and the JSON type of each field. What a value must be, such as a deadline in

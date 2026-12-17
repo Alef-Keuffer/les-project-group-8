@@ -19,7 +19,6 @@ permissions:
   contents: read
   issues: read
   pull-requests: write
-  organization-projects: write
 
 jobs:
   review:
@@ -27,11 +26,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Request reviewers and set In review
+      - name: Request reviewers
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-        run: |
-          bash scripts/request-reviewers.sh
-          bash scripts/set-board-status.sh --status "In review"
+        run: bash scripts/request-reviewers.sh
+      # github.token cannot reach an organization's board; PROJECT_TOKEN has
+      # only the project scope, so it stays on this step.
+      - name: Set In review
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: bash scripts/set-board-status.sh --status "In review"

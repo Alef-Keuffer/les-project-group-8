@@ -32,6 +32,7 @@ def pool_with_decider(client, user_repo, pool_repo):
 
 
 @pytest.mark.parametrize("role", ["creator", "participant"])
+@pytest.mark.ac("18.1")
 def test_non_decider_is_forbidden_and_bet_unchanged(client, pool_repo, pool_with_decider, role):
     # Given a Bet in a pool where someone else is the decider
     pool, bet, headers = pool_with_decider
@@ -50,6 +51,7 @@ def test_non_decider_is_forbidden_and_bet_unchanged(client, pool_repo, pool_with
     assert tuple(pool_repo.pools) == before
 
 
+@pytest.mark.ac("18.2")
 def test_decider_who_is_not_creator_can_resolve(client, pool_repo, pool_with_decider):
     # Given a Bet in a pool where I am the decider but not the creator
     pool, bet, headers = pool_with_decider
@@ -76,6 +78,7 @@ def test_decider_who_is_not_creator_can_resolve(client, pool_repo, pool_with_dec
 @pytest.mark.parametrize("target", [
     "unknown-pool", "unknown-bet", "malformed-pool", "malformed-bet", "other-pool-bet",
 ])
+@pytest.mark.ac("18.3")
 def test_missing_or_mismatched_bet_returns_404(
     client, pool_repo, pool_with_decider, role, target,
 ):
@@ -111,6 +114,7 @@ def test_missing_or_mismatched_bet_returns_404(
 
 
 @pytest.mark.parametrize("auth", ["missing", "invalid", "expired"])
+@pytest.mark.ac("18.4")
 def test_resolve_requires_login(client, pool_repo, pool_with_decider, auth):
     # Given no token, an invalid one, or the decider's expired one
     pool, bet, _ = pool_with_decider

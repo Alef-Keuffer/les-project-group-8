@@ -48,6 +48,7 @@ CHANGES = {
 }
 
 
+@pytest.mark.ac("45.1")
 @pytest.mark.parametrize("days", [14, 1], ids=["later", "earlier"])
 def test_the_creator_moves_an_open_pools_deadline(client, pool_of_ana, now, days):
     # 45.1 Given my open Pool
@@ -64,6 +65,7 @@ def test_the_creator_moves_an_open_pools_deadline(client, pool_of_ana, now, days
     assert stored_pool(client, pool, ana)["deadline"] == body["deadline"]
 
 
+@pytest.mark.ac("45.2")
 @pytest.mark.parametrize("seconds", [-60, 0], ids=["past", "now"])
 def test_a_deadline_that_is_not_in_the_future_is_refused(client, pool_of_ana, now, seconds):
     # 45.2 Given my open Pool
@@ -78,6 +80,7 @@ def test_a_deadline_that_is_not_in_the_future_is_refused(client, pool_of_ana, no
     assert stored_pool(client, pool, ana)["deadline"] == pool["deadline"]
 
 
+@pytest.mark.no_ac("API convention: a PATCH body must hold at least one accepted field")
 @pytest.mark.parametrize(
     "body, error",
     [({}, "Send at least one field to change."), ({"creator_id": "someone"}, "Field 'creator_id' is not accepted.")],
@@ -95,6 +98,7 @@ def test_an_edit_must_change_a_field_it_accepts(client, pool_of_ana, body, error
     assert response.get_json() == {"error": error}
 
 
+@pytest.mark.ac("45.3", "45.7")
 def test_closing_picking_now_closes_the_pool_and_reveals_its_picks(client, pool_of_ana, now):
     # 45.3 Given my open Pool, where Bruno has a Pick
     pool, ana, (bruno, bruno_headers) = pool_of_ana
@@ -119,6 +123,7 @@ def test_closing_picking_now_closes_the_pool_and_reveals_its_picks(client, pool_
     assert [pick["user_id"] for pick in picks] == [bruno.id]
 
 
+@pytest.mark.ac("45.5")
 @pytest.mark.parametrize("change", CHANGES.values(), ids=CHANGES.keys())
 def test_a_closed_pools_deadline_never_changes(client, pool_of_ana, clock, now, change):
     # 45.5 Given my Pool, past its deadline
@@ -134,6 +139,7 @@ def test_a_closed_pools_deadline_never_changes(client, pool_of_ana, clock, now, 
     assert stored_pool(client, pool, ana)["deadline"] == pool["deadline"]
 
 
+@pytest.mark.ac("45.6")
 @pytest.mark.parametrize("change", CHANGES.values(), ids=CHANGES.keys())
 def test_only_the_creator_changes_the_deadline(client, pool_of_ana, now, change):
     # 45.6 Given a Pool I didn't create, even one I am a Member of
@@ -149,6 +155,7 @@ def test_only_the_creator_changes_the_deadline(client, pool_of_ana, now, change)
     assert stored_pool(client, pool, ana)["deadline"] == pool["deadline"]
 
 
+@pytest.mark.ac("45.5", "45.7")
 def test_a_pool_closed_while_its_deadline_was_moving_stays_closed(client, pool_of_ana, pool_repo, now, monkeypatch):
     # Given my open Pool, which another request closes after mine has read it
     pool, ana, _ = pool_of_ana

@@ -7,13 +7,18 @@ on:
       - "backend/**"
       - "supabase/**"
       - "scripts/local-supabase.sh"
+      - "scripts/test-key*.sh"
       - ".github/workflows/backend-ci.yml"
   pull_request:
   workflow_dispatch:
+  # publish.yml calls it when no passed run has this tree's JUnit results yet (grilling Q21).
+  workflow_call:
 
-# A new push to a PR cancels its older run; pushes to main/staging always finish.
+# A new push to a PR cancels its older run; pushes to main/staging always finish. The group is not
+# `github.workflow`: when called, that is the caller's name, which E2E's group would share. Outside a PR each run
+# has its own group, so a push and a publish run on the same ref neither cancel nor queue behind each other.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: backend-ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -36,6 +41,7 @@ jobs:
               - "backend/**"
               - "supabase/**"
               - "scripts/local-supabase.sh"
+              - "scripts/test-key*.sh"
               - ".github/workflows/backend-ci.yml"
 
   test:
@@ -100,7 +106,31 @@ jobs:
       # SUPABASE_URL and the publishable key set above (Flask reads neither: ADR 0012). Under CI (set by
       # GitHub) they fail instead of skipping when any is missing.
       - name: Run tests
-        run: pytest -v --cov --cov-report=html
+        run: pytest -v --cov --cov-report=html --junitxml=junit.xml
+
+      # Results depend on code, not docs: the key is the tree hash of what the tests depend on (grilling Q21),
+      # so a later job can find these results by commit, and a docs-only commit reuses them.
+      - name: Check the test results key
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: scripts/test-key.test.sh
+
+      - name: Compute the test results key
+        id: key
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: echo "key=$(scripts/test-key.sh)" >> "$GITHUB_OUTPUT"
+
+      # Each test's AC ids are `ac` properties in the XML (backend/tests/ac_markers.py). Kept long enough to reach
+      # the next iteration tag.
+      - name: Upload JUnit results
+        if: ${{ !cancelled() && steps.key.outputs.key }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-${{ steps.key.outputs.key }}-backend
+          path: backend/junit.xml
+          retention-days: 90
+          overwrite: true
 
       - name: Check backend dependency rules
         if: ${{ !cancelled() }}

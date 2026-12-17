@@ -19,6 +19,7 @@ backend/python_modules/
 backend/.venv-workers/
 backend/pylock.toml
 backend/uv.lock
+junit.xml
 
 # Environment
 .env

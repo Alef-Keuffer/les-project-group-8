@@ -23,7 +23,7 @@ that checklist. This is a report: edit, create or delete no files.
    - **Fix:** one line saying what to change. Write "None" when Met.
 4. Judge these overall criteria from the repo, not from the board's wording:
    - **Connected:** Met if the board links to the MVP, such as
-     `docs/iterations/2/i02.d002-mvp.md`. No link is Not met.
+     `docs/mvp.md`. No link is Not met.
    - **Adaptive:** run `git log --follow --format='%ad %h %s' --date=short --
      <board file>`. Met if a commit changed the board within the last three
      months of today, Not met otherwise. Quote the newest commit as evidence.

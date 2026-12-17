@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Browser, Page } from '@playwright/test';
 import { logIn, waitForHydration } from './account.ts';
 import { addBet, betCard, closePool, createPool, pickOutcome, WINNER } from './pool.ts';
 import { logInAsNewUser, seedUser } from './seed.ts';
@@ -45,7 +46,7 @@ async function anaAndBen(browser: Browser) {
 	return { ana, ben, path };
 }
 
-test('35.1, 35.2, 35.10 Ben asks to join, only Ana sees the request on Members, and approving lets him pick', async ({ browser }) => {
+test('35.1, 35.2, 35.10 Ben asks to join, only Ana sees the request on Members, and approving lets him pick', { tag: ['@ac:35.1', '@ac:35.2', '@ac:35.10'] }, async ({ browser }) => {
 	const { ana, ben, path } = await anaAndBen(browser);
 	await ask(ben.page, path);
 	await manage(ben.page, path, 0);
@@ -62,7 +63,7 @@ test('35.1, 35.2, 35.10 Ben asks to join, only Ana sees the request on Members, 
 	await pickOutcome(ben.page, WINNER.statement, 'Away');
 });
 
-test('35.1 simultaneous Request to join submissions make one pending request', async ({ browser }) => {
+test('35.1 simultaneous Request to join submissions make one pending request', { tag: '@ac:35.1' }, async ({ browser }) => {
 	const { ana, ben, path } = await anaAndBen(browser);
 	await open(ben.page, path);
 	// Three submissions of the form action at once, as a double-click or two tabs would send them.
@@ -79,7 +80,7 @@ test('35.1 simultaneous Request to join submissions make one pending request', a
 	await expect(requestsPanel(ana.page).getByRole('listitem')).toHaveCount(1);
 });
 
-test('35.3 Ana rejects Ben, who can ask again', async ({ browser }) => {
+test('35.3 Ana rejects Ben, who can ask again', { tag: '@ac:35.3' }, async ({ browser }) => {
 	const { ana, ben, path } = await anaAndBen(browser);
 	await ask(ben.page, path);
 	await manage(ana.page, path, 1);
@@ -91,14 +92,14 @@ test('35.3 Ana rejects Ben, who can ask again', async ({ browser }) => {
 	await ask(ben.page, path);
 });
 
-test('35.4 Ben cancels his pending request', async ({ browser }) => {
+test('35.4 Ben cancels his pending request', { tag: '@ac:35.4' }, async ({ browser }) => {
 	const { ben, path } = await anaAndBen(browser);
 	await ask(ben.page, path);
 	await membership(ben.page).getByRole('button', { name: 'Cancel request' }).click();
 	await expect(membership(ben.page).getByRole('button', { name: 'Request to join' })).toBeVisible();
 });
 
-test('35.5 a non-Member is offered Request to join instead of the pick form', async ({ browser }) => {
+test('35.5 a non-Member is offered Request to join instead of the pick form', { tag: '@ac:35.5' }, async ({ browser }) => {
 	const { ben, path } = await anaAndBen(browser);
 	await open(ben.page, path);
 	const card = betCard(ben.page, WINNER.statement);
@@ -107,7 +108,7 @@ test('35.5 a non-Member is offered Request to join instead of the pick form', as
 	await expect(membership(ben.page).getByRole('button', { name: 'Request to join' })).toBeVisible();
 });
 
-test('35.6 the Creator is a Member with no Leave button', async ({ browser }) => {
+test('35.6 the Creator is a Member with no Leave button', { tag: '@ac:35.6' }, async ({ browser }) => {
 	const { ana, path } = await anaAndBen(browser);
 	await open(ana.page, path);
 	await expect(membership(ana.page)).toHaveCount(0);
@@ -118,7 +119,7 @@ test('35.6 the Creator is a Member with no Leave button', async ({ browser }) =>
 	await pickOutcome(ana.page, WINNER.statement, 'Home');
 });
 
-test('35.7 a Member leaves and keeps their pick', async ({ browser }) => {
+test('35.7 a Member leaves and keeps their pick', { tag: '@ac:35.7' }, async ({ browser }) => {
 	const { ana, ben, path } = await anaAndBen(browser);
 	await ask(ben.page, path);
 	await manage(ana.page, path, 1);
@@ -132,7 +133,7 @@ test('35.7 a Member leaves and keeps their pick', async ({ browser }) => {
 	await expect(betCard(ben.page, WINNER.statement).getByText('Your pick: Away')).toBeVisible();
 });
 
-test('35.8 a logged-out visitor logs in and comes back to ask to join', async ({ browser, page }) => {
+test('35.8 a logged-out visitor logs in and comes back to ask to join', { tag: '@ac:35.8' }, async ({ browser, page }) => {
 	const { path } = await anaAndBen(browser);
 	const ben = await seedUser();
 
@@ -144,7 +145,7 @@ test('35.8 a logged-out visitor logs in and comes back to ask to join', async ({
 	await expect(membership(page).getByText('Your request to join is pending.')).toBeVisible();
 });
 
-test('35.9 after the deadline there is no Request to join and Approve is disabled', async ({ browser }) => {
+test('35.9 after the deadline there is no Request to join and Approve is disabled', { tag: '@ac:35.9' }, async ({ browser }) => {
 	const { ana, ben, path } = await anaAndBen(browser);
 	await ask(ben.page, path);
 	await closePool(path);

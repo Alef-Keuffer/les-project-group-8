@@ -5,6 +5,7 @@ import pytest
 
 from app import create_app
 from shared.auth import TokenVerifier
+from tests.ac_markers import pytest_collection_modifyitems  # noqa: F401  (pytest hook)
 from tests.acceptance.steps import SIGNING_KEY
 from tests.fakes import FakeClock, FakePickRepository, FakePoolRepository, FakeUserRepository
 

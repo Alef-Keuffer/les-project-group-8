@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
 import { logIn } from './account.ts';
 import { resolve, seedBet, seedPick, seedPool, seedUser } from './seed.ts';
 
@@ -17,7 +18,7 @@ function leaderboardRows(page: Page): Promise<string[][]> {
 		.evaluateAll((rows) => rows.map((row) => [...row.children].map((cell) => cell.textContent!.trim())));
 }
 
-test('after the deadline, a User sees every Record, ranked by wins then fewer losses, with ties sharing a rank (24.1, 31.1–31.3)', async ({
+test('24.1, 31.1, 31.2, 31.3 after the deadline, a User sees every Record, ranked by wins then fewer losses, with ties sharing a rank', { tag: ['@ac:24.1', '@ac:31.1', '@ac:31.2', '@ac:31.3'] }, async ({
 	page
 }) => {
 	const [top, tiedA, tiedB, viewer] = await Promise.all([seedUser(), seedUser(), seedUser(), seedUser()]);
@@ -49,7 +50,7 @@ test('after the deadline, a User sees every Record, ranked by wins then fewer lo
 	expect(rows).toHaveLength(4);
 });
 
-test('after the deadline, a Pool with no Picks shows an empty Leaderboard (31.4)', async ({ page }) => {
+test('31.4 after the deadline, a Pool with no Picks shows an empty Leaderboard', { tag: '@ac:31.4' }, async ({ page }) => {
 	const viewer = await seedUser();
 	const poolId = await seedPool(viewer.id);
 	await resolve(await seedBet(poolId, ['Home', 'Away']), 'Home');
@@ -61,7 +62,7 @@ test('after the deadline, a Pool with no Picks shows an empty Leaderboard (31.4)
 	await expect(leaderboard.getByRole('table')).toBeHidden();
 });
 
-test('before the deadline, a Pool with Picks shows no Leaderboard (31.6)', async ({ page }) => {
+test('31.6 before the deadline, a Pool with Picks shows no Leaderboard', { tag: '@ac:31.6' }, async ({ page }) => {
 	const viewer = await seedUser();
 	const poolId = await seedPool(viewer.id, { deadlineInMs: 86_400_000 });
 	await seedPick(await seedBet(poolId, ['Home', 'Away']), viewer.id, 'Home');

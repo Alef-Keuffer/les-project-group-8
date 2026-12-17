@@ -35,6 +35,7 @@ def pools(client, user_repo, pool_repo):
     return ana, ana_headers, bruno, bruno_headers, bruno_open
 
 
+@pytest.mark.ac("41.1")
 def test_user_search_finds_names_containing_the_text_case_insensitively(client, user_repo):
     ana, _ = sign_in(user_repo, name="Ana")
     alef_one, _ = sign_in(user_repo, name="alef", user_id="3f9a0000-0000-4000-8000-000000000001")
@@ -56,6 +57,7 @@ def test_user_search_finds_names_containing_the_text_case_insensitively(client, 
     assert set(response.get_json()[0]) == {"id", "name"}
 
 
+@pytest.mark.ac("41.1", "41.5")
 def test_user_search_returns_at_most_10_matches(client, user_repo):
     for index in range(12):
         sign_in(user_repo, name=f"Match {index:02d}")
@@ -69,6 +71,7 @@ def test_user_search_returns_at_most_10_matches(client, user_repo):
     assert all(user["name"].casefold().startswith("match") for user in matches)
 
 
+@pytest.mark.ac("41.2", "41.5")
 def test_a_single_character_or_missing_name_runs_no_search(client, user_repo):
     sign_in(user_repo, name="Ana")
 
@@ -81,6 +84,7 @@ def test_a_single_character_or_missing_name_runs_no_search(client, user_repo):
         )
 
 
+@pytest.mark.ac("41.1")
 def test_user_search_treats_wildcard_characters_literally(client, user_repo):
     sign_in(user_repo, name="Star ** User")
     sign_in(user_repo, name="Someone else")
@@ -91,6 +95,7 @@ def test_user_search_treats_wildcard_characters_literally(client, user_repo):
     assert [user["name"] for user in response.get_json()] == ["Star ** User"]
 
 
+@pytest.mark.ac("41.1")
 def test_user_search_needs_no_login(client, user_repo):
     sign_in(user_repo, name="Ana")
 
@@ -101,6 +106,7 @@ def test_user_search_needs_no_login(client, user_repo):
     assert [user["name"] for user in response.get_json()] == ["Ana"]
 
 
+@pytest.mark.ac("41.4")
 def test_creator_filter_narrows_the_list_and_combines_with_the_other_parameters(client, pools):
     ana, ana_headers, bruno, bruno_headers, _ = pools
 
@@ -116,6 +122,7 @@ def test_creator_filter_narrows_the_list_and_combines_with_the_other_parameters(
     assert names(client, {"creator": bruno.id, "scope": "mine"}, ana_headers) == ["Bruno joined"]
 
 
+@pytest.mark.ac("41.4")
 def test_creator_filter_never_shows_a_pool_the_viewer_cannot_read(client, pools):
     _, ana_headers, bruno, bruno_headers, _ = pools
 
@@ -132,6 +139,7 @@ def test_creator_filter_never_shows_a_pool_the_viewer_cannot_read(client, pools)
     ]
 
 
+@pytest.mark.ac("41.4")
 def test_creator_filter_requires_a_user_id(client, pools):
     ana, ana_headers, _, _, _ = pools
 

@@ -36,6 +36,7 @@ def board(client, pool, headers):
     return client.get(f"/api/pools/{pool['id']}/leaderboard", headers=headers).get_json()
 
 
+@pytest.mark.ac("38.1")
 def test_anyone_who_reads_the_pool_sees_its_members(client, pool_of_ana, user_repo):
     # 38.1 Given a listed Pool I can read (Member, non-Member, or logged out)
     pool, (ana, _), (bruno, _), (carla, carla_headers) = pool_of_ana
@@ -52,6 +53,7 @@ def test_anyone_who_reads_the_pool_sees_its_members(client, pool_of_ana, user_re
         assert (body["view"], body["members"]) == ("full", expected)
 
 
+@pytest.mark.ac("38.1")
 def test_an_unlisted_pool_hides_members_from_non_members(client, user_repo):
     # 38.1 Given an unlisted Pool, Bruno a Member, and Dan a non-Member
     ana, ana_headers = sign_in(user_repo, name="Ana")
@@ -73,6 +75,7 @@ def test_an_unlisted_pool_hides_members_from_non_members(client, user_repo):
         assert "members" not in preview_body
 
 
+@pytest.mark.ac("38.2")
 def test_removing_keeps_the_picks_by_default(client, pool_of_ana, pool_repo, pick_repo):
     # 38.2 Given Bruno, a Member with a winning Pick
     pool, (_, ana_headers), (bruno, bruno_headers), _ = pool_of_ana
@@ -94,6 +97,7 @@ def test_removing_keeps_the_picks_by_default(client, pool_of_ana, pool_repo, pic
     assert board(client, pool, ana_headers) == [record(bruno, 1, 0, former_member=True)]
 
 
+@pytest.mark.ac("38.3")
 def test_removing_can_delete_the_picks(client, pool_of_ana, pool_repo, pick_repo):
     # 38.3 Given Bruno, a Member with a Pick
     pool, (_, ana_headers), (bruno, _), _ = pool_of_ana
@@ -107,6 +111,7 @@ def test_removing_can_delete_the_picks(client, pool_of_ana, pool_repo, pick_repo
     assert pick_repo.picks == {}
 
 
+@pytest.mark.ac("38.4")
 def test_the_creator_cannot_be_removed(client, pool_of_ana):
     # 38.4 Given I am the Creator
     pool, (ana, ana_headers), _, _ = pool_of_ana
@@ -118,6 +123,7 @@ def test_the_creator_cannot_be_removed(client, pool_of_ana):
     assert (response.status_code, response.get_json()) == (409, {"error": "The creator can't be removed from their pool."})
 
 
+@pytest.mark.ac("38.5")
 def test_the_creator_lists_former_members_and_deletes_their_picks_after_resolution(
     client, pool_of_ana, pool_repo, pick_repo
 ):
@@ -139,6 +145,7 @@ def test_the_creator_lists_former_members_and_deletes_their_picks_after_resoluti
     assert client.get(f"/api/pools/{pool['id']}/former-members", headers=ana_headers).get_json() == []
 
 
+@pytest.mark.ac("38.6")
 def test_former_members_are_flagged_on_the_leaderboard_and_picks(client, pool_of_ana, pool_repo, pick_repo):
     # 38.6 Given Bruno was removed with his Picks kept, and Carla is a Member
     pool, (_, ana_headers), (bruno, _), (carla, carla_headers) = pool_of_ana
@@ -158,6 +165,7 @@ def test_former_members_are_flagged_on_the_leaderboard_and_picks(client, pool_of
     ]
 
 
+@pytest.mark.ac("38.7")
 def test_a_removed_user_can_ask_to_join_again(client, pool_of_ana):
     # 38.7 Given I was removed from a Pool
     pool, (_, ana_headers), (bruno, bruno_headers), _ = pool_of_ana
@@ -170,6 +178,7 @@ def test_a_removed_user_can_ask_to_join_again(client, pool_of_ana):
     assert (response.status_code, response.get_json()["status"]) == (201, "requested")
 
 
+@pytest.mark.no_ac("authorization: only the Creator manages Members")
 def test_only_the_creator_manages_members(client, pool_of_ana):
     pool, _, (bruno, bruno_headers), (carla, _) = pool_of_ana
 
@@ -182,6 +191,7 @@ def test_only_the_creator_manages_members(client, pool_of_ana):
     assert [(r.status_code, r.get_json()) for r in refused] == [NOT_CREATOR] * 3
 
 
+@pytest.mark.no_ac("input validation: unknown Member or former Member, bad picks choice")
 def test_removal_and_deletion_need_a_member_or_former_member(client, pool_of_ana, user_repo, pool_repo, pick_repo):
     pool, (_, ana_headers), _, (carla, _) = pool_of_ana
     dan, _ = sign_in(user_repo, name="Dan")
@@ -201,6 +211,7 @@ def test_removal_and_deletion_need_a_member_or_former_member(client, pool_of_ana
     ] * 2
 
 
+@pytest.mark.no_ac("input validation: malformed user id")
 def test_deleting_former_member_picks_rejects_non_uuid_without_querying_picks(
     client, pool_of_ana, pool_repo, pick_repo, monkeypatch
 ):
@@ -217,6 +228,7 @@ def test_deleting_former_member_picks_rejects_non_uuid_without_querying_picks(
     assert (response.status_code, response.get_json()) == (404, {"error": "Former member not found."})
 
 
+@pytest.mark.no_ac("input validation: id case must not bypass the current-Member check")
 def test_deleting_former_member_picks_rejects_uppercase_uuid_of_current_member(
     client, pool_of_ana, pool_repo, pick_repo, monkeypatch
 ):

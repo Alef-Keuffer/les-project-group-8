@@ -1,0 +1,8 @@
+# Publish generated views to Pages and the iter-N Release
+
+- **Who:** Alef Keuffer.
+- **Tools:** Claude Code (Claude Opus 5.5) in T3 Code, as an implementation sub-agent, with the `tdd` skill; GitHub CLI; actionlint; shellcheck; lychee.
+- **Outcome:** [#586](https://github.com/MESW-LES-2627/les-project-group-8/issues/586): `.github/workflows/publish.yml` publishes the MVP progress, AC-to-test matrix, story index and epic map to GitHub Pages (`/staging/`, `/iter-N/`) and the `iter-N` Release, with an MVP progress badge; Backend CI and E2E gained a `workflow_call` trigger for the miss path.
+- **Delegated:** The AI wrote `scripts/publish_views.py` test-first (5 tests: badge, unavailable badge, provenance line, body sections, index page), extracted the JUnit lookup into `scripts/junit-artifacts.sh` with a `--passed` filter on run conclusion, wrote the workflow and the docs in `docs/pipeline.md` and `docs/evaluation.md`.
+- **How we checked:** Unit tests pass; the views were generated from this tree's real JSON (81 KB body, under the Release's 125,000-character limit); `junit-artifacts.sh --passed` found and downloaded a real key's artifacts; the gh-pages push and its rebase retry were simulated against a local bare repository with two racing publishes. `actionlint` and offline `lychee` pass.
+- **Notes:** Not run live: Pages is not enabled yet (an admin setting), and the dry run on a test tag needs a push. Choices open to review: a miss on a `staging` push also calls the suites; a called suite that fails still publishes its failed results; an existing Release has its body and assets replaced; the claim embeds the badge from Pages, not the Release asset.

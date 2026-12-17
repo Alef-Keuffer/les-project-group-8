@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
 import { waitForHydration } from './account.ts';
 import { addTextBet, answerText, closePool, join, resolveText } from './pool.ts';
 import { logInAsNewUser } from './seed.ts';
@@ -46,7 +47,7 @@ async function expectSavedPick(page: Page, statement: string, label: string): Pr
 	await expect(betCard(page, statement).getByRole('status')).toHaveText(`Saved: ${label}`);
 }
 
-test('a new Pool is created empty and its page shows its name, description and deadline', async ({
+test('a new Pool is created empty and its page shows its name, description and deadline', { annotation: { type: 'no-ac', description: 'checks the new Pool\'s page; AC 2.1 is checked against the API' } }, async ({
 	page
 }) => {
 	await logInAsNewUser(page);
@@ -59,7 +60,7 @@ test('a new Pool is created empty and its page shows its name, description and d
 	await expect(page.getByText('No bets yet.', { exact: true })).toBeVisible();
 });
 
-test('the creator saves Picks on a radio and a dropdown Bet, then changes one after a reload', async ({
+test('10.2, 11.2 the creator saves Picks on a radio and a dropdown Bet, then changes one after a reload', { tag: ['@ac:10.2', '@ac:11.2'] }, async ({
 	page
 }) => {
 	await logInAsNewUser(page);
@@ -85,7 +86,7 @@ test('the creator saves Picks on a radio and a dropdown Bet, then changes one af
 	await expect(dropdown(page).locator('option:checked')).toHaveText('2–3');
 });
 
-test('a later choice saves after the in-flight choice, and is the one restored on reload', async ({ page }) => {
+test('a later choice saves after the in-flight choice, and is the one restored on reload', { annotation: { type: 'no-ac', description: 'guards the order of overlapping Pick saves, which no story has an AC for' } }, async ({ page }) => {
 	await logInAsNewUser(page);
 	const { path } = await createPool(page);
 	await addBet(page, RADIO);
@@ -107,7 +108,7 @@ test('a later choice saves after the in-flight choice, and is the one restored o
 	await expectSavedPick(page, RADIO.statement, 'Draw');
 });
 
-test('retry saves the same choice after the network request fails', async ({ page }) => {
+test('retry saves the same choice after the network request fails', { annotation: { type: 'no-ac', description: 'guards retrying a failed Pick save, which no story has an AC for' } }, async ({ page }) => {
 	await logInAsNewUser(page);
 	const { path } = await createPool(page);
 	await addBet(page, RADIO);
@@ -121,7 +122,7 @@ test('retry saves the same choice after the network request fails', async ({ pag
 	await expectSavedPick(page, RADIO.statement, 'Home');
 });
 
-test('before the deadline, another User sees neither the creator\'s Picks nor the authoring controls, and each keeps their own Pick (16.1–16.2)', async ({
+test('16.1, 16.2 before the deadline, another User sees neither the creator\'s Picks nor the authoring controls, and each keeps their own Pick', { tag: ['@ac:16.1', '@ac:16.2'] }, async ({
 	page,
 	browser
 }) => {
@@ -154,7 +155,7 @@ test('before the deadline, another User sees neither the creator\'s Picks nor th
 	await context.close();
 });
 
-test('a dropdown Bet lists its Outcomes in order in a labelled dropdown with none selected (27.2)', async ({
+test('27.2 a dropdown Bet lists its Outcomes in order in a labelled dropdown with none selected', { tag: '@ac:27.2' }, async ({
 	page
 }) => {
 	await logInAsNewUser(page);
@@ -165,7 +166,7 @@ test('a dropdown Bet lists its Outcomes in order in a labelled dropdown with non
 	await expect(dropdown(page)).toHaveValue('');
 });
 
-test('the creator adds a free-text Bet, answers it, and changes the answer after a reload (28.1, 28.3, 28.6)', async ({
+test('28.1, 28.3, 28.6 the creator adds a free-text Bet, answers it, and changes the answer after a reload', { tag: ['@ac:28.1', '@ac:28.3', '@ac:28.6'] }, async ({
 	page
 }) => {
 	const statement = 'Who scores first?';
@@ -192,7 +193,7 @@ test('the creator adds a free-text Bet, answers it, and changes the answer after
 	await expect(card.getByText('Saved: Bruno')).toBeVisible();
 });
 
-test('the Decider resolves answered and empty text Bets and readers see the judgements (33.1, 33.8)', async ({
+test('33.1, 33.8 the Decider resolves answered and empty text Bets and readers see the judgements', { tag: ['@ac:33.1', '@ac:33.8'] }, async ({
 	page, browser
 }) => {
 	const statement = 'Who scores the winner?';

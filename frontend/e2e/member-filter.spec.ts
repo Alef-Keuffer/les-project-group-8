@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
 import { logIn, waitForHydration } from './account.ts';
 import { seedMember, seedPool, seedUser } from './seed.ts';
 
@@ -46,7 +47,7 @@ function shortestTag(id: string, otherIds: string[]): string {
 	return target;
 }
 
-test('42.1 2+ characters in Member offer the same id-tagged User suggestions as Created by', async ({
+test('42.1 2+ characters in Member offer the same id-tagged User suggestions as Created by', { tag: '@ac:42.1' }, async ({
 	page
 }) => {
 	const tag = suffix();
@@ -81,7 +82,7 @@ test('42.1 2+ characters in Member offer the same id-tagged User suggestions as 
 	await expect(memberDialog.getByRole('checkbox', { name: uniqueName, exact: true })).toBeVisible();
 });
 
-test('42.2 picking a User reloads only the Pools that User is a Member of, combined with the other controls', async ({
+test('42.2 picking a User reloads only the Pools that User is a Member of, combined with the other controls', { tag: '@ac:42.2' }, async ({
 	page
 }) => {
 	const tag = suffix();
@@ -152,7 +153,7 @@ test('42.2 picking a User reloads only the Pools that User is a Member of, combi
 	await expect(heading(page, carlaOpen)).toBeVisible();
 });
 
-test('42.3 an unlisted Pool that User is a Member of is not in the results when I am not a Member', async ({
+test('42.3 an unlisted Pool that User is a Member of is not in the results when I am not a Member', { tag: '@ac:42.3' }, async ({
 	page,
 	browser
 }) => {

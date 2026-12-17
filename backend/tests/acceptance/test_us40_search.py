@@ -35,6 +35,7 @@ def close(pool_repo, name):
     pool.deadline = datetime.now(timezone.utc) - timedelta(seconds=1)
 
 
+@pytest.mark.ac("40.1")
 def test_search_by_name_contains_case_insensitively_and_combines_with_tab_and_filters(client, pools):
     # 40.1 Given Pools "World Cup" and "Euro", When I search "cup"
     _, headers, _, _ = pools
@@ -48,6 +49,7 @@ def test_search_by_name_contains_case_insensitively_and_combines_with_tab_and_fi
     assert names(client, {"scope": "explore", "name": "cup"}, None) == ["World Cup"]
 
 
+@pytest.mark.ac("40.1")
 def test_search_is_combined_with_the_status_filter(client, pools):
     # 40.1 Given a closed Pool whose name matches
     _, headers, _, pool_repo = pools
@@ -58,6 +60,7 @@ def test_search_is_combined_with_the_status_filter(client, pools):
     assert names(client, {"name": "euro", "status": "open"}, headers) == []
 
 
+@pytest.mark.ac("40.1")
 def test_search_matches_the_name_only_not_the_description_or_creator(client, pools):
     # 40.1 Given a Pool named "Golf" with "cup" in its description
     _, headers, _, _ = pools
@@ -67,6 +70,7 @@ def test_search_matches_the_name_only_not_the_description_or_creator(client, poo
     assert names(client, {"name": "A cup event", "scope": "mine"}, headers) == []
 
 
+@pytest.mark.ac("40.2")
 def test_literal_mode_takes_special_characters_literally(client, pools):
     # 40.2 Given regex mode is off, When I search "a.b"
     _, headers, _, _ = pools
@@ -77,6 +81,7 @@ def test_literal_mode_takes_special_characters_literally(client, pools):
     assert names(client, {"name": "50%_off"}, headers) == ["50%_off"]
 
 
+@pytest.mark.ac("40.3")
 def test_regex_mode_matches_a_case_insensitive_posix_regex(client, pools):
     # 40.3 Given regex mode is on, When I search "^world"
     _, headers, _, _ = pools
@@ -87,6 +92,7 @@ def test_regex_mode_matches_a_case_insensitive_posix_regex(client, pools):
     assert names(client, {"name": "^(World|Euro)", "regex": "true"}, headers) == ["Euro", "World Cup"]
 
 
+@pytest.mark.ac("40.4")
 def test_an_invalid_pattern_is_refused_only_in_regex_mode(client, pools):
     # 40.4 Given regex mode is on, When I search "("
     _, headers, _, _ = pools
@@ -100,6 +106,7 @@ def test_an_invalid_pattern_is_refused_only_in_regex_mode(client, pools):
     assert names(client, {"name": "(", "regex": "false"}, headers) == []
 
 
+@pytest.mark.ac("40.5")
 def test_search_longer_than_100_characters_is_refused(client, pools):
     # 40.5 Given any mode, When I search 101 characters
     _, headers, _, _ = pools
@@ -113,6 +120,7 @@ def test_search_longer_than_100_characters_is_refused(client, pools):
     assert names(client, {"name": "x" * 100}, headers) == []
 
 
+@pytest.mark.no_ac("API convention: the regex query flag must be true or false")
 def test_a_bad_regex_flag_is_refused(client, pools):
     # Given a search with regex set to something other than true or false
     _, headers, _, _ = pools
@@ -127,6 +135,7 @@ def test_a_bad_regex_flag_is_refused(client, pools):
     )
 
 
+@pytest.mark.ac("40.6")
 def test_unreadable_pools_never_appear_in_the_results(client, pools):
     # 40.6 Given an unlisted Pool Ana is not a Member of
     _, ana_headers, bruno_headers, _ = pools
