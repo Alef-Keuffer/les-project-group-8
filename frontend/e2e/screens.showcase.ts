@@ -125,6 +125,7 @@ test('every screen', async ({ page, browser }) => {
 	await screen(page, '/account', 'account.png');
 	await screen(page, '/pools/new', 'new-pool.png');
 
+
 	const open = await createPool(page, 'Weekend derby', 'Saturday’s derby, before kick-off.');
 	await addBet(page, WINNER);
 	await addBet(page, GOALS);
@@ -234,5 +235,11 @@ test('every screen', async ({ page, browser }) => {
 		await anaRecord.click();
 		await page.waitForURL(/\/record\//);
 		await expect.soft(page).toHaveScreenshot('record.png', { fullPage: true });
+	}
+
+	await createPool(page, 'Friends’ derby', 'A pool shared by link.', { listed: false });
+	const invite = page.getByRole('region', { name: 'Pool created' });
+	if (await invite.count()) {
+		await expect.soft(invite).toHaveScreenshot('unlisted-pool-invite.png');
 	}
 });

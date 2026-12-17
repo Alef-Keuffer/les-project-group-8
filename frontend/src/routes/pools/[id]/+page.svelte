@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import BetCard from '#lib/components/BetCard.svelte';
 	import BetForm from '#lib/components/BetForm.svelte';
 	import EmptyPoolWarning from '#lib/components/EmptyPoolWarning.svelte';
@@ -6,6 +7,7 @@
 	import MembershipPanel from '#lib/components/MembershipPanel.svelte';
 	import Leaderboard from '#lib/components/Leaderboard.svelte';
 	import LocalTime from '#lib/components/LocalTime.svelte';
+	import PoolCreated from '#lib/components/PoolCreated.svelte';
 	import { secondaryButtonClass } from '#lib/form.ts';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { isClosingSoon } from '#lib/format.ts';
@@ -82,7 +84,9 @@
 				This pool is unlisted. Only its members can see its bets and leaderboard.
 			</p>
 		{:else}
-			{#if data.created}
+			{#if data.created && data.user?.id === pool.creator.id && !pool.listed}
+				<PoolCreated inviteUrl={new URL(`/pools/${pool.id}`, page.url.origin).href} />
+			{:else if data.created && data.user?.id === pool.creator.id}
 				<p
 					role="status"
 					class="mt-6 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 text-sm font-semibold text-[var(--accent)]"
