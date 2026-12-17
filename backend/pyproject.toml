@@ -1,0 +1,17 @@
+[project]
+name = "les-backend"
+version = "0.1.0"
+description = "Pooling With Friends backend on Cloudflare Workers"
+requires-python = ">=3.13"
+dependencies = [
+    "flask",
+    "psycopg[binary]",
+    "python-dotenv",
+    "PyJWT[crypto]>=2.15",
+]
+
+[dependency-groups]
+dev = [
+    "workers-py",
+    "workers-runtime-sdk",
+]

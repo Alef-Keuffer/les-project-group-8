@@ -6,6 +6,7 @@ import json
 import threading
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 
 import jwt
 import pytest
@@ -93,3 +94,13 @@ def test_building_the_verifier_without_jwks_url_fails_clearly(no_dotenv, monkeyp
     monkeypatch.setenv("SUPABASE_URL", "http://127.0.0.1:54321")  # retired: no longer a fallback
     with pytest.raises(RuntimeError, match="JWKS_URL must be set"):
         TokenVerifier.from_env()
+
+
+def test_a_verifier_can_use_an_injected_jwks_client():
+    class Client:
+        def get_signing_key_from_jwt(self, _token):
+            return SimpleNamespace(key=KEYS["old"].public_key())
+
+    verifier = TokenVerifier.for_jwks_client(Client())
+
+    assert verifier.user_id(_token("old")) == "ana"

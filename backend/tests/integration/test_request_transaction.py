@@ -11,7 +11,7 @@ from psycopg_pool import ConnectionPool
 
 from app import create_app
 from shared.auth import TokenVerifier
-from shared.db import create_connection_pool, use_request_transaction
+from shared.db import DirectConnections, create_connection_pool, use_request_transaction
 from shared.errors import ValidationError, register_error_handlers
 from tests.acceptance.steps import (
     SIGNING_KEY,
@@ -347,3 +347,21 @@ def test_the_production_pool_comes_from_database_url(database_url):
             assert conn.prepare_threshold is None
     finally:
         pool.close()
+
+
+def test_the_worker_opens_and_closes_one_connection_per_request(database_url):
+    connections = DirectConnections(database_url)
+    first = connections.getconn()
+    try:
+        assert first.execute("SELECT 1").fetchone() == (1,)
+        assert first.prepare_threshold is None
+    finally:
+        connections.putconn(first)
+    second = connections.getconn()
+    try:
+        assert second.execute("SELECT 1").fetchone() == (1,)
+    finally:
+        connections.putconn(second)
+
+    assert first is not second
+    assert first.closed and second.closed

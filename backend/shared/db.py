@@ -1,19 +1,32 @@
-"""Database access: the Psycopg pool and per-request transaction (ADR 0012)."""
+"""Database access: connections and the per-request transaction (ADR 0012)."""
 
 import os
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any, Protocol
 
+import psycopg
 from dotenv import load_dotenv
 from flask import Flask, g
 from psycopg import Connection, Cursor
 from psycopg.pq import TransactionStatus
 from psycopg.rows import dict_row
-from psycopg_pool import ConnectionPool
+
+if TYPE_CHECKING:
+    from psycopg_pool import ConnectionPool
 
 
-def create_connection_pool() -> ConnectionPool:
+class ConnectionSource(Protocol):
+    """Where a request checks out its connection: a pool or per-request connections."""
+
+    def getconn(self) -> Connection: ...
+
+    def putconn(self, connection: Connection) -> None: ...
+
+
+def create_connection_pool() -> "ConnectionPool":
     """One pool per worker process, built in create_app (Gunicorn does not preload the app)."""
+    from psycopg_pool import ConnectionPool
+
     load_dotenv()
     url = os.environ.get("DATABASE_URL")
     if not url:
@@ -30,12 +43,30 @@ def create_connection_pool() -> ConnectionPool:
     )
 
 
+class DirectConnections:
+    """One connection per request, for Cloudflare Python Workers where threads are unavailable.
+
+    Supavisor's transaction pooler already pools connections, so a Worker only needs a
+    connection for the duration of one request. Each request still runs in one transaction
+    through `use_request_transaction`, with prepared statements disabled as the pooler requires.
+    """
+
+    def __init__(self, url: str):
+        self._url = url
+
+    def getconn(self) -> Connection:
+        return psycopg.connect(self._url, prepare_threshold=None)
+
+    def putconn(self, connection: Connection) -> None:
+        connection.close()
+
+
 def execute(connection: Connection, query: str, params: tuple = ()) -> Cursor[dict[str, Any]]:
     """Runs `query` on a cursor whose rows are dicts, so repositories read columns by name, not position."""
     return connection.cursor(row_factory=dict_row).execute(query, params)
 
 
-def use_request_transaction(app: Flask, pool: ConnectionPool) -> Callable[[], Connection]:
+def use_request_transaction(app: Flask, pool: ConnectionSource) -> Callable[[], Connection]:
     """Runs each request in one transaction; returns the getter repositories call for its connection.
 
     A connection is checked out on first use only, so requests that never touch the database

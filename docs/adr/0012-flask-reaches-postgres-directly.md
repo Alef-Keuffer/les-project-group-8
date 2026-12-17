@@ -47,18 +47,20 @@ role, which bypasses RLS, instead of using the secret API key.
   first (`SELECT ... FOR UPDATE` or `FOR SHARE` on the Bet) so one waits for
   the other.
 - `DATABASE_URL` holds the database password. Like the secret key before it,
-  it lives only in server environments (Render, local `backend/.env`), never in
-  the frontend or in git.
+  it lives only in server environments (Render, Cloudflare Workers, local
+  `backend/.env`), never in the frontend or in git.
 - Supavisor's transaction mode forbids server-side prepared statements, so
   connections set `prepare_threshold=None`.
 - A request holds a pooled connection for its whole duration; keep requests
   short and never call outside services inside one.
-- A later move to Cloudflare has two paths. Python Workers serve Flask through
-  their built-in WSGI server and list `psycopg` as a tested driver through
-  Hyperdrive, both since September 2026
-  ([WSGI](https://developers.cloudflare.com/changelog/post/2026-09-02-python-workers-web-framework-support/),
-  [Hyperdrive](https://developers.cloudflare.com/hyperdrive/examples/python-workers/));
-  which Psycopg mode loads under Pyodide is unconfirmed. Cloudflare Containers
-  (GA, Workers Paid plan) run the current Docker image unchanged.
+- A later move to Cloudflare has a Workers entry point (`backend/worker.py`).
+  Python Workers serve Flask through their built-in WSGI server, and
+  `psycopg[binary]` loads under Pyodide. Workers have no threads, so the Worker
+  opens one Psycopg connection per request to Supavisor's transaction pooler
+  instead of using `psycopg_pool.ConnectionPool`; Supavisor still pools. PyJWT's
+  `PyJWKClient` uses urllib, which cannot make HTTPS requests in Python
+  Workers, so the Worker fetches the key set with Workers' `fetch` API. Render
+  keeps the pool path. Cloudflare Containers remain an alternative, but they
+  need the Workers Paid plan.
 - The frontend still uses `@supabase/supabase-js` for sign-up and sessions;
   this decision does not touch Supabase Auth.

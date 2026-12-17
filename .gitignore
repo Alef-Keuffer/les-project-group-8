@@ -15,13 +15,17 @@ __pycache__/
 venv/
 .coverage
 htmlcov/
+backend/python_modules/
+backend/.venv-workers/
+backend/pylock.toml
+backend/uv.lock
 
 # Environment
 .env
 .env.*
 !.env.example
 
-# Wrangler local state (frontend)
+# Wrangler local state
 .wrangler/
 
 # Local copies of cited books and PDFs (not redistributable)

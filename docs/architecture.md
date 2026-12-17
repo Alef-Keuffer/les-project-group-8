@@ -11,9 +11,10 @@ SvelteKit server calls Auth directly; application-table access goes through Flas
 ```
 backend/
 ├── app.py             # create_app(): builds everything and registers the routes
+├── worker.py          # Cloudflare Workers entry point (bindings, per-request Psycopg, Workers fetch for JWKS)
 ├── shared/            # code every module uses
 │   ├── auth.py        # token verifier and @login_required guard (see "Who is calling")
-│   ├── db.py          # Psycopg connection pool and one transaction per request (refuses to start without DATABASE_URL)
+│   ├── db.py          # Psycopg pool (Render) or per-request connections (Workers), and one transaction per request (refuses to start without DATABASE_URL)
 │   ├── errors.py      # ValidationError -> 400, AuthenticationError -> 401, ForbiddenError -> 403,
 │   │                  # NotFoundError -> 404, ConflictError -> 409, anything else -> 500
 │   └── validation.py  # small input checks: JSON object, required text
@@ -373,7 +374,7 @@ Row-level security is **on** for `users`, `pools`, `bets`, `outcomes`, `picks` a
 Flask connects to Postgres directly as the owner role, which bypasses RLS, and enforces who may do what in its services ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md)): every table goes through `DATABASE_URL` (Supavisor transaction mode, `prepare_threshold=None`), one Psycopg pool per worker, and one transaction per request that Flask commits before a response under 400 and rolls back otherwise (`backend/shared/db.py`), so a write spanning several rows (a Bet and its Outcomes, a removed Member and their Picks) is saved whole or not at all. So:
 
 - RLS with no policies is deliberate, not an unfinished setup. Don't add permissive policies and don't point Flask at the publishable key: either reopens the back door.
-- `DATABASE_URL` only lives in server environments (both Render services, local `backend/.env`), never in the frontend or in git.
+- `DATABASE_URL` only lives in server environments (Render services, Cloudflare Workers, local `backend/.env`), never in the frontend or in git.
 - A new table needs `ALTER TABLE <name> ENABLE ROW LEVEL SECURITY;` in its migration, or it is open to anyone with the publishable key.
 
 **Known limitation:** one Supabase project serves local development, staging and production. They share the same tables and the same database password, so a local `backend/.env` can read and write production data, and a leaked `DATABASE_URL` exposes every environment. Separate projects per environment would fix this; it is not worth the setup for the demo.

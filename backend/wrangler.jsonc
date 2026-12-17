@@ -1,0 +1,20 @@
+{
+	"name": "les-backend",
+	"main": "worker.py",
+	"compatibility_date": "2026-12-17",
+	"compatibility_flags": ["python_workers"],
+	// Public signing keys for Supabase access tokens (ADR 0001).
+	// DATABASE_URL is a Worker secret, set in the dashboard or with `wrangler secret put`.
+	"vars": {
+		"JWKS_URL": "https://xtaralttpdpluhkffryk.supabase.co/auth/v1/.well-known/jwks.json"
+	},
+	// Environments inherit `main` and `compatibility_*`, but NOT `vars` or secrets.
+	"env": {
+		"staging": {
+			"name": "les-backend-staging",
+			"vars": {
+				"JWKS_URL": "https://xtaralttpdpluhkffryk.supabase.co/auth/v1/.well-known/jwks.json"
+			}
+		}
+	}
+}

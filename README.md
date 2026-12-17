@@ -5,8 +5,9 @@ backend.
 
 The **frontend** is built for and deployed to **Cloudflare Workers**. The
 **backend** is a Flask modular monolith backed by Supabase, deployed to
-**Render** (`render.yaml`). See [docs/architecture.md](docs/architecture.md)
-for how it is organized and why.
+**Render** (`render.yaml`) with a **Cloudflare Workers** entry point
+(`backend/worker.py`) ready to deploy. See
+[docs/architecture.md](docs/architecture.md) for how it is organized and why.
 
 The [design report](docs/design.md) records domain discovery, models, architecture
 and design decisions by iteration.
@@ -16,6 +17,7 @@ and design decisions by iteration.
 - Node 22+
 - [pnpm](https://pnpm.io/)
 - Python 3.13 recommended (the version used by CI and Render)
+- [uv](https://docs.astral.sh/uv/) for the Cloudflare Worker deploy
 - Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), for the end-to-end tests only (`frontend/README.md`)
 
 ## Getting started
@@ -49,7 +51,10 @@ pytest -v              # acceptance tests; database tests skip without DATABASE_
 The app refuses to start if either variable is missing. Flask reads and writes
 every table through `DATABASE_URL` with Psycopg and does not use the `supabase`
 library, so it needs no Supabase API key. On Render, set both in each service's
-Environment tab (`les-backend`, `les-backend-staging`).
+Environment tab (`les-backend`, `les-backend-staging`). On Cloudflare Workers,
+set `DATABASE_URL` as a Worker secret (dashboard or `wrangler secret put`) and
+keep `JWKS_URL` in `backend/wrangler.jsonc`; Worker bindings are not read from
+`.env`.
 
 The database tests in `backend/tests/integration` write to the database, so they
 run only against the throwaway local Supabase ([ADR 0005](docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md))
@@ -148,6 +153,39 @@ Staging-only config (for example the server-only `API_URL`) goes under `env.stag
 > diff, so path-filtered workflows are skipped. Use **Actions → Run workflow**
 > for the first deploy of a new environment.
 
+## Deploying the backend (Cloudflare Workers)
+
+The backend also has a Python Worker entry point in `backend/worker.py`, with
+its config in `backend/wrangler.jsonc` and its bundled dependencies in
+`backend/pyproject.toml`. Render remains the backend the frontend points at
+until staging is verified on Workers.
+
+Workers have no threads, so the Worker uses one Psycopg connection per request
+to Supabase's transaction pooler (`DirectConnections`) instead of Gunicorn and
+`psycopg_pool`; it also fetches Supabase's JWKS with Workers' `fetch` API
+because `PyJWT`'s urllib client cannot make HTTPS requests in Python Workers.
+
+One-time setup for each Worker (`les-backend`, `les-backend-staging`): set the
+`DATABASE_URL` secret in the Cloudflare dashboard (same transaction-pooler URL
+as Render) or from `backend/` with `npx wrangler secret put DATABASE_URL`
+(add `--env staging` for staging). `JWKS_URL` is in `backend/wrangler.jsonc`.
+
+Deploy locally with [uv](https://docs.astral.sh/uv/):
+
+```bash
+cd backend
+./deploy-worker.sh --env staging  # or without --env for production
+```
+
+The script stages only the Worker's Python files in a temporary directory before
+deploying, so Wrangler does not attach local virtualenvs, tests or migrations.
+
+Pushing to `staging` deploys `les-backend-staging` via
+`.github/workflows/deploy-backend-staging.yml`; pushing to `main` deploys
+`les-backend` via `.github/workflows/deploy-backend.yml`. Both reuse the
+frontend's `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository
+secrets.
+
 ## Scripts (frontend)
 
 | Command           | Description                        |
@@ -179,13 +217,18 @@ frontend/
 └── vite.config.ts          # Uses @sveltejs/adapter-cloudflare
 backend/
 ├── app.py                  # create_app(): wires modules together
-├── shared/                 # token verifier, Postgres pool, errors, input checks
+├── worker.py               # Cloudflare Workers entry point (bindings, per-request Psycopg, Workers fetch for JWKS)
+├── deploy-worker.sh        # Stages the Worker files and deploys with pywrangler
+├── pyproject.toml          # Worker dependencies for pywrangler
+├── wrangler.jsonc          # Worker config and environments
+├── deploy-worker.sh        # Stages and deploys the Worker with pywrangler
+├── shared/                 # token verifier, Postgres connections, errors, input checks
 ├── users/                  # models, service, repository, routes
 ├── pools/                  # models, service, repository, routes
 ├── picks/                  # models, service, repository, routes
 ├── migrations/             # SQL run in the Supabase SQL editor; new tables need RLS on (ADR 0003)
 ├── tests/acceptance/       # one test per user-story acceptance criterion
-└── requirements.txt
+└── requirements.txt        # Render and local dependencies
 ```
 
 ## SvelteKit 3 notes

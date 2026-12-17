@@ -4,10 +4,10 @@ How a change is checked and how it reaches staging and production. This is a
 living document: update it in the same PR that changes a workflow or the
 Render Blueprint, and whenever the branch rules change.
 
-| Environment | Frontend (Cloudflare Workers) | Backend (Render) |
-| --- | --- | --- |
-| Production | <https://les-frontend.les-h.workers.dev> | <https://les-backend-ocd4.onrender.com> |
-| Staging | <https://les-frontend-staging.les-h.workers.dev> | <https://les-backend-staging.onrender.com> |
+| Environment | Frontend (Cloudflare Workers) | Backend (Render, current) | Backend Worker (Cloudflare) |
+| --- | --- | --- | --- |
+| Production | <https://les-frontend.les-h.workers.dev> | <https://les-backend-ocd4.onrender.com> | Worker `les-backend` |
+| Staging | <https://les-frontend-staging.les-h.workers.dev> | <https://les-backend-staging.onrender.com> | Worker `les-backend-staging` |
 
 ## Workflows
 
@@ -25,6 +25,8 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 | [`stories.yml`](../.github/workflows/stories.yml) | Push to `staging`; manual | One GIF per user story, published to the `screenshots` branch | No (runs after merge) |
 | [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Push to `staging` changing `frontend/` or the workflow; manual | Builds and deploys the staging frontend | No (runs after merge) |
 | [`deploy.yml`](../.github/workflows/deploy.yml) | Push to `main` changing `frontend/` or the workflow; manual | Builds and deploys the production frontend | No (runs after merge) |
+| [`deploy-backend-staging.yml`](../.github/workflows/deploy-backend-staging.yml) | Push to `staging` changing `backend/` or the workflow; manual | Deploys the staging backend Worker with `deploy-worker.sh` | No (runs after merge) |
+| [`deploy-backend.yml`](../.github/workflows/deploy-backend.yml) | Push to `main` changing `backend/` or the workflow; manual | Deploys the production backend Worker with `deploy-worker.sh` | No (runs after merge) |
 | [`link-closing-issues.yml`](../.github/workflows/link-closing-issues.yml) | PR into any branch but `main` opened, edited, reopened or merged | Links the issues the PR body closes, and closes them once its commits are in `staging` ([ADR 0006](adr/0006-stories-close-on-merge-into-staging.md)) | No |
 | [`board-in-review.yml`](../.github/workflows/board-in-review.yml) | PR into any branch but `main` opened, edited, reopened, synchronized or ready for review; hourly; manual | Requests the reviewers in [`.github/reviewers.txt`](../.github/reviewers.txt) except the author, and sets `In review` on issues the PR body closes when they are still `To do` or `In progress` ([Issue tracker](agents/issue-tracker.md)) | No |
 | [`close-epic.yml`](../.github/workflows/close-epic.yml) | Issue closed; called by `link-closing-issues.yml` | Closes an epic once all its stories are closed | No |
@@ -83,12 +85,12 @@ commit. The PR branch does not have to be up to date with its base.
 
 ## Deployment
 
-| Branch or tag | Frontend | Backend |
-| --- | --- | --- |
-| PR branch | Not deployed. E2E runs the app in CI. | Not deployed |
-| `staging` | Worker `les-frontend-staging`, by [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Render `les-backend-staging`, by [`render.yaml`](../render.yaml) |
-| `main` | Worker `les-frontend`, by [`deploy.yml`](../.github/workflows/deploy.yml) | Render `les-backend`, by [`render.yaml`](../render.yaml) |
-| `iter-N` tag | Tags the promotion's merge commit on `main`, which production runs | Same |
+| Branch or tag | Frontend | Backend (Render, current) | Backend Worker (Cloudflare) |
+| --- | --- | --- | --- |
+| PR branch | Not deployed. E2E runs the app in CI. | Not deployed | Not deployed |
+| `staging` | Worker `les-frontend-staging`, by [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Render `les-backend-staging`, by [`render.yaml`](../render.yaml) | Worker `les-backend-staging`, by [`deploy-backend-staging.yml`](../.github/workflows/deploy-backend-staging.yml) |
+| `main` | Worker `les-frontend`, by [`deploy.yml`](../.github/workflows/deploy.yml) | Render `les-backend`, by [`render.yaml`](../render.yaml) | Worker `les-backend`, by [`deploy-backend.yml`](../.github/workflows/deploy-backend.yml) |
+| `iter-N` tag | Tags the promotion's merge commit on `main`, which production runs | Same | Same |
 
 **Frontend.** Both workflows build the SvelteKit app and run `wrangler deploy`
 (staging with `--env staging`), using the `CLOUDFLARE_API_TOKEN` and
@@ -96,19 +98,32 @@ commit. The PR branch does not have to be up to date with its base.
 `frontend/` or the workflow; a manual run deploys anyway. Each environment's
 settings are in [`frontend/wrangler.jsonc`](../frontend/wrangler.jsonc).
 
-**Backend.** The backend is not deployed by a GitHub Action. Render reads the
-Blueprint in [`render.yaml`](../render.yaml): one web service per branch, each
-with `autoDeployTrigger: checksPass`. On a push that changes `backend/` (the
-`rootDir`), Render waits until the commit's GitHub checks pass, Backend CI
+**Backend (Render, current).** The frontend still points at Render. Render reads
+the Blueprint in [`render.yaml`](../render.yaml): one web service per branch,
+each with `autoDeployTrigger: checksPass`. On a push that changes `backend/`
+(the `rootDir`), Render waits until the commit's GitHub checks pass, Backend CI
 included, then builds and starts the new version. If a check fails, Render
 keeps the previous version. Render shows its deploys in its own dashboard, not
 in the Actions tab.
+
+**Backend Worker (Cloudflare).** The same backend is prepared as Python Workers
+in [`backend/wrangler.jsonc`](../backend/wrangler.jsonc) and
+[`backend/worker.py`](../backend/worker.py). The two backend deploy workflows
+run [`backend/deploy-worker.sh`](../backend/deploy-worker.sh) (staging with
+`--env staging`), which stages the Worker files and runs `pywrangler deploy` with
+the same `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets as the
+frontend. `JWKS_URL` is a public var in `wrangler.jsonc`; `DATABASE_URL` is a
+Worker secret set per Worker in the Cloudflare dashboard (or with
+`wrangler secret put`), not in GitHub. The Workers are deployed in parallel
+with Render; the frontend's `API_URL` stays on Render until the Worker is
+verified on staging.
 
 **How a tag reaches production.**
 
 1. Feature PRs merge into `staging`. Staging redeploys and is checked there.
 2. A PR from `staging` into `main` promotes it, merged with a merge commit.
-3. The push to `main` runs `deploy.yml` if `frontend/` changed, and Backend CI
-   if `backend/` changed, after which Render deploys `les-backend`.
+3. The push to `main` runs `deploy.yml` if `frontend/` changed,
+   `deploy-backend.yml` if `backend/` changed, and Backend CI if `backend/`
+   changed, after which Render deploys `les-backend`.
 4. Tag `iter-N` goes on that merge commit on `main`, so the tag is what
    production runs. No manual script deploys anything.
