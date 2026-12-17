@@ -1,0 +1,167 @@
+name: Publish views
+
+# Generated views are published, never committed (ADR 0014, grilling Q11, Q11c, Q21). A push to `staging` publishes
+# them to GitHub Pages under /staging/, so a broken generator shows before tagging. A push of tag `iter-N` publishes
+# them, frozen, under /iter-N/ and in the GitHub Release `iter-N`, with the MVP progress badge the claim embeds.
+# Pages serves the `gh-pages` branch, so each run replaces only its own directory and /iter-N/ directories accumulate.
+on:
+  push:
+    branches: [staging]
+    tags: ["iter-*"]
+  # Run on a ref: `gh workflow run publish.yml --ref iter-N` (or `--ref staging`).
+  workflow_dispatch:
+
+jobs:
+  # Where the views go, and which suites have passed JUnit results for this tree's key already.
+  find:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # find this key's JUnit artifacts and their runs
+    outputs:
+      dir: ${{ steps.target.outputs.dir }}
+      key: ${{ steps.junit.outputs.key }}
+      backend: ${{ steps.junit.outputs.backend }}
+      e2e: ${{ steps.junit.outputs.e2e }}
+    steps:
+      - name: Choose the target
+        id: target
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/iter-*) echo "dir=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT" ;;
+            refs/heads/staging) echo "dir=staging" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Publishes staging or an iter-N tag, not $GITHUB_REF."; exit 1 ;;
+          esac
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # A failed run uploads its JUnit too, so only a passed run's results are reused.
+      - name: Find passed JUnit results for this key
+        id: junit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          key=$(scripts/test-key.sh)
+          args=$(scripts/junit-artifacts.sh "$key" "$RUNNER_TEMP/junit" --passed)
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          for suite in backend e2e; do
+            [[ $args == *"--junit $suite="* ]] && found=true || found=false
+            echo "$suite=$found" >> "$GITHUB_OUTPUT"
+          done
+
+  # Only on a miss: run the suite here. Reusing a passed run avoids a flaky E2E rerun at tag time.
+  backend:
+    needs: find
+    if: needs.find.outputs.backend != 'true'
+    permissions:
+      contents: read
+      pull-requests: read # Backend CI's `changes` job asks for it
+    uses: ./.github/workflows/backend-ci.yml
+
+  e2e:
+    needs: find
+    if: needs.find.outputs.e2e != 'true'
+    permissions:
+      contents: read
+      pull-requests: read # E2E's `changes` job asks for it
+    uses: ./.github/workflows/e2e.yml
+
+  publish:
+    needs: [find, backend, e2e]
+    # A called suite that fails still uploads its JUnit: the views show its failed tests rather than no views at all.
+    if: ${{ !cancelled() && needs.find.result == 'success' }}
+    runs-on: ubuntu-latest
+    # Runs on one ref queue behind each other; different refs write different directories (see the push retry).
+    concurrency:
+      group: publish-${{ github.ref }}
+    permissions:
+      contents: write # push gh-pages, create the Release
+      actions: read
+    env:
+      DIR: ${{ needs.find.outputs.dir }}
+      KEY: ${{ needs.find.outputs.key }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the JUnit results this run produced
+        if: needs.find.outputs.backend != 'true' || needs.find.outputs.e2e != 'true'
+        uses: actions/download-artifact@v4
+        continue-on-error: true # a suite whose run died before uploading shows "no result yet"
+        with:
+          pattern: junit-${{ needs.find.outputs.key }}-*
+          path: ${{ runner.temp }}/called
+
+      - name: Test the generator
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_traceability.py'
+          python3 -m unittest discover -s scripts -p 'test_publish_views.py'
+
+      # The same generator as the Traceability check, with the story issues and board read through PROJECT_TOKEN.
+      - name: Generate the views
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          args=$(scripts/junit-artifacts.sh "$KEY" "$RUNNER_TEMP/junit" --passed)
+          for suite in backend e2e; do
+            xml="$RUNNER_TEMP/called/junit-$KEY-$suite/junit.xml"
+            if [[ $args != *"--junit $suite="* && -f $xml ]]; then
+              args+=" --junit $suite=$xml --run $suite=$GITHUB_RUN_ID:$GITHUB_SHA"
+            fi
+          done
+          [ -n "$PROJECT_TOKEN" ] && args+=" --github"
+          OUT=$RUNNER_TEMP/views
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          mkdir -p "$OUT"
+          # shellcheck disable=SC2086 # args holds several words; RUNNER_TEMP has no spaces
+          GH_TOKEN=${PROJECT_TOKEN:-$GH_TOKEN} python3 scripts/traceability.py $args --json "$OUT/traceability.json" \
+            > "$RUNNER_TEMP/matrix.md" && status=0 || status=$?
+          cat "$RUNNER_TEMP/matrix.md" >> "$GITHUB_STEP_SUMMARY"
+          [ "$status" = 0 ] || exit "$status"
+          python3 scripts/publish_views.py "$OUT/traceability.json" "$OUT" \
+            --ref "$GITHUB_REF_NAME" --sha "$GITHUB_SHA" --run-url "$RUN_URL" --repo "$GITHUB_REPOSITORY"
+
+      - name: Publish to Pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          pages=$RUNNER_TEMP/pages
+          if git fetch --depth 1 origin gh-pages; then
+            git worktree add -B gh-pages "$pages" FETCH_HEAD
+          else
+            git worktree add --orphan -b gh-pages "$pages"
+          fi
+          cd "$pages"
+          rm -rf "$DIR"
+          cp -R "$OUT" "$DIR"
+          touch .nojekyll # serve the files as they are
+          git add -A
+          if git diff --cached --quiet; then echo "Pages already up to date."; exit 0; fi
+          git commit -q -m "Publish /$DIR/ from $GITHUB_SHA (run $GITHUB_RUN_ID)"
+          # Another ref's run may push first; it wrote another directory, so the rebase never conflicts.
+          for _ in 1 2 3; do
+            git push origin HEAD:gh-pages && exit 0
+            git fetch --depth 1 origin gh-pages
+            git rebase --onto FETCH_HEAD HEAD~1
+          done
+          exit 1
+
+      - name: Publish the Release
+        if: startsWith(github.ref, 'refs/tags/iter-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$GITHUB_REF_NAME
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release edit "$tag" --notes-file "$OUT/views.md"
+            gh release upload "$tag" "$OUT/traceability.json" "$OUT/badge.svg" --clobber
+          else
+            gh release create "$tag" --verify-tag --title "Iteration ${tag#iter-}" --notes-file "$OUT/views.md" \
+              "$OUT/traceability.json" "$OUT/badge.svg"
+          fi
+          pages="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+          echo "Published $tag at $GITHUB_SHA (run $GITHUB_RUN_ID): $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag and $pages/$tag/" \
+            >> "$GITHUB_STEP_SUMMARY"

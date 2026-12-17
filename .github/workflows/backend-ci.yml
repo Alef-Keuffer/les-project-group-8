@@ -11,10 +11,13 @@ on:
       - ".github/workflows/backend-ci.yml"
   pull_request:
   workflow_dispatch:
+  # publish.yml calls it when no passed run has this tree's JUnit results yet (grilling Q21).
+  workflow_call:
 
-# A new push to a PR cancels its older run; pushes to main/staging always finish.
+# A new push to a PR cancels its older run; pushes to main/staging always finish. The group is not
+# `github.workflow`: when called, that is the caller's name, which E2E's group would share.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: backend-ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
