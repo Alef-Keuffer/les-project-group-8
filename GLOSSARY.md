@@ -67,7 +67,7 @@ A Closed Pool that has at least one Bet, where every Bet has a Resolution. Nobod
 _Avoid_: Finished pool, settled pool
 
 **Bet**:
-A statement inside a Pool with an answer type, and optionally its own Pick lock and deadline, set no later than its Pool's. Each of its times is the earlier of its own and its Pool's, so moving the Pool's time earlier also moves the Bet's. A Bet is open until its Pick lock, locked until its deadline, and closed after it; a closed Bet never reopens. A multiple-choice Bet has 2–10 ordered Outcomes, radio/dropdown presentation and an optional winning Outcome; a free-text Bet has no Outcomes and takes a written answer of up to 500 characters.
+A statement inside a Pool with an answer type, and optionally its own Pick lock and deadline, each set no later than its Pool's deadline, and the lock no later than the Bet's deadline. Each of its times is the earlier of its own and its Pool's, so moving the Pool's time earlier also moves the Bet's. A Bet is open until its Pick lock, locked until its deadline, and closed after it; a closed Bet never reopens. A multiple-choice Bet has 2–10 ordered Outcomes, radio/dropdown presentation and an optional winning Outcome; a free-text Bet has no Outcomes and takes a written answer of up to 500 characters.
 _Avoid_: Question
 
 **Pick**:
