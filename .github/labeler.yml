@@ -10,3 +10,7 @@
 'area:database':
   - changed-files:
       - any-glob-to-any-file: supabase/**
+
+'area:site':
+  - changed-files:
+      - any-glob-to-any-file: site/**

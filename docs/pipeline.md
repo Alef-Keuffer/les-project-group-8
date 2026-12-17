@@ -22,7 +22,8 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 | [`e2e.yml`](../.github/workflows/e2e.yml) | Every PR; manual; called by `publish.yml` | Playwright against a throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) (`e2e` job) | Yes: required check `e2e` |
 | [`docs-links.yml`](../.github/workflows/docs-links.yml) | Every PR; manual | lychee over every Markdown file, offline (`lychee` job) | Yes: required check `lychee` |
 | [`traceability.yml`](../.github/workflows/traceability.yml) | Every PR; push to `main` or `staging`; manual | The AC-to-test matrix in the run's summary, failing on a test that names an unknown or superseded AC ([Extra checks](#extra-checks)) (`traceability` job) | Yes: required check `traceability` |
-| [`publish.yml`](../.github/workflows/publish.yml) | Push to `staging`; push of an `iter-*` tag; manual on one of those refs | The [generated views](#generated-views) to GitHub Pages, and for a tag the GitHub Release (`find` and `publish` jobs; calls Backend CI and E2E on a miss) | No (runs after merge or tag) |
+| [`publish.yml`](../.github/workflows/publish.yml) | Push to `staging`; push of an `iter-*` tag; manual on one of those refs | The [generated views](#generated-views) and the [site](#the-site) to GitHub Pages, and for a tag the GitHub Release (`find` and `publish` jobs; calls Backend CI and E2E on a miss) | No (runs after merge or tag) |
+| [`site-ci.yml`](../.github/workflows/site-ci.yml) | Every PR; push to `staging` changing `site/` or the workflow; manual | Prettier, type-check, Vitest and build of the [Pages site](#the-site) (`changes` and `site` jobs) | No |
 | [`screenshots.yml`](../.github/workflows/screenshots.yml) | PR changing `frontend/` or the workflow | Before and after screenshots of each changed screen, in a PR comment | No, by design |
 | [`stories.yml`](../.github/workflows/stories.yml) | Push to `staging`; manual | One GIF per user story, published to the `screenshots` branch | No (runs after merge) |
 | [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Push to `staging` changing `frontend/` or the workflow; manual | Builds and deploys the staging frontend | No (runs after merge) |
@@ -36,7 +37,7 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 A PR into `staging` or `main` merges only once the five required checks pass and
 the PR is approved (see [Ruleset](#ruleset)).
 
-Backend CI, Frontend CI, E2E and Traceability run on every PR but filter paths inside the
+Backend CI, Frontend CI, E2E, Traceability and Site CI run on every PR but filter paths inside the
 job: a small `changes` job decides, and a real job that has nothing to check
 is skipped, which GitHub reports as success. A workflow skipped by `paths:`
 would leave a required check pending forever
@@ -47,7 +48,10 @@ would leave a required check pending forever
 Besides the tests, CI does the following.
 
 - **Type-check.** `pnpm check` (svelte-check) in
-  [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml), before the tests.
+  [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) and
+  [`site-ci.yml`](../.github/workflows/site-ci.yml), before the tests.
+- **Formatting.** `pnpm lint` (`prettier --check`) in
+  [`site-ci.yml`](../.github/workflows/site-ci.yml).
 - **Coverage reports.** [`backend-ci.yml`](../.github/workflows/backend-ci.yml)
   and [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) write a line
   and branch coverage table to the run's summary and upload the HTML report as
@@ -157,7 +161,11 @@ Each directory holds:
 | `increment.md` | The [Product Increment](#product-increment): the MVP progress block, then "Delivered in `<ref>`". |
 | `increment.json` | The same as JSON: `ref`, `progress` (as in [the JSON output](#the-json-output)), `board` (`title`, `url`), `gallery` and `delivered[]`, each with `id`, `title`, `issue`, `outcome`, `status`, `route`, `gif` and `debt[]` (`number`, `title`); `delivered` is `null` when the board could not be read. Also a Release asset. |
 | `backlog.md`, `backlog.json` | The iteration backlog (grilling Q27): one row per story on the board, with its epic (the parent issue), board Estimate, assignees, open blocked-by issues and outcome (from its story file); then a technical-work table of the Tasks and Bugs with no parent story, with their type, Estimate, assignees and open blockers (grilling Q25b). Also Release assets. |
-| `index.html` | A plain page linking every file above, until the site app exists. |
+| `index.html` | The [site](#the-site)'s front page; its `_app/` and `__data.json` sit next to it. |
+
+The `gh-pages` root holds `versions.json`, the list of published directories
+the version switcher reads, and an `index.html` that redirects to `/staging/`.
+The publish job rewrites both on each run.
 
 ### Product Increment
 
@@ -190,6 +198,46 @@ overall figure, and links it to the Release's "Product Increment" heading,
 `https://github.com/MESW-LES-2627/les-project-group-8/releases/tag/iter-N#product-increment`,
 where the block and the generated table render. It repeats nothing the table
 holds.
+
+### The site
+
+[`site/`](../site/) is a SvelteKit app with `@sveltejs/adapter-static`, the
+claim's visual layer (grilling Q10, Q13). The publish job builds it into each
+directory after the views, so its front page and the views come from the same
+ref.
+
+- **Front page.** It renders the claim: `docs/iterations/N/CLAIM.md` on tag
+  `iter-N`, the highest N's on `staging`. Each relative link becomes a
+  permalink to the tag, or on `staging` to the commit; images point at the raw
+  file. A claim section with a generated view ends in a "See the generated
+  view" block that expands into it: User Stories into the story index and the
+  epic map, Acceptance Tests into the matrix, Product Increment into the
+  Product Increment (the MVP progress when there is none). The header links
+  `increment.md` and `backlog.md` when they were generated. The mapping is `VIEWS_FOR` in
+  [`site/src/lib/claim.ts`](../site/src/lib/claim.ts).
+- **Version switcher.** It lists `/staging/` and each `/iter-N/` from `iter-4`
+  on (grilling Q23), read from `versions.json` at view time, so a frozen
+  directory still lists later tags.
+- **Link check.** lychee checks the built directory before the push, offline:
+  the site's own files and anchors, and the repo's `blob`, `raw` and `tree`
+  links remapped to the checkout being published. Those are the claim's
+  permalinks to the tag or commit, the views' links to `staging` or `iter-N`,
+  and the claim's own absolute `iter-N` links, which
+  [Docs links](../.github/workflows/docs-links.yml) remaps the same way. A
+  dead link fails the run and nothing is published. It leaves unchecked:
+  - issue, pull request, Actions run, compare and board URLs, and other
+    external links;
+  - repo links pinned to another commit;
+  - the version switcher's links, which the browser builds from
+    `versions.json`;
+  - links inside raw HTML in the claim, which the site does not rewrite.
+
+Build it locally from `site/` with `pnpm install` and `pnpm build`. Without
+the `SITE_*` variables the publish job sets, it renders this checkout's latest
+claim with no generated views. A new page is one folder under
+`site/src/routes/`: the root layout adds the version switcher and the page
+styles, and [`site/src/lib/env.ts`](../site/src/lib/env.ts) reads the
+`SITE_*` variables.
 
 ## Ruleset
 

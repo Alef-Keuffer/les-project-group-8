@@ -27,6 +27,7 @@ The prefix is the Conventional Commits type in the PR title, such as `fix(auth):
 | `frontend/` | `area:frontend` |
 | `backend/` | `area:backend` |
 | `supabase/` | `area:database` |
+| `site/` | `area:site` |
 
 Docs and CI changes get no area label. Rules live in `.github/labeler.yml`.
 

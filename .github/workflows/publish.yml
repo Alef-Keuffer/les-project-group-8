@@ -81,6 +81,8 @@ jobs:
     env:
       DIR: ${{ needs.find.outputs.dir }}
       KEY: ${{ needs.find.outputs.key }}
+      # What the claim's relative links become permalinks to: the tag, or on staging the commit.
+      TARGET: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || github.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -142,6 +144,45 @@ jobs:
             { echo; cat "$OUT/backlog.md"; } >> "$OUT/views.md"
           fi
 
+      # The site (grilling Q10, Q13): the claim's visual layer, with the files above next to it.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0 # keep in sync with site-ci.yml
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22 # keep in sync with site-ci.yml
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+
+      - name: Build the site
+        working-directory: site
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/${{ needs.find.outputs.dir }}
+          SITE_REF: ${{ github.ref_name }}
+          SITE_TARGET: ${{ env.TARGET }}
+          SITE_REPO: ${{ github.repository }}
+        run: |
+          pnpm install --frozen-lockfile
+          SITE_VIEWS=$OUT pnpm build
+          cp -R build/. "$OUT/"
+
+      # Offline, like Docs links: the site's own files and anchors, and the repo links remapped to this checkout.
+      # Those are the permalinks to TARGET, the views' links to this ref (staging or iter-N), and the claim's own
+      # absolute iter-N links, which Docs links remaps the same way. A dead link fails the run before anything is
+      # published. Unchecked: issue, PR and run URLs, and the version switcher's links, which the browser builds.
+      - name: Check the site's links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --offline
+            --include-fragments
+            --no-progress
+            --remap 'https://github\.com/${{ github.repository }}/(blob|raw|tree)/(${{ env.TARGET }}|staging|iter-[0-9]+)/?(.*) file://${{ github.workspace }}/$3'
+            '${{ runner.temp }}/views/**/*.html'
+
       - name: Publish to Pages
         run: |
           git config user.name "github-actions[bot]"
@@ -158,23 +199,22 @@ jobs:
             rm -rf "$DIR"
             cp -R "$OUT" "$DIR"
             touch .nojekyll # serve the files as they are
+            # The site root: the version switcher's list of directories, and a redirect to /staging/.
+            find . -maxdepth 1 -type d \( -name staging -o -name 'iter-*' \) | sed 's#^\./##' | sort | jq -R . | jq -sc . \
+              > versions.json
+            echo '<!doctype html><meta http-equiv="refresh" content="0; url=staging/"><a href="staging/">Staging</a>' > index.html
             git add -A
             if git diff --cached --quiet; then return 1; fi
             git commit -q -m "Publish /$DIR/ from $GITHUB_SHA (run $GITHUB_RUN_ID)" || exit 1
           }
           copy || { echo "Pages already up to date."; exit 0; }
-          # Another ref's run may push first; it wrote another directory, so the rebase never conflicts.
+          # Another ref's run may push first: start again from the branch it pushed, and copy again, versions.json
+          # included, so its directory stays listed.
           for _ in 1 2 3; do
             git push origin HEAD:gh-pages && exit 0
             git fetch --depth 1 origin gh-pages
-            if git rev-parse -q --verify HEAD~1 > /dev/null; then
-              git rebase --onto FETCH_HEAD HEAD~1
-            else
-              # gh-pages did not exist when this run started, so this commit is an orphan root: start from the
-              # branch the other run created and copy again.
-              git reset -q --hard FETCH_HEAD
-              copy || { echo "Pages already up to date."; exit 0; }
-            fi
+            git reset -q --hard FETCH_HEAD
+            copy || { echo "Pages already up to date."; exit 0; }
           done
           exit 1
 

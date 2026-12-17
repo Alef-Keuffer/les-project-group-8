@@ -94,7 +94,7 @@ class PublishViewsTest(unittest.TestCase):
         self.assertIn("| E1 | 1 of 2 stories | [US1]", epics)
         self.assertIn("| E2 | 1 of 1 stories | [US7]", epics)
 
-    def test_the_product_increment_comes_before_the_matrix_and_the_index_links_it(self):
+    def test_the_product_increment_comes_before_the_matrix(self):
         work = Path(tempfile.mkdtemp())
         (work / "traceability.json").write_text(json.dumps(REPORT))
         out = work / "site"
@@ -106,32 +106,14 @@ class PublishViewsTest(unittest.TestCase):
         self.assertEqual(body.count("| Outcome | Done |"), 1)
         self.assertNotIn("## MVP progress", body)
         self.assertLess(body.index("## Product Increment"), body.index("<summary>Story status</summary>"))
-        page = (out / "index.html").read_text()
-        self.assertIn('href="increment.md"', page)
-        self.assertIn('href="increment.json"', page)
 
     def test_without_a_product_increment_the_views_are_unchanged(self):
         out = self.publish()
         self.assertNotIn("Product Increment", (out / "views.md").read_text())
-        self.assertNotIn("increment", (out / "index.html").read_text())
 
-    def test_the_pages_directory_links_every_file(self):
+    def test_the_input_is_published_next_to_the_views(self):
         out = self.publish()
         self.assertEqual(json.loads((out / "traceability.json").read_text()), REPORT)
-        page = (out / "index.html").read_text()
-        for name in ("views.md", "badge.svg", "traceability.json"):
-            self.assertIn(f'href="{name}"', page)
-        self.assertIn("iter-4", page)
-        self.assertIn(RUN, page)
-
-    def test_the_pages_directory_links_views_another_generator_wrote_there_first(self):
-        work = Path(tempfile.mkdtemp())
-        (work / "traceability.json").write_text(json.dumps(REPORT))
-        (work / "site").mkdir()
-        (work / "site" / "backlog.md").write_text("## Iteration backlog\n")
-        main([str(work / "traceability.json"), str(work / "site"), "--ref", "staging", "--sha", SHA, "--run-url", RUN,
-              "--repo", REPO])
-        self.assertIn('href="backlog.md"', (work / "site" / "index.html").read_text())
 
 
 if __name__ == "__main__":
